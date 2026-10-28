@@ -4,8 +4,8 @@ A plan for the garage's next items: stuff young kids really want (creeper,
 dinos, ninjas, monsters, lightning, sparkly things) and new ways to earn them,
 so the kids who earn fewer stars still have something to chase.
 
-Branch: `planet-skins` (worktree `/home/ej/pq-planet-skins`), cut from
-`strange-planet` at 7615d5a, while other work goes on in the main checkout.
+Branch: `planet-skins` (worktree `/home/ej/pq-planet-skins`). Batch 1 was
+merged into `strange-planet` on 2026-10-28 (2b148f1); Batch 2 is on the branch.
 
 ## Where the garage stands
 
@@ -25,7 +25,7 @@ Rules the garage already keeps, and the new items keep too:
 - No brand names on the badge or shop text. Creeper and Crewmate are the
   characters' own names, so they stay.
 
-## Batch 1: built on this branch
+## Batch 1: built and merged
 
 ### 💥 Blocky Boom pack (the creeper)
 | Item | Slot | Unlock | What it does |
@@ -111,65 +111,103 @@ coding badges, and works on any site, practice sites in easy mode included.
 | 🦘 Kangaroo | 10 `jump()`s in one run | Wings topper |
 | 📣 Function Fan | call your own function 3 times or more | Smoke bomb dance |
 
-## Batch 2: next ideas, not built yet
+## Batch 2: built on the branch
 
-Roughly the most kid excitement for the least work first.
+### 🛞 Wheels, a new garage slot
+| Item | Unlock | What it does |
+|---|---|---|
+| Rover tyres | 0 ★ | the six wheels it always had |
+| Monster truck | 18 ★ | big chunky tyres with deep tread |
+| Neon wheels | 35 ★ | rims that glow |
+| Flame rims | 52 ★ | fire off the back of every wheel |
+| Tank treads | 66 ★ | a track down each side, its links rolling |
+| Hover pads | 80 ★ | no wheels: it floats on four glowing pads |
+| Gold rims | 110 ★ | gold rims, glinting |
+| Rocket boots | 🏅 Crater Hops Master | rocket jets out of every wheel |
+| Ice skates | 🎁 gift on P20 (Ice Rink) | silver blades |
+| Rainbow wheels | 🎁 gift on P28 (Pad Park) | every wheel a colour, the colours rolling |
 
-1. **🎨 Paint Shop: code your own skin.** A site where the code *is* the skin:
-   `paint(x, y, "green")` on a 10 × 7 grid (the same grid `pixelArt` already
-   uses). Loops make stripes, nested loops make checkers, and an `if` makes a
-   face. The result becomes the student's own paint, saved as 70 colour
-   letters. It teaches loops better than any star, and kids love designing
-   skins. The teacher can hide one from the projector.
-2. **🛞 Wheels slot:** monster-truck tyres, flame rims, neon wheels that glow,
-   hover pads (no wheels, it floats), tank treads. A new slot draws right over
-   the six wheel rectangles in `drawRover`.
-3. **🤖 Mecha, a paint that levels up:** Mk I at 60 ★, Mk II at 110 ★ (bigger
-   armour), Mk III at 155 ★ (glowing visor and jets). One item whose drawing
-   reads the student's stars (the look sent to the page and the projector would
-   carry a `mk`).
-4. **🧩 Set bonuses:** wear every piece of a pack and get something extra, like
-   the creeper face blinking, pickups shooting green confetti, or a skeleton's
-   eyes glowing. The garage shows "3 / 4 Blocky Boom" so kids chase full sets.
-5. **🎁 Gifts in the practice zones**, for the easy-mode class: one per practice
-   zone, handing out early pieces (Creeper face sticker, Bat, Bubbles). This
-   needs the practice zones, which are still uncommitted in the main checkout.
-6. **🏷 Name plate:** a plate on the back of the rover showing a word picked
-   from a fixed list (GG, Pro, Boss, 🔥, 😎, Turbo…). There's no free text, so
-   nothing needs moderating.
-7. **🎉 Pick 1 of 3 at every rank-up:** choose one of three locked items to
-   unlock right now. It's a surprise without being random about whether you win.
-8. **🏅 Zone master legendaries:** each zone's Master badge gives a themed
-   legendary: Ice → Frost Crown, Wind → Tornado Cape, Lasers → Laser Eyes,
-   Cargo → Gold Truck paint.
-9. **❄️ Seasonal drops that stay forever:** a winter pack (Santa hat, snowman
-   pet, candy-cane trail, Snow Globe world), Valentine's (heart glasses),
-   spring (bee pet). They're released on a date and earnable from then on,
-   never time-limited.
-10. **🗳 Class vote:** the projector offers 3 designs for the next pack, kids
-    vote on their screens, and the winner ships next week.
-11. **More kid favourites to draw:** Lava Golem, Galaxy Dragon pet, Robot
-    Butler pet, Gamer Headset topper, Diamond Armor paint, Gold Chain topper,
-    Rocket Boots glow, Confetti Cannon dance, Floss and Dab style dances (the
-    rover wiggles side to side), Banana paint, Donut topper, Shark Bite paint
-    with teeth on the front, Lava Lamp world.
-12. **Teacher's call, silly sounds:** a whoopee-cushion horn and a rubber-chicken
-    horn. Kids 8–10 would love them, but they might be too much in class. They
-    could sit behind a teacher switch.
+### 🤖 Mecha: a paint that levels up
+60 ★ unlocks it as **Mk I** (armour panels, rivets, a hazard stripe). At
+100 ★ it becomes **Mk II** (red shoulder plates), and at 140 ★ **Mk III** (a
+glowing visor, jet vents and gold trim). The deck says which one. The server
+keeps the level in the look as `mk` (`mecha_mk`), so the student page, the
+projector and the replays all draw the same Mecha.
 
-## Merging back
+### 🏅 Zone-master legendaries
+Every star in a zone earns its Master badge, and six of them now give a
+legendary item: Ice Field → **Frost crown**, Crater Hops → **Rocket boots**,
+Portal Fields → **Portal** glow, Laser Range → **Laser eyes**, Cargo Run →
+**Gold Rush** paint, Grand Tour → **Galaxy dragon** pet.
 
-The other sessions have big uncommitted changes to `planet.html`, `server.py`
-and `planet_render.js`. To keep the merge easy, this branch:
+### 🎁 Gifts in the practice parks
+One per park for the easy-mode class: **Puppy** (P4), **Flower crown** (P12),
+**Ice skates** (P20), **Rainbow wheels** (P28), **Frog** (P35). They show in
+the garage only in easy mode, or once found. Treasure Hunter still asks only
+for the 16 main-zone gifts, since not every class has the parks. A gift is
+never placed on the start square, a pad or the beacon. (That rule moved the
+gift on 2 of 4C's 8 maps, which could land on the start or a crystal before.)
 
-- appends new paints, pets, glows and toppers at the **end** of
-  `planet_render.js` (`Object.assign` plus a `TOPPERS` table that `drawTopper`
-  checks first), not inside the existing objects;
-- adds the new items as one block at the end of `GARAGE`, and the new badges as
-  one block after the coding badges;
-- in `planet.html`, adds new `else if` branches at the ends of `drawTrail` and
-  `dance`, new entries at the ends of `WORLDS`, the horn table and
-  `HORN_ICONS`/`DANCE_ICONS`, and the dance's `alpha`, `flash` and `puff` in
-  the two places a dance is drawn.
+### 🧩 Set bonuses
+Wear every piece of a pack and three orbs in the pack's colour circle the
+rover, on the student's screen and the projector. Hovering a pack item in the
+garage says "🧩 Blocky Boom pack: 2 of 4 on". The packs are in `PACKS` in
+`planet_render.js`:
 
-If a hunk does conflict, keep both sides: every change here only adds items.
+| Pack | Pieces |
+|---|---|
+| Blocky Boom | Creeper paint, Mini creeper, Hiss… BOOM, Kaboom |
+| Spooky | Skeleton, Bat, Jack-o'-lantern glow, Haunted map |
+| Ninja | Ninja paint, Ninja headband, Shadow clones, Smoke bomb |
+| Dino | Dino scales, Mini T. rex, Dino roar, Jurassic map |
+| Thunder | Thunderstorm, Lightning trail, Electric glow, Tornado |
+| Sparkle | Cotton Candy, Unicorn horn, Axolotl, Rainbow trail |
+
+### More kid favourites
+| Item | Slot | Unlock |
+|---|---|---|
+| Banana | paint | 9 ★ |
+| Shark Bite (a toothy grin on the deck) | paint | 40 ★ |
+| Diamond armor (bevelled plates, a shine sweeping across) | paint | 125 ★ |
+| Donut | topper | 15 ★ |
+| Gold chain (with a diamond) | topper | 95 ★ |
+| Confetti | glow | 45 ★ |
+| Hamster ball | pet | 25 ★ |
+| Floss | dance | 22 ★ |
+| Confetti cannon | dance | 70 ★ |
+
+## Still to come
+
+1. **🎨 Paint Shop: code your own skin.** The biggest one, and the best for
+   teaching. A site where the code *is* the skin: `paint(x, y, "green")` on a
+   10 × 7 grid (the same grid `pixelArt` uses). Loops make stripes, nested
+   loops make checkers, and an `if` makes a face. The result becomes the
+   student's own paint, saved as 70 colour letters. It needs a new kind of
+   site, a saved custom paint, and a teacher switch to hide one from the
+   projector.
+2. **🏷 Name plate:** a word on the back of the rover, picked from a fixed list
+   (GG, Pro, Boss, 🔥, 😎, Turbo…). No free text, so nothing needs moderating.
+3. **🎉 Pick 1 of 3 at every rank-up:** choose one of three locked items to
+   unlock right now.
+4. **❄️ Seasonal drops that stay forever:** a winter pack (Santa hat, snowman
+   pet, candy-cane trail, Snow Globe map), Valentine's, spring. Released on a
+   date and earnable from then on, never time-limited.
+5. **🗳 Class vote:** the projector offers 3 designs for the next pack, kids
+   vote on their screens, and the winner ships next.
+6. **More to draw:** Lava Golem, Robot Butler pet, Gamer headset topper, Dab
+   dance, Lava Lamp map.
+7. **Teacher's call, silly sounds:** whoopee-cushion and rubber-chicken horns,
+   behind a teacher switch.
+
+## How it's built
+
+- Rover drawings (paints, toppers, pets, glows, wheels, packs) are in
+  `planet_render.js`, which the student page and the projector both load. New
+  toppers are `else if` branches in `drawTopper`; everything else is added with
+  `Object.assign` at the end of the file.
+- Trails, map looks, dances and horns are in `planet.html`. Dances can set
+  `alpha`, `flash`, `boom`, `puff` and `confetti`, which `danceFx` draws.
+- Items are in `server.GARAGE`. Code challenges are in `CHALLENGE_BADGES` and
+  `challenge_badges()`, kept out of `code_features` because Cake Shop reuses
+  that.
+- `test_every_garage_item_is_drawn` fails for any item without a drawing.

@@ -24,6 +24,8 @@ def sites():
 
 
 def site(key):
+    if key in planet.PRACTICE_ORDER:
+        return planet.find_site(key)
     return next((zi, zone, s) for zi, zone, s in sites() if s["key"] == key)
 
 
@@ -772,8 +774,11 @@ class GiftTests(unittest.TestCase):
 
     def test_one_gift_per_zone_each_with_its_own_garage_item(self):
         # One for every zone but Uncharted: site keys start with the zone's number.
-        self.assertEqual([k[:-1] for k in planet.GIFT_SQUARES],
-                         [str(n) for n in range(1, len(planet.ZONES))])
+        main = [k for k in planet.GIFT_SQUARES if k not in planet.PRACTICE_ORDER]
+        self.assertEqual([k[:-1] for k in main], [str(n) for n in range(1, len(planet.ZONES))])
+        # And one in each practice park.
+        parks = [planet.find_site(k)[1]["key"] for k in planet.GIFT_SQUARES if k in planet.PRACTICE_ORDER]
+        self.assertEqual(parks, [z["key"] for z in planet.PRACTICE_ZONES])
         self.assertEqual(set(server.GIFTS), set(planet.GIFT_SQUARES))
         keys = [i["key"] for i in server.GARAGE]
         self.assertEqual(len(keys), len(set(keys)))
@@ -792,7 +797,8 @@ class GiftTests(unittest.TestCase):
                  "dance": lambda k: k == "spin" or f'kind === "{k}"' in page,
                  "glow": lambda k: k == "noglow" or re.search(rf"\n  {k}[:(]", render),
                  "pet": lambda k: k == "nopet" or re.search(rf"\n  {k}\(ctx", render),
-                 "horn": lambda k: re.search(rf"\n    {k}: \(\) =>", page) and k in page.split("HORN_ICONS")[1]}
+                 "horn": lambda k: re.search(rf"\n    {k}: \(\) =>", page) and k in page.split("HORN_ICONS")[1],
+                 "wheels": lambda k: k == "stock" or re.search(rf"\n  {k}\(ctx", render.split("const WHEELS")[1])}
         for item in server.GARAGE:
             self.assertTrue(drawn[item["slot"]](item["key"]), item["key"])
 
@@ -802,6 +808,27 @@ class GiftTests(unittest.TestCase):
         for item in server.GARAGE:
             if item["slot"] == "dance":
                 self.assertIn(f"{item['key']}:", icons)
+
+
+    def test_every_pack_piece_is_a_garage_item(self):
+        render = open(os.path.join(HERE, "planet_render.js"), encoding="utf-8").read()
+        packs = render.split("const PACKS = {")[1].split("\n};")[0]
+        pieces = re.findall(r'(\w+): "(\w+)"', packs.replace("name:", "").replace("rgb:", ""))
+        items = {(i["slot"], i["key"]) for i in server.GARAGE}
+        self.assertEqual(len(pieces), 24)
+        for piece in pieces:
+            self.assertIn(piece, items)
+
+    def test_mastering_a_zone_gives_a_legendary(self):
+        masters = [i for i in server.GARAGE if i.get("badge", "").startswith("master_")]
+        self.assertEqual(len(masters), 6)
+        for item in masters:
+            self.assertIn(item["badge"], server.PLANET_BADGES)
+            self.assertEqual(item["rarity"], "legendary")
+
+    def test_mecha_levels_up_with_stars(self):
+        self.assertEqual([server.mecha_mk(n) for n in (0, 60, 99, 100, 139, 140, 171)], [1, 1, 1, 2, 2, 3, 3])
+        self.assertTrue(max(server.MECHA_LEVELS) <= 3 * len(planet.SITE_ORDER))
 
 
 class ChallengeTests(unittest.TestCase):
@@ -1669,9 +1696,35 @@ class ClassroomTests(unittest.TestCase):
     def test_finding_every_gift_earns_treasure_hunter(self):
         pid = self.join()
         entry = server.planet_entry(server.players[pid])
-        entry["found"] = [i["key"] for k, i in server.GIFTS.items() if k != "1a"]
+        # The practice parks' gifts aren't needed: not every class has easy mode.
+        entry["found"] = [i["key"] for k, i in server.GIFTS.items()
+                          if k != "1a" and k not in planet.PRACTICE_ORDER]
         out = self.transmit(pid, "1a", "east(3)\n")
         self.assertIn("Treasure Hunter", [b["name"] for b in out["rewards"]["badges"]])
+        self.assertIn("Find all 16 mystery gifts", server.PLANET_BADGES["hunter"][2])
+
+    def test_practice_park_gifts_show_in_easy_mode_or_once_found(self):
+        pid = self.join()
+        keys = lambda: {i["key"] for i in self.get(f"/planet/state?id={pid}")["garage"]}
+        self.assertNotIn("puppy", keys())
+        self.post("/admin", {"key": server.ADMIN_KEY, "action": "planet_easy", "on": True})
+        self.assertIn("puppy", keys())
+        self.assertEqual(self.get(f"/planet/site?id={pid}&site=p4")["gift"], [2, 4])
+        out = self.transmit(pid, "p4", "east()\neast()\neast()\nsouth()\n")
+        self.assertEqual([f["key"] for f in out["rewards"]["found"]], ["puppy"])
+        self.post("/admin", {"key": server.ADMIN_KEY, "action": "planet_easy", "on": False})
+        self.assertIn("puppy", keys())
+
+    def test_wheels_and_mecha_in_the_look(self):
+        pid = self.join()
+        look = self.get(f"/planet/state?id={pid}")["look"]
+        self.assertEqual((look["wheels"], look["mk"]), ("stock", 1))
+        self.assertEqual(self.post("/planet/look", {"id": pid, "wheels": "monster"})["look"]["wheels"], "stock")
+        entry = server.planet_entry(server.players[pid])
+        for key in planet.SITE_ORDER[:47]:
+            entry["stars"][key] = [True] * 3
+        look = self.post("/planet/look", {"id": pid, "wheels": "monster", "paint": "mecha"})["look"]
+        self.assertEqual((look["wheels"], look["paint"], look["mk"]), ("monster", "mecha", 3))
 
     def test_the_map_look_is_a_garage_slot(self):
         pid = self.join()

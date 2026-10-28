@@ -1789,7 +1789,7 @@ function onStep(k) {
 // The victory dance at the beacon, u from 0 to 1: how high, how far round,
 // how far off its square (in squares), and a flip squashes it side to side.
 function dance(kind, u) {
-  const d = {lift: 0, angle: 0, dx: 0, dy: 0, sx: 1, ring: 0, alpha: 1, flash: 0, boom: 0, puff: 0};
+  const d = {lift: 0, angle: 0, dx: 0, dy: 0, sx: 1, ring: 0, alpha: 1, flash: 0, boom: 0, puff: 0, confetti: 0};
   if (kind === "wiggle") { d.angle = Math.sin(u * Math.PI * 8) * .5 * (1 - u); d.lift = Math.abs(Math.sin(u * Math.PI * 4)) * .15; }
   else if (kind === "flip") { d.lift = Math.sin(u * Math.PI) * .8; d.sx = Math.cos(u * Math.PI * 2); }
   else if (kind === "moonwalk") { d.dx = -Math.sin(u * Math.PI * 2) * .35; d.angle = Math.sin(u * Math.PI * 4) * .08; }
@@ -1811,6 +1811,10 @@ function dance(kind, u) {
     const hop = Math.abs(Math.sin(u * Math.PI * 4));
     d.lift = hop * .45 * (1 - u * .4); d.sx = 1 + .25 * (1 - hop) * (1 - u);
   }
+  else if (kind === "floss") { d.dx = Math.sin(u * Math.PI * 10) * .18 * Math.sin(u * Math.PI); d.angle = -Math.sin(u * Math.PI * 10) * .25 * Math.sin(u * Math.PI); }
+  else if (kind === "cannon") {   // a recoil, then confetti everywhere
+    d.dx = u < .2 ? -u * .6 : -.12 * (1 - (u - .2) / .8); d.confetti = u > .15 ? (u - .15) / .85 : 0;
+  }
   else { d.lift = Math.sin(u * Math.PI) * .6; d.angle = ease(u) * Math.PI * 2; }
   return d;
 }
@@ -1829,6 +1833,17 @@ function danceFx(ctx, x, y, cell, d) {
       const a = j * Math.PI / 6 + hash(j, 170), far = cell * (.2 + Math.sin(d.boom * Math.PI) * 1.1), z = cell * .14;
       ctx.fillStyle = ["#5dae3f", "#4f9a35", "#6fc24e", "#10200b"][j % 4];
       ctx.fillRect(x + Math.cos(a) * far - z / 2, y + Math.sin(a) * far - z / 2, z, z);
+    }
+  }
+  if (d.confetti) {
+    for (let j = 0; j < 24; j++) {
+      const a = -Math.PI / 2 + (hash(j, 220) - .5) * 3.4, v = cell * (.9 + hash(j, 221) * 1.4), out = Math.sqrt(d.confetti);
+      const px = x + Math.cos(a) * v * out, py = y + Math.sin(a) * v * out + cell * .9 * d.confetti * d.confetti;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(j + d.confetti * 12);
+      ctx.globalAlpha = 1 - d.confetti * .6;
+      ctx.fillStyle = ["#ff5a7a", "#ffd34d", "#4dc3ff", "#7ff07a", "#b07aff", "#ffffff"][j % 6];
+      ctx.fillRect(-cell * .08, -cell * .035, cell * .16, cell * .07);
+      ctx.restore();
     }
   }
   if (d.puff) {
@@ -2239,8 +2254,8 @@ function showStarTip(i) {
 function hideCelebrate() { $("celebrate").hidden = true; }
 // The next thing stars unlock in the garage, and how close it is. Returns
 // what fills the bar up to the new total, for when the stars land.
-const SLOT_WORD = {paint: "paint", topper: "topper", trail: "trail", world: "map look", dance: "victory dance"};
-const SLOT_ICON = {paint: "🎨", topper: "🎩", trail: "✨", world: "🗺", dance: "💃", glow: "💡", pet: "🐾", horn: "📯"};
+const SLOT_WORD = {paint: "paint", topper: "topper", trail: "trail", world: "map look", dance: "victory dance", wheels: "wheels"};
+const SLOT_ICON = {paint: "🎨", topper: "🎩", trail: "✨", world: "🗺", dance: "💃", glow: "💡", pet: "🐾", horn: "📯", wheels: "🛞"};
 const RARITY_NAMES = {common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary"};
 function showNextUnlock(total, before) {
   const box = $("celeNext"), items = ((state && state.garage) || []).filter(g => g.stars != null);
@@ -2828,10 +2843,10 @@ function garageLoop(ts) {
   requestAnimationFrame(garageLoop);
 }
 // The garage's shelves, one tab each, and the badge cabinet.
-const GARAGE_TABS = [["paint", "Paint"], ["topper", "Hats"], ["pet", "Pets"], ["glow", "Glow"], ["trail", "Trails"],
+const GARAGE_TABS = [["paint", "Paint"], ["topper", "Hats"], ["pet", "Pets"], ["wheels", "Wheels"], ["glow", "Glow"], ["trail", "Trails"],
                      ["horn", "Horns"], ["dance", "Dances"], ["world", "Map looks"], ["badges", "Badges"]];
 const DANCE_ICONS = {spin: "🌀", wiggle: "〰️", moonwalk: "🕺", firework: "🎆", flip: "🤸", zoomies: "💨", disco: "🪩",
-                     kaboom: "💥", smokebomb: "🥷", tornado: "🌪", pogo: "🏀"};
+                     kaboom: "💥", smokebomb: "🥷", tornado: "🌪", pogo: "🏀", floss: "🧵", cannon: "🎉"};
 const HORN_ICONS = {beep: "🤖", honk: "📢", quack: "🦆", pew: "⚡", moo: "🐄", airhorn: "📯", fanfare: "🎺", icecream: "🍦",
                     hiss: "🐍", spooky: "👻", roar: "🦖", weewoo: "🚨", boom: "💥"};
 let garageTab = "paint", garagePeek = null;
@@ -2894,7 +2909,15 @@ function stageTag() {
   $("stageTag").innerHTML = !i ? `<b>Your rover</b>Point at anything to try it on.`
     : `<b>${esc(i.name)}</b><span class="tier r-${i.rarity}">${RARITY_NAMES[i.rarity]} ${i.slot}</span> · `
       + (!i.open ? `🔒 ${esc(itemHow(i))}` : look[i.slot] === i.key ? "you're wearing it" : "press to fit it")
-      + (i.slot === "horn" ? " · press to hear it" : "");
+      + (i.slot === "horn" ? " · press to hear it" : "") + packLine(i);
+}
+// Under an item from a pack: how many of the pack's pieces are on, or that
+// the set bonus is.
+function packLine(i) {
+  const p = packOf(i.slot, i.key, {...look, [i.slot]: i.key});
+  if (!p) return "";
+  return `<br>🧩 ${esc(p.pack.name)} pack: ` + (p.on === p.of ? "all " + p.of + " on, set bonus!"
+    : `${p.on} of ${p.of} on. Wear all ${p.of} for a set bonus.`);
 }
 function swatch(slot, key) {
   if (slot === "world") {

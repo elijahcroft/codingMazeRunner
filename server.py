@@ -2793,7 +2793,8 @@ PLANET_BADGES = {
     "crystals": ("💎", "Crystal Hunter", "Collect every crystal on 4 sites"),
     "record": ("🏆", "Record Breaker", "Beat a class record"),
     "hopper": ("🪐", "Planet Hopper", "Reach all 5 Uncharted planets in one run"),
-    "hunter": ("🎁", "Treasure Hunter", f"Find all {len(planet.GIFT_SQUARES)} mystery gifts"),
+    "hunter": ("🎁", "Treasure Hunter",
+               f"Find all {sum(k not in planet.PRACTICE_ORDER for k in planet.GIFT_SQUARES)} mystery gifts"),
     "sharp": ("🎯", "Sharpshooter", "Complete 5 sites on your first transmit"),
     "daily": ("🏆", "Mission Day", "Finish all three of a day's missions"),
 }
@@ -3004,8 +3005,45 @@ GARAGE = [
     {"slot": "dance", "key": "pogo", "name": "Pogo bounce", "stars": 27},
     {"slot": "horn", "key": "weewoo", "name": "Wee-woo", "stars": 33},
     {"slot": "horn", "key": "boom", "name": "Dramatic boom", "stars": 61},
+    # Batch 2 (STRANGE_PLANET_SKINS.md). Wheels, a slot of their own.
+    {"slot": "wheels", "key": "stock", "name": "Rover tyres", "stars": 0},
+    {"slot": "wheels", "key": "monster", "name": "Monster truck", "stars": 18},
+    {"slot": "wheels", "key": "neonwheels", "name": "Neon wheels", "stars": 35},
+    {"slot": "wheels", "key": "flames", "name": "Flame rims", "stars": 52},
+    {"slot": "wheels", "key": "treads", "name": "Tank treads", "stars": 66},
+    {"slot": "wheels", "key": "hover", "name": "Hover pads", "stars": 80},
+    {"slot": "wheels", "key": "goldwheels", "name": "Gold rims", "stars": 110},
+    # Mecha levels up by itself: Mk II at 100 stars, Mk III at 140 (see mecha_mk).
+    {"slot": "paint", "key": "mecha", "name": "Mecha", "stars": 60},
+    {"slot": "paint", "key": "banana", "name": "Banana", "stars": 9},
+    {"slot": "paint", "key": "sharkbite", "name": "Shark Bite", "stars": 40},
+    {"slot": "paint", "key": "diamondarmor", "name": "Diamond armor", "stars": 125},
+    {"slot": "topper", "key": "donut", "name": "Donut", "stars": 15},
+    {"slot": "topper", "key": "goldchain", "name": "Gold chain", "stars": 95},
+    {"slot": "glow", "key": "confetti", "name": "Confetti", "stars": 45},
+    {"slot": "pet", "key": "hamster", "name": "Hamster ball", "stars": 25},
+    {"slot": "dance", "key": "floss", "name": "Floss", "stars": 22},
+    {"slot": "dance", "key": "cannon", "name": "Confetti cannon", "stars": 70},
+    # A legendary for mastering some zones (every star in it).
+    {"slot": "topper", "key": "frostcrown", "name": "Frost crown", "badge": "master_ice"},
+    {"slot": "wheels", "key": "rocketboots", "name": "Rocket boots", "badge": "master_hops"},
+    {"slot": "glow", "key": "portal", "name": "Portal", "badge": "master_portals"},
+    {"slot": "topper", "key": "lasereyes", "name": "Laser eyes", "badge": "master_laser"},
+    {"slot": "paint", "key": "goldrush", "name": "Gold Rush", "badge": "master_cargo"},
+    {"slot": "pet", "key": "galaxydragon", "name": "Galaxy dragon", "badge": "master_tour"},
+    # Mystery gifts in the easy-mode practice parks.
+    {"slot": "pet", "key": "puppy", "name": "Puppy", "find": "p4"},
+    {"slot": "topper", "key": "flowercrown", "name": "Flower crown", "find": "p12"},
+    {"slot": "wheels", "key": "skates", "name": "Ice skates", "find": "p20"},
+    {"slot": "wheels", "key": "rainbowwheels", "name": "Rainbow wheels", "find": "p28"},
+    {"slot": "pet", "key": "frog", "name": "Frog", "find": "p35"},
 ]
-GARAGE_SLOTS = ("paint", "topper", "trail", "world", "dance", "glow", "pet", "horn")
+GARAGE_SLOTS = ("paint", "topper", "trail", "world", "dance", "glow", "pet", "horn", "wheels")
+MECHA_LEVELS = (100, 140)   # the stars Mecha's Mk II and Mk III arrive at
+
+
+def mecha_mk(stars):
+    return 1 + sum(stars >= n for n in MECHA_LEVELS)
 
 # The code challenges: one coding trick each, any site, on a run that gets
 # there. See challenge_badges().
@@ -3030,6 +3068,8 @@ def rarity(item):
     if "class" in item:
         n = item["class"]
         return "rare" if n < 100 else "epic" if n < 600 else "legendary"
+    if item.get("badge", "").startswith("master_"):
+        return "legendary"
     return "epic"
 
 
@@ -3077,6 +3117,8 @@ def planet_entry(p):
     entry["look"].setdefault("glow", "noglow")
     entry["look"].setdefault("pet", "nopet")
     entry["look"].setdefault("horn", "beep")
+    entry["look"].setdefault("wheels", "stock")
+    entry["look"]["mk"] = mecha_mk(star_count(entry))
     entry.setdefault("showoff", None)   # a badge worn on the class screen
     return entry
 
@@ -3184,9 +3226,12 @@ def garage_for(entry):
         elif "class" in item:
             garage.append(dict(item, open=ours >= item["class"]))
         else:
+            found = item["key"] in entry["found"]
+            # A practice park's gift shows only where the parks do (easy mode).
+            if item["find"] in planet.PRACTICE_ORDER and not found and not planet_class_settings["easy"]:
+                continue
             s = planet.find_site(item["find"])[2]
-            garage.append(dict(item, open=item["key"] in entry["found"],
-                               where=f"{s['name']} ({s['key'].upper()})"))
+            garage.append(dict(item, open=found, where=f"{s['name']} ({s['key'].upper()})"))
     return garage
 
 
@@ -3510,7 +3555,8 @@ def planet_record(p, key, code, results):
     crystal_sites = [k for k, c in planet.CHALLENGES.items() if c["bonus"]["kind"] == "crystals"]
     if all(entry["stars"].get(k, [0, 0, 0])[1] for k in crystal_sites):
         badge("crystals")
-    if all(i["key"] in entry["found"] for i in GIFTS.values()):
+    # The practice parks' gifts are extra: not every class has easy mode.
+    if all(i["key"] in entry["found"] for k, i in GIFTS.items() if k not in planet.PRACTICE_ORDER):
         badge("hunter")
     for z in planet.ZONES[:-1]:
         if all(all(entry["stars"].get(x["key"], [False])) for x in z["sites"]):

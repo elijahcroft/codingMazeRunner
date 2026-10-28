@@ -3168,7 +3168,9 @@ GIFT_SQUARES = {"1a": (1, 4), "2b": (4, 5), "3b": (13, 9), "4c": None,
                 "5b": (11, 9), "6a": (4, 11), "7b": None, "8b": (3, 10),
                 "9b": (5, 4), "10b": (1, 10), "11b": (1, 9), "12b": (2, 10),
                 "13b": (3, 7), "14b": (1, 13), "15b": (2, 10),
-                "16b": (1, 12)}
+                "16b": (1, 12),
+                # The practice parks (easy mode): one each, placed off the route.
+                "p4": None, "p12": None, "p20": None, "p28": None, "p35": None}
 _gifts = {}
 
 
@@ -3194,7 +3196,11 @@ def gift_square(key, vi):
                     queue.append(n)
         # Two squares off the route, or as far off as the planet leaves room for.
         want = min(2, max(far.values()))
-        spots = sorted(p for p, d in far.items() if d == want)
+        # Never the start square (it would open before the rover moves), and
+        # on plain ground or ice, not over a pad or the beacon.
+        start = (run["frames"][0]["r"], run["frames"][0]["c"])
+        spots = sorted(p for p, d in far.items()
+                       if d == want and p != start and v["map"][p[0]][p[1]] in ".~")
         _gifts[(key, vi)] = spots[zlib.crc32(f"{key}:{vi}".encode()) % len(spots)]
     return _gifts[(key, vi)]
 

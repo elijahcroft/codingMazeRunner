@@ -37,9 +37,12 @@ function drawRover(ctx, x, y, s, angle, alpha, gear, now = performance.now()) {
   if (GLOWS[gear.glow]) GLOWS[gear.glow](ctx, s, now);
   ctx.fillStyle = "rgba(10,4,16,.38)";
   ctx.beginPath(); ctx.ellipse(s * .05, s * .07, s * .42, s * .36, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = "#26212f";
-  for (const wx of [-.26, 0, .26]) for (const wy of [-.33, .33]) {
-    roundRect(ctx, (wx - .09) * s, (wy - .07) * s, .18 * s, .14 * s, .04 * s); ctx.fill();
+  if (WHEELS[gear.wheels]) WHEELS[gear.wheels](ctx, s, now);
+  else {
+    ctx.fillStyle = "#26212f";
+    for (const wx of [-.26, 0, .26]) for (const wy of [-.33, .33]) {
+      roundRect(ctx, (wx - .09) * s, (wy - .07) * s, .18 * s, .14 * s, .04 * s); ctx.fill();
+    }
   }
   ctx.strokeStyle = "#26212f"; ctx.lineWidth = s * .05;
   ctx.beginPath(); ctx.moveTo(-.3 * s, -.27 * s); ctx.lineTo(.3 * s, -.27 * s); ctx.moveTo(-.3 * s, .27 * s); ctx.lineTo(.3 * s, .27 * s); ctx.stroke();
@@ -47,7 +50,8 @@ function drawRover(ctx, x, y, s, angle, alpha, gear, now = performance.now()) {
   ctx.fillStyle = bodyPaint(ctx, s, paint, now);
   roundRect(ctx, -.32 * s, -.22 * s, .62 * s, .44 * s, .08 * s); ctx.fill();
   if (paint.draw) {
-    ctx.save(); ctx.clip(); paint.draw(ctx, s, now); ctx.restore();
+    // The whole look goes along: Mecha reads its level (gear.mk) from it.
+    ctx.save(); ctx.clip(); paint.draw(ctx, s, now, gear); ctx.restore();
     roundRect(ctx, -.32 * s, -.22 * s, .62 * s, .44 * s, .08 * s);
   }
   ctx.strokeStyle = "#6e6290"; ctx.lineWidth = Math.max(1, s * .03); ctx.stroke();
@@ -62,6 +66,8 @@ function drawRover(ctx, x, y, s, angle, alpha, gear, now = performance.now()) {
   ctx.beginPath(); ctx.arc(.15 * s, 0, s * .1, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#231d3f"; roundRect(ctx, .18 * s, -.06 * s, .1 * s, .12 * s, .02 * s); ctx.fill();
   ctx.fillStyle = "#8cf2c6"; ctx.beginPath(); ctx.arc(.25 * s, 0, s * .025, 0, 7); ctx.fill();
+  const set = fullSet(gear);
+  if (set) setBonus(ctx, s, set, now);
   ctx.restore();
 }
 function drawTopper(ctx, s, topper, now) {
@@ -220,6 +226,53 @@ function drawTopper(ctx, s, topper, now) {
       ctx.fillStyle = `hsl(${k * 50},95%,62%)`;
       ctx.beginPath(); ctx.moveTo((x - .03) * s, 0); ctx.lineTo((x + .02) * s, -h * s); ctx.lineTo((x + .04) * s, 0); ctx.lineTo((x + .02) * s, h * s); ctx.closePath(); ctx.fill();
     }
+  } else if (topper === "donut") {   // a pink-iced donut with sprinkles
+    ctx.fillStyle = "#d9a05a"; ctx.beginPath(); ctx.arc(-.08 * s, 0, s * .16, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ff8ac4"; ctx.beginPath(); ctx.arc(-.08 * s, 0, s * .135, 0, 7); ctx.fill();
+    for (let k = 0; k < 10; k++) {
+      const a = k * .63, r = (.085 + (k % 2) * .03) * s;
+      ctx.fillStyle = ["#ffffff", "#ffd34d", "#4dc3ff", "#7ff07a"][k % 4];
+      ctx.fillRect(-.08 * s + Math.cos(a) * r - s * .012, Math.sin(a) * r - s * .006, s * .024, s * .012);
+    }
+    ctx.fillStyle = "#26212f"; ctx.beginPath(); ctx.arc(-.08 * s, 0, s * .045, 0, 7); ctx.fill();
+  } else if (topper === "goldchain") {   // a heavy gold chain across the deck, a diamond hanging off it
+    ctx.strokeStyle = "#ffd36b"; ctx.lineWidth = Math.max(1.5, s * .035); ctx.shadowColor = "#a07a20"; ctx.shadowBlur = s * .05;
+    for (let k = 0; k < 9; k++) {
+      const u = k / 8, x = (-.25 + .3 * Math.sin(u * Math.PI)) * s, y = (-.2 + u * .4) * s;
+      ctx.beginPath(); ctx.ellipse(x, y, s * .035, s * .022, k % 2 ? 1.2 : -.3, 0, 7); ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    const tw = CALM ? 1 : .7 + .3 * Math.sin(now / 200);
+    ctx.fillStyle = "#a8fff9"; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = s * .2 * tw;
+    ctx.beginPath(); ctx.moveTo(.08 * s, 0); ctx.lineTo(.0, -.06 * s); ctx.lineTo(-.04 * s, 0); ctx.lineTo(0, .06 * s); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+  } else if (topper === "frostcrown") {   // an icy crown, glowing, with a frosty breath round it
+    const k = CALM ? 1 : .75 + .25 * Math.sin(now / 300);
+    ctx.fillStyle = `rgba(200,240,255,${.35 * k})`; ctx.beginPath(); ctx.arc(-.08 * s, 0, s * .26, 0, 7); ctx.fill();
+    ctx.fillStyle = "#c8f4ff"; ctx.strokeStyle = "#4aa8d8"; ctx.lineWidth = Math.max(1, s * .02);
+    ctx.shadowColor = "#8fe3ff"; ctx.shadowBlur = s * .3 * k;
+    ctx.beginPath(); ctx.moveTo(-.22 * s, .12 * s);
+    for (const [px, py] of [[-.24, -.16], [-.17, -.04], [-.12, -.24], [-.07, -.04], [-.02, -.18], [.04, -.03], [.06, .12]]) ctx.lineTo(px * s, py * s);
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = "#4dc3ff"; for (const [px, py] of [[-.12, -.15], [-.18, .04], [-.02, .04]]) { ctx.beginPath(); ctx.arc(px * s, py * s, s * .02, 0, 7); ctx.fill(); }
+  } else if (topper === "lasereyes") {   // two red beams out the front of the camera
+    const k = CALM ? 1 : .7 + .3 * Math.sin(now / 70);
+    ctx.lineCap = "round";
+    for (const y of [-.03, .03]) {
+      ctx.strokeStyle = `rgba(255,40,60,${.55 * k})`; ctx.lineWidth = s * .07; ctx.shadowColor = "#ff2e3d"; ctx.shadowBlur = s * .3;
+      ctx.beginPath(); ctx.moveTo(.25 * s, y * s); ctx.lineTo(.95 * s, y * 3 * s); ctx.stroke();
+      ctx.strokeStyle = "#ffe0e0"; ctx.lineWidth = s * .02;
+      ctx.beginPath(); ctx.moveTo(.25 * s, y * s); ctx.lineTo(.95 * s, y * 3 * s); ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  } else if (topper === "flowercrown") {   // a ring of flowers
+    for (let k = 0; k < 7; k++) {
+      const a = k * Math.PI * 2 / 7, x = -.08 + Math.cos(a) * .14, y = Math.sin(a) * .14;
+      ctx.fillStyle = ["#ff8ac4", "#ffd34d", "#ffffff", "#b07aff"][k % 4];
+      for (let j = 0; j < 5; j++) { const b = j * 1.26; ctx.beginPath(); ctx.arc((x + Math.cos(b) * .028) * s, (y + Math.sin(b) * .028) * s, s * .024, 0, 7); ctx.fill(); }
+      ctx.fillStyle = "#ffb347"; ctx.beginPath(); ctx.arc(x * s, y * s, s * .018, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = "#4f9a3a"; for (let k = 0; k < 7; k++) { const a = (k + .5) * Math.PI * 2 / 7; ctx.beginPath(); ctx.ellipse((-.08 + Math.cos(a) * .14) * s, Math.sin(a) * .14 * s, s * .03, s * .014, a, 0, 7); ctx.fill(); }
   } else {
     ctx.strokeStyle = "#6e6290"; ctx.beginPath(); ctx.moveTo(-.05 * s, -.14 * s); ctx.lineTo(-.16 * s, -.36 * s); ctx.stroke();
     ctx.fillStyle = "#ffb547"; ctx.beginPath(); ctx.arc(-.16 * s, -.36 * s, s * .035, 0, 7); ctx.fill();
@@ -831,3 +884,279 @@ Object.assign(PETS, {
     }));
   },
 });
+
+// ---- Batch 2 (STRANGE_PLANET_SKINS.md): wheels, Mecha, zone-master
+// legendaries, the practice parks' gifts, and set bonuses.
+
+// The six wheels, as boxes: w by h, each at (x, y) with the colour or
+// gradient `fill` gives it.
+const WHEEL_SPOTS = [[-.26, -.33], [0, -.33], [.26, -.33], [-.26, .33], [0, .33], [.26, .33]];
+function wheelBoxes(ctx, s, fill, w = .18, h = .14) {
+  WHEEL_SPOTS.forEach(([x, y], k) => {
+    ctx.fillStyle = typeof fill === "function" ? fill(k, x, y) : fill;
+    roundRect(ctx, (x - w / 2) * s, (y - h / 2) * s, w * s, h * s, .04 * s); ctx.fill();
+  });
+}
+// Flames off the back of each wheel, `len` long; blue ones for rockets.
+function wheelFlames(ctx, s, now, len, blue) {
+  for (const [x, y] of WHEEL_SPOTS) {
+    const l = len * (CALM ? 1 : .8 + .4 * hash(Math.floor(now / 70), x * 10 + y * 3));
+    const grad = ctx.createLinearGradient((x - .08) * s, 0, (x - .08 - l) * s, 0);
+    grad.addColorStop(0, blue ? "rgba(255,255,230,.95)" : "rgba(255,240,150,.95)");
+    grad.addColorStop(.4, blue ? "rgba(120,200,255,.85)" : "rgba(255,140,40,.85)");
+    grad.addColorStop(1, blue ? "rgba(70,60,220,0)" : "rgba(220,40,20,0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.moveTo((x - .08) * s, (y - .05) * s); ctx.quadraticCurveTo((x - .08 - l * .5) * s, y * s, (x - .08 - l) * s, y * s);
+    ctx.quadraticCurveTo((x - .08 - l * .5) * s, y * s, (x - .08) * s, (y + .05) * s); ctx.fill();
+  }
+}
+const WHEELS = {
+  monster(ctx, s) {   // big chunky tyres with deep tread
+    wheelBoxes(ctx, s, "#1a1720", .24, .2);
+    ctx.fillStyle = "#4a4458";
+    for (const [x, y] of WHEEL_SPOTS) for (let k = 0; k < 4; k++) ctx.fillRect((x - .1 + k * .055) * s, (y - .09) * s, .025 * s, .18 * s);
+  },
+  neonwheels(ctx, s, now) {   // dark wheels with rims that glow
+    wheelBoxes(ctx, s, "#1a1720");
+    ctx.strokeStyle = "#5af0ff"; ctx.lineWidth = Math.max(1, s * .025); ctx.shadowColor = "#5af0ff"; ctx.shadowBlur = s * .2 * pulse(now, 250);
+    for (const [x, y] of WHEEL_SPOTS) { roundRect(ctx, (x - .08) * s, (y - .06) * s, .16 * s, .12 * s, .04 * s); ctx.stroke(); }
+    ctx.shadowBlur = 0;
+  },
+  flames(ctx, s, now) {   // fire off the back of every wheel
+    wheelFlames(ctx, s, now, .16, false);
+    wheelBoxes(ctx, s, "#26212f");
+    ctx.fillStyle = "#ff9d3c"; for (const [x, y] of WHEEL_SPOTS) { ctx.beginPath(); ctx.arc(x * s, y * s, s * .03, 0, 7); ctx.fill(); }
+  },
+  treads(ctx, s, now) {   // a track down each side, its links rolling
+    const roll = CALM ? 0 : (now / 400) % 1;
+    for (const y of [-.33, .33]) {
+      ctx.fillStyle = "#2e3a2a"; roundRect(ctx, -.38 * s, (y - .09) * s, .76 * s, .18 * s, .08 * s); ctx.fill();
+      ctx.fillStyle = "#56664a";
+      for (let k = 0; k < 10; k++) ctx.fillRect((-.36 + ((k + roll) % 10) * .072) * s, (y - .08) * s, .025 * s, .16 * s);
+    }
+  },
+  hover(ctx, s, now) {   // no wheels: four glowing pads it floats on
+    for (const [x, y] of [[-.22, -.3], [.22, -.3], [-.22, .3], [.22, .3]]) {
+      const k = pulse(now, 200 + x * 100);
+      const grad = ctx.createRadialGradient(x * s, y * s, 0, x * s, y * s, .16 * s);
+      grad.addColorStop(0, `rgba(200,250,255,${k})`); grad.addColorStop(.5, `rgba(90,200,255,${.6 * k})`); grad.addColorStop(1, "rgba(90,200,255,0)");
+      ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(x * s, y * s, .16 * s, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#9aa3b5"; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.arc(x * s, y * s, .07 * s, 0, 7); ctx.stroke();
+    }
+  },
+  goldwheels(ctx, s, now) {   // gold rims, glinting
+    wheelBoxes(ctx, s, "#1a1720");
+    wheelBoxes(ctx, s, "#ffd36b", .12, .09);
+    const k = CALM ? 2 : Math.floor(now / 300) % 6;
+    const [x, y] = WHEEL_SPOTS[k];
+    ctx.fillStyle = "#ffffff"; ctx.font = `${Math.round(s * .1)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("✦", (x + .04) * s, (y - .03) * s);
+  },
+  rocketboots(ctx, s, now) {   // rocket jets out the back of every wheel
+    wheelFlames(ctx, s, now, .3, true);
+    wheelBoxes(ctx, s, "#c3cad6");
+    ctx.fillStyle = "#ff5a5a"; for (const [x, y] of WHEEL_SPOTS) ctx.fillRect((x - .09) * s, (y - .02) * s, .18 * s, .04 * s);
+  },
+  skates(ctx, s) {   // silver blades in place of wheels
+    for (const y of [-.33, .33]) {
+      ctx.strokeStyle = "#e8edf5"; ctx.lineWidth = s * .03; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-.38 * s, y * s); ctx.lineTo(.32 * s, y * s); ctx.quadraticCurveTo(.4 * s, y * s, .38 * s, (y - .06 * Math.sign(y)) * s); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; for (const x of [-.26, 0, .26]) { roundRect(ctx, (x - .07) * s, (y - .06) * s, .14 * s, .12 * s, .03 * s); ctx.fill(); }
+    }
+  },
+  rainbowwheels(ctx, s, now) {   // every wheel a different colour, the colours rolling round
+    const h = CALM ? 0 : now / 10;
+    wheelBoxes(ctx, s, k => `hsl(${(h + k * 60) % 360},90%,60%)`);
+    wheelBoxes(ctx, s, "rgba(255,255,255,.45)", .08, .05);
+  },
+};
+
+Object.assign(PAINTS, {
+  mecha: {base: "#5a6378", swatch: "linear-gradient(135deg, #5a6378 40%, #ffd34d 40% 48%, #5a6378 48% 70%, #5af0ff 70% 76%, #5a6378 76%)", draw(ctx, s, now, gear) {
+    // Armour that gets bigger as the student earns stars: Mk I, II, III.
+    const mk = (gear && gear.mk) || 1;
+    ctx.strokeStyle = "#3a4152"; ctx.lineWidth = Math.max(1, s * .015);
+    for (const x of [-.18, -.04, .1]) { ctx.beginPath(); ctx.moveTo(x * s, -.22 * s); ctx.lineTo(x * s, .22 * s); ctx.stroke(); }
+    ctx.fillStyle = "#8a93a8"; for (const [x, y] of [[-.28, -.18], [-.28, .18], [-.07, -.18], [-.07, .18]]) { ctx.beginPath(); ctx.arc(x * s, y * s, s * .012, 0, 7); ctx.fill(); }
+    // A hazard stripe at the back.
+    for (let k = 0; k < 6; k++) {
+      ctx.fillStyle = k % 2 ? "#26212f" : "#ffd34d";
+      ctx.beginPath(); ctx.moveTo(-.32 * s, (-.22 + k * .075) * s); ctx.lineTo(-.26 * s, (-.22 + k * .075) * s); ctx.lineTo(-.26 * s, (-.145 + k * .075) * s); ctx.lineTo(-.32 * s, (-.145 + k * .075) * s); ctx.fill();
+    }
+    if (mk >= 2) {   // red shoulder plates
+      ctx.fillStyle = "#d63a2a";
+      for (const y of [-.22, .14]) { roundRect(ctx, -.2 * s, y * s, .26 * s, .08 * s, .02 * s); ctx.fill(); }
+      ctx.fillStyle = "#ff8a7a"; for (const y of [-.2, .16]) ctx.fillRect(-.18 * s, y * s, .22 * s, .015 * s);
+    }
+    if (mk >= 3) {   // a glowing visor and two jet vents
+      const k = CALM ? 1 : .7 + .3 * Math.sin(now / 180);
+      ctx.fillStyle = `rgba(90,240,255,${k})`; ctx.shadowColor = "#5af0ff"; ctx.shadowBlur = s * .25;
+      roundRect(ctx, -.02 * s, -.12 * s, .05 * s, .24 * s, .02 * s); ctx.fill();
+      ctx.fillStyle = `rgba(255,160,60,${k})`; ctx.shadowColor = "#ff9d3c";
+      for (const y of [-.08, .08]) { ctx.beginPath(); ctx.arc(-.21 * s, y * s, s * .03, 0, 7); ctx.fill(); }
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#ffd36b"; ctx.lineWidth = s * .02;
+      roundRect(ctx, -.31 * s, -.21 * s, .6 * s, .42 * s, .07 * s); ctx.stroke();
+    }
+    ctx.fillStyle = "#e8edf5"; ctx.font = `800 ${Math.round(s * .07)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.save(); ctx.translate(-.12 * s, 0); ctx.rotate(Math.PI / 2); ctx.fillText("MK " + ["I", "II", "III"][mk - 1], 0, 0); ctx.restore();
+  }},
+  banana: {base: "#ffe14d", swatch: "linear-gradient(90deg, #5a3a1a 8%, #ffe14d 8% 92%, #5a3a1a 92%)", draw(ctx, s) {
+    ctx.strokeStyle = "rgba(200,160,30,.6)"; ctx.lineWidth = Math.max(1, s * .015);
+    for (const y of [-.1, 0, .1]) { ctx.beginPath(); ctx.moveTo(-.3 * s, y * s); ctx.quadraticCurveTo(0, (y + .05) * s, .3 * s, y * s); ctx.stroke(); }
+    ctx.fillStyle = "#5a3a1a"; ctx.fillRect(-.32 * s, -.22 * s, .04 * s, .44 * s); ctx.fillRect(.27 * s, -.22 * s, .04 * s, .44 * s);
+    ctx.fillStyle = "rgba(110,70,20,.55)";
+    for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.arc((-.24 + hash(k, 180) * .48) * s, (-.18 + hash(k, 181) * .36) * s, s * .012, 0, 7); ctx.fill(); }
+  }},
+  sharkbite: {base: "#7d93a8", swatch: "linear-gradient(#7d93a8 45%, #ffffff 45% 55%, #7d93a8 55%)", draw(ctx, s) {
+    // A grinning shark face on the deck, looking up the screen like the creeper.
+    ctx.save(); ctx.translate(-.06 * s, 0); ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = "#c33a4a"; ctx.beginPath(); ctx.ellipse(0, .1 * s, .17 * s, .08 * s, 0, 0, Math.PI); ctx.lineTo(-.17 * s, .1 * s); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    for (let k = 0; k < 7; k++) { const x = (-.15 + k * .05) * s; ctx.beginPath(); ctx.moveTo(x, .1 * s); ctx.lineTo(x + .025 * s, .15 * s); ctx.lineTo(x + .05 * s, .1 * s); ctx.fill(); }
+    for (const x of [-.13, .13]) {
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x * s, -.04 * s, .035 * s, 0, 7); ctx.fill();
+      ctx.fillStyle = "#1b1530"; ctx.beginPath(); ctx.arc(x * s, -.04 * s, .018 * s, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = "#4a5a6c"; ctx.lineWidth = Math.max(1, s * .015);
+    for (const y of [-.19, .19]) for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo((.04 + k * .04) * s, y * s); ctx.lineTo((.06 + k * .04) * s, y * .7 * s); ctx.stroke(); }
+  }},
+  diamondarmor: {base: "#4ee6e0", swatch: "linear-gradient(135deg, #a8fff9, #2aa3a0 50%, #a8fff9)", draw(ctx, s, now) {
+    // Bevelled plates, and a shine that sweeps across.
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) {
+      const x = -.32 + i * .155, y = -.22 + j * .147;
+      ctx.fillStyle = (i + j) % 2 ? "#3cc9c4" : "#5ee8e2"; ctx.fillRect(x * s, y * s, .155 * s, .147 * s);
+      ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(x * s, y * s, .155 * s, .02 * s); ctx.fillRect(x * s, y * s, .02 * s, .147 * s);
+      ctx.fillStyle = "rgba(0,60,70,.35)"; ctx.fillRect(x * s, (y + .127) * s, .155 * s, .02 * s);
+    }
+    const u = CALM ? .3 : (now / 1600) % 1.6 - .3, grad = ctx.createLinearGradient((u - .2) * s, 0, (u + .2) * s, 0);
+    grad.addColorStop(0, "rgba(255,255,255,0)"); grad.addColorStop(.5, "rgba(255,255,255,.7)"); grad.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = grad; ctx.fillRect(-.32 * s, -.22 * s, .62 * s, .44 * s);
+  }},
+  goldrush: {base: "#c79a2a", swatch: "linear-gradient(135deg, #fff6d0, #ffd36b 40%, #c79a2a)", draw(ctx, s, now) {
+    // Stacked gold bars, twinkling.
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+      const x = -.31 + i * .15 + (j % 2) * .075, y = -.21 + j * .105;
+      ctx.fillStyle = "#ffd36b"; ctx.strokeStyle = "#a07a20"; ctx.lineWidth = Math.max(1, s * .01);
+      roundRect(ctx, x * s, y * s, .13 * s, .085 * s, .015 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff6d0"; ctx.fillRect((x + .015) * s, (y + .012) * s, .1 * s, .015 * s);
+    }
+    ctx.fillStyle = "#ffffff"; ctx.font = `${Math.round(s * .09)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (let k = 0; k < 4; k++) {
+      ctx.globalAlpha = CALM ? .8 : Math.max(0, Math.sin(now / 250 + k * 1.7));
+      ctx.fillText("✦", (-.25 + hash(k, 190) * .5) * s, (-.17 + hash(k, 191) * .34) * s);
+    }
+    ctx.globalAlpha = 1;
+  }},
+});
+
+Object.assign(GLOWS, {
+  confetti(ctx, s, now) {   // confetti falling all round the rover
+    for (let k = 0; k < 14; k++) {
+      const u = CALM ? hash(k, 200) : (now / 1500 + hash(k, 200)) % 1, a = hash(k, 201) * 7;
+      const x = Math.cos(a) * s * (.45 + hash(k, 202) * .2), y = (-.6 + u * 1.2) * s * .8;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(CALM ? k : now / 200 + k);
+      ctx.fillStyle = ["#ff5a7a", "#ffd34d", "#4dc3ff", "#7ff07a", "#b07aff"][k % 5];
+      ctx.globalAlpha = Math.min(1, 4 * Math.min(u, 1 - u)) * ctx.globalAlpha;
+      ctx.fillRect(-s * .03, -s * .012, s * .06, s * .024);
+      ctx.restore();
+    }
+  },
+  portal(ctx, s, now) {   // an orange and a blue portal swirling underneath
+    const spin = CALM ? 0 : now / 300;
+    for (const [rgb, dir, r] of [["255,140,40", 1, .62], ["60,140,255", -1, .5]]) {
+      ctx.strokeStyle = `rgba(${rgb},.85)`; ctx.lineWidth = s * .06; ctx.shadowColor = `rgb(${rgb})`; ctx.shadowBlur = s * .3;
+      ctx.setLineDash([s * .25, s * .1]); ctx.lineDashOffset = dir * spin * s * .3;
+      ctx.beginPath(); ctx.ellipse(0, 0, r * s, r * .85 * s, 0, 0, 7); ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.shadowBlur = 0;
+  },
+});
+
+Object.assign(PETS, {
+  hamster(ctx, s, t) {   // a hamster running in a see-through ball
+    const roll = t / 150;
+    ctx.fillStyle = "#e0a060"; ctx.beginPath(); ctx.ellipse(0, .08 * s, .2 * s, .16 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff0dc"; ctx.beginPath(); ctx.ellipse(.06 * s, .12 * s, .1 * s, .08 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#e0a060"; ctx.beginPath(); ctx.arc(.14 * s, -.05 * s, .12 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ff9ec4"; ctx.beginPath(); ctx.arc(.1 * s, -.16 * s, .04 * s, 0, 7); ctx.fill();
+    eyes(ctx, s, [.18], -.07, .03);
+    ctx.fillStyle = "#c07a40"; for (const x of [-.1, .08]) ctx.fillRect(x * s, (.2 + Math.sin(roll * 4 + x * 9) * .03) * s, .05 * s, .06 * s);
+    ctx.fillStyle = "rgba(200,240,255,.22)"; ctx.strokeStyle = "rgba(220,245,255,.85)"; ctx.lineWidth = s * .03;
+    ctx.beginPath(); ctx.arc(0, 0, .42 * s, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(220,245,255,.4)"; ctx.lineWidth = s * .02;
+    for (let k = 0; k < 3; k++) { const a = roll + k * 2.1; ctx.beginPath(); ctx.ellipse(0, 0, .42 * s * Math.abs(Math.cos(a)), .42 * s, 0, 0, 7); ctx.stroke(); }
+  },
+  puppy(ctx, s, t) {   // a puppy face, ears flopping, tongue out
+    const flop = Math.sin(t / 200) * .15;
+    ctx.fillStyle = "#8a5a3a";
+    for (const side of [-1, 1]) { ctx.save(); ctx.translate(side * .24 * s, -.12 * s); ctx.rotate(side * (.3 + flop)); ctx.beginPath(); ctx.ellipse(0, .12 * s, .09 * s, .18 * s, 0, 0, 7); ctx.fill(); ctx.restore(); }
+    ctx.fillStyle = "#d9a070"; ctx.beginPath(); ctx.arc(0, 0, .28 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#f2d2b0"; ctx.beginPath(); ctx.ellipse(0, .1 * s, .15 * s, .12 * s, 0, 0, 7); ctx.fill();
+    eyes(ctx, s, [-.11, .11], -.06, .05);
+    ctx.fillStyle = "#1b1530"; ctx.beginPath(); ctx.ellipse(0, .04 * s, .05 * s, .035 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ff6f9f"; ctx.beginPath(); ctx.ellipse(0, .19 * s, .05 * s, .07 * s, 0, 0, 7); ctx.fill();
+  },
+  frog(ctx, s, t) {   // a frog, its throat puffing in and out
+    const puff = 1 + Math.max(0, Math.sin(t / 250)) * .3;
+    ctx.fillStyle = "#4caf50"; ctx.beginPath(); ctx.ellipse(0, .1 * s, .32 * s, .22 * s, 0, 0, 7); ctx.fill();
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(side * .28 * s, .26 * s, .12 * s, .06 * s, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#c8f0a0"; ctx.beginPath(); ctx.ellipse(0, .2 * s, .12 * s * puff, .08 * s * puff, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#4caf50"; for (const x of [-.15, .15]) { ctx.beginPath(); ctx.arc(x * s, -.12 * s, .1 * s, 0, 7); ctx.fill(); }
+    eyes(ctx, s, [-.15, .15], -.13, .055);
+    ctx.strokeStyle = "#2a6a2e"; ctx.lineWidth = s * .025; ctx.beginPath(); ctx.arc(0, .02 * s, .14 * s, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
+  },
+  galaxydragon(ctx, s, t) {   // a dragon made of night sky, stars on its wings
+    const flap = Math.sin(t / 110);
+    ctx.shadowColor = "#b07aff"; ctx.shadowBlur = s * .4;
+    for (const side of [-1, 1]) {
+      ctx.save(); ctx.scale(side, 1); ctx.rotate(-.3 + flap * .35);
+      ctx.beginPath(); ctx.moveTo(.08 * s, -.05 * s); ctx.lineTo(.55 * s, -.42 * s); ctx.lineTo(.46 * s, -.12 * s); ctx.lineTo(.55 * s, .04 * s); ctx.closePath();
+      ctx.fillStyle = "#3a1a7a"; ctx.fill();
+      ctx.fillStyle = "#ffffff"; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc((.2 + k * .08) * s, (-.08 - k * .06 + hash(k, 210) * .05) * s, s * .015, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    ctx.fillStyle = "#2a1460"; ctx.beginPath(); ctx.ellipse(0, .1 * s, .22 * s, .26 * s, 0, 0, 7); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#c69bff"; ctx.beginPath(); ctx.ellipse(0, .16 * s, .12 * s, .17 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#2a1460"; ctx.beginPath(); ctx.arc(0, -.22 * s, .2 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffd36b";
+    for (const x of [-.1, .1]) { ctx.beginPath(); ctx.moveTo((x - .04) * s, -.36 * s); ctx.lineTo(x * 1.4 * s, -.52 * s); ctx.lineTo((x + .04) * s, -.36 * s); ctx.fill(); }
+    ctx.fillStyle = "#5af0ff"; for (const x of [-.08, .08]) { ctx.beginPath(); ctx.arc(x * s, -.24 * s, .045 * s, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#ffffff"; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc((-.12 + hash(k, 211) * .24) * s, (.0 + hash(k, 212) * .3) * s, s * .012, 0, 7); ctx.fill(); }
+  },
+});
+
+// Packs: wear every piece of one and the rover gets its set bonus, orbs in
+// the pack's colour circling it. The garage shows how many are on.
+const PACKS = {
+  boom: {name: "Blocky Boom", rgb: "93,174,63", items: {paint: "creeper", pet: "minicreeper", horn: "hiss", dance: "kaboom"}},
+  spooky: {name: "Spooky", rgb: "156,255,107", items: {paint: "skeleton", pet: "bat", glow: "jacko", world: "haunted"}},
+  ninja: {name: "Ninja", rgb: "227,38,47", items: {paint: "ninja", topper: "ninjaband", trail: "clones", dance: "smokebomb"}},
+  dino: {name: "Dino", rgb: "255,157,60", items: {paint: "dino", pet: "trex", horn: "roar", world: "jurassic"}},
+  thunder: {name: "Thunder", rgb: "255,225,77", items: {paint: "storm", trail: "lightning", glow: "electric", dance: "tornado"}},
+  sparkle: {name: "Sparkle", rgb: "255,138,216", items: {paint: "cottoncandy", topper: "unicorn", pet: "axolotl", trail: "rainbow"}},
+};
+function fullSet(gear) {
+  return Object.values(PACKS).find(p => Object.entries(p.items).every(([slot, key]) => gear[slot] === key)) || null;
+}
+// The pack an item belongs to, and how many of its pieces this look wears.
+function packOf(slot, key, gear) {
+  const pack = Object.values(PACKS).find(p => p.items[slot] === key);
+  if (!pack) return null;
+  const pieces = Object.entries(pack.items);
+  return {pack, on: pieces.filter(([sl, k]) => gear[sl] === k).length, of: pieces.length};
+}
+function setBonus(ctx, s, pack, now) {
+  const spin = CALM ? 0 : now / 600;
+  ctx.strokeStyle = `rgba(${pack.rgb},.35)`; ctx.lineWidth = Math.max(1, s * .02);
+  ctx.beginPath(); ctx.ellipse(0, 0, s * .58, s * .5, 0, 0, 7); ctx.stroke();
+  ctx.shadowColor = `rgb(${pack.rgb})`; ctx.shadowBlur = s * .3;
+  for (let k = 0; k < 3; k++) {
+    const a = spin + k * Math.PI * 2 / 3;
+    ctx.fillStyle = `rgb(${pack.rgb})`; ctx.beginPath(); ctx.arc(Math.cos(a) * s * .58, Math.sin(a) * s * .5, s * .055, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(Math.cos(a) * s * .58, Math.sin(a) * s * .5, s * .022, 0, 7); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+}
