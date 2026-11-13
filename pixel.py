@@ -911,6 +911,7 @@ CHAPTERS = [
     {"key": "h", "name": "Come Alive", "icon": "✨"},
     {"key": "b", "name": "Again! Again!", "icon": "🔁"},
     {"key": "m", "name": "My Move", "icon": "🌟"},
+    {"key": "p", "name": "Prop Hunt", "icon": "🫥"},
 ]
 
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
@@ -1058,6 +1059,24 @@ LEVELS = [
                "A loop repeats the lines pushed in under it. Try  for i in range(3):  and push  jump()  in under it.",
                "spin()\nfor i in range(3):\n    jump()\n    hearts()\ndance()\ncheer()"],
      "reference": "spin()\nfor i in range(3):\n    jump()\n    hearts()\ndance()\ncheer()"},
+
+    # A side mission: it opens with the Hang out, not after m1, and Prop Hunt needs it.
+    {"key": "p1", "chapter": 4, "name": "Your Squeak", "adds": ["shake", "sound"], "python": [], "side": True,
+     "pip": "Prop Hunt time! When you hide as a prop, you get a Squeak button. Pressing it runs THIS code, "
+            "so your prop shakes, makes a noise and talks for everyone. Brave hiders squeak!",
+     "job": "Make your squeak: shake, make a sound, and say something.",
+     "coach": [
+               ('shake()', 'Your prop wiggles. Sneaky!'),
+               ('sound("pop")', 'Your prop makes a pop sound. Everyone hears it!'),
+               ('say("Find me!")', 'Your prop talks. This line gets you all 3 stars, and Prop Hunt opens!'),
+     ],
+     "goals": [("Your prop shakes", lambda r: r.n("shake") >= 1, "Your prop didn't shake yet. Type  shake()"),
+               ("It makes a sound", lambda r: r.n("sound") >= 1, 'Add a sound. Type  sound("pop")'),
+               ("It says a hiding word", lambda r: any(s in ROOM_SAYS for s in r.said),
+                'Make it say a word from the list, like  say("Find me!")')],
+     "hints": ['Each line is one thing your prop does. Commands have brackets, like  shake()',
+               'shake()\nsound("pop")\nsay("Find me!")'],
+     "reference": 'shake()\nsound("pop")\nsay("Find me!")'},
 ]
 LEVEL_ORDER = [lv["key"] for lv in LEVELS]
 LEVEL_BY_KEY = {lv["key"]: lv for lv in LEVELS}
@@ -1078,6 +1097,7 @@ ROOM_WORDS = {
     "Wedding": ["Here comes the bride!", "Do you promise?", "I do!", "I do too!", "You look beautiful!", "Congratulations!",
                 "Let's eat cake!", "Best wedding ever!", "Catch the flowers!"],
     "Happy": ["Hello!", "Hooray!", "I love you!", "Thank you!", "Ha ha ha!", "Wow!", "Yes!", "You're my best friend!"],
+    "Hiding": ["Find me!", "Squeak!", "Over here!", "You can't see me!", "Peekaboo!", "I'm a rock!"],
     "Story": ["Look over there!", "Come with me!", "Oh no!", "Help!", "I have an idea!", "Follow me!", "What was that?", "We did it!", "Bye bye!"],
 }
 ROOM_SAYS = {word for words in ROOM_WORDS.values() for word in words}

@@ -506,7 +506,7 @@ const PalStage = (() => {
     const THING_SIZES = [1, 1.35, 1.7];
     function thingStep(th, s, now, sound) {
       th.act = s.do; th.actFrom = now; th.actMs = s.ms;
-      if (s.do === "say") { bubble("t" + th.id, s.text, Math.min(5200, 1300 + s.text.length * 55)); if (sound) SFX.play("blip"); }
+      if (s.do === "say") { bubble(th.key || "t" + th.id, s.text, Math.min(5200, 1300 + s.text.length * 55)); if (sound) SFX.play("blip"); }
       else if (s.do === "sound") { if (sound) SFX.play(s.name); }
       else if (s.do === "size") { th.grew = THING_SIZES[th.size - 1] || 1; th.size = s.to; if (sound) SFX.play("boing"); }
       else if (s.do === "hide" || s.do === "appear") { th.hidden = s.do === "hide"; pop(th.x, roomBase(th) - 20, ["#ffffff", "#c5a3ff"]); if (sound) SFX.play("whoosh"); }
@@ -514,8 +514,8 @@ const PalStage = (() => {
       else if (s.do === "hearts" || s.do === "stars" || s.do === "confetti") { roomFx(s.do, th.x); if (sound) SFX.play(FX_SOUND[s.do]); }
       else if (MOVE_SOUND[s.do] && sound) SFX.play(MOVE_SOUND[s.do]);
     }
-    function stepThings(now) {
-      for (const th of state.placed) {
+    function stepThings(now, list = state.placed) {
+      for (const th of list) {
         if (!th.queue || now < th.queueAt) continue;
         const s = th.queue.shift();
         if (!s) { th.queue = null; th.act = null; continue; }
@@ -598,6 +598,8 @@ const PalStage = (() => {
     function roomStop() {
       if (state && state.room) for (const m of state.room) clearTag(m);
       if (state) state.room = null;
+      for (const q of gameProps) if (q.tag) q.tag.remove();
+      gameProps = [];
       stars = [];
       for (const key of Object.keys(bubbles)) if (key.startsWith("s")) clearBubble(key);
     }
@@ -667,6 +669,7 @@ const PalStage = (() => {
       }
       for (const m of state.room) stepBuddies(m, dt, now);
       stepThings(now);
+      stepThings(now, gameProps);
       const mine = state.room.find(m => m.me);
       if (mine && hooks.tick) hooks.tick(mine);
       // The camera follows your pal, unless the page has its own idea (the projector does).
@@ -773,12 +776,54 @@ const PalStage = (() => {
       m.propArt = {pal: m.pal, art};
       return art;
     }
+    // ---- Prop Hunt: the props out in the world. The server sends one shuffled list with no
+    // names, so this screen can't tell a friend from a look-alike either. Kept between polls
+    // so a squeak can play on one.
+    const PROP_SCALE = 2;
+    let gameProps = [];
+    function syncGameProps() {
+      const g = state.game, rows = (g && g.kind === "prop" && g.props) || [];
+      const old = new Map(gameProps.map(q => [q.id, q])), ids = new Set(rows.map(r => r.id));
+      for (const q of gameProps) if (!ids.has(q.id)) { clearBubble(q.key); if (q.tag) q.tag.remove(); }
+      gameProps = rows.map(r => Object.assign(old.get(r.id) || {gprop: true, id: r.id, key: "g" + r.id, queue: null, queueAt: 0, act: null,
+                                                                  actFrom: 0, actMs: 0, size: 1, grew: 1}, {x: r.x, y: r.y, pal: r.pal}));
+    }
+    function paintGameProp(q, now, t) {
+      const art = propSprite(q), game = state.game;
+      if (!art) return;
+      const held = Math.min(1, (now - q.actFrom) / (q.actMs || 1)), act = held < 1 ? q.act : null;
+      const reveal = game.phase === "results" && (game.reveal || []).find(r => r.id === q.id);
+      const hop = (act === "jump" ? Math.sin(held * Math.PI) * 16 : 0) + (reveal && !calm ? Math.abs(Math.sin(t * 4 + q.id)) * 5 : 0);
+      const shake = act === "shake" ? Math.sin(held * Math.PI * 10) * 2.5 : 0, squeeze = act === "spin" ? Math.cos(held * Math.PI * 4) : 1;
+      const x = Math.round(q.x + shake), base = Math.round(roomBase(q));
+      g.fillStyle = "#234a3526";       // the same soft shadow the hiding places have
+      g.beginPath(); g.ellipse(x, base + 2, art.feetWide * PROP_SCALE / 2 + 3, Math.max(2, art.feetWide / 4), 0, 0, Math.PI * 2); g.fill();
+      if (game.mine === q.id) {         // only you are told which one is you
+        g.strokeStyle = "#ffd27a"; g.lineWidth = 1.5;
+        g.beginPath(); g.ellipse(x, base + 2, art.feetWide * PROP_SCALE / 2 + 6, Math.max(3, art.feetWide / 3), 0, 0, Math.PI * 2); g.stroke();
+      }
+      if ((game.checked || []).includes(q.id)) g.globalAlpha = .45;       // the seeker already looked here
+      g.save(); g.translate(x, base - hop); g.scale(PROP_SCALE * squeeze, PROP_SCALE);
+      g.drawImage(art.cv, -art.axis, -art.feet);
+      g.restore();
+      g.globalAlpha = 1;
+      if (reveal && host) {
+        if (!q.tag) { q.tag = document.createElement("div"); q.tag.className = "tag reveal"; host.appendChild(q.tag); }
+        q.tag.textContent = reveal.by + (reveal.seeker ? "'s decoy" : reveal.found ? " 🔎" : " 🏆");
+        q.tag.style.display = "";
+        q.tag.style.left = (x - state.camX) / W * 100 + "%";
+        q.tag.style.top = (base - art.feet * PROP_SCALE - 14 - hop) / H * 100 + "%";
+      } else if (q.tag) q.tag.style.display = "none";
+    }
     function paintRoom(now, t) {
       // Hiding places are painted on the soft canvas underneath. Going from the back to the
       // front, each one cuts its own shape out of the pals already drawn, so a pal standing
       // behind a hiding place is hidden by it and a pal in front of it is not.
-      const covers = typeof PalHang === "undefined" ? [] : (state.cover || []).map(c => ({cover: c, y: c.y}));
-      for (const m of [...covers, ...state.placed, ...state.room.flatMap(p => [p, ...p.buddies])].sort((a, b) => a.y - b.y)) {
+      // Not in Prop Hunt: a prop behind a hiding place would vanish, and nobody could find it.
+      const propRound = state.game && state.game.kind === "prop" && state.game.phase !== "lobby";
+      const covers = typeof PalHang === "undefined" || propRound ? [] : (state.cover || []).map(c => ({cover: c, y: c.y}));
+      syncGameProps();
+      for (const m of [...covers, ...state.placed, ...gameProps, ...state.room.flatMap(p => [p, ...p.buddies])].sort((a, b) => a.y - b.y)) {
         if (m.cover) {
           // Your own hidden pal ducks down behind its hiding place, with just the top peeking over.
           // Nobody else is sent where you are, so only you see this.
@@ -796,6 +841,7 @@ const PalStage = (() => {
           continue;
         }
         if (m.placed) { paintThing(m, now, t); continue; }
+        if (m.gprop) { paintGameProp(m, now, t); continue; }
         if (m.buddy) { if (!m.host.playing && !m.host.concealed && !m.host.prop) paintBuddy(m, now, t); continue; }
         if (m.concealed) { if (m.tag) m.tag.style.display = "none"; continue; }
         if (m.prop) {          // prop hunt: the drawing turned into a piece of the scenery, no face, no tag
@@ -961,6 +1007,17 @@ const PalStage = (() => {
         m.buddies = buddiesOf(m, e.buddies);
         pop(m.x, roomBase(m) - 28, ["#ff8fc7", "#ffd93b", "#ffffff"]);
         if (sound) SFX.play("pop");
+      } else if (e.kind === "squeak" || e.kind === "propfound") {
+        syncGameProps();
+        const q = gameProps.find(q => q.id === e.piece);
+        if (q && e.kind === "squeak") {
+          q.queue = e.steps.slice(); q.queueAt = now; q.qSound = true;     // a squeak is meant to be heard
+          floatUp("❗", q.x, roomBase(q) - 44, "combo");
+        } else if (q) {
+          pop(q.x, roomBase(q) - 16, ["#ffd93b", "#ffffff", "#ff8fc7", "#35d0bd"], calm ? 10 : 34);
+          floatUp("🎉 Found!", q.x, roomBase(q) - 50, "combo");
+          if (state.you || hooks.everySound) SFX.play("tada");
+        }
       } else if (e.kind === "prop" && m) {
         m.prop = !!e.on;
         if (m.tag) m.tag.style.display = m.prop && !m.me ? "none" : "";
@@ -1059,7 +1116,7 @@ const PalStage = (() => {
       for (const who of Object.keys(bubbles)) {
         const b = bubbles[who];
         if (now > b.until) { b.el.remove(); delete bubbles[who]; continue; }
-        const thing = who[0] === "t" && (state.placed || []).find(p => "t" + p.id === who);
+        const thing = who[0] === "t" ? (state.placed || []).find(p => "t" + p.id === who) : who[0] === "g" && gameProps.find(q => q.key === who);
         const inRoom = (state.room || []).find(c => "s" + c.seat === who) || thing;
         const m = inRoom || state.crew.find(c => c.kind === who);
         const x = (m ? m.x : state.x) - (inRoom ? state.camX : 0);

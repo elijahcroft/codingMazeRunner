@@ -1200,7 +1200,7 @@ class TheHangOut(unittest.TestCase):
         entry["show"] = {"title": "Old"}
         state = self.get(f"/pixel/state?id={me}")
         self.assertEqual(state["stars"], 9)
-        self.assertEqual(state["max_stars"], 27)
+        self.assertEqual(state["max_stars"], 30)      # 9 missions and the Your Squeak side mission
 
 
 class TheMarks(unittest.TestCase):

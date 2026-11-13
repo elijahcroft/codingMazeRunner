@@ -600,11 +600,12 @@ function winButtons(r) {
   const hang = !S.hang.needs;
   if (r.hang_opened) return `<button class="btn main" data-view="hang">🎉 Go to the Hang out!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}`;
   if (mode === "m1") return `<button class="btn main" data-view="hang">🎉 Go show everyone!</button>`;
+  if (mode === "p1") return `<button class="btn main" data-view="hang" data-pane-go="games">🫥 Go play Prop Hunt!</button>`;
   return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${hang ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
 }
 function celebrate(r) {
   const n = view.best.filter(Boolean).length;
-  $("winTitle").textContent = mode === "m1" ? "Your own move!" : r.hang_opened ? "The Hang out is open!" : "You did it!";
+  $("winTitle").textContent = mode === "m1" ? "Your own move!" : mode === "p1" ? "Your Squeak is ready!" : r.hang_opened ? "The Hang out is open!" : "You did it!";
   $("winStars").innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? "on" : ""}" style="animation-delay:${i * 180}ms">★</span>`).join("");
   $("winBody").innerHTML = "";
   $("winDo").innerHTML = "";

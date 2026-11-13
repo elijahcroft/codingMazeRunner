@@ -140,6 +140,26 @@ No code is needed once they're in.
   dance, and friends choose to join. In the race, each press of Run or → is one short
   run, and moving on red sends a pal back a bit. In the dance, the moves stay on the
   screen with the next one lit, for 3 rounds that get longer.
+- **🫥 Prop Hunt:** hiders draw a little 16×16 disguise, walk somewhere and press
+  *Become it!* to stand still as it. The seeker draws a decoy behind a curtain, then
+  walks up to props to check them.
+  - **Coding first:** Prop Hunt is locked until a student does **Your Squeak**, a short
+    side mission in Code (`shake()`, `sound("pop")`, `say("Find me!")`) that opens with
+    the Hang out. That program is what their prop does when they press **Squeak**
+    during a round. The first 3 squeaks each round earn a coin.
+  - **Blending in:** the editor offers the colours around the pal, *Peek* (a faint view
+    of what's behind them, to trace), *Ideas for here* (outlines to colour in) and a
+    🍃 camouflage meter. Look-alike props come from the class's own past disguises, so
+    a hand-drawn prop doesn't stand out for being hand-drawn.
+  - **Timing:** 45 s to draw (it ends early once everyone's ready), then 90 s to seek.
+    A wrong check costs the seeker 2 s. Halfway through, the seeker gets a
+    warmer/colder meter. A hider who runs out of time gets a look-alike, so nobody is
+    knocked out.
+  - **The reveal:** at the end every disguise shows its owner's name, on the projector
+    too. Students can save theirs to their drawings with *Keep my disguise*.
+  - **Privacy:** nobody's screen, not even the projector, is told which prop is a friend
+    until the reveal. On `/pixel/teacher`, *Clear them* empties the look-alikes made
+    from students' disguises.
 
 On `/pixel/teacher` you can close the Hang out, start a party or a star shower, and see
 who's there. It reopens if the server restarts, and nothing in the room itself is saved,

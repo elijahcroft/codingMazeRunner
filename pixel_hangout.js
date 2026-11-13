@@ -1319,7 +1319,7 @@ const PalHang = (() => {
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       const state = read(), places = state.places || ["park"], cam = Math.round(state.camX || 0), first = Math.floor(cam / W);
       const showing = [first, first + 1].filter(i => places[i]);
-      const playing = state.game && ["hiding", "playing"].includes(state.game.phase), hiding = playing && state.game.kind === "hide";
+      const playing = state.game && ["hiding", "drawing", "playing"].includes(state.game.phase), hiding = playing && state.game.kind === "hide";
       const covers = (state.cover || []).filter(c => c.x - cam > -40 && c.x - cam < W + 40).sort((a, b) => a.y - b.y);
       const inside = places[0] === "home", race = playing && state.game.kind === "race" ? state.game : null;
       const locked = !inside && places.length < Object.keys(PLACES).length && Math.abs(places.length * W - cam - W) < 40;

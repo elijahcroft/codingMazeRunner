@@ -4,8 +4,8 @@ let gamePendingCover = null, gameBusy = false, gamePaintKey = "", gameRewardSeen
 let gameClock = {server: 0, local: 0};
 const gameNow = () => gameClock.server + (performance.now() - gameClock.local) / 1000;
 const currentGame = () => roomInfo && roomInfo.game;
-const inRound = () => { const g = currentGame(); return g && g.joined.includes(roomInfo.you) && ["hiding", "playing"].includes(g.phase); };
-const GAME_NAMES = {hide: "Hide & seek", tag: "Tag", race: "Red light, green light", dance: "Copy the dance"};
+const inRound = () => { const g = currentGame(); return g && g.joined.includes(roomInfo.you) && ["hiding", "drawing", "playing"].includes(g.phase); };
+const GAME_NAMES = {hide: "Hide & seek", tag: "Tag", race: "Red light, green light", dance: "Copy the dance", prop: "Prop Hunt"};
 const gameName = g => GAME_NAMES[g.kind];
 const DANCE_ICONS = {wave: ["👋", "Wave"], jump: ["🦘", "Jump"], spin: ["🌀", "Spin"], cheer: ["🎉", "Cheer"]};
 let danceReady = false;
@@ -30,21 +30,26 @@ function buildGamePane(box) {
       <button data-game="create" data-kind="tag"><b>Tag</b><small>Chase your friends · pass “it”</small></button>
       <button data-game="create" data-kind="race"><b>Red light, green light</b><small>Race to the flag · freeze on red</small></button>
       <button data-game="create" data-kind="dance"><b>Copy the dance</b><small>Tap the moves in order · 3 rounds</small></button>
-      <p class="me-note">Finish a round for 🪙 coins, 2 class-party points and a badge. Winners get extra coins. Your first round of each game earns a gift; then every third round earns another while gifts remain.</p>`;
+      ${propGameButton()}
+      <p class="me-note">Finish a round for 🪙 coins, 2 class-party points and a badge. Winners get extra coins. Your first round of each game earns a gift; then every third round earns another while gifts remain.</p>${propKeepButton()}`;
+    paintPropPictures();
     return;
   }
   const joined = g.joined.includes(you);
   let body = `<h4>${esc(gameName(g))}</h4>`;
   if (g.phase === "lobby") {
     body += `<p class="me-note">${g.joined.length} joined: ${g.joined.map(s => esc(gamePerson(s))).join(", ")}. At least 2 needed. The round starts after the countdown.</p>`;
-    if (!joined) body += `<button data-game="join">Join game</button>`;
+    if (!joined) body += g.kind === "prop" ? propLobbyJoin() : `<button data-game="join">Join game</button>`;
     if (g.host === you) body += `<button data-game="start" ${g.joined.length < 2 ? "disabled" : ""}>Start now</button>`;
   } else if (g.phase === "results") {
     body += `<p class="me-note">${esc(g.message)}</p>`;
     if (g.reward) body += `<p class="me-note">${g.reward.won ? "🏆 You won! " : ""}${g.reward.coins ? `+${g.reward.coins} 🪙 coins! ` : ""}+${g.reward.points} class-party points!${g.reward.gift ? " Your gift: " + esc(S.hang.catalog[g.reward.gift].name) + ". Find it in Me." : ""}</p>`;
+    if (g.kind === "prop") body += buildPropResults(g) + propKeepButton();
     body += `<p class="me-note">Another round will be available in a moment.</p>`;
   } else if (!joined) {
     body += `<p class="me-note">A round is underway. You can join the next one, or keep hanging out.</p>`;
+  } else if (g.kind === "prop") {
+    body += buildPropPane(g, you);
   } else if (g.kind === "race") {
     const done = g.done.includes(you);
     body += `<p class="me-note">${done ? "🏁 You made it! Cheer for your friends." : g.light === "red" ? "🔴 <b>RED LIGHT!</b> Don't move!" : "🟢 <b>GREEN LIGHT!</b> Run to the flag!"}</p>`;
@@ -71,13 +76,15 @@ function buildGamePane(box) {
   }
   if (joined && g.phase !== "results") body += `<button data-game="leave">Leave game</button>`;
   box.innerHTML = body;
+  if (g.kind === "prop") paintPropPictures();
 }
 function paintGameState(data) {
   const g = data.game, status = $("gameStatus"), open = data.open;
   gameClock = {server: g?.now || Date.now() / 1000, local: performance.now()};
   status.hidden = !open;
   const key = JSON.stringify([g?.id, g?.phase, g?.joined, g?.it, g?.found, g?.hiding, g?.tags, g?.message, g?.reward, data.you,
-                              g?.light, g?.done, g?.seq, g?.step, g?.round]);
+                              g?.light, g?.done, g?.seq, g?.step, g?.round,
+                              g?.frozen_count, g?.mine, g?.decoy_done, g?.fallback, g?.checked, g?.heat, g?.squeaks, (g?.reveal || []).length]);
   if (key !== gamePaintKey) {
     gamePaintKey = key;
     if (roomPane === "games") buildRoomButtons();
@@ -88,17 +95,21 @@ function paintGameState(data) {
     refreshState().then(() => { if (roomPane === "me" || roomPane === "games") buildRoomButtons(); });
     banner(`${g.reward.won ? "🏆 You won!" : "Round complete!"}<small>${g.reward.coins ? `+${g.reward.coins} 🪙 · ` : ""}+${g.reward.points} class-party points${g.reward.gift ? " · A new gift in Me!" : ""}</small>`, 4500);
   }
-  const counting = g?.kind === "hide" && g.phase === "hiding" && g.it === data.you;
+  propState(g);
+  const counting = g?.it === data.you && ((g.kind === "hide" && g.phase === "hiding") || (g.kind === "prop" && g.phase === "drawing"));
   $("seekerCurtain").hidden = !counting;
+  $("seekerHow").textContent = g?.kind === "prop" ? "Draw a decoy in the panel while your friends hide →" : "Count while your friends hide…";
   $("myMove").disabled = !!inRound();
+  $("palProp").disabled = !!inRound();
   paintGameClock();
 }
 function paintGameClock() {
   if (!roomInfo || $("hangView").hidden) return;
+  propClockTick();
   const g = currentGame(), title = $("gameTitle"), detail = $("gameDetail");
   if (!g) {
     title.textContent = "Play with friends";
-    detail.textContent = "Tag, hide & seek, a race or a dance →";
+    detail.textContent = "Prop Hunt, tag, hide & seek, a race or a dance →";
     return;
   }
   const seconds = Math.max(0, Math.ceil(g.until - gameNow()));
@@ -107,6 +118,7 @@ function paintGameClock() {
   detail.textContent = g.phase === "lobby" ? `${g.joined.length} joined · starts in ${seconds}s · ${joined ? "You're in!" : "Join in Games"}`
     : g.phase === "results" ? `Round over · next game in ${seconds}s`
     : g.kind === "race" ? `${seconds}s left · ${g.light === "red" ? "🔴 Red light: freeze!" : "🟢 Green light: run!"} · ${g.done.length} at the flag`
+    : g.kind === "prop" ? propClockText(g, seconds)
     : g.kind === "dance" ? `Round ${g.round + 1} of 3 · ${seconds}s left · ${g.step} of ${g.seq.length} moves`
     : g.phase === "hiding" ? `${seconds}s to hide · ${g.it === roomInfo.you ? "You're counting!" : gamePerson(g.it) + " is counting"}`
     : `${seconds}s left · ${gamePerson(g.it)} ${g.kind === "tag" ? "is IT" : "is seeking"}${g.kind === "hide" ? " · " + g.found.length + "/" + (g.joined.length - 1) + " found" : g.grace > gameNow() ? " · Head start!" : ""}`;
@@ -127,6 +139,7 @@ function chooseGameCover(key) {
   tipFor(`Walking to the ${cover.name.toLowerCase()} to ${action}…`);
 }
 function gameTick(mine) {
+  propTick(mine);
   if (!gamePendingCover || !inRound() || gameBusy) return;
   const {cover, action, id} = gamePendingCover;
   if (currentGame().id !== id) { gamePendingCover = null; return; }

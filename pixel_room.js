@@ -546,6 +546,7 @@ $("roomCanvas").addEventListener("click", async e => {
   if (!mine) return;
   PalStage.SFX.wake();
   if (inRound()) {
+    if (propClick(x, y)) return;
     const cover = PalHang.coverAt(roomInfo.cover, x, y);
     if (cover && currentGame().kind === "hide") chooseGameCover(cover.key);
     else {
