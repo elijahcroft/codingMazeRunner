@@ -2743,6 +2743,12 @@ HOME_ROOMS = {"r_bed": {"name": "Bedroom", "icon": "🛏️", "price": 50, "wall
               "r_secret": {"name": "Secret room", "icon": "🗝️", "price": 180, "wall": "w_castle", "floor": "f_sand"},
               "r_candy": {"name": "Candy room", "icon": "🍭", "price": 200, "wall": "w_sweets", "floor": "f_candy"}}
 HOME_FIRST = "Living room"
+# The Treehouse has a ladder up to the Treetop, a room of its own that comes free with it.
+# It stands at the end of the row, but there's no doorway to it: only the ladder goes up,
+# and a hatch in its floor comes back down. The x's are from each room's left.
+TREETOP = {"name": "Treetop", "icon": "🪺", "wall": "w_sky", "floor": "f_wood"}
+TREETOP_LADDER = 59        # the ladder on the Treehouse's back wall
+TREETOP_HATCH = 60         # the hatch in the Treetop's floor
 # A home grows up as it fills: a point for each thing out (two for a drawing with code),
 # ROOM_POINTS for each room built, and one for each heart from a visitor. Each level
 # after the first wins a prize that can't be bought.
@@ -3093,7 +3099,7 @@ def compile_move(steps):
     return out[:MOVE_MAX]
 
 
-def stage_move(steps, x, words_allowed, max_x=312, max_ms=None):
+def stage_move(steps, x, words_allowed, max_x=312, max_ms=None, min_x=8):
     """A saved move, ready for this pal at this spot in the room. say() takes
     any words, so only words from the tap list show unless typing is on.
     With `max_ms`, the rest of a too-long show is left out too.
@@ -3106,7 +3112,7 @@ def stage_move(steps, x, words_allowed, max_x=312, max_ms=None):
             break
         s = dict(s)
         if s["do"] == "walk":
-            x = max(8, min(max_x, x + s.pop("dx")))
+            x = max(min_x, min(max_x, x + s.pop("dx")))
             s["x"] = x
         played.append(s)
         total += s["ms"]

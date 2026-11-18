@@ -1657,8 +1657,24 @@ const PalHang = (() => {
       oval(g, 160, 50, 10, 12, "#5a3a22"); oval(g, 162, 52, 6, 8, "#3a2614"); oval(g, 158, 46, 2.2, 2.2, "#ffd93b"); oval(g, 163, 46, 2.2, 2.2, "#ffd93b");     // an owl's hole
       line(g, [[180, 30], [250, 16]], "#8a5f3c", 5); line(g, [[140, 40], [70, 24]], "#8a5f3c", 5);
       box(g, 222, 34, 56, 44, 22, "#7a5434"); box(g, 226, 38, 48, 36, 18, "#a9dcec"); cloud(g, 250, 58, .5); line(g, [[250, 38], [250, 74]], "#7a5434", 2);
-      [[56, 64], [62, 64]].forEach(([x]) => line(g, [[x, 10], [x, FLOOR_TOP]], "#c9a26b", 1.6)); for (let y = 20; y < FLOOR_TOP; y += 12) line(g, [[56, y], [62, y]], "#c9a26b", 1.6);
+      // The ladder up to the Treetop (pixel.py TREETOP_LADDER), through a hole in the ceiling.
+      box(g, 42, 0, 34, 12, 4, "#3a2614"); box(g, 46, 0, 26, 8, 3, "#a9dcf2");
+      [51, 67].forEach(x => line(g, [[x, 0], [x, FLOOR_TOP]], "#e0b97d", 2.4)); for (let y = 10; y < FLOOR_TOP; y += 12) line(g, [[51, y], [67, y]], "#e0b97d", 2.2);
       [[100, 18], [270, 10]].forEach(([x, y]) => { oval(g, x, y, 4, 3, "#ff8fa8"); oval(g, x + 3, y - 2, 2.4, 2.2, "#ff8fa8"); shape(g, [[x + 5, y - 2], [x + 8, y - 1], [x + 5, y]], "#ffa95c"); });
+    },
+    r_treetop(g) {     // up in the leaves: far-off treetops, a railing, a nest, and the hatch back down (pixel.py TREETOP_HATCH)
+      oval(g, 268, 26, 15, 15, "#ffe27a"); oval(g, 268, 26, 11, 11, "#fff0a8");
+      cloud(g, 120, 30, .8); cloud(g, 200, 18, .6);
+      [[0, 92, 30], [52, 96, 26], [110, 90, 32], [176, 95, 28], [236, 91, 30], [300, 94, 26]].forEach(([x, y, r]) => { oval(g, x, y, r, r * .7, "#6fb35a"); oval(g, x - r * .3, y - r * .25, r * .45, r * .3, "#8fcf72"); });
+      [[0, 0, 46, 30], [320, 0, 46, 30]].forEach(([x, y, rx, ry]) => { oval(g, x, y, rx, ry, "#4f9a45"); oval(g, x + (x ? -18 : 18), y + 12, 20, 14, "#6fb35a"); });
+      [[150, 44], [180, 54]].forEach(([x, y]) => line(g, [[x - 5, y - 2], [x, y], [x + 5, y - 2]], "#3d4a5c", 1.4));
+      for (let x = 4; x < W; x += 30) box(g, x, FLOOR_TOP - 28, 5, 28, 1, "#8a5f3c");
+      [FLOOR_TOP - 28, FLOOR_TOP - 15].forEach(y => box(g, 0, y, W, 4, 1, "#a9744a"));
+      oval(g, 250, FLOOR_TOP - 32, 16, 7, "#8a5f3c"); oval(g, 250, FLOOR_TOP - 34, 12, 4, "#5a3a22");
+      [[244, "#bfe6f2"], [251, "#fffdf6"], [257, "#bfe6f2"]].forEach(([x, c]) => oval(g, x, FLOOR_TOP - 37, 3.4, 4.2, c));
+      box(g, 42, FLOOR_TOP + 3, 36, 15, 2, "#5a3a22"); box(g, 45, FLOOR_TOP + 5, 30, 11, 1, "#2c1d10");
+      [51, 67].forEach(x => line(g, [[x, FLOOR_TOP + 14], [x, FLOOR_TOP - 10]], "#e0b97d", 2.4)); line(g, [[51, FLOOR_TOP - 2], [67, FLOOR_TOP - 2]], "#e0b97d", 2.2);
+      shape(g, [[60, FLOOR_TOP + 15], [66, FLOOR_TOP + 9], [62, FLOOR_TOP + 9], [62, FLOOR_TOP + 6], [58, FLOOR_TOP + 6], [58, FLOOR_TOP + 9], [54, FLOOR_TOP + 9]], "#ffd93b");
     },
     r_space(g) {
       oval(g, 160, 50, 34, 34, "#c9c9e8"); oval(g, 160, 50, 29, 29, "#0b0f2c");
@@ -1706,8 +1722,9 @@ const PalHang = (() => {
     homeWall(g, room.wall);
     homeFloor(g, room.floor);
     (ROOM_ART[room.kind] || ROOM_ART.living)(g, room);
-    if (n > 0) doorway(g, 0, 1);
-    if (n < rooms.length - 1) doorway(g, W, -1);
+    const top = topRoom(rooms);     // no doorway into the Treetop: the ladder goes up to it
+    if (n > 0 && n !== top) doorway(g, 0, 1);
+    if (n < rooms.length - 1 && n + 1 !== top) doorway(g, W, -1);
     for (const item of roomItems(home, n).sort((a, b) => a.y - b.y)) drawPiece(g, item, item.x, seatFeet(item.y));     // normal size sits beside a pal
     if (n === 0) {     // the door back outside, on top, so a thing by it can never hide it
       box(g, 12, 40, 40, 70, 3, "#8a5f3c"); box(g, 16, 44, 32, 66, 2, "#c08a56");
@@ -1749,6 +1766,16 @@ const PalHang = (() => {
     return out;
   }
   const lookColour = key => (WALLS[key] || [FLOORS[key]])[0];
+  /** Which room of a home is the Treetop, or -1. It's always the last one. */
+  const topRoom = rooms => rooms && rooms.length && rooms[rooms.length - 1].kind === "r_treetop" ? rooms.length - 1 : -1;
+  /** Whether a click in a home is on the Treehouse's ladder ("up") or the Treetop's hatch ("down"). */
+  function ladderAt(home, x, y) {
+    const rooms = (home && home.rooms) || [], n = Math.floor(x / W), at = x - n * W;
+    if (topRoom(rooms) < 0 || !rooms[n]) return null;
+    if (rooms[n].kind === "r_tree" && Math.abs(at - 59) < 16 && y < FLOOR_TOP + 4) return "up";
+    if (n === topRoom(rooms) && Math.abs(at - 60) < 22 && y > FLOOR_TOP - 14 && y < FLOOR_TOP + 24) return "down";
+    return null;
+  }
   /** Whether a click in a home is on the door back outside, in the first room. */
   const doorAt = (x, y) => y > 38 && y < FLOOR_TOP + 4 && x > 10 && x < 54;
   /** The pier at the Beach, if this spot in the world is on it. */
@@ -2456,8 +2483,14 @@ const PalHang = (() => {
       g.drawImage(small, 0, 0, w, h);
       g.scale(w / W, h / H);
       const rooms = inside && state.home && state.home.rooms, label = i => (rooms ? rooms[i].name : PLACE_LABEL[places[i]]);
-      for (let i = 1; i < places.length; i++) if (Math.abs(i * W - cam - W / 2) < W / 2 + 40) sign(g, i * W - cam, `${label(i - 1)} ← → ${label(i)}`, rooms ? 22 : 88);
-      if (rooms && state.home.mine && state.home.more && Math.abs(places.length * W - cam - W) < 40) sign(g, places.length * W - cam - 70, "🔨 Build more rooms in the 🛍️ Shop!", 22);
+      const top = rooms ? topRoom(rooms) : -1, end = top < 0 ? places.length : top;     // the Treetop is up a ladder, not through a doorway
+      for (let i = 1; i < end; i++) if (Math.abs(i * W - cam - W / 2) < W / 2 + 40) sign(g, i * W - cam, `${label(i - 1)} ← → ${label(i)}`, rooms ? 22 : 88);
+      if (top >= 0) {
+        const up = rooms.findIndex(r => r.kind === "r_tree") * W + 59 - cam, down = top * W + 60 - cam;
+        if (up > 0 && up < W) sign(g, up, "🪜 Up to the Treetop", 58);
+        if (down > 0 && down < W) sign(g, down, "🪜 Down", 92);
+      }
+      if (rooms && state.home.mine && state.home.more && Math.abs(end * W - cam - W) < 40) sign(g, end * W - cam - 70, "🔨 Build more rooms in the 🛍️ Shop!", 22);
       if (locked) sign(g, places.length * W - cam - 52, "🔒 Fill the party meter!");
       const v = places.indexOf("village");
       const onScreen = x => x > 30 && x < W - 30;          // a sign only over something you can see
@@ -2496,5 +2529,5 @@ const PalHang = (() => {
     return () => { stopped = true; cancelAnimationFrame(frame); sizer.disconnect(); };
   }
 
-  return {start, seatAt, toyAt, gemAt, chestAt, presentAt, villageAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, fishAt, muralAt, PLACES: Object.keys(PLACES)};
+  return {start, seatAt, toyAt, gemAt, chestAt, presentAt, villageAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, ladderAt, topRoom, fishAt, muralAt, PLACES: Object.keys(PLACES)};
 })();
