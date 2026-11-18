@@ -2598,9 +2598,28 @@ FANCY_PRICE = 100          # wearables this dear go on the shop's ✨ Fancy shel
 
 # ✏️ Wear your own drawing: a copy of one of your drawings, worn as a hat or on the face.
 # It's a copy, so changing or deleting the drawing later leaves it as it was.
-MY_WEAR_PRICE = 40
+MY_WEAR_PRICE = 15
 MY_WEAR_MAX = 6
 MY_WEAR_SLOTS = ("hat", "face")
+# ✏️ Make a thing: a student draws something on a little grid in the Hang out, and walks it
+# over to a friend. A hat or a face thing is worn like a drawing from 🧢 Me (it goes in the
+# same "mywear" list); a snack, a toy or a home thing goes in the bag ("made").
+MADE_KINDS = {"snack": {"name": "Snack", "icon": "🍰", "price": 10, "do": "Eat it"},
+              "toy": {"name": "Toy", "icon": "🧸", "price": 15, "do": "Hold it"},
+              "home": {"name": "Home thing", "icon": "🛋️", "price": 15, "do": "Put it in my home"},
+              "hat": {"name": "Hat", "icon": "🎩", "price": MY_WEAR_PRICE, "do": "Put it on"},
+              "face": {"name": "Face thing", "icon": "👓", "price": MY_WEAR_PRICE, "do": "Put it on"}}
+# Names are picked, not typed, so nothing new is written where everyone can see it.
+MADE_NAMES = {"snack": ("Cake", "Cookie", "Pizza", "Donut", "Ice cream", "Sandwich", "Apple", "Candy", "Taco", "Pie", "Sushi", "Soup"),
+              "toy": ("Ball", "Teddy", "Robot", "Kite", "Car", "Doll", "Magic wand", "Dino", "Plane", "Yo-yo", "Boat", "Rocket"),
+              "home": ("Lamp", "Plant", "Picture", "Chair", "Clock", "Rug", "Statue", "Pet bed", "Sign", "Tent", "Vase", "Box"),
+              "hat": ("Hat", "Crown", "Bow", "Helmet", "Cap", "Flower", "Ears", "Horns"),
+              "face": ("Glasses", "Mask", "Moustache", "Sticker", "Beard", "Nose")}
+MADE_MAX = 12              # snacks, toys and home things in a bag
+MADE_GRID = 12             # the drawing grid, the same as 🎨 Draw & guess, with its colours (DRAW_COLOURS)
+GIVE_NEAR = 200            # how close a friend has to be to hand them something (a place is 320 across)
+GIVE_GAP = 2               # seconds between gifts
+SNACK_WORDS = ("Yum!", "So tasty!", "Mmm!", "My favourite!", "Delicious!", "Crunch crunch!")
 
 
 def wear_cut(drawing):
@@ -2759,7 +2778,7 @@ SHOP = dict({key: dict(gift, kind="wear") for key, gift in GIFTS.items() if gift
             **{key: dict(item, kind="floor") for key, item in HOME_FLOORS.items() if item["price"]},
             **{key: dict(item, kind="room") for key, item in HOME_ROOMS.items()})
 SHOP_CHEAPEST = min(item["price"] for item in SHOP.values())     # the first thing a student can afford
-HOME_TOYS = frozenset(item["toy"] for item in FURNITURE.values() if "toy" in item)
+HOME_TOYS = frozenset(item["toy"] for item in FURNITURE.values() if "toy" in item) | {"admire"}     # admire: a ✏️ drawn home thing
 HOME_ART = 5               # drawings a student can hang up in each room
 HOME_ITEMS = 12            # pieces of furniture in each room
 HOME_FRONT = 80            # first room: its outside door is on the left, so things keep to the right of it

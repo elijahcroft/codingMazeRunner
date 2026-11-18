@@ -650,7 +650,7 @@ const PalStage = (() => {
     const memberPuppet = (pal, seat) => puppet(pal, Math.max(1, Math.round((crowded ? 32 : 46) / pal.size)), seat + 1);
     function makeMember(m, you) {
       return {seat: m.seat, name: m.name, x: m.x, y: m.y, tx: m.x, ty: m.y, flip: false, mood: m.mood, move: null, moveFrom: 0, until: 0,
-              talkUntil: 0, me: m.seat === you, rest: m.rest || null, restNext: null, wear: m.wear || {}, wearArt: m.wear_art || {}, size: m.pal.size, queue: null, spotUntil: 0, trail: false, sparked: 0,
+              talkUntil: 0, me: m.seat === you, rest: m.rest || null, restNext: null, wear: m.wear || {}, wearArt: m.wear_art || {}, holdArt: m.hold || null, size: m.pal.size, queue: null, spotUntil: 0, trail: false, sparked: 0,
               crown: !!m.crown, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
     }
     function roomStart(data, you) {
@@ -685,6 +685,7 @@ const PalStage = (() => {
           m.rest = m.restNext = m.toyNext = null;
           clearBubble("s" + m.seat);
         }
+        if ("hold" in row) m.holdArt = row.hold || null;
         m.concealed = !!row.concealed; m.tucked = !!row.tucked; m.playing = !!row.playing; m.role = row.role || ""; m.prop = !!row.prop; m.hid = !!row.hid; m.team = row.team || "";
         if (m.concealed && m.tag) m.tag.style.display = "none";
       }
@@ -756,7 +757,19 @@ const PalStage = (() => {
           const other = state.room.find(x => x.seat === m.fiveWith);
           m.fiveWith = 0;
           if (other) highFive(m, other, now);
+        } else if (m.giveTo) {
+          const other = state.room.find(x => x.seat === m.giveTo.seat), img = m.giveTo.img;
+          m.giveTo = null;
+          if (other) handOver(m, other, img, now);
         }
+        if (m.gotAt && now >= m.gotAt) {        // 🎁 the present lands
+          m.gotAt = 0;
+          setMove(m, "jump", now);
+          pop(m.x, roomBase(m) - 30, ["#ff8fc7", "#ffd93b", "#ffffff"], 18);
+          floatUp("🎁", m.x, roomBase(m) - 70, "combo");
+          if (m.me || hooks.everySound) SFX.play("gift");
+        }
+        if (m.eat) eatStep(m, now);
         if (far <= 1 && m.restNext) { m.rest = m.restNext; m.restNext = null; }
         if (far <= 1 && m.toyNext) { playToy(m, m.toyNext, now); m.toyNext = null; }
         if (m.move && now > m.until) m.move = null;
@@ -807,6 +820,53 @@ const PalStage = (() => {
       state.x = (a.x + b.x) / 2;
       pictureRain(HEART, 12);
       if (a.me || b.me || hooks.everySound) SFX.play("five");
+    }
+    // ✏️ Things drawn on the Make grid: held, eaten, and handed over. Two screen pixels a square.
+    const MADE_SCALE = 2;
+    const madeSprite = art => madePicture(art, MADE_SCALE);
+    // Beside the pal, on the side it faces, about halfway up.
+    function besidePal(m, img, rig, base, up = .45) {
+      const px = m.pup.scale, way = m.flip ? -1 : 1, tall = (rig.feet - rig.top + 1) * px;
+      return {x: Math.round(m.x + way * (px * m.size * .3 + img.width / 2) - img.width / 2), y: Math.round(base - tall * up - img.height / 2)};
+    }
+    function drawHold(m, base, rig, now) {
+      if (!m.holdArt || m.eat || rig.empty) return;
+      const img = madeSprite(m.holdArt), at = besidePal(m, img, rig, base);
+      const t = m.tossAt ? (now - m.tossAt) / 900 : 1;
+      if (t >= 1) m.tossAt = 0;
+      g.drawImage(img, at.x, at.y - (t < 1 ? Math.round(Math.sin(t * Math.PI) * (calm ? 14 : 40)) : 0));
+    }
+    // A snack goes in three bites: a bite off the far side each time, then the word.
+    const EAT_MS = 2100;
+    function drawEat(m, base, rig, now) {
+      if (!m.eat || rig.empty) return;
+      const img = m.eat.img, at = besidePal(m, img, rig, base, .62), left = 1 - Math.min(3, Math.floor((now - m.eat.from) / (EAT_MS / 4))) / 4;
+      const w = Math.max(1, Math.round(img.width * left)), way = m.flip ? -1 : 1;
+      // The bitten side is the one nearest the mouth.
+      const sx = way > 0 ? img.width - w : 0;
+      g.drawImage(img, sx, 0, w, img.height, way > 0 ? at.x + img.width - w : at.x, at.y, w, img.height);
+    }
+    function eatStep(m, now) {
+      const bite = Math.floor((now - m.eat.from) / (EAT_MS / 4));
+      if (bite !== m.eat.bite && bite >= 1 && bite <= 3) {
+        m.eat.bite = bite;
+        m.talkUntil = now + 300;
+        pop(m.x + (m.flip ? -10 : 10), roomBase(m) - 30, m.eat.crumbs, 6);
+        if (m.eat.sound) SFX.play("eat");
+      }
+      if (now - m.eat.from >= EAT_MS) {
+        say(m, m.eat.word, now, m.eat.sound);
+        pop(m.x, roomBase(m) - 40, ["#ff8fc7", "#ffc9e3"], 10);
+        setMove(m, "cheer", now);
+        m.eat = null;
+      }
+    }
+    function handOver(a, b, img, now) {
+      a.flip = a.x > b.x; b.flip = !a.flip;
+      const flight = 700, frames = flight / 16, gravity = .06;
+      sparks.push({x: a.x - img.width / 2, y: roomBase(a) - 40, vx: (b.x - a.x) / frames, vy: -gravity * frames / 2, g: gravity, img, life: flight});
+      b.gotAt = now + flight;
+      setMove(a, "wave", now);
     }
     function drawWear(m, base) {
       const rig = m.pup.rigOf(m.frame || 0);
@@ -951,6 +1011,7 @@ const PalStage = (() => {
         }
         m.pup.draw(g, frame, pose, m.x, roomBase(m) - hop, {flip: m.flip, squeeze});
         if (Math.abs(squeeze) > .4) drawWear(m, roomBase(m) - hop);
+        if (Math.abs(squeeze) > .4) { drawHold(m, roomBase(m) - hop, rig, now); drawEat(m, roomBase(m) - hop, rig, now); }
         if (m.crown) drawBirthdayHat(m, roomBase(m) - hop);
         if (m.rest === "read" && !m.move && !rig.empty) drawBook(m, rig);
         if (host) placeTag(m);
@@ -1032,6 +1093,7 @@ const PalStage = (() => {
       paint: {ink: ["#ff5f7a", "#ffd93b", "#7ab8ff", "#62b083"], sound: "pop", word: "Splat! Art!"},
       woof: {ink: ["#ff8fc7", "#ffc9e3"], sound: "blip", word: "Woof woof!", jump: true}, meow: {ink: ["#ff8fc7", "#ffffff"], sound: "meow", word: "Meow!"},
       spin: {ink: ["#7ab8ff", "#62b083", "#ffffff"], sound: "whoosh", word: "Round and round!", move: "spin"},
+      admire: {ink: ["#ffd93b", "#ff8fc7", "#ffffff"], sound: "ding", word: "Somebody made this!"},
     };
     // A toy goes off for everyone, once the pal has walked over to it.
     function playToy(m, name, now) {
@@ -1160,6 +1222,22 @@ const PalStage = (() => {
         m.wear = e.wear;
         m.wearArt = e.wear_art || {};
         if (sound) SFX.play("pop");
+      } else if (e.kind === "hold" && m) {
+        m.holdArt = e.art || null;
+        m.tossAt = 0;
+        if (e.art) pop(m.x + (m.flip ? -14 : 14), roomBase(m) - 30, ["#ffd93b", "#ffffff"], 8);
+        if (sound) SFX.play("pop");
+      } else if (e.kind === "toss" && m) {
+        m.tossAt = now;
+        if (sound) SFX.play("boing");
+      } else if (e.kind === "give" && m) {
+        m.tx = e.x; m.ty = e.y; m.fiveWith = 0; m.rest = m.restNext = null;
+        if (m.queue) endMove(m, now);
+        m.giveTo = {seat: e.other, img: madeSprite(e.art)};
+      } else if (e.kind === "eat" && m) {
+        m.rest = m.restNext = null;
+        m.eat = {img: madeSprite(e.art), from: now, word: e.word, bite: 0, sound,
+                 crumbs: [...new Set(e.art.rows.join("").replace(/\./g, ""))].slice(0, 3).map(ch => e.art.palette["0123456789abcdefghijklmnopqrstuvwxyz".indexOf(ch)])};
       } else if (e.kind === "mymove" && m) {
         m.moodBefore = m.mood;
         m.rest = m.restNext = null;
@@ -1669,6 +1747,17 @@ const PalStage = (() => {
     }
     return OWN_WEAR.get(key);
   }
+  // ✏️ A thing from the Make grid, `scale` screen pixels a square.
+  function madePicture(art, scale = 2) {
+    const key = scale + JSON.stringify(art);
+    if (!OWN_WEAR.has(key)) {
+      const ink = {};
+      art.palette.forEach((c, i) => { ink["0123456789abcdefghijklmnopqrstuvwxyz"[i]] = c; });
+      if (OWN_WEAR.size > 200) OWN_WEAR.clear();
+      OWN_WEAR.set(key, rowsSprite(art.rows, ink, scale));
+    }
+    return OWN_WEAR.get(key);
+  }
   const PROPS = {};
   for (const [key, {rows, ink}] of Object.entries(PROP_ART)) PROPS[key] = rowsSprite(rows, ink, 2);
   PROPS.rocket = rowsSprite(["...rr...", "..rwwr..", "..wwww..", "..wbbw..", "..wbbw..", "..wwww..", ".rwwwwr.", "rrwwwwrr", "r.oyyo.r", "...oo..."],
@@ -1709,7 +1798,7 @@ const PalStage = (() => {
     return stop;
   }
 
-  return {create, puppet, livePose, follow, sceneArt, wearPicture, groundOf, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP,
+  return {create, puppet, livePose, follow, sceneArt, wearPicture, madePicture, groundOf, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP,
           get calm() { return calm; },
           set calm(on) { calm = on; try { localStorage.setItem("pixelCalm", on ? "1" : "0"); } catch (_) {} }};
 })();

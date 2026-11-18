@@ -447,6 +447,7 @@ function lookForChest(mine) {
     return;
   }
   if (c.place === chestDismissed) return;      // ← Leave: don't pop straight back open
+  if (mkGiveArmed()) return;                   // ✏️ walking over to give a friend something: the chest can wait
   if (c.place === chestNear) return;
   chestNear = chestPlace = c.place;
   chestDismissed = null;

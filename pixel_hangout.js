@@ -1691,12 +1691,16 @@ const PalHang = (() => {
                   "sepia(1) saturate(3) brightness(1.05)", "grayscale(1) brightness(1.12)"];
   const SIZES = [1, 1.4, 1.9];
   const sizeOf = item => SIZES[item.size === undefined ? 1 : item.size] || 1.4;
+  // ✏️ A home thing a student drew on the Make grid: three pixels a square, standing on the floor.
+  const madeArt = item => item.art && PalStage.madePicture(item.art, 3);
   function drawPiece(g, item, x, y) {
-    if (!FURNITURE_ART[item.key]) return;
+    const art = madeArt(item);
+    if (!art && !FURNITURE_ART[item.key]) return;
     const s = sizeOf(item);
     g.save(); g.translate(x, y); g.scale(item.flip ? -s : s, s);
     if (item.paint) g.filter = PAINTS[item.paint] || "none";
-    FURNITURE_ART[item.key](g, 0, 0);
+    if (art) g.drawImage(art, -Math.round(art.width / 2), -art.height);
+    else FURNITURE_ART[item.key](g, 0, 0);
     g.restore();
   }
   /** The things standing in room `n` of a home, each with its x from that room's left. */
@@ -1716,16 +1720,16 @@ const PalHang = (() => {
   }
   /** The piece of furniture at a spot in a home, frontmost first. */
   function furnitureAt(home, x, y) {
-    return ((home && home.items) || []).filter(item => FURNITURE_ART[item.key]).sort((a, b) => b.y - a.y).find(item => {
-      const pic = furniturePicture(item.key), s = sizeOf(item), wide = pic.width * s / 2 + 4, tall = pic.height * s;
+    return ((home && home.items) || []).filter(item => FURNITURE_ART[item.key] || item.art).sort((a, b) => b.y - a.y).find(item => {
+      const pic = madeArt(item) || furniturePicture(item.key), s = sizeOf(item), wide = pic.width * s / 2 + 4, tall = pic.height * s;
       return Math.abs(x - item.x) < wide && y > seatFeet(item.y) - tall && y < seatFeet(item.y) + 9;
     }) || null;
   }
   const pictures = {};
   /** A little picture of a piece of furniture, for a button. */
-  function furniturePicture(key, paint = 0) {
-    const name = key + ":" + paint;
-    return pictures[name] || (pictures[name] = trimmed(crisp(72, 100, ink => drawPiece(ink, {key, paint, size: 0}, 36, 96))));
+  function furniturePicture(key, paint = 0, art = null) {
+    const name = key + ":" + paint + (art ? JSON.stringify(art) : "");
+    return pictures[name] || (pictures[name] = trimmed(crisp(72, 100, ink => drawPiece(ink, {key, paint, size: 0, art}, 36, 96))));
   }
   /** A room as it looks when it's built, for the shop: its kind's own things, or just a wall and a floor. */
   function roomPicture(kind, wall, floor) {

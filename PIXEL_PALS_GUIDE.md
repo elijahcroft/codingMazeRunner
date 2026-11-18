@@ -19,6 +19,7 @@ Each student sees a one-time **✨ New in the Hang out!** card with Show me butt
 | 📸 Wedding / fashion photos | (projector) | 💾 Save the photo appears on the projector for 2 minutes |
 | 🏠 More rooms and furniture | 🛍️ Shop tabs, ⭐ wish; at home, ✋ Move or paint my things | Nothing |
 | ✚ Mirror 4 ways, ✨ sparkle pen, new stamps | 🎨 Draw | Nothing |
+| ✏️ Make a thing and give it to a friend | ✏️ Make tab in the Hang out | Nothing; it shows in the class feed |
 
 ## The pages
 
@@ -433,10 +434,26 @@ later visit.
   bar then shows it with a bar (⭐ Piano: 30 / 55), a ⭐ YOU SAVED UP! banner shows when
   the coins are there, and buying it clears the wish. Clicking it again stops saving.
 - **✏️ Wear your own drawing:** in 🧢 Me, a student picks one of their drawings and puts it
-  **On my head** or **On my face**, for 40 coins. Everyone sees it on their pal. It's a copy,
+  **On my head** or **On my face**, for 15 coins. Everyone sees it on their pal. It's a copy,
   cut down to what's drawn, so changing or deleting the drawing later doesn't change it. Up
   to 6 each, and 🗑 Throw one away makes room. A drawing 16 squares wide is worn as wide as
   a 16 square pal. Like 🖼️ Art, it's a drawing everyone sees straight away.
+- **✏️ Make a thing:** in the ✏️ Make tab a student draws something on a 12 by 12 grid with
+  10 colours, and picks what it is and its name from a list (no typing, so nothing new is written
+  where the class sees it). There are five kinds: a 🍰 snack (10 coins), a 🧸 toy, a 🛋️ home thing,
+  a 🎩 hat or a 👓 face thing (15 each). A snack is eaten in three bites where everyone sees, and the
+  pal says "Yum!" (and "Thank you, Ben!" if it was a present). A toy is held beside the pal, and
+  🤹 Play with it throws it up and catches it. A home thing goes out in a room like furniture, can be
+  moved, painted, sized and flipped, and counts a home point. Hats and face things go with the
+  drawings to wear from 🧢 Me (6 at most). A bag holds 12 snacks, toys and home things.
+- **🎁 Giving:** pick a thing, then **Give it to a friend**. Only friends close by can be given
+  something (about two-thirds of a place across); the rest are listed under "Too far away" with a
+  🏃 button that walks over to them. Clicking a friend's pal works too. The pal walks over, the thing
+  flies across, and the friend jumps. The friend gets a **🎁 A present from Mia!** card with one big
+  button to use it, **💕 Say thank you**, and **Keep it for later**; it goes away by itself after 30
+  seconds. Giving moves the thing: the giver doesn't keep a copy, so each gift costs its coins. The
+  class feed says "🎁 Mia gave Ben a cake they drew!" style lines, using Secret pal for hidden names.
+  Nobody can give to a friend who is in the middle of a game.
 - **🔓 Unlocks:** 🧢 Me shows every hat, face and sparkle, including the locked ones,
   with how to get each (🎁 gift box, 🛍️ price, 🎉 class party, or a goal). Nine
   things unlock by themselves at a goal: Gem crown (9 gems), Space helmet (21

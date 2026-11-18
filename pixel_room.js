@@ -248,6 +248,8 @@ function buildRoomButtons() {
     buildHomePane(box);
   } else if (roomPane === "me") {
     buildMePane(box);
+  } else if (roomPane === "make") {
+    buildMakePane(box);
   } else if (roomPane === "art") {
     buildArtPane(box);
   } else if (roomPane === "mural") {
@@ -347,7 +349,10 @@ function buildShopPane(box) {
 function paintPanePictures(box) {
   const copy = (cv, img) => { cv.width = img.width; cv.height = img.height; cv.getContext("2d").drawImage(img, 0, 0); };
   box.querySelectorAll("[data-pic]").forEach(cv => wearInto(cv, cv.dataset.pic, 3));
-  box.querySelectorAll("[data-furnpic]").forEach(cv => copy(cv, PalHang.furniturePicture(cv.dataset.furnpic, +(cv.dataset.paint || 0))));
+  box.querySelectorAll("[data-furnpic]").forEach(cv => {
+    const thing = madeThing(cv.dataset.furnpic);      // ✏️ a drawn home thing has its own picture
+    copy(cv, PalHang.furniturePicture(cv.dataset.furnpic, +(cv.dataset.paint || 0), thing && thing.art));
+  });
   box.querySelectorAll("[data-roompic]").forEach(cv => {     // a room as it'll look, or a wall or floor in a plain room
     const key = cv.dataset.roompic, room = S.hang.rooms[key];
     copy(cv, room ? PalHang.roomPicture(key, room.wall, room.floor)
@@ -439,7 +444,7 @@ function buildHomePane(box) {
   const kindOf = key => (key in furniture ? furniture : key in walls ? walls : floors)[key];
   const have = key => homeFree(kindOf(key)) || stuff.includes(key);
   const copies = key => stuff.filter(k => k === key).length || 1, outOf = key => home.items.filter(i => i.key === key).length;
-  const n = roomNow(), room = home.rooms[n], armed = furnArmed && furniture[furnArmed.key];
+  const n = roomNow(), room = home.rooms[n], armed = furnArmed && (furniture[furnArmed.key] || madeThing(furnArmed.key));
   const held = furnArmed && furnArmed.piece && home.items.find(i => i.id === furnArmed.piece);
   const note = held ? `✋ You picked up the ${armed.name}! Click the floor to put it down, or change it here.`
     : armed ? `👉 Click the floor to put it there: ${armed.name}!`
@@ -458,6 +463,7 @@ function buildHomePane(box) {
     style + (held ? `<button class="wide" data-away="${furnArmed.piece}"><span>📦</span>Put it away</button>` : "") +
     `<h4>🛋️ Your things</h4>` + Object.keys(furniture).filter(have).map(key =>
       `<button data-furn="${key}" aria-pressed="${!!furnArmed && !furnArmed.piece && furnArmed.key === key}"><canvas data-furnpic="${key}"></canvas>${esc(furniture[key].name)}<small>${outOf(key)} of ${copies(key)} out</small></button>`).join("") +
+    madeHomeTiles(home) +
     `<p class="me-note">Want more? You can buy things more than once in the 🛍️ Shop.</p>` + rooms +
     `<h4>🎨 Walls and floors for the ${esc(room.name.toLowerCase())}</h4>` + [...Object.keys(walls), ...Object.keys(floors)].filter(have).map(key =>
       `<button data-look="${key}" aria-pressed="${room.wall === key || room.floor === key}"><i class="swatch" style="background:${PalHang.lookColour(key)}"></i>${esc(kindOf(key).name)}</button>`).join("") +
@@ -826,7 +832,8 @@ function ownWearHtml(pics) {
     ? `<button data-unsew="${esc(w.key)}"><canvas data-ownpic="${esc(w.key)}"></canvas>${esc(w.name)}<small>🗑 Click to throw away</small></button>`
     : `<button data-wear="${esc(w.key)}" data-slot="${w.slot}" aria-pressed="${wear[w.slot] === w.key}"><canvas data-ownpic="${esc(w.key)}"></canvas>${esc(w.name)}<small>${w.slot === "hat" ? "🎩 Hat" : "👓 Face"}</small></button>`).join("");
   if (own.length) html += `<button data-sewbin="1" aria-pressed="${sewBin}"><span>🗑</span>${sewBin ? "Done" : "Throw one away"}</button>`;
-  if (!pics.length) return html + `<p class="me-note">Draw a hat or some glasses in ✏️ Draw. Then come back and wear it!</p>`;
+  html += `<button class="wide" data-pane="make"><span>✏️</span>Draw one right here<small>in ✏️ Make</small></button>`;
+  if (!pics.length) return html + `<p class="me-note">Or draw a hat or some glasses in ✏️ Draw. Then come back and wear it!</p>`;
   if (full) return html + `<p class="me-note">You have ${own.length}, the most you can have. Throw one away to make a new one.</p>`;
   if (!sewPick) return html + `<button class="wide" data-sew="start"><span>🧵</span>Make a new one</button>`;
   if (sewPick === "pick") return html + `<p class="me-note">👉 Which drawing do you want to wear?</p>` +
@@ -1035,6 +1042,8 @@ function roomEvent(e, you) {
     } else if (e.phase === "invite_end") {
       paintHouseStatus();
     }
+  } else if (e.kind === "give" || e.kind === "eat") {
+    makeEvent(e, you);
   } else if (e.kind === "wedding") {
     weddingEvent(e, you);
   } else if (e.kind === "birthday") {
@@ -1587,7 +1596,7 @@ $("roomCanvas").addEventListener("click", async e => {
     if (thing) {
       furnArmed = {key: thing.key, piece: thing.id};
       PalStage.SFX.play("click");
-      tipFor(`Got it: ${S.hang.furniture[thing.key].name}! Click the floor to put it down. For another room, press that room in 🚪 Your rooms first.`, 6000);
+      tipFor(`Got it: ${(S.hang.furniture[thing.key] || thing).name}! Click the floor to put it down. For another room, press that room in 🚪 Your rooms first.`, 6000);
       buildRoomButtons();
       $("roomButtons").scrollTop = 0;     // 🎨 paint, size and flip are at the top
       return;
@@ -1615,9 +1624,10 @@ $("roomCanvas").addEventListener("click", async e => {
     if (own) { tap("unplace", {piece: own.id}); return; }
   }
   const places = roomStage.state.places, seat = PalHang.seatAt(places, x, y);
-  const piece = atHome() && PalHang.furnitureAt(roomInfo.home, x, y), pieceToy = piece && (S.hang.furniture[piece.key] || {}).toy;
+  const piece = atHome() && PalHang.furnitureAt(roomInfo.home, x, y), pieceToy = piece && (piece.art ? "admire" : (S.hang.furniture[piece.key] || {}).toy);
   const toy = PalHang.toyAt(places, x, y) || (pieceToy ? {x: piece.x, y: piece.y, fx: pieceToy} : null);     // at home, the things are toys
   if (hit && hit.me && !seat && !toy && !chestHere) { tap("move", {name: "jump"}); return; }     // a chest under the click wins over your own pal
+  if (hit && !hit.me && mkGiveArmed()) { mkClickPal(hit.seat); return; }     // ✏️ giving something: a click on a friend gives it
   if (hit && !hit.me) {
     const out = await tap("five", {seat: hit.seat});
     if (out && out.badges && out.badges.length) showRewards({badges: out.badges});

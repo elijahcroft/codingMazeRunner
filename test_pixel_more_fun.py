@@ -78,9 +78,9 @@ class OwnWear(Room):
         self.assertEqual(server.wear_art(server.pixel_entry(self.mia))["face"]["rows"], ["a" * 8] * 2)
 
     def test_not_enough_coins(self):
-        server.pixel_entry(self.mia)["coins"] = 10
+        server.pixel_entry(self.mia)["coins"] = pixel.MY_WEAR_PRICE - 5
         out = server.room_do(self.mia, {"what": "sew", "key": "hat", "slot": "hat"})
-        self.assertIn("30 more coins", out["error"])
+        self.assertIn("5 more coins", out["error"])
         self.assertEqual(server.pixel_entry(self.mia)["mywear"], [])
 
     def test_only_hats_and_faces_and_only_your_own_drawings(self):

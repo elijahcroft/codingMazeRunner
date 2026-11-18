@@ -5802,7 +5802,7 @@ def pixel_entry(p):
                        ("badges", []), ("runs", {}), ("misses", {}), ("last_error", ""), ("active", 0),
                        ("gifts", []), ("wear", {}), ("friends", []), ("move", None), ("found", []),
                        ("stuff", []), ("fish", {}), ("things", {}), ("remixed", []), ("guessed", []), ("fixed", []), ("free_code", ""), ("free_runs", 0), ("free_shows", []), ("performed", 0), ("perform_until", 0),
-                       ("chests", {}), ("chest_count", 0), ("mywear", []), ("presents", {}), ("present_count", 0), ("snowballs", 0),
+                       ("chests", {}), ("chest_count", 0), ("mywear", []), ("made", []), ("holding", None), ("presents", {}), ("present_count", 0), ("snowballs", 0),
                        ("wedding_day", ""), ("birthday_day", ""), ("birthday_crown_day", ""),
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0])):
@@ -6289,6 +6289,8 @@ def pixel_state(p):
                      "things": entry["things"], "thing_usage": {c: "pose(2)" if c == "pose" else pixel.USAGE[c] for c in pixel.THING_COMMANDS if c in pixel.USAGE},
                      "thing_start": pixel.THING_START,
                      "mywear": entry["mywear"], "my_wear_price": pixel.MY_WEAR_PRICE, "my_wear_max": pixel.MY_WEAR_MAX,
+                     "made": entry["made"], "holding": entry["holding"], "made_kinds": pixel.MADE_KINDS, "made_names": pixel.MADE_NAMES,
+                     "made_max": pixel.MADE_MAX, "made_grid": pixel.MADE_GRID, "made_colours": pixel.DRAW_COLOURS, "give_near": pixel.GIVE_NEAR,
                      "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry), "wish": entry.get("wish"),
                      "shop_nudge": pixel_shop_nudge(entry),
                      "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES}}
@@ -6686,7 +6688,8 @@ def hang_name(p):
 
 def room_row(spot):
     return ({k: spot[k] for k in ("seat", "name", "x", "y", "mood", "rest", "pal", "buddies", "wear", "prop")}
-            | {"hid": bool(spot.get("hid")), "wear_art": spot.get("wear_art", {}), "crown": bool(spot.get("crown"))})
+            | {"hid": bool(spot.get("hid")), "wear_art": spot.get("wear_art", {}), "crown": bool(spot.get("crown")),
+               "hold": spot.get("hold")})
 
 
 def wear_art(entry):
@@ -8171,14 +8174,22 @@ def room_furnish(p, spot, data):
             if not item:
                 return {"error": "bad"}
         else:
-            key = data.get("key")
-            if not isinstance(key, str) or key not in pixel.FURNITURE or not pixel_has(entry, key):
+            key, made = data.get("key"), made_item(entry, data.get("key"))
+            if made:        # ✏️ a home thing someone drew: there's one of it
+                if made["kind"] != "home":
+                    return {"error": "bad"}
+                if any(i["key"] == key for r in rooms for i in r["items"]):
+                    return {"error": f"Your {made['name']} is out already! Use ✋ Move my things to move it."}
+                home["item_seq"] += 1
+                item = {"id": home["item_seq"], "key": key, "art": made["art"], "name": made["name"]}
+            elif not isinstance(key, str) or key not in pixel.FURNITURE or not pixel_has(entry, key):
                 return {"error": "bad"}
-            if sum(i["key"] == key for r in rooms for i in r["items"]) >= pixel_copies(entry, key):
+            elif sum(i["key"] == key for r in rooms for i in r["items"]) >= pixel_copies(entry, key):
                 name = pixel.FURNITURE[key]["name"]
                 return {"error": f"{name}: all of yours are out! Buy another in the 🛍️ Shop, or use ✋ Move my things."}
-            home["item_seq"] += 1
-            item = {"id": home["item_seq"], "key": key}
+            else:
+                home["item_seq"] += 1
+                item = {"id": home["item_seq"], "key": key}
         if sum(i is not item for i in rooms[n]["items"]) >= pixel.HOME_ITEMS:
             return {"error": f"This room is full! {pixel.HOME_ITEMS} things is the most. Put it in another room."}
         for room in rooms:
@@ -8817,6 +8828,174 @@ def room_unsew(p, spot, key):
     wear_show(spot, entry)
     pixel_save_soon()
     return {"ok": True, "mywear": entry["mywear"], "wear": entry["wear"]}
+
+
+# ---- ✏️ Make a thing, and 🎁 hand it to a friend -------------------------------------------
+# A student draws a snack, a toy, a home thing, a hat or a face thing on a little grid, and
+# their pal walks it over to a friend nearby. Hats and face things live with the drawings
+# from 🧢 Me ("mywear", keys "my:N"); the rest are in the bag ("made", keys "mk:N").
+def made_item(entry, key):
+    return next((m for m in entry["made"] if m["key"] == key), None) if isinstance(key, str) else None
+
+
+def made_any(entry, key):
+    """Something a student has made or been given: from the bag, or one of their drawings to wear."""
+    return made_item(entry, key) or (next((w for w in entry["mywear"] if w["key"] == key), None) if isinstance(key, str) else None)
+
+
+def hold_art(entry):
+    held = made_item(entry, entry.get("holding"))
+    return held["art"] if held else None
+
+
+def hold_show(spot, entry):
+    """Everyone sees the toy a student's pal is holding, or that it's put away."""
+    if spot:
+        spot["hold"] = hold_art(entry)
+        room_event("hold", seat=spot["seat"], art=spot["hold"])
+
+
+def made_art(rows):
+    """A picture from the ✏️ Make grid, cut down to the squares that are drawn, or None."""
+    n, inks = pixel.MADE_GRID, "0123456789"[:len(pixel.DRAW_COLOURS)] + "."
+    if not isinstance(rows, list) or len(rows) != n or not all(isinstance(r, str) and len(r) == n and set(r) <= set(inks) for r in rows):
+        return None
+    return pixel.wear_cut({"size": n, "palette": list(pixel.DRAW_COLOURS), "frames": ["".join(rows)]})
+
+
+def made_out(entry):
+    return {"made": entry["made"], "mywear": entry["mywear"], "wear": entry["wear"], "holding": entry["holding"], "coins": entry["coins"]}
+
+
+def made_new(entry, kind, name, art, by):
+    """A new thing with a student's things, with its own key."""
+    if kind in pixel.MY_WEAR_SLOTS:
+        entry["mywear_n"] = entry.get("mywear_n", 0) + 1
+        item = {"key": f"my:{entry['mywear_n']}", "slot": kind, "name": name, "art": art, "by": by}
+        entry["mywear"].append(item)
+    else:
+        entry["made_n"] = entry.get("made_n", 0) + 1
+        item = {"key": f"mk:{entry['made_n']}", "kind": kind, "name": name, "art": art, "by": by}
+        entry["made"].append(item)
+    return item
+
+
+def made_take(p, spot, key):
+    """Takes a thing away from a student: off their pal, out of their hands and out of their home."""
+    entry = pixel_entry(p)
+    item = made_any(entry, key)
+    if not item:
+        return None
+    if item in entry["mywear"]:
+        entry["mywear"].remove(item)
+        if key in entry["wear"].values():
+            entry["wear"] = {slot: k for slot, k in entry["wear"].items() if k != key}
+            wear_show(spot, entry)
+        return item
+    entry["made"].remove(item)
+    if entry["holding"] == key:
+        entry["holding"] = None
+        hold_show(spot, entry)
+    if item["kind"] == "home":
+        home = home_of(entry)
+        rooms = home_rooms(home)
+        if any(i["key"] == key for r in rooms for i in r["items"]):
+            for room in rooms:
+                room["items"] = [i for i in room["items"] if i["key"] != key]
+            room_event("home", loc=home["id"])
+    return item
+
+
+def room_make(p, data):
+    entry, kind, name = pixel_entry(p), data.get("kind"), data.get("name")
+    info = pixel.MADE_KINDS.get(kind) if isinstance(kind, str) else None
+    if not info or name not in pixel.MADE_NAMES[kind]:
+        return {"error": "bad"}
+    art = made_art(data.get("rows"))
+    if not art or sum(c != "." for row in art["rows"] for c in row) < 3:
+        return {"error": "Draw a bit more first! Click the squares to colour them in."}
+    if kind in pixel.MY_WEAR_SLOTS and len(entry["mywear"]) >= pixel.MY_WEAR_MAX:
+        return {"error": f"You have {pixel.MY_WEAR_MAX} things to wear already! Give one away, or throw one away in 🧢 Me."}
+    if kind not in pixel.MY_WEAR_SLOTS and len(entry["made"]) >= pixel.MADE_MAX:
+        return {"error": f"Your bag is full! {pixel.MADE_MAX} things is the most. Give one away, or eat a snack."}
+    if entry["coins"] < info["price"]:
+        return {"error": f"You need {info['price'] - entry['coins']} more coins. A coding mission pays the most!"}
+    entry["coins"] -= info["price"]
+    item = made_new(entry, kind, name, art, hang_name(p))
+    pixel_save_soon()
+    return dict(made_out(entry), ok=True, item=item)
+
+
+def room_give(p, spot, data):
+    """🎁 Your pal walks over to a friend nearby and hands them something. It's theirs now."""
+    room, now, entry = pixel_room, time.time(), pixel_entry(p)
+    found = next(((pid, s) for pid, s in room["here"].items() if s["seat"] == data.get("seat")), None)
+    if not found or found[1] is spot or found[1]["loc"] != spot["loc"] or not players.get(found[0]):
+        return {"error": "Your friend isn't here any more. Pick someone near you!"}
+    friend, other = players[found[0]], found[1]
+    if abs(other["x"] - spot["x"]) > pixel.GIVE_NEAR:
+        return {"error": f"Walk closer to {other['name']} first!"}
+    key = data.get("item")
+    item = made_any(entry, key)
+    if not item:
+        return {"error": "bad"}
+    theirs, wearing = pixel_entry(friend), item in entry["mywear"]
+    if wearing and len(theirs["mywear"]) >= pixel.MY_WEAR_MAX:
+        return {"error": f"{other['name']} has lots to wear already! Give them something else."}
+    if not wearing and len(theirs["made"]) >= pixel.MADE_MAX:
+        return {"error": f"{other['name']}'s bag is full! Give them something else."}
+    if now - spot.get("gave", 0) < pixel.GIVE_GAP:
+        return {"error": "wait"}
+    spot["gave"] = now
+    made_take(p, spot, key)
+    kind = item["slot"] if wearing else item["kind"]
+    gift = made_new(theirs, kind, item["name"], item["art"], item.get("by") or hang_name(p))
+    gift["from"] = hang_name(p)
+    # Over to the friend, as for a high five, so everyone sees it handed over.
+    spot["x"] = max(8, min(room_width(spot) - 8, other["x"] + (-24 if spot["x"] <= other["x"] else 24)))
+    spot["y"], spot["rest"] = other["y"], None
+    spot.pop("bite", None)
+    room_event("give", seat=spot["seat"], other=other["seat"], x=spot["x"], y=spot["y"],
+               art=item["art"], name=item["name"], sort=kind, by=gift["by"], key=gift["key"])
+    a = "an" if item["name"][0].lower() in "aeiou" else "a"
+    drew = " they drew" if gift["by"] == gift["from"] else ""
+    pixel_feed_add(f"🎁 {hang_name(p)} gave {hang_name(friend)} {a} {item['name'].lower()}{drew}!")
+    pixel_save_soon()
+    return dict(made_out(entry), ok=True)
+
+
+def room_eat(p, spot, key):
+    """😋 A snack is eaten where everyone sees, and then it's gone."""
+    item = made_item(pixel_entry(p), key)
+    if not item or item["kind"] != "snack":
+        return {"error": "bad"}
+    made_take(p, spot, key)
+    word = random.choice(pixel.SNACK_WORDS)
+    if item.get("from"):
+        word += f" Thank you, {item['from']}!"
+    room_event("eat", seat=spot["seat"], art=item["art"], word=word)
+    pixel_save_soon()
+    return dict(made_out(pixel_entry(p)), ok=True)
+
+
+def room_hold(p, spot, key):
+    """🧸 The pal carries a toy (or puts it away, with None), and everyone sees it."""
+    entry = pixel_entry(p)
+    item = made_item(entry, key)
+    if key is not None and (not item or item["kind"] != "toy"):
+        return {"error": "bad"}
+    entry["holding"] = key
+    hold_show(spot, entry)
+    pixel_save_soon()
+    return dict(made_out(entry), ok=True)
+
+
+def room_unmake(p, spot, key):
+    """🗑 Throws a thing away."""
+    if not made_take(p, spot, key):
+        return {"error": "bad"}
+    pixel_save_soon()
+    return dict(made_out(pixel_entry(p)), ok=True)
 
 
 # 🪩 A dance party: 3 pals in one place pressing Dance within a few seconds of each other. Everyone
@@ -9464,7 +9643,7 @@ def room_do(p, data):
             spot = room["here"][p["id"]] = {
                 "seat": room["seats"], "name": hang_name(p), "real": p["name"], "x": x, "y": y,
                 "mood": None, "rest": None, "seen": time.time(), "pal": room_compact(pixel_pal(entry)), "buddies": room_buddies(entry), "wear": dict(entry["wear"]),
-                "wear_art": wear_art(entry), "loc": 0, "prop": False, "hid": bool(entry.get("hide_name")),
+                "wear_art": wear_art(entry), "hold": hold_art(entry), "loc": 0, "prop": False, "hid": bool(entry.get("hide_name")),
                 "crown": bool(entry.get("birthday_crown_day") == pixel_day_name())}
             room_event("join", loc=0, member=room_row(spot))
         return {"ok": True, "you": spot["seat"]}
@@ -9499,7 +9678,7 @@ def room_do(p, data):
             allowed = dressing and what in ("wear", "say", "move", "feel", "fx", "clap", "hidename")
             if what != "leave" and not allowed and not (game["kind"] in STILL_GAMES and what in ("clap", "say")):     # players can cheer each other on
                 return {"error": "You're in a game! Play it, or press Leave game in Games to do this."}
-    if what == "five" and game and game["phase"] in ("hiding", "playing") and data.get("seat") in game["joined"]:
+    if what in ("five", "give") and game and game["phase"] in ("hiding", "playing") and data.get("seat") in game["joined"]:
         return {"error": "Your friend is playing a game right now."}
     if what == "leave":
         wedding_leave(seat)
@@ -9627,6 +9806,26 @@ def room_do(p, data):
         return room_sew(p, spot, data)
     elif what == "unsew":
         return room_unsew(p, spot, data.get("item"))
+    elif what == "make":
+        return room_make(p, data)
+    elif what == "give":
+        return room_give(p, spot, data)
+    elif what == "eat":
+        return room_eat(p, spot, data.get("item"))
+    elif what == "hold":
+        return room_hold(p, spot, data.get("item"))
+    elif what == "unmake":
+        return room_unmake(p, spot, data.get("item"))
+    elif what == "bag":
+        return dict(made_out(pixel_entry(p)), ok=True)
+    elif what == "toss":         # 🧸 plays with the toy in its hands
+        now = time.time()
+        if not spot.get("hold"):
+            return {"error": "Hold a toy first."}
+        if now - spot.get("toyed", 0) < pixel.TOY_GAP:
+            return {"error": "wait"}
+        spot["toyed"] = now
+        room_event("toss", seat=seat)
     elif what == "buddies":
         entry = pixel_entry(p)
         entry["buddies_on"] = bool(data.get("on"))
@@ -10548,6 +10747,7 @@ PAGES = {
     "/pixel/life.js": ("pixel_life.js", "text/javascript; charset=utf-8"),
     "/pixel/hangout.js": ("pixel_hangout.js", "text/javascript; charset=utf-8"),
     "/pixel/room.js": ("pixel_room.js", "text/javascript; charset=utf-8"),
+    "/pixel/make.js": ("pixel_make.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
     "/pixel/page.js": ("pixel_page.js", "text/javascript; charset=utf-8"),
     "/leaderboard": ("leaderboard.html", "text/html; charset=utf-8"),

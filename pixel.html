@@ -475,6 +475,34 @@
   #weddingCard button.wedding-no { background: #f3eef8; box-shadow: 0 3px 0 #dacfe8; }
   #weddingCard button[disabled] { opacity: .55; cursor: default; box-shadow: none; }
   #weddingCard .wedding-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
+  /* 🎁 A present from a friend: what it is, and one tap to use it. */
+  #giftCard { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 27; width: min(94%, 400px); max-height: 82%; overflow: auto;
+              padding: 10px 12px; border-radius: 18px; background: #fffdf6f7; color: #2c5352; box-shadow: 0 8px 26px #2c535233; text-align: center;
+              animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
+  body.calm #giftCard { animation: none; }
+  #giftCard[hidden] { display: none; }
+  #giftCard h3 { margin: 0 0 4px; font-size: 21px; line-height: 1.1; color: #d9477e; }
+  .hang-screen #giftCard canvas { position: static; display: block; width: auto; height: auto; margin: 2px auto; image-rendering: pixelated; }
+  #giftCard p { margin: 4px 0 7px; font-size: 15px; font-weight: 800; line-height: 1.25; }
+  #giftCard .gift-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #giftCard button { min-height: 42px; padding: 6px 8px; border: 0; border-radius: 13px; background: #f3eef8; color: #27484a;
+                     font: inherit; font-size: 15px; font-weight: 900; line-height: 1.1; cursor: pointer; box-shadow: 0 3px 0 #dacfe8; }
+  #giftCard button.gift-use { grid-column: 1 / -1; background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; font-size: 17px; }
+  #giftCard button:active { transform: translateY(2px); box-shadow: none; }
+  #giftCard button[disabled] { opacity: .55; cursor: default; }
+  /* ✏️ Make: the thing that's picked, big, with who drew it. */
+  .mk-card { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: #fff3c4; color: #4a3a10; }
+  .mk-card canvas { flex: none; image-rendering: pixelated; }
+  .mk-card p { margin: 0; font-size: 16px; line-height: 1.25; }
+  .mk-card small { font-size: 13px; font-weight: 700; }
+  .room-buttons canvas[data-mkpic] { image-rendering: pixelated; }
+  .mk-chips { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .mk-chips.mk-kinds { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .room-buttons .mk-chips button { min-height: 0; padding: 5px 2px; gap: 0; font-size: 13px; line-height: 1.15; }
+  .room-buttons .mk-chips button span { font-size: 20px; }
+  .room-buttons .mk-chips button small { font-size: 11px; }
+  .room-buttons .me-note .mk-wipe { display: inline; min-height: 0; padding: 2px 8px; margin-left: 4px; font-size: 13px; }
+  .room-buttons .mk-go:not(:disabled) { background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; }
   /* ✨ New in the Hang out: a one-time card, big rows that jump to each new thing. */
   #hangNews { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 10px; background: #1b153055; }
   #hangNews[hidden] { display: none; }
@@ -1042,6 +1070,7 @@
         <div id="openHouseBar" role="status" hidden></div>
         <div id="hangBanner" role="status" hidden></div>
         <div id="weddingCard" role="dialog" aria-modal="false" aria-label="Wedding" hidden></div>
+        <div id="giftCard" role="dialog" aria-modal="false" aria-label="A present" hidden></div>
         <div id="seekerCurtain" hidden><b>You’re the seeker!</b><strong id="seekerCount">20</strong><span>Count while your friends hide…</span></div>
         <div class="life-empty" id="roomClosed" hidden><p>The Hang out is closed for now.</p></div>
       </div></div>
@@ -1063,6 +1092,7 @@
         <button data-pane="me">🧢 Me</button>
         <button data-pane="shop">🛍️ Shop</button>
         <button data-pane="art">🖼️ Art</button>
+        <button data-pane="make">✏️ Make</button>
       </div>
       <div class="room-buttons" id="roomButtons"></div>
       <form id="roomType" class="life-say" hidden>
@@ -1199,6 +1229,7 @@
 <script src="/pixel/life.js"></script>
 <script src="/pixel/hangout.js"></script>
 <script src="/pixel/room.js"></script>
+<script src="/pixel/make.js"></script>
 <script src="/pixel/games.js"></script>
 <script src="/pixel/page.js"></script>
 </body>

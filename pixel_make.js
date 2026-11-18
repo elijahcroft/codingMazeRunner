@@ -1,0 +1,306 @@
+// Pixel Pals: ✏️ Make a thing. A student draws a snack, a toy, a home thing, a hat or a face
+// thing on a little grid, then walks over to a friend and gives it to them. The friend gets
+// a present card. Names are picked from a list, so nothing typed shows up for the class.
+"use strict";
+
+let mkStep = null;            // null: my things; "draw": the grid
+let mkKind = "snack", mkName = null, mkInk = 0, mkLast = -1, mkGrid = null;
+let mkSel = null;             // the thing picked in My things, to see what it can do
+let mkGive = null;            // the thing being given: who gets it?
+let mkBin = null;             // the thing a first 🗑 click armed
+let mkGiftCard = null, mkGiftTimer = 0, mkGiveWatch = 0;
+
+const mkGridSize = () => S.hang.made_grid || 12;
+const mkKinds = () => S.hang.made_kinds || {};
+const mkAll = () => [...(S.hang.made || []), ...(S.hang.mywear || [])];
+const mkKindOf = thing => thing.kind || thing.slot;
+/** A thing a student has made or been given, by key: in the bag, worn, or out in their home. */
+function madeThing(key) {
+  if (!key || !/^m[ky]:/.test(key)) return null;
+  return mkAll().find(t => t.key === key) || ((roomInfo && roomInfo.home && roomInfo.home.items) || []).find(i => i.key === key) || null;
+}
+function mkFresh() {
+  const n = mkGridSize();
+  mkGrid = Array(n * n).fill(".");
+}
+function mkTakeBag(out) {
+  if (!out) return;
+  for (const key of ["made", "mywear", "wear", "holding"]) if (out[key] !== undefined) S.hang[key] = out[key];
+  if (out.coins !== undefined) { S.hang.coins = out.coins; coinsSeen = out.coins; paintCoins(); }
+}
+function mkPictureInto(cv, art, most = 40) {
+  if (!art) return;
+  const img = PalStage.madePicture(art, 1), zoom = Math.max(1, Math.floor(most / Math.max(img.width, img.height)));
+  cv.width = img.width * zoom; cv.height = img.height * zoom;
+  const g = cv.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 0, 0, cv.width, cv.height);
+}
+const mkWho = t => (t.from && t.from !== t.by ? `🎁 from ${esc(t.from)} · ✏️ ${esc(t.by)}` : t.from ? `🎁 from ${esc(t.from)}` : `✏️ you made it`);
+const mkThe = t => `${/^[aeiou]/i.test(t.name) ? "an" : "a"} ${esc(t.name)}`;
+
+// 🏠 In the Home pane: the home things this student drew or was given, to put out like furniture.
+function madeHomeTiles(home) {
+  const mine = (S.hang.made || []).filter(t => t.kind === "home");
+  if (!mine.length) return "";
+  return `<h4>✏️ Things you drew or got</h4>` + mine.map(t => {
+    const out = home.items.some(i => i.key === t.key);
+    return `<button data-furn="${esc(t.key)}" aria-pressed="${!!furnArmed && !furnArmed.piece && furnArmed.key === t.key}"><canvas data-furnpic="${esc(t.key)}"></canvas>${esc(t.name)}<small>${out ? "Out" : "Not out yet"}</small></button>`;
+  }).join("");
+}
+
+// ---- The pane -----------------------------------------------------------------------------
+function buildMakePane(box) {
+  if (!S.hang.made_kinds) { box.innerHTML = `<p class="me-note">Reload the page to use ✏️ Make.</p>`; return; }
+  if (mkSel && !madeThing(mkSel)) mkSel = null;
+  if (mkGive && !madeThing(mkGive)) mkGive = null;
+  if (mkStep === "draw") box.innerHTML = mkDrawHtml();
+  else if (mkGive) box.innerHTML = mkGiveHtml();
+  else box.innerHTML = mkBagHtml();
+  box.querySelectorAll("[data-mkpic]").forEach(cv => { const t = madeThing(cv.dataset.mkpic); if (t) mkPictureInto(cv, t.art, +(cv.dataset.big || 0) || 34); });
+  mkPaintBoard();
+}
+function mkBagHtml() {
+  const things = mkAll(), kinds = mkKinds(), sel = mkSel && madeThing(mkSel);
+  let html = "";
+  if (sel) html += mkThingCard(sel);
+  html += `<h4>✏️ Make a thing</h4>
+    <p class="me-note">Draw a snack, a toy, a home thing or something to wear. Then walk over to a friend and give it to them! 🎁</p>
+    <button class="wide" data-mk-new="1"><span>✏️</span>Draw something new<small>🪙 ${Math.min(...Object.values(kinds).map(k => k.price))} or more</small></button>
+    <h4>🎒 My things: ${things.length}</h4>`;
+  if (!things.length) return html + `<p class="me-note">Nothing yet! Draw something, or a friend might give you something.</p>`;
+  return html + things.map(t => {
+    const k = kinds[mkKindOf(t)] || {icon: "✏️", name: ""}, on = S.hang.holding === t.key || S.hang.wear[t.slot] === t.key;
+    return `<button data-mk-sel="${esc(t.key)}" aria-pressed="${mkSel === t.key}"><canvas data-mkpic="${esc(t.key)}"></canvas>${esc(t.name)}<small>${k.icon} ${on ? "Using it" : esc(k.name)}${t.from ? " · 🎁" : ""}</small></button>`;
+  }).join("");
+}
+// What a picked thing can do.
+function mkThingCard(t) {
+  const kind = mkKindOf(t), k = mkKinds()[kind];
+  const outAtHome = kind === "home" && roomInfo && roomInfo.home && roomInfo.home.mine && roomInfo.home.items.some(i => i.key === t.key);
+  let use = "";
+  if (kind === "snack") use = `<button data-mk-eat="${esc(t.key)}"><span>😋</span>Eat it</button>`;
+  else if (kind === "toy" && S.hang.holding === t.key)
+    use = `<button data-mk-toss="1"><span>🤹</span>Play with it</button><button data-mk-hold=""><span>📦</span>Put it away</button>`;
+  else if (kind === "toy") use = `<button data-mk-hold="${esc(t.key)}"><span>✋</span>Hold it</button>`;
+  else if (kind === "home") use = outAtHome ? `<button disabled><span>🏠</span>It's in your home</button>` : `<button data-mk-home="${esc(t.key)}"><span>🏠</span>Put it in my home</button>`;
+  else use = S.hang.wear[kind] === t.key ? `<button data-mk-wear="${esc(t.key)}"><span>${k.icon}</span>Take it off</button>` : `<button data-mk-wear="${esc(t.key)}"><span>${k.icon}</span>Put it on</button>`;
+  return `<div class="mk-card"><canvas data-mkpic="${esc(t.key)}" data-big="64"></canvas>
+      <p><b>${esc(t.name)}</b> <small>${k.icon} ${esc(k.name)}<br>${mkWho(t)}</small></p></div>` + use +
+    `<button data-mk-give="${esc(t.key)}"><span>🎁</span>Give it to a friend</button>` +
+    `<button data-mk-bin="${esc(t.key)}"><span>🗑</span>${mkBin === t.key ? "Click again to throw it away" : "Throw it away"}</button>` +
+    `<button data-mk-sel=""><span>✖</span>Close</button>`;
+}
+// 🎁 Who gets it: friends near enough to hand it to, and the rest, to walk over to first.
+function mkFriends() {
+  const mine = myMember(), near = S.hang.give_near || 200;
+  if (!mine || !roomStage || !roomStage.state.room) return {near: [], far: []};
+  const others = roomStage.state.room.filter(m => !m.me && !m.concealed && !m.placed && !m.buddy && !m.cover)
+    // Where each pal is going, not where it is on the way: that's what the server goes by.
+    .map(m => ({seat: m.seat, name: m.hid ? "Secret pal" : m.name, x: m.tx, y: m.ty, far: Math.abs(m.tx - mine.tx)}))
+    .sort((a, b) => a.far - b.far);
+  return {near: others.filter(m => m.far <= near), far: others.filter(m => m.far > near)};
+}
+function mkGiveHtml() {
+  const t = madeThing(mkGive), {near, far} = mkFriends();
+  let html = `<div class="mk-card"><canvas data-mkpic="${esc(t.key)}" data-big="48"></canvas><p><b>🎁 Who gets ${mkThe(t)}?</b>
+    <small>Click a friend here, or click their pal.</small></p></div>`;
+  html += near.length ? near.map(m => `<button data-mk-to="${m.seat}"><span>🎁</span>${esc(m.name)}</button>`).join("")
+    : `<p class="me-note">Nobody is close enough. Walk next to a friend first!</p>`;
+  if (far.length) html += `<h4>🏃 Too far away. Walk over first:</h4>` +
+    far.slice(0, 12).map(m => `<button data-mk-walk="${m.seat}"><span>🏃</span>${esc(m.name)}</button>`).join("");
+  if (!near.length && !far.length) html += `<p class="me-note">There's nobody else here right now. Try 🏞️ Go to → 👫 Go to a friend.</p>`;
+  return html + `<button class="wide" data-mk-give=""><span>✖</span>Not now</button>`;
+}
+function mkDrawHtml() {
+  const kinds = mkKinds(), names = S.hang.made_names[mkKind], k = kinds[mkKind], short = k.price - S.hang.coins;
+  if (!names.includes(mkName)) mkName = names[0];
+  const ink = S.hang.made_colours;
+  return `<h4>✏️ What will you make?</h4><div class="mk-chips mk-kinds">` +
+    Object.entries(kinds).map(([key, kd]) => `<button data-mk-kind="${key}" aria-pressed="${key === mkKind}"><span>${kd.icon}</span>${esc(kd.name)}<small>🪙 ${kd.price}</small></button>`).join("") + `</div>` +
+    `<h4>🎨 Draw your ${esc(k.name.toLowerCase())}</h4>
+    <canvas id="makeBoard" class="draw-board mine" width="${mkGridSize() * 16}" height="${mkGridSize() * 16}" aria-label="Your drawing"></canvas>
+    <div class="draw-inks">${ink.map((c, i) => `<button data-mk-ink="${i}" aria-pressed="${mkInk === i}" style="background:${c}" title="Colour ${i + 1}"></button>`).join("")}
+      <button data-mk-ink="-1" aria-pressed="${mkInk === -1}" title="Rub out">🧽</button></div>
+    <p class="me-note">Click or drag on the squares to colour them. 🧽 rubs out. <button class="mk-wipe" data-mk-wipe="1">🗑 Start again</button></p>
+    <h4>🏷️ What is it?</h4><div class="mk-chips">` +
+    names.map(n => `<button data-mk-name="${esc(n)}" aria-pressed="${n === mkName}">${esc(n)}</button>`).join("") + `</div>` +
+    `<button class="wide mk-go" data-mk-make="1" ${short > 0 ? "disabled" : ""}><span>✨</span>${short > 0 ? `You need ${short} more 🪙 coins` : `Make my ${esc(mkName.toLowerCase())}! 🪙 ${k.price}`}</button>` +
+    (short > 0 ? `<p class="me-note">A coding mission pays the most!</p>` : "") +
+    `<button class="wide" data-mk-cancel="1"><span>✖</span>Not now</button>`;
+}
+
+// ---- The drawing grid ------------------------------------------------------------------------
+function mkPaintBoard() {
+  const cv = $("makeBoard");
+  if (!cv) return;
+  if (!mkGrid) mkFresh();
+  const n = mkGridSize(), c = cv.getContext("2d"), size = cv.width / n, ink = S.hang.made_colours;
+  c.fillStyle = "#fffdf6"; c.fillRect(0, 0, cv.width, cv.height);
+  mkGrid.forEach((ch, i) => {
+    if (ch === ".") return;
+    c.fillStyle = ink[+ch];
+    c.fillRect(i % n * size, Math.floor(i / n) * size, size, size);
+  });
+  c.strokeStyle = "#1b153018"; c.lineWidth = 1;
+  for (let k = 1; k < n; k++) {
+    c.beginPath(); c.moveTo(k * size + .5, 0); c.lineTo(k * size + .5, cv.height); c.stroke();
+    c.beginPath(); c.moveTo(0, k * size + .5); c.lineTo(cv.width, k * size + .5); c.stroke();
+  }
+}
+function mkDrawAt(e) {
+  const cv = e.target;
+  if (cv.id !== "makeBoard") return;
+  const n = mkGridSize(), r = cv.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / r.width * n), y = Math.floor((e.clientY - r.top) / r.height * n);
+  if (x < 0 || y < 0 || x >= n || y >= n || y * n + x === mkLast) return;
+  mkLast = y * n + x;
+  mkGrid[mkLast] = mkInk < 0 ? "." : String(mkInk);
+  mkPaintBoard();
+}
+$("roomButtons").addEventListener("pointerdown", e => { if (e.target.id === "makeBoard") { mkLast = -1; PalStage.SFX.wake(); mkDrawAt(e); } });
+$("roomButtons").addEventListener("pointermove", e => { if (e.buttons && e.target.id === "makeBoard") mkDrawAt(e); });
+
+// ---- Doing things --------------------------------------------------------------------------
+async function mkMake() {
+  const n = mkGridSize(), rows = Array.from({length: n}, (_, y) => mkGrid.slice(y * n, y * n + n).join(""));
+  const out = await tap("make", {kind: mkKind, name: mkName, rows});
+  if (!out || !out.ok) { tipFor((out && out.error) || "Couldn't reach the Hang out. Please try again.", 5000); return; }
+  mkTakeBag(out);
+  PalStage.SFX.play("gift");
+  tipFor(`✨ You made ${mkThe(out.item)}! Give it to a friend, or keep it.`, 6000);
+  mkStep = null; mkSel = out.item.key; mkFresh();
+  buildRoomButtons();
+  $("roomButtons").scrollTop = 0;
+}
+async function mkDo(what, more, done) {
+  PalStage.SFX.wake();
+  const out = await tap(what, more);
+  if (!out || out.error) {
+    tipFor(out && out.error === "wait" ? "One moment! Let that finish." : (out && out.error && out.error !== "bad" ? out.error : "Couldn't do that right now. Try again."), 4500);
+    return null;
+  }
+  mkTakeBag(out);
+  if (done) done(out);
+  if (roomPane === "make" || roomPane === "me") buildRoomButtons();
+  return out;
+}
+function mkGiveTo(seat) {
+  const t = madeThing(mkGive), friend = roomStage.state.room.find(m => m.seat === seat);
+  if (!t || !friend) return;
+  mkDo("give", {item: t.key, seat}, () => {
+    tipFor(`🎁 You gave ${friend.hid ? "Secret pal" : friend.name} ${mkThe(t)}!`, 5000);
+    mkGive = mkSel = null;
+  });
+}
+// Giving is armed: a click on a friend's pal in the picture gives it to them.
+const mkGiveArmed = () => roomPane === "make" && !!mkGive && !!madeThing(mkGive);
+function mkClickPal(seat) {
+  const {near} = mkFriends();
+  if (near.some(m => m.seat === seat)) mkGiveTo(seat);
+  else tipFor("Walk closer to them first! Then click their pal.", 4000);
+}
+// Walking over to a friend who's too far: the list changes once they're close enough.
+function mkWalkTo(seat) {
+  const friend = roomStage.state.room.find(m => m.seat === seat), mine = myMember();
+  if (!friend || !mine) return;
+  walkTo(Math.max(8, Math.min(worldEnd(), friend.tx + (mine.tx < friend.tx ? -30 : 30))), friend.ty);
+  clearInterval(mkGiveWatch);
+  let seen = "";
+  mkGiveWatch = setInterval(() => {
+    if (!mkGiveArmed()) { clearInterval(mkGiveWatch); return; }
+    const now = mkFriends().near.map(m => m.seat).join();
+    if (now !== seen) { seen = now; buildRoomButtons(); }
+  }, 500);
+  setTimeout(() => clearInterval(mkGiveWatch), 20000);
+}
+async function mkPutInHome(key) {
+  if (!myHome()) {
+    const out = await tap("home", {});
+    if (!out || !out.ok) { tipFor((out && out.error) || "Couldn't go home. Try again."); return; }
+    // Walking in clears whatever was picked up, so pick it up once the home is on screen.
+    for (let i = 0; i < 25 && !myHome(); i++) await new Promise(r => setTimeout(r, 200));
+  }
+  roomPane = "home"; moving = false;
+  furnArmed = {key};
+  buildRoomButtons();
+  $("roomButtons").scrollTop = 0;
+  tipFor(`👉 Click the floor to put your ${madeThing(key).name.toLowerCase()} there!`, 6000);
+}
+$("roomButtons").addEventListener("click", e => {
+  const el = e.target.closest("button");
+  if (!el || el.disabled) return;
+  const d = el.dataset;
+  if (d.mkNew !== undefined) { mkStep = "draw"; mkSel = mkGive = null; if (!mkGrid) mkFresh(); buildRoomButtons(); $("roomButtons").scrollTop = 0; }
+  else if (d.mkCancel !== undefined) { mkStep = null; buildRoomButtons(); }
+  else if (d.mkKind !== undefined) { mkKind = d.mkKind; mkName = null; PalStage.SFX.play("click"); buildRoomButtons(); }
+  else if (d.mkName !== undefined) { mkName = d.mkName; PalStage.SFX.play("click"); buildRoomButtons(); }
+  else if (d.mkInk !== undefined) { mkInk = +d.mkInk; el.parentElement.querySelectorAll("[data-mk-ink]").forEach(b => b.setAttribute("aria-pressed", b === el)); }
+  else if (d.mkWipe !== undefined) { mkFresh(); mkPaintBoard(); PalStage.SFX.play("whoosh"); }
+  else if (d.mkMake !== undefined) mkMake();
+  else if (d.mkSel !== undefined) { mkSel = d.mkSel && d.mkSel !== mkSel ? d.mkSel : null; mkBin = null; buildRoomButtons(); if (mkSel) $("roomButtons").scrollTop = 0; }
+  else if (d.mkGive !== undefined) { mkGive = d.mkGive || null; mkBin = null; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
+  else if (d.mkTo !== undefined) mkGiveTo(+d.mkTo);
+  else if (d.mkWalk !== undefined) mkWalkTo(+d.mkWalk);
+  else if (d.mkEat !== undefined) mkDo("eat", {item: d.mkEat}, () => { mkSel = null; });
+  else if (d.mkHold !== undefined) mkDo("hold", {item: d.mkHold || null});
+  else if (d.mkToss !== undefined) mkDo("toss", {});
+  else if (d.mkHome !== undefined) mkPutInHome(d.mkHome);
+  else if (d.mkWear !== undefined) {
+    const t = madeThing(d.mkWear), on = S.hang.wear[t.slot] === t.key;
+    mkDo("wear", {slot: t.slot, item: on ? null : t.key}, () => { if (on) delete S.hang.wear[t.slot]; else S.hang.wear[t.slot] = t.key; });
+  } else if (d.mkBin !== undefined) {
+    if (mkBin !== d.mkBin) { mkBin = d.mkBin; buildRoomButtons(); return; }
+    mkBin = null;
+    mkDo("unmake", {item: d.mkBin}, () => { mkSel = null; PalStage.SFX.play("whoosh"); });
+  }
+});
+
+// ---- Getting a present -------------------------------------------------------------------------
+function makeEvent(e, you) {
+  if (e.kind !== "give") return;
+  if (e.other === you) {
+    tap("bag").then(out => {
+      mkTakeBag(out);
+      if (roomPane === "make" || roomPane === "me") buildRoomButtons();
+      mkShowGift(e);
+    });
+  }
+}
+function mkShowGift(e) {
+  const el = $("giftCard"), giver = roomStage.state.room.find(m => m.seat === e.seat);
+  const from = giver ? (giver.hid ? "Secret pal" : giver.name) : "A friend", k = mkKinds()[e.sort] || {icon: "🎁", do: "Use it"};
+  const thing = {name: e.name};
+  mkGiftCard = e;
+  el.innerHTML = `<h3>🎁 A present from ${esc(from)}!</h3><canvas id="giftPic"></canvas>
+    <p>${e.by === from ? `${esc(from)} drew you ${mkThe(thing)}!` : `${esc(from)} gave you ${mkThe(thing)}. ${e.by === (myMember() || {}).name ? "You" : esc(e.by)} drew it!`}</p>
+    <div class="gift-row"><button class="gift-use" data-gift="use"><span>${k.icon}</span> ${esc(k.do)}</button>
+    <button data-gift="thanks"><span>💕</span> Say thank you</button>
+    <button data-gift="keep">Keep it for later</button></div>`;
+  mkPictureInto($("giftPic"), e.art, 72);
+  el.hidden = false;
+  clearTimeout(mkGiftTimer);
+  mkGiftTimer = setTimeout(mkCloseGift, 30000);      // it's in 🎒 My things either way
+}
+function mkCloseGift() {
+  clearTimeout(mkGiftTimer);
+  mkGiftCard = null;
+  $("giftCard").hidden = true;
+}
+$("giftCard").addEventListener("click", e => {
+  const b = e.target.closest("[data-gift]"), g = mkGiftCard;
+  if (!b || !g) return;
+  PalStage.SFX.wake();
+  if (b.dataset.gift === "thanks") {
+    tap("say", {text: "Thank you!"});
+    tap("fx", {name: "hearts"});
+    b.disabled = true;
+    return;
+  }
+  mkCloseGift();
+  if (b.dataset.gift === "keep") { tipFor("🎒 It's in ✏️ Make → My things.", 4000); return; }
+  if (g.sort === "snack") mkDo("eat", {item: g.key});
+  else if (g.sort === "toy") mkDo("hold", {item: g.key});
+  else if (g.sort === "home") mkPutInHome(g.key);
+  else mkDo("wear", {slot: g.sort, item: g.key}, () => { S.hang.wear[g.sort] = g.key; });
+});
