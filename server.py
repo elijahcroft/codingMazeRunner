@@ -5857,6 +5857,11 @@ def home_of(entry):
             if (room["wall"], room["floor"]) == ("w_cream", "f_wood"):
                 room["wall"], room["floor"] = kind["wall"], kind["floor"]
             entry["stuff"] += [k for k in (kind["wall"], kind["floor"]) if not pixel_has(entry, k)]
+    if "top" not in home and any(r["key"] == "r_tree" for r in home["rooms"]):     # the Treehouse's ladder goes up to it
+        pixel_class["homes"] = pixel_class.get("homes", 0) + 1
+        top = pixel.TREETOP
+        home["top"] = {"key": "r_treetop", "id": pixel_class["homes"], "wall": top["wall"], "floor": top["floor"], "items": [], "art": []}
+        entry["stuff"] += [k for k in (top["wall"], top["floor"]) if not pixel_has(entry, k)]
     for room in home_rooms(home):       # each piece out has its own number, as there can be more than one of a thing
         for item in room["items"]:
             if "id" not in item:
@@ -5866,8 +5871,9 @@ def home_of(entry):
 
 
 def home_rooms(home):
-    """Every room in a home, in order along the row: the first one, then the ones bought."""
-    return [home] + home.get("rooms", [])
+    """Every room in a home, in order along the row: the first one, then the ones bought,
+    then the Treetop if there is one."""
+    return [home] + home.get("rooms", []) + ([home["top"]] if "top" in home else [])
 
 
 def room_kind(room):
@@ -5902,6 +5908,38 @@ def home_grow(p):
 def home_room_at(home, x):
     """Which room of a home a spot along it is in: the rooms stand in a row, one screen each."""
     return max(0, min(len(home_rooms(home)) - 1, int(x // pixel.PLACE_W)))
+
+
+def room_span(spot):
+    """Where a pal can walk, from and to: the whole place, except that the Treetop is
+    only got into and out of by the ladder."""
+    end = room_width(spot) - 8
+    owner = home_owner(spot["loc"]) if spot["loc"] else None
+    if owner and "top" in home_of(pixel_entry(owner)):
+        top = end + 8 - pixel.PLACE_W
+        return (top + 8, end) if spot["x"] >= top else (8, top - 8)
+    return 8, end
+
+
+def room_climb(spot, data):
+    """Up the Treehouse's ladder to the Treetop, or down its hatch. With `room`, a pal
+    who's going to a room on the other side lands in the middle of it."""
+    owner = home_owner(spot["loc"]) if spot["loc"] else None
+    home = home_of(pixel_entry(owner)) if owner else {}
+    if "top" not in home:
+        return {"error": "There's no ladder here."}
+    rooms = home_rooms(home)
+    top, tree = len(rooms) - 1, next(n for n, r in enumerate(rooms) if r.get("key") == "r_tree")
+    up = spot["x"] < top * pixel.PLACE_W
+    n = data.get("room")
+    if isinstance(n, int) and 0 <= n < len(rooms) and (n == top) == up:
+        x = n * pixel.PLACE_W + pixel.PLACE_W // 2
+    else:
+        x = top * pixel.PLACE_W + pixel.TREETOP_HATCH + 45 if up else tree * pixel.PLACE_W + pixel.TREETOP_LADDER + 24
+    spot["x"], spot["y"], spot["rest"] = x, .2, None
+    spot.pop("bite", None)
+    room_event("go", seat=spot["seat"], x=spot["x"], y=spot["y"], snap=True)
+    return {"ok": True, "up": up}
 
 
 def home_owner(number):
@@ -6284,7 +6322,7 @@ def pixel_state(p):
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
                      "names": pixel.MOVE_NAMES, "coins": entry["coins"], "shop": pixel.SHOP, "stuff": entry["stuff"],
                      "furniture": pixel.FURNITURE, "walls": pixel.HOME_WALLS, "floors": pixel.HOME_FLOORS,
-                     "rooms": pixel.HOME_ROOMS, "levels": pixel.HOME_LEVELS, "item_max": pixel.HOME_ITEMS,
+                     "rooms": dict(pixel.HOME_ROOMS, r_treetop=pixel.TREETOP), "levels": pixel.HOME_LEVELS, "item_max": pixel.HOME_ITEMS,
                      "fish": entry["fish"], "fish_book": pixel.FISH, "art_max": pixel.HOME_ART,
                      "things": entry["things"], "thing_usage": {c: "pose(2)" if c == "pose" else pixel.USAGE[c] for c in pixel.THING_COMMANDS if c in pixel.USAGE},
                      "thing_start": pixel.THING_START,
@@ -7350,7 +7388,8 @@ def code_spotlight(spot, job, steps, now, title, big):
     """A solver's pal does their code for everyone, and friends can clap."""
     allowed = pixel.ROOM_SAYS | set(job.get("said", ()))
     steps = [s for s in steps if s["do"] != "say" or pixel_room["words"] or s["text"] in allowed]
-    steps, spot["x"], ms = pixel.stage_move(steps, spot["x"], True, room_width(spot) - 8)
+    lo, hi = room_span(spot)
+    steps, spot["x"], ms = pixel.stage_move(steps, spot["x"], True, hi, min_x=lo)
     spot.update(rest=None, claps=0, move_until=now + ms / 1000 + .7)     # friends can clap while it plays
     room_event("mymove", seat=spot["seat"], by=spot["name"], title=title, steps=steps, loop=False, big=big, ms=ms)
 
@@ -8079,7 +8118,7 @@ def home_view(owner, p):
 
 
 def room_name(room):
-    return pixel.HOME_ROOMS[room["key"]]["name"] if "key" in room else pixel.HOME_FIRST
+    return pixel.TREETOP["name"] if room.get("key") == "r_treetop" else pixel.HOME_ROOMS[room["key"]]["name"] if "key" in room else pixel.HOME_FIRST
 
 
 def room_heart(p, spot):
@@ -8281,7 +8320,8 @@ def room_my_move(p, spot):
         return {"error": "Finish the My Move mission first."}
     if now < spot.get("move_until", 0):
         return {"error": "wait"}
-    steps, spot["x"], ms = pixel.stage_move(move["steps"], spot["x"], room["words"], room_width(spot) - 8)
+    lo, hi = room_span(spot)
+    steps, spot["x"], ms = pixel.stage_move(move["steps"], spot["x"], room["words"], hi, min_x=lo)
     spot["rest"] = None
     spot["move_until"] = now + max(pixel.MOVE_GAP, ms / 1000)
     spot["claps"] = 0
@@ -8322,8 +8362,8 @@ def room_perform(p, spot, data):
     if out["error"]:
         return {"error": f"{out['error']} Fix it on the 🎬 Free stage first.", "line": out["line"]}
     steps = pixel.compile_move(out["steps"])
-    steps, spot["x"], ms = pixel.stage_move(steps, spot["x"], room["words"],
-                                            room_width(spot) - 8, max_ms=pixel.PERFORM_MS)
+    lo, hi = room_span(spot)
+    steps, spot["x"], ms = pixel.stage_move(steps, spot["x"], room["words"], hi, max_ms=pixel.PERFORM_MS, min_x=lo)
     if not steps:
         return {"error": "That show has nothing the Hang out can show yet. Add a move on the 🎬 Free stage first."}
     spot.update(rest=None, claps=0, move_until=now + ms / 1000 + .7)
@@ -8391,7 +8431,8 @@ def room_high_five(p, spot, other_seat):
         return {"error": "wait"}
     spot["fived"] = now
     other = found[1]
-    spot["x"] = max(8, min(room_width(spot) - 8, other["x"] + (-24 if spot["x"] <= other["x"] else 24)))
+    lo, hi = room_span(spot)
+    spot["x"] = max(lo, min(hi, other["x"] + (-24 if spot["x"] <= other["x"] else 24)))
     spot["y"] = other["y"]
     spot["rest"] = None
     fresh, earned = [], []
@@ -8720,7 +8761,7 @@ def room_place(p, spot, data):
     """Leaves a copy of one of this student's drawings out in the world."""
     entry, now = pixel_entry(p), time.time()
     drawing = next((d for d in entry["drawings"] if d["key"] == data.get("key") and set(d["frames"][0]) != {"."}), None)
-    x, y = room_number(data.get("x"), 8, room_width(spot) - 8), room_number(data.get("y"), 0, 1)
+    x, y = room_number(data.get("x"), *room_span(spot)), room_number(data.get("y"), 0, 1)
     if not drawing or x is None or y is None:
         return {"error": "bad"}
     if now - spot.get("placed", 0) < pixel.PLACE_GAP:
@@ -9699,8 +9740,10 @@ def room_do(p, data):
         return room_heart(p, spot)
     elif what == "fish":
         return room_fish(p, spot, data)
+    elif what == "climb":
+        return room_climb(spot, data)
     elif what == "walk":
-        x, y = room_number(data.get("x"), 8, room_width(spot) - 8), room_number(data.get("y"), 0, 1)
+        x, y = room_number(data.get("x"), *room_span(spot)), room_number(data.get("y"), 0, 1)
         if x is None or y is None:
             return {"error": "bad"}
         spot["x"], spot["y"], spot["rest"] = round(x), round(y, 2), None
@@ -9708,7 +9751,7 @@ def room_do(p, data):
         room_event("walk", seat=seat, x=spot["x"], y=spot["y"])
     elif what == "rest" and data.get("name") in pixel.ROOM_RESTS:
         if "x" in data or "y" in data:
-            x, y = room_number(data.get("x"), 8, room_width(spot) - 8), room_number(data.get("y"), 0, 1)
+            x, y = room_number(data.get("x"), *room_span(spot)), room_number(data.get("y"), 0, 1)
             if x is None or y is None:
                 return {"error": "bad"}
             spot["x"], spot["y"] = round(x), round(y, 2)
@@ -9750,7 +9793,7 @@ def room_do(p, data):
         spot.pop("bite", None)
         room_event("go", seat=seat, x=spot["x"], y=spot["y"])
     elif what == "toy" and data.get("name") in (pixel.HOME_TOYS if spot["loc"] else pixel.HANG_TOYS):     # at home, the furniture
-        x, y, now = room_number(data.get("x"), 8, room_width(spot) - 8), room_number(data.get("y"), 0, 1), time.time()
+        x, y, now = room_number(data.get("x"), *room_span(spot)), room_number(data.get("y"), 0, 1), time.time()
         if x is None or y is None:
             return {"error": "bad"}
         if now - spot.get("toyed", 0) < pixel.TOY_GAP:

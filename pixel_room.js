@@ -381,7 +381,7 @@ async function buy(key) {
   PalStage.SFX.play("gift");
   if (S.hang.wish === key) S.hang.wish = null;
   const here = myHome() && item.kind === "furniture";
-  tipFor(item.kind === "room" ? `You built a ${item.name.toLowerCase()}! ${myHome() ? "It's at the end of your home: walk through the doorways!" : "Go to 🏠 Home and walk through the doorways to see it."}`
+  tipFor(item.kind === "room" ? `You built a ${item.name.toLowerCase()}! ${myHome() ? "It's at the end of your home: walk through the doorways!" : "Go to 🏠 Home and walk through the doorways to see it."}${key === "r_tree" ? " 🪜 Climb its ladder to go up to the Treetop!" : ""}`
     : here ? `🛍️ Got it: ${item.name}! 👉 Now click the floor to put it there.`
     : `🛍️ Got it: ${item.name}! ${item.kind === "wear" ? "Put it on in 🧢 Me." : "Put it out in 🏠 Home."}`, 5000);
   if (here) { roomPane = "home"; furnArmed = {key}; moving = false; }     // straight to putting it out
@@ -1224,6 +1224,10 @@ function openRoom() {
     roomStage.roomHooks({
       caught: star => tap("catch", {star}).then(out => { if (out && out.badges && out.badges.length) showRewards({badges: out.badges}); }),
       tick: lookForGem,
+      span: m => {     // the camera keeps out of the Treetop, and in it, until you climb
+        const edge = treetopEdge();
+        return edge === null ? null : m.x >= edge ? [edge, edge + PalStage.W] : [0, edge];
+      },
       moveEnded: m => { if (m.me && m.claps) tipFor(`👏 ${m.claps} clap${m.claps === 1 ? "" : "s"} for your ${m.perform ? "show" : "move"}!`); },
     });
   }
@@ -1357,9 +1361,27 @@ function myMember() {
   return st && st.room && st.room.find(m => m.seat === st.you);
 }
 const worldEnd = () => roomStage.state.places.length * PalStage.W - 8;
+/** The Treetop at the end of a home, if it has one: its left edge. */
+function treetopEdge() {
+  const top = atHome() && roomInfo && roomInfo.home ? PalHang.topRoom(roomInfo.home.rooms) : -1;
+  return top < 0 ? null : top * PalStage.W;
+}
+/** Where a pal at x can walk, from and to: the Treetop is only got into and out of by the ladder. */
+function walkSpan(x) {
+  const edge = treetopEdge();
+  return edge === null ? [8, worldEnd()] : x >= edge ? [edge + 8, worldEnd()] : [8, edge - 8];
+}
+/** Up the Treehouse's ladder or down the Treetop's hatch. With a room number, to the middle of that room. */
+async function climb(room) {
+  const out = await tap("climb", room === undefined ? {} : {room});
+  if (out && out.error) tipFor(out.error);
+  else if (out && out.ok) tipFor(out.up ? "🪜 Up in the Treetop! To go back down, click the hatch in the floor." : "🪜 Back down in the Treehouse!", 5000);
+}
 function walkTo(x, y) {
   const mine = myMember();
   if (!mine) return;
+  const [lo, hi] = walkSpan(mine.x);
+  x = Math.max(lo, Math.min(hi, x));
   if (inRound()) { tap("walk", {x, y}).then(out => { if (out?.error) tipFor(out.error); }); return; }
   // Walking onto a shut 🧰 chest stops beside it, so the pal doesn't hide it.
   const places = roomStage.state.places || ["park"], c = !atHome() && PalHang.chestAt(places, x, y, S.hang.chests);
@@ -1459,7 +1481,12 @@ $("roomButtons").addEventListener("click", e => {
   }
   if (pick("home")) { goHome(pick("home")); return; }
   if (pick("friend")) { PalStage.SFX.wake(); tap("go", {seat: +pick("friend")}).then(out => { if (out && out.error) tipFor(out.error); }); return; }
-  if (pick("goroom")) { walkTo(+pick("goroom") * PalStage.W + PalStage.W / 2, .5); return; }
+  if (pick("goroom")) {
+    const n = +pick("goroom"), mine = myMember(), edge = treetopEdge();
+    if (edge !== null && mine && (n * PalStage.W >= edge) !== (mine.x >= edge)) climb(n);     // the other side of the ladder
+    else walkTo(n * PalStage.W + PalStage.W / 2, .5);
+    return;
+  }
   if (pick("furn")) { furnArmed = furnArmed && !furnArmed.piece && furnArmed.key === pick("furn") ? null : {key: pick("furn")}; moving = false; buildRoomButtons(); return; }
   if (pick("moving")) { moving = !moving && !(furnArmed && furnArmed.piece); furnArmed = null; buildRoomButtons(); return; }
   if (pick("away")) { tap("unfurnish", {piece: +pick("away")}); furnArmed = null; buildRoomButtons(); return; }
@@ -1603,6 +1630,7 @@ $("roomCanvas").addEventListener("click", async e => {
     }
   }
   if (atHome() && PalHang.doorAt(x, y)) { goHome("out"); return; }
+  if (atHome() && PalHang.ladderAt(roomInfo.home, x, y)) { climb(); return; }
   const chestHere = !atHome() && PalHang.chestAt(roomStage.state.places, x, depth, S.hang.chests);
   if (chestHere && chestHere.place === chestDismissed) chestDismissed = null;     // a click on the chest asks for it again
   const pier = !atHome() && PalHang.fishAt(roomStage.state.places, x, y);

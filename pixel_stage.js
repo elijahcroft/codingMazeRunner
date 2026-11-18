@@ -790,8 +790,11 @@ const PalStage = (() => {
       const mine = state.room.find(m => m.me);
       if (mine && hooks.tick) hooks.tick(mine);
       // The camera follows your pal, unless the page has its own idea (the projector does).
-      const aim = Math.max(0, Math.min(worldW() - W, state.camera ? state.camera() : mine ? mine.x - W / 2 : state.camX));
-      state.camX = Math.abs(aim - state.camX) > W * 1.5 ? aim : state.camX + (aim - state.camX) * Math.min(1, dt * .006);
+      // A page can keep it to part of the world (a home's Treetop is only seen from in it).
+      const span = !state.camera && mine && hooks.span && hooks.span(mine);
+      const aim = Math.max(span ? span[0] : 0, Math.min((span ? span[1] : worldW()) - W, state.camera ? state.camera() : mine ? mine.x - W / 2 : state.camX));
+      state.camX = Math.abs(aim - state.camX) > W * 1.5 || state.camSnap ? aim : state.camX + (aim - state.camX) * Math.min(1, dt * .006);
+      state.camSnap = false;
       if (mine && !mine.playing && hooks.caught) for (const star of stars) {
         if (!star.asked && Math.abs(star.x - mine.x) < 24 && starY(star, now) > STAR_REST - 50) { star.asked = true; hooks.caught(star.id); }
       }
@@ -1152,6 +1155,7 @@ const PalStage = (() => {
         if (m.queue) endMove(m, now);
       } else if (e.kind === "go" && m) {
         m.x = m.tx = e.x; m.y = m.ty = e.y; m.rest = m.restNext = m.toyNext = null;
+        if (e.snap && m.me) state.camSnap = true;     // up or down a ladder: no sliding past the rooms between
         for (const b of m.buddies) { b.x = b.tx = clampX(e.x + (b.seat % 2 ? 30 : -30)); b.y = b.ty = e.y; }
         pop(m.x, roomBase(m) - 28, ["#ffffff", "#ffd93b", "#c5a3ff"]);
         if (sound) SFX.play("whoosh");

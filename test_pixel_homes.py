@@ -172,9 +172,9 @@ class Homes(Fun):
             self.assertTrue(self.build(self.mia, key)["ok"], key)
         self.do(self.mia, "home")
         view = self.view(self.mia)["home"]
-        self.assertEqual(len(view["rooms"]), len(pixel.HOME_ROOMS) + 1)
+        self.assertEqual(len(view["rooms"]), len(pixel.HOME_ROOMS) + 2)     # and the Treetop, up the Treehouse's ladder
         self.assertFalse(view["more"])
-        self.assertEqual([r["wall"] for r in view["rooms"][1:]], [r["wall"] for r in pixel.HOME_ROOMS.values()])
+        self.assertEqual([r["wall"] for r in view["rooms"][1:-1]], [r["wall"] for r in pixel.HOME_ROOMS.values()])
         entry = self.entry(self.mia)
         for i, key in enumerate(k for k in pixel.FURNITURE if pixel.FURNITURE[k]["price"]):
             entry["stuff"].append(key)
@@ -200,6 +200,32 @@ class Homes(Fun):
             self.assertIn(f"{key}:", hang)
         for kind in list(pixel.HOME_ROOMS) + ["living"]:
             self.assertRegex(hang, rf"\n    {kind}\(g")
+
+    def test_the_treehouse_has_a_ladder_up_to_the_treetop(self):
+        self.do(self.mia, "home")
+        self.assertIn("error", self.do(self.mia, "climb"))      # no Treehouse, no ladder
+        self.build(self.mia, "r_tree")
+        self.build(self.mia, "r_bed")       # bought after, it still comes before the Treetop
+        self.do(self.mia, "home")
+        names = [r["name"] for r in self.view(self.mia)["home"]["rooms"]]
+        self.assertEqual(names, [pixel.HOME_FIRST, "Treehouse", "Bedroom", "Treetop"])
+        top, spot = 3 * pixel.PLACE_W, self.spot(self.mia)
+        self.do(self.mia, "walk", x=top + 100, y=.5)        # no walking in: there's no doorway
+        self.assertEqual(spot["x"], top - 8)
+        self.assertEqual(self.do(self.mia, "climb"), {"ok": True, "up": True})
+        self.assertEqual(spot["x"], top + pixel.TREETOP_HATCH + 45)
+        self.do(self.mia, "walk", x=10, y=.5)               # and no walking out
+        self.assertEqual(spot["x"], top + 8)
+        self.assertTrue(self.do(self.mia, "furnish", key="rug", x=top + 200, y=.5)["ok"])
+        self.assertEqual(server.home_of(self.entry(self.mia))["top"]["items"][0]["x"], 200)
+        self.assertEqual(self.do(self.mia, "climb"), {"ok": True, "up": False})
+        self.assertEqual(spot["x"], pixel.PLACE_W + pixel.TREETOP_LADDER + 24)     # by the ladder in the Treehouse
+        self.do(self.mia, "climb", room=3)
+        self.assertEqual(spot["x"], top + pixel.PLACE_W // 2)
+        self.do(self.mia, "climb", room=2)                  # 🚪 Your rooms: down, and straight to the Bedroom
+        self.assertEqual(spot["x"], 2 * pixel.PLACE_W + pixel.PLACE_W // 2)
+        self.do(self.ben, "home", seat=self.spot(self.mia)["seat"])     # a visitor can climb up too
+        self.assertTrue(self.do(self.ben, "climb")["up"])
 
     def test_a_home_shows_the_level_it_has_earned_and_keeps_it(self):
         self.do(self.mia, "home")
