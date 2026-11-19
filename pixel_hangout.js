@@ -342,6 +342,9 @@ const PalHang = (() => {
 
   // ---- Chunky pixels ------------------------------------------------------------------
   const FINE = 3;
+  // What moves is painted every frame, so it's painted only twice as big: it's cheaper for a
+  // slow laptop to turn into pixels, and small moving things don't need the edges finer.
+  const LIVE_FINE = 2;
   // How the layers of a place move. The far-off back slides at BACK_SLIDE of the ground's
   // speed and is painted BACK_MARGIN wider each side so it always fills the screen; the
   // front strip slides at FRONT_SLIDE. Places fade into each other over BLEND each side.
@@ -2734,17 +2737,17 @@ const PalHang = (() => {
     const g = canvas.getContext("2d");
     const small = document.createElement("canvas"), fine = document.createElement("canvas");
     small.width = W; small.height = H;
-    fine.width = W * FINE; fine.height = H * FINE;
+    fine.width = W * LIVE_FINE; fine.height = H * LIVE_FINE;
     const lo = small.getContext("2d"), ink = fine.getContext("2d");
     let frame = 0, last = 0, stopped = false, ballDrawn = null;     // the ball eases towards the server's spot
     // The canvas's size, kept by the browser as it changes, so painting never has to stop and measure the page.
     let boxW = canvas.getBoundingClientRect().width, boxH = canvas.getBoundingClientRect().height;
     const sizer = new ResizeObserver(([e]) => { boxW = e.contentRect.width; boxH = e.contentRect.height; });
     sizer.observe(canvas);
-    const mix = document.createElement("canvas"), base = document.createElement("canvas");
-    mix.width = base.width = W; mix.height = base.height = H;
-    const mixG = mix.getContext("2d"), baseG = base.getContext("2d");
-    let baseKey = "";
+    const mix = document.createElement("canvas"), base = document.createElement("canvas"), front = document.createElement("canvas");
+    mix.width = base.width = front.width = W; mix.height = base.height = front.height = H;
+    const mixG = mix.getContext("2d"), baseG = base.getContext("2d"), frontG = front.getContext("2d");
+    let baseKey = "", frontKey = "";
     // 🖼️ The class mural changes a square at a time, but it is a big board: paint it
     // once into its own picture and put that down each frame. The picture is only
     // made again when the squares or colours really change.
@@ -2773,6 +2776,11 @@ const PalHang = (() => {
     // Paints `img` at x, fading in over its left edge (round `seam`, unless it's the first
     // place) and stopping at `right`. Going left to right, each place fades in over the last.
     function blendIn(img, x, seam, fade, right, into = baseG) {
+      if (!(fade && seam + BLEND > 0 && seam - BLEND < W)) {     // no fade on the screen: straight on, cut off at `right`
+        const from = Math.max(0, -Math.round(x)), to = Math.min(W, Math.round(right)) - Math.max(0, Math.round(x));
+        if (to > 0 && from < img.width) into.drawImage(img, from, 0, Math.min(to, img.width - from), H, Math.max(0, Math.round(x)), 0, Math.min(to, img.width - from), H);
+        return;
+      }
       mixG.globalCompositeOperation = "source-over";
       mixG.clearRect(0, 0, W, H);
       mixG.drawImage(img, Math.round(x), 0);
@@ -2810,7 +2818,7 @@ const PalHang = (() => {
       const finely = draw => {
         ink.setTransform(1, 0, 0, 1, 0, 0);
         ink.clearRect(0, 0, fine.width, fine.height);
-        ink.scale(FINE, FINE);
+        ink.scale(LIVE_FINE, LIVE_FINE);
         draw();
         lo.drawImage(fine, 0, 0, W, H);
       };
@@ -2896,30 +2904,43 @@ const PalHang = (() => {
           if (p.feet > PalStage.GROUND_TOP) scenery.push({y: PalStage.depthAt(p.feet), x, top: p.top, mask: p.mask});
         }
       }
-      // 4. What moves: butterflies, fish, the fire, falling snow.
-      finely(() => {
-        for (const i of showing) {
+      // 4. What moves: butterflies, fish, the fire, falling snow. (A painted fine pass costs
+      // a slow laptop a lot, so there's none when nothing here moves.)
+      const moving = showing.filter(i => !calm && !inside || places[i] === "sea" || places[i] === "village");
+      if (moving.length) finely(() => {
+        for (const i of moving) {
           ink.save();
           ink.beginPath(); ink.rect(i * W - cam, 0, W, H); ink.clip();
           ink.translate(i * W - cam, 0);
           if (!calm) drift(ink, places[i], t, false);
           if (places[i] === "sea") seaLife(ink, t, calm);
           if (places[i] === "village") villageLive(ink, state, now);
-          if (!inside && places[i] === "park") {
-            const art = muralSprite(state.mural);
-            ink.drawImage(art.cv, MURAL.x - art.pad, MURAL.y - art.pad,
-                          art.cv.width / FINE, art.cv.height / FINE);
-          }
           ink.restore();
         }
       });
+      // The 🖼️ class mural, already in fine pixels: straight on, a third of the size.
+      const muralPlace = places.indexOf("park");
+      if (!inside && muralPlace >= 0 && Math.abs(muralPlace * W - cam) < W) {
+        const art = muralSprite(state.mural);
+        lo.drawImage(art.cv, muralPlace * W - cam + MURAL.x - art.pad, MURAL.y - art.pad, art.cv.width / FINE, art.cv.height / FINE);
+      }
       // 5. The hiding places, standing on top of all that.
       for (const c of covers) cutCover(lo, c, cam);
       // 6. The strip along the front, sliding a little faster than the ground.
-      if (!inside) for (const i of near) {
-        const d = i * W - cam, f = layersOf(places[i]).front, x = FRONT_SLIDE * d - (FRONT_W - W) / 2;
-        blendIn(f.full, x, d * FRONT_SLIDE, i > 0, i + 1 < places.length ? FRONT_SLIDE * (d + W) + BLEND : W, lo);
-        scenery.push({y: 9, x: Math.round(x) + f.left + cam, top: f.top, mask: f.mask});
+      if (!inside) {
+        if (frontKey !== baseKey) {     // like the sky and the ground, only painted again when the camera moves
+          frontKey = baseKey;
+          frontG.clearRect(0, 0, W, H);
+          for (const i of near) {
+            const d = i * W - cam, f = layersOf(places[i]).front, x = FRONT_SLIDE * d - (FRONT_W - W) / 2;
+            blendIn(f.full, x, d * FRONT_SLIDE, i > 0, i + 1 < places.length ? FRONT_SLIDE * (d + W) + BLEND : W, frontG);
+          }
+        }
+        lo.drawImage(front, 0, 0);
+        for (const i of near) {
+          const d = i * W - cam, f = layersOf(places[i]).front, x = FRONT_SLIDE * d - (FRONT_W - W) / 2;
+          scenery.push({y: 9, x: Math.round(x) + f.left + cam, top: f.top, mask: f.mask});
+        }
       }
       state.scenery = scenery;
       // The ⚽ ball and its goals stay on top of the scenery, so they are never lost behind a bush.
