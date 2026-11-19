@@ -45,10 +45,10 @@ class SeaLists(unittest.TestCase):
     def test_every_place_label_and_scene_in_the_pages_has_the_sea(self):
         hangout = source("pixel_hangout.js")
         self.assertIn('sea: "Under the sea"', hangout)                 # PLACE_LABEL
-        self.assertIn("    sea(g) {", hangout)                          # the scene art
-        self.assertIn("sea: [[112, .55], [232, .75]]", hangout)         # SEATS
-        self.assertIn("sea: [[160, .12, 34, \"bubbles\"]", hangout)     # TOYS
-        self.assertIn("sea: [[70, .78], [196, .55], [304, .92]]", hangout)     # GEMS
+        self.assertIn("    sea: {", hangout)                           # the scene art, in layers
+        self.assertIn("sea: [[112, .59], [232, .72]]", hangout)         # SEATS
+        self.assertIn("sea: [[160, .32, 34, \"bubbles\"]", hangout)     # TOYS
+        self.assertIn("sea: [[70, .74], [196, .59], [304, .83]]", hangout)     # GEMS
         self.assertIn('sea: ["🌊", "Under the sea"]', source("pixel_room.js"))
         self.assertIn('sea: "🌊 Under the sea"', source("pixel_show.html"))
         self.assertIn('sea: "🌊 Under the sea"', source("pixel_teacher.html"))

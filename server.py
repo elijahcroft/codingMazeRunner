@@ -1527,6 +1527,7 @@ def load_state():
     cycles_round["last"] = saved_round.get("last") or None
     cake_class.update(data.get("cake_class") or {})
     pixel_class.update(data.get("pixel_class") or {})
+    pixel_deeper_ground(data.get("pixel_class") or {})
     planet_class_settings.update(data.get("planet_class") or {})
     planet_levels.update(data.get("planet_levels") or {})
     # A level's author was saved when it was made: an old blank name is now a
@@ -1537,6 +1538,24 @@ def load_state():
             level["by_name"] = q["name"]
     for level in planet_levels.values():
         planet.add_class_level(level["key"], level["name"], level["by_name"], level["rows"])
+
+
+def pixel_deeper_ground(saved):
+    """The Hang out's ground got deeper (pixel.GROUND_DEEP went from 42 to 66), with the old
+    strip of ground at its front. Drawings put out in the world and things in homes move
+    once to the same spot on the screen as before."""
+    if saved.get("deep66"):
+        return
+    move = lambda y: round((16 + 42 * y) / 66, 2) if isinstance(y, (int, float)) else y
+    for row in pixel_class.get("placed", []):
+        row["y"] = move(row.get("y"))
+    for p in players.values():
+        home = (p.get("pixel") or {}).get("home") or {}
+        for room in [home] + list(home.get("rooms", [])) + ([home["top"]] if "top" in home else []):
+            for item in room.get("items", []) + room.get("art", []):
+                if "y" in item:
+                    item["y"] = move(item["y"])
+    pixel_class["deep66"] = True
 
 
 def clean_player_name(name):
@@ -5712,7 +5731,7 @@ def admin_action(data):
 # /pixel/show, and the teacher's overview is /pixel/teacher.
 # ---------------------------------------------------------------------------
 pixel_feed = []                      # the class's recent moments, for the projector
-pixel_class = {"open": 0}            # missions opened for everyone
+pixel_class = {"open": 0, "deep66": True}     # missions opened for everyone; deep66: see pixel_deeper_ground
 pixel_write_timer = [None]
 
 PIXEL_BADGES = {
@@ -6928,14 +6947,14 @@ DRAW_POINTS = (3, 2)             # the first right guess, the second, and 1 for 
 # Hiding places belong to the place they stand in: park things in the Park (x under 320),
 # wedding things in the Wedding garden. "at" finishes the sentence "You're hidden ...".
 GAME_COVER = [
-    {"key": "oak", "name": "Old oak", "kind": "oak", "x": 66, "y": .15, "at": "behind the old oak"},
-    {"key": "log", "name": "Hollow log", "kind": "log", "x": 128, "y": .9, "at": "inside the hollow log"},
-    {"key": "picnic", "name": "Picnic table", "kind": "picnic", "x": 196, "y": .84, "at": "under the picnic table"},
-    {"key": "berries", "name": "Berry bush", "kind": "bush", "x": 280, "y": .95, "at": "behind the berry bush"},
-    {"key": "roses", "name": "Rose hedge", "kind": "bush", "x": 376, "y": .92, "at": "behind the rose hedge"},
-    {"key": "gifts", "name": "Wedding gifts", "kind": "gifts", "x": 424, "y": .86, "at": "behind the wedding gifts"},
-    {"key": "crates", "name": "Flower crates", "kind": "crate", "x": 536, "y": .86, "at": "behind the flower crates"},
-    {"key": "marquee", "name": "Party tent", "kind": "tent", "x": 590, "y": .97, "at": "inside the party tent"},
+    {"key": "oak", "name": "Old oak", "kind": "oak", "x": 66, "y": .34, "at": "behind the old oak"},
+    {"key": "log", "name": "Hollow log", "kind": "log", "x": 128, "y": .82, "at": "inside the hollow log"},
+    {"key": "picnic", "name": "Picnic table", "kind": "picnic", "x": 196, "y": .78, "at": "under the picnic table"},
+    {"key": "berries", "name": "Berry bush", "kind": "bush", "x": 280, "y": .85, "at": "behind the berry bush"},
+    {"key": "roses", "name": "Rose hedge", "kind": "bush", "x": 376, "y": .83, "at": "behind the rose hedge"},
+    {"key": "gifts", "name": "Wedding gifts", "kind": "gifts", "x": 424, "y": .79, "at": "behind the wedding gifts"},
+    {"key": "crates", "name": "Flower crates", "kind": "crate", "x": 536, "y": .79, "at": "behind the flower crates"},
+    {"key": "marquee", "name": "Party tent", "kind": "tent", "x": 590, "y": .86, "at": "inside the party tent"},
 ]
 
 
@@ -6956,7 +6975,7 @@ def ball_spot(team, n):
 
 
 def game_distance(a, b):
-    return ((a["x"] - b["x"]) ** 2 + ((a["y"] - b["y"]) * 42) ** 2) ** .5
+    return ((a["x"] - b["x"]) ** 2 + ((a["y"] - b["y"]) * pixel.GROUND_DEEP) ** 2) ** .5
 
 
 def game_apple(game):
@@ -7519,14 +7538,14 @@ def ball_tick(game, seats, now):
                 continue
             # Kick the way the pal is walking: that is away from them when they run into the
             # ball, and it still works when one big server step takes them past it.
-            dx, dy = motion["tx"] - motion["x"], (motion["ty"] - motion["y"]) * 42
+            dx, dy = motion["tx"] - motion["x"], (motion["ty"] - motion["y"]) * pixel.GROUND_DEEP
             far = math.hypot(dx, dy)
             if far < .01:
-                dx, dy = ball["x"] - motion["x"], (ball["y"] - motion["y"]) * 42
+                dx, dy = ball["x"] - motion["x"], (ball["y"] - motion["y"]) * pixel.GROUND_DEEP
                 far = math.hypot(dx, dy) or 1
-            ball["vx"], ball["vy"] = dx / far * BALL_KICK, dy / far * BALL_KICK / 42
+            ball["vx"], ball["vy"] = dx / far * BALL_KICK, dy / far * BALL_KICK / pixel.GROUND_DEEP
             ball["x"] += dx / far * 2          # a little separation, so it leaves the pal
-            ball["y"] += dy / far * 2 / 42
+            ball["y"] += dy / far * 2 / pixel.GROUND_DEEP
             game["kick_at"] = now + BALL_KICK_GAP
             break
     dt = max(0, min(.5, now - game.get("ball_at", now)))
@@ -7537,7 +7556,7 @@ def ball_tick(game, seats, now):
         ball["vy"] *= drag
         if abs(ball["vx"]) < BALL_STOP:
             ball["vx"] = 0
-        if abs(ball["vy"]) * 42 < BALL_STOP:
+        if abs(ball["vy"]) * pixel.GROUND_DEEP < BALL_STOP:
             ball["vy"] = 0
         ball["x"] += ball["vx"] * dt
         ball["y"] += ball["vy"] * dt
@@ -9650,7 +9669,7 @@ def room_free_spot(lo, hi, me=None):
     pal outside wins, or the least crowded if none is."""
     others = [s for s in pixel_room["here"].values() if not s["loc"] and s is not me]
     step = 48 if len(others) < 11 else 30          # pals are drawn smaller once more than 11 are about
-    clear = math.hypot(step, 21) - 2               # a neighbour one spot along, in the other row
+    clear = math.hypot(step, pixel.GROUND_DEEP / 2) - 2     # a neighbour one spot along, in the other row
     best, roomiest = (lo + 24, .5), -1
     for i, x in enumerate(range(lo + 24, hi - 16, step)):
         y = .3 if i % 2 else .8

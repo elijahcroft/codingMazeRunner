@@ -568,6 +568,14 @@
   @keyframes coin-bump { 40% { transform: scale(1.5); color: #d9477e; } }
   body.calm #coinBar.bump b { animation: none; }
   .room-buttons button small { font-size: 13px; font-weight: 700; color: #5a4a10; }
+  /* 🗺️ The map in Go to: a little picture of each place, two across. */
+  .room-buttons .world-map { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .room-buttons .map-place { position: relative; display: grid; gap: 3px; padding: 5px 5px 6px; justify-items: stretch; text-align: left; }
+  .room-buttons .map-place canvas { width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: 8px; image-rendering: pixelated; }
+  .room-buttons .map-place b { font-size: 14px; line-height: 1.15; }
+  .room-buttons .map-place i { position: absolute; top: 8px; left: 8px; padding: 1px 6px; border-radius: 8px; background: #fffdf6; font-style: normal; font-size: 12px; font-weight: 900; color: #b8323f; box-shadow: 0 1px 0 #1b153033; }
+  .room-buttons .map-place small { position: absolute; top: 8px; right: 8px; padding: 1px 6px; border-radius: 8px; background: #fffdf6e8; font-size: 12px; }
+  .room-buttons .map-place.here { outline: 3px solid #ff8fa8; outline-offset: -1px; }
   .room-buttons button.dear { opacity: .6; }
   .room-buttons button.locked { background: #f1efe6; box-shadow: none; color: #6d6a58; }
   .room-buttons button.locked canvas { opacity: .5; filter: saturate(.5); }

@@ -239,9 +239,17 @@ function buildRoomButtons() {
       `<h4>${esc(group)}</h4>` + words.map(w => `<button data-tap="say" data-name="${esc(w)}">${esc(w)}</button>`).join("")).join("");
   } else if (roomPane === "place") {
     const friends = ((roomInfo && roomInfo.people) || []).filter(m => !m.loc && m.seat !== roomInfo.you);
-    box.innerHTML = ((roomInfo && roomInfo.world) || ["park"]).map(n => big([...PLACE_NAMES[n], "go", n])).join("") +
+    // 🗺️ The map: a little picture of each place, who's there, and a pin where you are.
+    const me = myMember(), places = roomStage && roomStage.state.places, here = !atHome() && me && places ? places[Math.floor(me.x / PalStage.W)] : "";
+    box.innerHTML = `<h4>🗺️ Map: click a place to go there</h4><div class="world-map">` +
+      ((roomInfo && roomInfo.world) || ["park"]).map(n => {
+        const there = friends.filter(m => m.where === n).length;
+        return `<button class="map-place${n === here ? " here" : ""}" data-tap="go" data-name="${n}"><canvas data-placepic="${n}"></canvas>` +
+          `<b>${PLACE_NAMES[n][0]} ${esc(PLACE_NAMES[n][1])}</b>${n === here ? `<i>📍 You</i>` : ""}${there ? `<small>👫 ${there}</small>` : ""}</button>`;
+      }).join("") + `</div>` +
       `<button data-home="mine"><span>🏠</span>My home</button>` +
       (friends.length ? `<h4>👫 Go to a friend</h4>` + friends.map(m => `<button data-friend="${m.seat}"><span>🏃</span>${esc(m.name)}</button>`).join("") : "");
+    paintPanePictures(box);
   } else if (roomPane === "shop") {
     buildShopPane(box);
   } else if (roomPane === "home") {
@@ -353,6 +361,7 @@ function paintPanePictures(box) {
     const thing = madeThing(cv.dataset.furnpic);      // ✏️ a drawn home thing has its own picture
     copy(cv, PalHang.furniturePicture(cv.dataset.furnpic, +(cv.dataset.paint || 0), thing && thing.art));
   });
+  box.querySelectorAll("[data-placepic]").forEach(cv => copy(cv, PalHang.placePicture(cv.dataset.placepic)));
   box.querySelectorAll("[data-roompic]").forEach(cv => {     // a room as it'll look, or a wall or floor in a plain room
     const key = cv.dataset.roompic, room = S.hang.rooms[key];
     copy(cv, room ? PalHang.roomPicture(key, room.wall, room.floor)
@@ -1393,8 +1402,8 @@ function walkTo(x, y) {
 function palAt(x, y) {
   return roomStage.state.room.slice().sort((a, b) => b.y - a.y).find(m => {
     if (m.concealed || m.tucked) return false;
-    const feet = PalStage.groundOf(m);
-    return Math.abs(x - m.x) < 24 && y > feet - 62 && y < feet + 5;
+    const feet = PalStage.groundOf(m), k = PalStage.scaleAt(m.y);
+    return Math.abs(x - m.x) < 24 * k && y > feet - 62 * k && y < feet + 5;
   });
 }
 
@@ -1590,7 +1599,7 @@ $("roomCanvas").addEventListener("click", async e => {
     if (cover && currentGame().kind === "hide") chooseGameCover(cover.key);
     else {
       gamePendingCover = null;
-      walkTo(Math.max(8, Math.min(632, x)), Math.max(0, Math.min(1, (y - PalStage.GROUND_TOP) / PalStage.GROUND_DEEP)));
+      walkTo(Math.max(8, Math.min(632, x)), PalStage.depthAt(y));
     }
     return;
   }
@@ -1603,7 +1612,7 @@ $("roomCanvas").addEventListener("click", async e => {
     tipFor("🖼️ The class mural! Pick a colour, then tap a square.", 5000);
     return;
   }
-  const depth = Math.round(Math.max(0, Math.min(1, (y - PalStage.GROUND_TOP) / PalStage.GROUND_DEEP)) * 100) / 100;
+  const depth = Math.round(PalStage.depthAt(y) * 100) / 100;
   if (artArmed) {
     const key = artArmed;
     artArmed = null;
@@ -1666,8 +1675,7 @@ $("roomCanvas").addEventListener("click", async e => {
     return;
   }
   if (toy) { tap("toy", {name: toy.fx, x: toy.x, y: toy.y}); return; }
-  const {GROUND_TOP: top, GROUND_DEEP: deep} = PalStage;
-  walkTo(Math.max(8, Math.min(worldEnd(), x)), y < top - 8 ? mine.ty : Math.max(0, Math.min(1, (y - top) / deep)));
+  walkTo(Math.max(8, Math.min(worldEnd(), x)), y < PalStage.GROUND_TOP - 8 ? mine.ty : PalStage.depthAt(y));
 });
 addEventListener("keydown", e => {
   if ($("hangView").hidden || e.target.matches("input, textarea") || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
@@ -1802,7 +1810,7 @@ $("thingCode").addEventListener("keydown", e => {
 /** The coded thing at this spot in the Hang out, if there is one. */
 function thingAt(x, y) {
   return ((roomStage && roomStage.state.placed) || []).slice().reverse().find(p => {
-    const big = [1, 1.35, 1.7][p.size - 1] || 1, base = PalStage.groundOf(p);
+    const big = ([1, 1.35, 1.7][p.size - 1] || 1) * PalStage.scaleAt(p.y), base = PalStage.groundOf(p);
     return p.coded && Math.abs(x - p.x) < 22 * big && y > base - 46 * big && y < base + 6;
   });
 }
