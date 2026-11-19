@@ -2025,7 +2025,7 @@ const PalHang = (() => {
   /** The pier at the Beach, if this spot in the world is on it. */
   function fishAt(places, x, y) {
     const at = placeAt(places, x);
-    return at && at.scene === "beach" && Math.abs(x - at.left - FISH_X) < 20 && y > 96 && y < seatFeet(0) + 9 ? {x: at.left + FISH_X, y: 0} : null;
+    return at && at.scene === "beach" && Math.abs(x - at.left - FISH_X) < 20 && y > 88 && y < 124 ? {x: at.left + FISH_X, y: 0} : null;     // the whole deck
   }
 
   // The hiding places. Each one is a thing that belongs where it stands: an oak, a log,
