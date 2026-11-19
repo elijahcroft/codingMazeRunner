@@ -1546,7 +1546,7 @@ def pixel_deeper_ground(saved):
     once to the same spot on the screen as before."""
     if saved.get("deep66"):
         return
-    move = lambda y: round((16 + 42 * y) / 66, 2) if isinstance(y, (int, float)) else y
+    move = lambda y: round((24 + 42 * y) / 66, 2) if isinstance(y, (int, float)) else y     # 128 + 42y on the screen before
     for row in pixel_class.get("placed", []):
         row["y"] = move(row.get("y"))
     for p in players.values():
