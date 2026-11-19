@@ -2765,12 +2765,16 @@ HOME_ROOMS = {"r_bed": {"name": "Bedroom", "icon": "🛏️", "price": 50, "wall
               "r_secret": {"name": "Secret room", "icon": "🗝️", "price": 180, "wall": "w_castle", "floor": "f_sand"},
               "r_candy": {"name": "Candy room", "icon": "🍭", "price": 200, "wall": "w_sweets", "floor": "f_candy"}}
 HOME_FIRST = "Living room"
-# The Treehouse has a ladder up to the Treetop, a room of its own that comes free with it.
-# It stands at the end of the row, but there's no doorway to it: only the ladder goes up,
-# and a hatch in its floor comes back down. The x's are from each room's left.
+# The Treehouse comes with the Treetop, a room of its own that starts on top of it.
 TREETOP = {"name": "Treetop", "icon": "🪺", "wall": "w_sky", "floor": "f_wood"}
-TREETOP_LADDER = 59        # the ladder on the Treehouse's back wall
-TREETOP_HATCH = 60         # the hatch in the Treetop's floor
+# A home is a dollhouse: a grid HOUSE_W rooms across and HOUSE_H floors up, floor 0 being
+# the ground. Each room has its own spot ("at": [column, floor]) that its owner can change in
+# the 🏗️ House plan. Rooms side by side on a floor join with an open doorway, and a room
+# with a room on top of it has stairs up. Two rules keep every room reachable: the rooms on
+# the ground floor touch each other, and a room upstairs has a room under it. The Living
+# room has the front door, so it stays on the ground.
+HOUSE_W, HOUSE_H = 6, 4
+STAIRS_X = (272, 48)       # from a room's left: where the stairs up are on an even floor, and on an odd one
 # A home grows up as it fills: a point for each thing out (two for a drawing with code),
 # ROOM_POINTS for each room built, and one for each heart from a visitor. Each level
 # after the first wins a prize that can't be bought.

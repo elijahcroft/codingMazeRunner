@@ -222,7 +222,7 @@ stage.roomHooks({everySound: true});
 // ---- The camera: Auto goes to whoever's up to something, or you can drive -------------------
 const PLACE_W = PalStage.W, PLACE_WORD = {home: "🏠 Home", park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", village: "❄️ Snow Village"};
 const cam = {mode: "auto", seat: null, x: 0, moveOn: 0, loc: 0};
-let people = [], homeName = "", homeRooms = [], watcher = null, game = null;
+let people = [], homeName = "", homeRooms = [], homeData = null, watcher = null, game = null;
 let muralChangedAt = 0, muralShowNext = 0, lastMuralKey = "";     // 🖼️ gentle Auto visits, at most every 45 s
 // Which place the screen shows: 0 is outside, any other number is someone's home.
 function lookAt(loc) {
@@ -236,7 +236,11 @@ const worldWide = () => (stage.state.places || ["park"]).length * PLACE_W;
 const keepIn = x => Math.max(0, Math.min(worldWide() - PLACE_W, x));
 stage.state.camera = () => {
   const who = cam.mode !== "free" && crew().find(m => m.seat === cam.seat);
-  return who ? who.x - PLACE_W / 2 : cam.x;
+  const x = who ? who.x - PLACE_W / 2 : cam.x;
+  if (!homeData) return x;
+  // In a home, the camera keeps to the rooms side by side on the floor it's looking at.
+  const [first, last] = PalHang.homeRun(homeData, who ? who.x : x + PLACE_W / 2);
+  return Math.max(first * PLACE_W, Math.min((last + 1) * PLACE_W - PLACE_W, x));
 };
 function drive(x) { cam.mode = "free"; cam.x = keepIn(x); paintWorld(); }
 function followSeat(seat) {
@@ -364,7 +368,8 @@ function paintWorld() {
   const places = stage.state.places || ["park"], wide = worldWide(), left = stage.state.camX || 0, list = crew();
   // Only replace a list when it really changed: rebuilding every 250 ms threw away
   // a click or a keyboard focus that landed at the wrong moment.
-  const mapHtml = places.map((p, i) => `<div class="place">${p === "home" ? `🏠 ${esc(homeRooms[i] || homeName)}` : PLACE_WORD[p]}</div>`).join("") +
+  // In a home, the map has a cell for each spot in the house plan: a room's name, or empty.
+  const mapHtml = places.map((p, i) => `<div class="place">${p === "home" ? `🏠 ${esc(homeRooms[homeData ? PalHang.roomAtSlot(homeData, i) : i] || homeName)}` : PLACE_WORD[p] || ""}</div>`).join("") +
     `<div class="view" style="left:${left / wide * 100}%;width:${PLACE_W / wide * 100}%"></div>` +
     mapNames(list, wide);
   if ($("map").innerHTML !== mapHtml) $("map").innerHTML = mapHtml;
@@ -426,6 +431,7 @@ watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(
   people = data.people || [];
   homeName = data.home ? data.home.name : "";
   homeRooms = data.home ? data.home.rooms.map(r => r.name) : [];
+  homeData = data.home || null;
   stage.state.wedding = data.wedding || null;
   stage.state.birthday = data.birthday || null;
   if (data.members) playQueuedMoments();       // the new place is here: play the moment it jumped for

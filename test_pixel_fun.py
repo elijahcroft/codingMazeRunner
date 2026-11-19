@@ -128,7 +128,9 @@ class Homes(Fun):
         mine = self.view(self.mia, 0)
         self.assertIn("members", mine)          # the screen starts again in the new place
         self.assertEqual([m["name"] for m in mine["members"]], ["Mia"])
-        self.assertEqual(mine["places"], ["home"])
+        self.assertEqual(mine["places"][0], "home")                    # one screen for each spot in the house plan
+        self.assertEqual(len(mine["places"]), pixel.HOUSE_W * pixel.HOUSE_H)
+        self.assertEqual([p for p in mine["places"] if p], ["home"])
         self.assertTrue(mine["home"]["mine"])
         self.assertEqual({m["name"] for m in self.view(self.ben)["members"]}, {"Ben", "Alex"})
         self.assertIsNone(self.view(self.ben)["home"])
@@ -238,7 +240,7 @@ class Rooms(Fun):
         self.do(self.mia, "home")
         view = self.view(self.mia)
         self.assertEqual([r["name"] for r in view["home"]["rooms"]], [pixel.HOME_FIRST, "Attic", "Bedroom"])
-        self.assertEqual(view["places"], ["home"] * 3)
+        self.assertEqual(view["places"][:4], ["home"] * 3 + [""])        # side by side on the ground
         self.assertTrue(any("built a bedroom" in f["text"] for f in server.pixel_feed))
 
     def test_the_rooms_stand_in_a_row_and_pals_walk_between_them(self):

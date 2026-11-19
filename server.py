@@ -5881,12 +5881,118 @@ def home_of(entry):
         top = pixel.TREETOP
         home["top"] = {"key": "r_treetop", "id": pixel_class["homes"], "wall": top["wall"], "floor": top["floor"], "items": [], "art": []}
         entry["stuff"] += [k for k in (top["wall"], top["floor"]) if not pixel_has(entry, k)]
+    home_plan_fill(home)
     for room in home_rooms(home):       # each piece out has its own number, as there can be more than one of a thing
         for item in room["items"]:
             if "id" not in item:
                 home["item_seq"] += 1
                 item["id"] = home["item_seq"]
     return home
+
+
+# ---- 🏗️ The house plan: where each room stands in the dollhouse (pixel.HOUSE_W) ---------
+def room_slot(room):
+    """A room's spot as one number: the screens of a home are laid out a floor at a time."""
+    column, floor = room["at"]
+    return floor * pixel.HOUSE_W + column
+
+
+def home_plan_problem(spots):
+    """Why rooms at these spots ([column, floor] each, the Living room first) can't make a
+    home, in words for a child. None when they can."""
+    taken = set()
+    for spot in spots:
+        if not (isinstance(spot, (list, tuple)) and len(spot) == 2 and all(type(v) is int for v in spot)):
+            return "bad"
+        column, floor = spot
+        if not (0 <= column < pixel.HOUSE_W and 0 <= floor < pixel.HOUSE_H):
+            return "That's past the edge of your house."
+        if (column, floor) in taken:
+            return "Two rooms can't be in the same spot."
+        taken.add((column, floor))
+    if spots[0][1] != 0:
+        return "The Living room has the front door, so it stays on the ground."
+    ground = sorted(column for column, floor in taken if floor == 0)
+    if ground != list(range(ground[0], ground[0] + len(ground))):
+        return "Rooms on the ground have to touch each other, side by side."
+    if any(floor and (column, floor - 1) not in taken for column, floor in taken):
+        return "A room upstairs needs a room under it to stand on."
+    return None
+
+
+def home_plan_settle(spots):
+    """Rooms can't float, and the ground floor has no gaps: like building blocks, each room
+    drops down onto the room under it (or onto the ground), then the columns slide together.
+    Returns the spots the rooms end up in."""
+    spots = [list(spot) for spot in spots]
+    for column in {column for column, floor in spots}:
+        stack = sorted((floor, n) for n, (c, floor) in enumerate(spots) if c == column)
+        for floor, (_, n) in enumerate(stack):
+            spots[n][1] = floor
+    columns = sorted({column for column, floor in spots})
+    slide = {column: columns[0] + i for i, column in enumerate(columns)}
+    for spot in spots:
+        spot[0] = slide[spot[0]]
+    return spots
+
+
+def home_free_spot(spots, above=None):
+    """Where a new room goes when it's built: on top of `above` if asked and there's room,
+    else on the ground at the right end, then the left end, then upstairs, lowest first."""
+    taken = {tuple(spot) for spot in spots}
+    ground = [column for column, floor in taken if floor == 0] or [-1]
+    tries = ([(above[0], above[1] + 1)] if above else []) + [(max(ground) + 1, 0), (min(ground) - 1, 0)] + \
+            [(column, floor) for floor in range(1, pixel.HOUSE_H) for column in range(pixel.HOUSE_W) if (column, floor - 1) in taken]
+    for column, floor in tries:
+        if (column, floor) not in taken and not home_plan_problem(list(spots) + [[column, floor]]):
+            return [column, floor]
+    return None
+
+
+def home_plan_fill(home):
+    """Gives every room of a home its spot. Homes from before the plan (rooms in a row) start
+    as that row on the ground, going upstairs once the ground is full; the Treetop starts on
+    top of the Treehouse."""
+    rooms = home_rooms(home)
+    if not home_plan_problem([r.get("at") for r in rooms]):
+        return
+    spots = []
+    for n, room in enumerate(rooms):
+        at = room.get("at")
+        if n and at and not home_plan_problem(spots + [at]):
+            spots.append(list(at))
+            continue
+        tree = next((r for r in rooms[:n] if r.get("key") == "r_tree"), None) if room.get("key") == "r_treetop" else None
+        spots.append([0, 0] if not n else home_free_spot(spots, tree and tree["at"]))
+        room["at"] = spots[-1]
+    for room, spot in zip(rooms, spots):
+        room["at"] = spot
+
+
+def home_room_at(home, x):
+    """Which room of a home a spot along it is in, or None if no room stands there."""
+    slot = int(x // pixel.PLACE_W)
+    return next((n for n, room in enumerate(home_rooms(home)) if room_slot(room) == slot), None)
+
+
+def room_left(home, n):
+    """Where room n of a home starts, along the home's screens."""
+    return room_slot(home_rooms(home)[n]) * pixel.PLACE_W
+
+
+def home_run(home, x):
+    """The rooms side by side on the floor at x, as (first screen, last screen): a pal walks
+    from one to the next through the doorways."""
+    taken = {room_slot(room) for room in home_rooms(home)}
+    slot = int(x // pixel.PLACE_W)
+    if slot not in taken:
+        slot = room_slot(home)
+    floor, first, last = slot // pixel.HOUSE_W, slot, slot
+    while first % pixel.HOUSE_W and first - 1 in taken:
+        first -= 1
+    while (last + 1) % pixel.HOUSE_W and last + 1 in taken:
+        last += 1
+    return first, last
 
 
 def home_rooms(home):
@@ -5924,41 +6030,77 @@ def home_grow(p):
     return name
 
 
-def home_room_at(home, x):
-    """Which room of a home a spot along it is in: the rooms stand in a row, one screen each."""
-    return max(0, min(len(home_rooms(home)) - 1, int(x // pixel.PLACE_W)))
-
-
 def room_span(spot):
-    """Where a pal can walk, from and to: the whole place, except that the Treetop is
-    only got into and out of by the ladder."""
-    end = room_width(spot) - 8
+    """Where a pal can walk, from and to: the whole world, or at home the rooms side by side
+    on the floor it's on. Stairs go between floors."""
     owner = home_owner(spot["loc"]) if spot["loc"] else None
-    if owner and "top" in home_of(pixel_entry(owner)):
-        top = end + 8 - pixel.PLACE_W
-        return (top + 8, end) if spot["x"] >= top else (8, top - 8)
-    return 8, end
+    if owner:
+        first, last = home_run(home_of(pixel_entry(owner)), spot["x"])
+        return first * pixel.PLACE_W + 8, (last + 1) * pixel.PLACE_W - 8
+    return 8, room_width(spot) - 8
 
 
 def room_climb(spot, data):
-    """Up the Treehouse's ladder to the Treetop, or down its hatch. With `room`, a pal
-    who's going to a room on the other side lands in the middle of it."""
+    """Up the stairs to the room on top, or down them to the room below ("way"). With
+    `room`, a pal goes straight to the middle of that room of the home it's in, which is
+    what the room buttons and the 🏗️ House plan do."""
     owner = home_owner(spot["loc"]) if spot["loc"] else None
-    home = home_of(pixel_entry(owner)) if owner else {}
-    if "top" not in home:
-        return {"error": "There's no ladder here."}
-    rooms = home_rooms(home)
-    top, tree = len(rooms) - 1, next(n for n, r in enumerate(rooms) if r.get("key") == "r_tree")
-    up = spot["x"] < top * pixel.PLACE_W
-    n = data.get("room")
-    if isinstance(n, int) and 0 <= n < len(rooms) and (n == top) == up:
-        x = n * pixel.PLACE_W + pixel.PLACE_W // 2
+    if not owner:
+        return {"error": "There are no stairs here."}
+    home = home_of(pixel_entry(owner))
+    rooms, n = home_rooms(home), data.get("room")
+    here = home_room_at(home, spot["x"])
+    floor_was = rooms[here if here is not None else 0]["at"][1]
+    if type(n) is int and 0 <= n < len(rooms):
+        to, x, y = n, room_left(home, n) + pixel.PLACE_W // 2, .45
     else:
-        x = top * pixel.PLACE_W + pixel.TREETOP_HATCH + 45 if up else tree * pixel.PLACE_W + pixel.TREETOP_LADDER + 24
-    spot["x"], spot["y"], spot["rest"] = x, .2, None
+        column, floor = rooms[here if here is not None else 0]["at"]
+        up = data.get("way") != "down"
+        to = next((k for k, r in enumerate(rooms) if r["at"] == [column, floor + (1 if up else -1)]), None)
+        if to is None:
+            return {"error": "There are no stairs that way."}
+        stairs = pixel.STAIRS_X[(floor if up else floor - 1) % 2]      # the same stairs, seen from the top or the bottom
+        x, y = room_left(home, to) + stairs + (30 if stairs < pixel.PLACE_W // 2 else -30), .2
+    spot["x"], spot["y"], spot["rest"] = x, y, None
     spot.pop("bite", None)
     room_event("go", seat=spot["seat"], x=spot["x"], y=spot["y"], snap=True)
-    return {"ok": True, "up": up}
+    return {"ok": True, "room": to, "name": room_name(rooms[to]), "up": rooms[to]["at"][1] > floor_was}
+
+
+def room_plan(p, spot, data):
+    """🏗️ Moves one room of this student's home to another spot in the house plan. If a
+    room is there already, the two swap. Then the rooms settle (home_plan_settle), and
+    anyone in a room that moved goes with it."""
+    entry = pixel_entry(p)
+    home = home_of(entry)
+    if spot["loc"] != home["id"]:
+        return {"error": "Go to your own home to move its rooms."}
+    rooms, n, at = home_rooms(home), data.get("room"), data.get("at")
+    if type(n) is not int or not 0 <= n < len(rooms) or not isinstance(at, list) or len(at) != 2 or any(type(v) is not int for v in at):
+        return {"error": "bad"}
+    if not (0 <= at[0] < pixel.HOUSE_W and 0 <= at[1] < pixel.HOUSE_H):
+        return {"error": "That's past the edge of your house."}
+    spots = [list(room["at"]) for room in rooms]
+    other = next((k for k, spot_ in enumerate(spots) if spot_ == at), None)
+    old, spots[n] = spots[n], list(at)
+    if other is not None:
+        spots[other] = old
+    if spots[0][1]:
+        return {"error": "The Living room has the front door, so it stays on the ground."}
+    spots = home_plan_settle(spots)
+    if home_plan_problem(spots):
+        return {"error": home_plan_problem(spots)}
+    moves = {room_slot(room): spot_[1] * pixel.HOUSE_W + spot_[0] for room, spot_ in zip(rooms, spots)}
+    for room, spot_ in zip(rooms, spots):
+        room["at"] = spot_
+    for s in pixel_room["here"].values():
+        slot = int(s["x"] // pixel.PLACE_W)
+        if s["loc"] == home["id"] and moves.get(slot, slot) != slot:
+            s["x"] += (moves[slot] - slot) * pixel.PLACE_W
+            room_event("go", loc=home["id"], seat=s["seat"], x=s["x"], y=s["y"], snap=True)
+    room_event("home", loc=home["id"])
+    pixel_save_soon()
+    return {"ok": True}
 
 
 def home_owner(number):
@@ -8052,9 +8194,11 @@ def room_view(p, after, watch=0):
     loc = spot["loc"] if spot else home_of(pixel_entry(watched))["id"] if watched else 0     # the class screen can look into a home
     here = [s for s in room["here"].values() if s["loc"] == loc]
     owner = home_owner(loc) if loc else None
-    rooms = home_rooms(home_of(pixel_entry(owner))) if owner else []
+    owned = home_of(pixel_entry(owner)) if owner else {}
+    rooms = home_rooms(owned) if owner else []
+    slots = {room_slot(r) for r in rooms}
     out = {"open": room["open"], "words": room["words"], "seq": room["seq"], "you": spot["seat"] if spot else None,
-           "meter": hang_view(), "places": ["home"] * len(rooms) if owner else hang_places(), "game": game_view(spot["seat"] if spot else None),
+           "meter": hang_view(), "places": ["home" if n in slots else "" for n in range(pixel.HOUSE_W * pixel.HOUSE_H)] if owner else hang_places(), "game": game_view(spot["seat"] if spot else None),
            "wedding": wedding_view() if not loc else None, "birthday": birthday_view(),
            "cover": [] if loc else GAME_COVER, "home": home_view(owner, p) if owner else None, "world": hang_places(),
            "people": [room_person(s) for s in room["here"].values()], "loc": loc,
@@ -8078,7 +8222,7 @@ def room_view(p, after, watch=0):
                    stuff=entry["stuff"], news=entry.get("news", 0), shop_nudge=pixel_shop_nudge(entry))
     if whole:
         out.update(members=[game_room_row(s, out["you"]) for s in here], events=[],
-                   placed=[room_placed_row(r, p, n * pixel.PLACE_W) for n, each in enumerate(rooms) for r in each["art"]]
+                   placed=[room_placed_row(r, p, room_left(owned, n)) for n, each in enumerate(rooms) for r in each["art"]]
                    if owner else [room_placed_row(r, p) for r in pixel_class.get("placed", [])],
                    shower=room["shower"]["stars"] if room["shower"] and not loc else None,
                    tree=tree_rows() if winter() and not loc else [])
@@ -8114,7 +8258,7 @@ def pixel_play_today(entry):
 def room_width(spot):
     """How wide the place this pal is in is: a home is one screen for each room."""
     owner = home_owner(spot["loc"]) if spot["loc"] else None
-    return pixel.PLACE_W * len(home_rooms(home_of(pixel_entry(owner)))) if owner else pixel.PLACE_W if spot["loc"] else hang_width()
+    return pixel.PLACE_W * pixel.HOUSE_W * pixel.HOUSE_H if owner else pixel.PLACE_W if spot["loc"] else hang_width()
 
 
 # ---- Homes: a room of your own, which friends can visit ---------------------------------
@@ -8126,8 +8270,9 @@ def home_view(owner, p):
     level = max(home["level"], pixel.home_level(points))     # a level, once reached, is kept
     after = pixel.HOME_LEVELS[level + 1] if level + 1 < len(pixel.HOME_LEVELS) else None
     out = {"name": hang_name(owner), "mine": owner is p,
-           "rooms": [{"kind": room_kind(r), "name": room_name(r), "wall": r["wall"], "floor": r["floor"]} for r in rooms],
-           "items": [dict(i, x=i["x"] + n * pixel.PLACE_W) for n, r in enumerate(rooms) for i in r["items"]],
+           "rooms": [{"kind": room_kind(r), "name": room_name(r), "wall": r["wall"], "floor": r["floor"], "at": r["at"]} for r in rooms],
+           "items": [dict(i, x=i["x"] + room_left(home, n)) for n, r in enumerate(rooms) for i in r["items"]],
+           "house": [pixel.HOUSE_W, pixel.HOUSE_H],
            "more": len(home["rooms"]) < len(pixel.HOME_ROOMS), "points": points, "level": level, "next": after and after[1],
            "things": home_things(home),
            "hearts": len(home["hearts"]), "hearted": bool(p) and p["id"] in home["hearts"]}
@@ -8183,7 +8328,8 @@ def room_home(p, spot, data):
         host = next((players.get(pid) for pid, s in pixel_room["here"].items() if s["seat"] == data["seat"]), None)
         if not host:
             return {"error": "That friend isn't here right now."}
-    room_go(spot, home_of(pixel_entry(host))["id"], 60 + spot["seat"] * 37 % 90, .5)       # just inside the door
+    home = home_of(pixel_entry(host))
+    room_go(spot, home["id"], room_left(home, 0) + 60 + spot["seat"] * 37 % 90, .5)       # just inside the front door
     if host is not p:
         day_job(p, "visit")
     grew = home_grow(p) if host is p else None      # a home furnished before levels catches up here
@@ -8204,7 +8350,7 @@ def room_furnish(p, spot, data):
         if not isinstance(key, str) or not pixel_has(entry, key) or key in pixel.FURNITURE:
             return {"error": "bad"}
         if not isinstance(n, int) or isinstance(n, bool) or not 0 <= n < len(rooms):
-            n = home_room_at(home, spot["x"])       # the room the pal is in
+            n = home_room_at(home, spot["x"]) or 0      # the room the pal is in
         rooms[n]["wall" if key in pixel.HOME_WALLS else "floor"] = key
     elif what == "unfurnish":
         for room in rooms:
@@ -8220,11 +8366,11 @@ def room_furnish(p, spot, data):
             else:
                 item[key] = value
     else:
-        x, y = room_number(data.get("x"), 16, pixel.PLACE_W * len(rooms) - 16), room_number(data.get("y"), 0, 1)
-        if x is None or y is None:
+        x, y = room_number(data.get("x"), 16, pixel.PLACE_W * pixel.HOUSE_W * pixel.HOUSE_H - 16), room_number(data.get("y"), 0, 1)
+        n = home_room_at(home, x) if x is not None else None
+        if n is None or y is None:
             return {"error": "bad"}
-        n = home_room_at(home, x)
-        x = max(16, min(pixel.PLACE_W - 16, x - n * pixel.PLACE_W))      # a thing stays inside one room
+        x = max(16, min(pixel.PLACE_W - 16, x - room_left(home, n)))      # a thing stays inside one room
         if n == 0:
             x = max(pixel.HOME_FRONT, x)                                # and clear of the way outside
         if piece is not None:
@@ -8710,7 +8856,7 @@ def thing_rows(p):
     is and where its room starts."""
     home = home_of(pixel_entry(p))
     return ([(0, r, 0) for r in pixel_class.get("placed", []) if r["owner"] == p["id"]]
-            + [(home["id"], r, n * pixel.PLACE_W) for n, room in enumerate(home_rooms(home)) for r in room["art"]])
+            + [(home["id"], r, room_left(home, n)) for n, room in enumerate(home_rooms(home)) for r in room["art"]])
 
 
 def thing_save(p, data):
@@ -8791,7 +8937,9 @@ def room_place(p, spot, data):
         if spot["loc"] != home["id"]:
             return {"error": "You can put drawings up in your own home, or outside."}
         n = home_room_at(home, x)
-        room, left = home_rooms(home)[n], n * pixel.PLACE_W
+        if n is None:
+            return {"error": "bad"}
+        room, left = home_rooms(home)[n], room_left(home, n)
         if len(room["art"]) >= pixel.HOME_ART:
             home_unplace(p, lambda r: r["id"] == room["art"][0]["id"])
         every = [r["id"] for each in home_rooms(home) for r in each["art"]]       # numbered across the whole home
@@ -9761,6 +9909,8 @@ def room_do(p, data):
         return room_fish(p, spot, data)
     elif what == "climb":
         return room_climb(spot, data)
+    elif what == "plan":
+        return room_plan(p, spot, data)
     elif what == "walk":
         x, y = room_number(data.get("x"), *room_span(spot)), room_number(data.get("y"), 0, 1)
         if x is None or y is None:

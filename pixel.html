@@ -457,6 +457,33 @@
   #openHouseBar b { color: #a8642c; }
   #openHouseBar button { min-height: 0; padding: 3px 10px; border: 0; border-radius: 999px; background: #fffdf6; color: #5a4208; font: inherit; font-size: .92em; font-weight: 900; cursor: pointer; box-shadow: 0 2px 0 #e0c27a; }
   #openHouseBar button:hover { background: #ffe58a; }
+  /* 🏗️ The house plan: the whole home as a dollhouse with the front off, over the picture. */
+  #housePlan { position: absolute; inset: 0; z-index: 24; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px 0;
+               background: linear-gradient(#a9dcf2, #e6f6ee 70%); border-radius: inherit; }
+  #housePlan[hidden] { display: none; }
+  #housePlan .plan-bar { display: flex; align-items: center; gap: 8px; flex: none; font-size: clamp(13px, 1.3vw, 17px); }
+  #housePlan .plan-bar b { white-space: nowrap; font-size: 1.15em; }
+  #housePlan .plan-bar span { flex: 1; min-width: 0; font-weight: 800; color: #27484a; line-height: 1.15; }
+  #housePlan .plan-bar button { flex: none; min-height: 0; padding: 5px 10px; border: 0; border-radius: 10px; background: #fffdf6; box-shadow: 0 2px 0 #2c535244;
+                                font: inherit; font-weight: 900; cursor: pointer; }
+  #housePlan .plan-bar button[aria-pressed="true"] { background: #ffd27a; box-shadow: 0 2px 0 #c99a3a; }
+  #housePlan .plan-bar button[hidden] { display: none; }
+  .plan-house { position: relative; flex: 1; min-height: 0; display: grid; justify-content: center; align-content: end; }     /* rows and columns: paintPlan() */
+  .plan-house::after { content: ""; grid-column: 1 / -1; grid-row: -2 / -1; margin: 0 -40px; background: linear-gradient(#7fc46b, #5fa25a); border-top: 3px solid #4f8f4a; }
+  .plan-room { position: relative; margin: 0; padding: 0; border: 3px solid #6d4a2c; border-top-width: 4px; border-radius: 0; background: #fdf1d8; cursor: pointer; overflow: hidden; min-height: 0; }
+  .plan-room + .plan-room { border-left-width: 3px; }
+  .plan-room canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .plan-room em { position: absolute; left: 3px; bottom: 3px; max-width: calc(100% - 6px); padding: 0 5px; border-radius: 7px; background: #fffdf6e8; font-style: normal;
+                  font-size: clamp(10px, 1vw, 13px); font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plan-room i { position: absolute; top: 3px; left: 3px; padding: 0 5px; border-radius: 7px; background: #fffdf6; font-style: normal; font-size: clamp(10px, 1vw, 13px); font-weight: 900; color: #b8323f; }
+  .plan-room:hover { filter: brightness(1.06); }
+  .plan-room.picked { outline: 4px solid #ff5fa2; outline-offset: -4px; animation: plan-wiggle .9s ease-in-out infinite; z-index: 2; }
+  .plan-room.target { outline: 3px dashed #ff8fa8; outline-offset: -5px; }
+  .plan-spot { position: relative; z-index: 3; margin: 6%; border: 3px dashed #ff8fa8; border-radius: 10px; background: #fffdf6aa; font: inherit; font-size: clamp(16px, 2vw, 26px); font-weight: 900; color: #d9477e; cursor: pointer; }
+  .plan-spot:hover { background: #fff0f5; }
+  .plan-roof { align-self: end; height: 92%; margin: 0 -4%; background: linear-gradient(#f08aa2, #d85f7c); clip-path: polygon(0 100%, 50% 0, 100% 100%); pointer-events: none; }
+  @keyframes plan-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.2deg); } 75% { transform: rotate(1.2deg); } }
+  body.calm .plan-room.picked { animation: none; }
   #hangBanner.big { top: 24%; padding: 14px 34px; text-align: center; font-size: clamp(22px, min(3.4vw, 5vh), 52px); font-weight: 900; color: #d9477e; animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
   #hangBanner small { display: block; font-size: max(.42em, 15px); color: #2c5352; font-weight: 800; }
   #hangBanner:not(.big) small { font-size: .75em; }     /* .42em is for the big banners; on a small one it was too tiny to read */
@@ -1079,6 +1106,11 @@
         <div id="hangBanner" role="status" hidden></div>
         <div id="weddingCard" role="dialog" aria-modal="false" aria-label="Wedding" hidden></div>
         <div id="giftCard" role="dialog" aria-modal="false" aria-label="A present" hidden></div>
+        <div id="housePlan" role="dialog" aria-modal="false" aria-label="House plan" hidden>
+          <div class="plan-bar"><b id="planTitle">🏗️ My house</b><span id="planTip"></span>
+            <button id="planMove" type="button" aria-pressed="false">✋ Move rooms</button><button id="planClose" type="button">✖ Close</button></div>
+          <div class="plan-house" id="planHouse"></div>
+        </div>
         <div id="seekerCurtain" hidden><b>You’re the seeker!</b><strong id="seekerCount">20</strong><span>Count while your friends hide…</span></div>
         <div class="life-empty" id="roomClosed" hidden><p>The Hang out is closed for now.</p></div>
       </div></div>
