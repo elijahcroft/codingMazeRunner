@@ -14,10 +14,11 @@ const PalStage = (() => {
   const groundOf = m => GROUND_TOP + m.y * GROUND_DEEP;
   const depthAt = screenY => Math.max(0, Math.min(1, (screenY - GROUND_TOP) / GROUND_DEEP));
   const scaleAt = y => FAR + (1 - FAR) * Math.max(0, Math.min(1, y));
-  // The Hang out's stage is drawn at twice the picture's size, so a pal at the back keeps
-  // even pixels: its pixel size is rounded to a whole number of these half pixels.
-  const SHARP = 2;
-  const snapScale = (y, px) => { const s = scaleAt(y), n = SHARP * px; return n >= 4 ? Math.max(1, Math.round(n * s)) / n : s; };
+  // In the Hang out the stage is drawn at twice the picture's size (`sharp`), so a pal at the
+  // back keeps even pixels: its pixel size is rounded to a whole number of half pixels. A
+  // crowd is drawn at the picture's own size, which slow laptops need with that many pals,
+  // and so is everything outside the Hang out.
+  const snapScale = (y, px, sharp) => { const s = scaleAt(y), n = sharp * px; return n >= 4 ? Math.max(1, Math.round(n * s)) / n : s; };
   // Calm mode: fewer bits flying about, and nothing shakes or flashes.
   let calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   try { const saved = localStorage.getItem("pixelCalm"); if (saved !== null) calm = saved === "1"; } catch (_) {}
@@ -496,10 +497,15 @@ const PalStage = (() => {
 
   // ---- One stage on the page -----------------------------------------------------------
   function create(canvas, host) {
-    canvas.width = W * SHARP; canvas.height = H * SHARP;
+    let sharp = 1;
+    canvas.width = W; canvas.height = H;
     const g = canvas.getContext("2d");
     g.imageSmoothingEnabled = false;
-    g.setTransform(SHARP, 0, 0, SHARP, 0, 0);
+    function sharpen(k) {
+      if (k === sharp) return;
+      sharp = k;
+      canvas.width = W * k; canvas.height = H * k;
+    }
     let names = [], palW = 64, palVoice = 420, pup = null, palScale = 4, friendPups = {}, started = performance.now();
     let crowd = 0;
     let state, sparks = [], bubbles = {}, run = 0, rate = 1, loop = 0, livePal = null, pace = 1;     // pace: .5 when the page asks for slow shows
@@ -533,7 +539,7 @@ const PalStage = (() => {
 
     function paint() {
       const s = state;
-      g.setTransform(SHARP, 0, 0, SHARP, 0, 0);
+      g.setTransform(sharp, 0, 0, sharp, 0, 0);
       g.imageSmoothingEnabled = false;
       if (s.soft) g.clearRect(0, 0, W, H); else g.drawImage(sceneArt(s.scene), 0, 0);
       if (s.weather === "rain") { g.fillStyle = "rgba(20,30,70,.25)"; g.fillRect(0, 0, W, H); }
@@ -586,6 +592,8 @@ const PalStage = (() => {
     let hooks = {}, stars = [];
 
     const BUDDY_SPOTS = [[-34, .12], [34, .12], [-58, -.1]];
+    const DUST = {park: "#d9c594", wedding: "#fbd3e0", beach: "#e9d29a", night: "#5d8f88", snowy: "#ffffff", village: "#ffffff",
+                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", home: "#d9b98a"};
     const worldW = () => (state.places || ["park"]).length * W;
     const clampX = x => Math.max(8, Math.min(worldW() - 8, x)), clampY = y => Math.max(0, Math.min(1, y));
     function placedThing(p) {
@@ -671,6 +679,7 @@ const PalStage = (() => {
       state.soft = true;
       state.scene = data.scene || state.scene;
       crowded = data.members.length > 11;
+      sharpen(crowded ? 1 : 2);
       state.room = data.members.map(m => roomMember(m, you));
       state.camX = 0;
       state.placed = (data.placed || []).map(placedThing);
@@ -681,6 +690,7 @@ const PalStage = (() => {
       if (!state.room) return;
       if ((rows.length > 11) !== crowded) {        // the crowd grew past 11 or shrank back: resize everyone
         crowded = rows.length > 11;
+        sharpen(crowded ? 1 : 2);
         for (const m of state.room) m.pup = memberPuppet(m.pal, m.seat);
       }
       const seats = new Set(rows.map(r => r.seat));
@@ -712,6 +722,7 @@ const PalStage = (() => {
       }
     }
     function roomStop() {
+      sharpen(1);
       if (state && state.room) for (const m of state.room) clearTag(m);
       if (state) state.room = null;
       stars = [];
@@ -789,6 +800,13 @@ const PalStage = (() => {
           const s = m.queue.shift();
           if (!s) endMove(m, now);
           else { moveStep(m, s, now, m.qSound); m.queueAt = now + s.ms; }
+        }
+        // A little puff of dust (or sand, or snow) from the feet now and then while walking.
+        if (m.move === "walk" && !calm && !m.concealed && !m.tucked && now > (m.dustAt || 0)) {
+          m.dustAt = now + 230;
+          const ground = DUST[(state.places || [])[Math.floor(m.x / W)]] || DUST.park, k = scaleAt(m.y);
+          for (let i = 0; i < 2; i++) sparks.push({x: m.x + (Math.random() - .5) * 10 * k, y: roomBase(m) - 1 - Math.random() * 2, vy: -.12 - Math.random() * .1,
+                                                   vx: (m.flip ? .25 : -.25) * (1 + Math.random()), colour: ground, w: 2, h: 1, life: 380});
         }
         const sparkle = m.trail ? ["#ffd93b", "#ffffff", "#ff8fc7"] : SPARKLE_INK[m.wear.sparkle];
         if (!m.playing && sparkle && now > m.sparked && !calm && (m.trail || m.move)) {
@@ -1025,7 +1043,7 @@ const PalStage = (() => {
                                                                        mood: m.mood, talk: now < m.talkUntil});
         const hop = m.move === "jump" ? Math.sin(Math.min(1, held) * Math.PI) * (m.bigHop ? 90 : 44) : 0;
         m.hop = hop;
-        m.k = snapScale(m.y, m.pup.scale);
+        m.k = snapScale(m.y, m.pup.scale, sharp);
         const drawPal = () => inDepth(m, m.pup.scale, () => {
         const squeeze = m.move === "spin" ? Math.cos(held * Math.PI * 4) : 1;
         if (m.team) {          // ⚽ Pal ball: a small ring under each player's pal, Blue or Orange
@@ -1041,6 +1059,12 @@ const PalStage = (() => {
         if (Math.abs(squeeze) > .4) { drawHold(m, roomBase(m) - hop, rig, now); drawEat(m, roomBase(m) - hop, rig, now); }
         if (m.crown) drawBirthdayHat(m, roomBase(m) - hop);
         if (m.rest === "read" && !m.move && !rig.empty) drawBook(m, rig);
+        });
+        // A soft shadow on the ground under the pal. It stays down when the pal jumps, and shrinks.
+        if (!rig.empty) inDepth(m, m.pup.scale, () => {
+          const wide = m.pup.scale * m.size * .44 * Math.max(.4, 1 - hop / 110);
+          g.fillStyle = "rgba(27, 21, 48, .2)";
+          g.beginPath(); g.ellipse(Math.round(m.x), roomBase(m) + 1, wide, Math.max(1.5, wide * .3), 0, 0, Math.PI * 2); g.fill();
         });
         drawPal();
         if (m.me) mine = {m, drawPal};
@@ -1062,7 +1086,7 @@ const PalStage = (() => {
     // Draws one pal (or a buddy, or a drawing someone put out) at the size its depth gives
     // it, growing from its feet, so everything worked out for a full-size pal still fits.
     function inDepth(m, px, draw) {
-      const k = snapScale(m.y, px);
+      const k = snapScale(m.y, px, sharp);
       if (k === 1) return draw();
       const x = Math.round(m.x), base = Math.round(roomBase(m));
       g.save();
@@ -1845,7 +1869,7 @@ const PalStage = (() => {
     return stop;
   }
 
-  return {create, puppet, livePose, follow, sceneArt, wearPicture, madePicture, groundOf, depthAt, scaleAt, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP, SHARP,
+  return {create, puppet, livePose, follow, sceneArt, wearPicture, madePicture, groundOf, depthAt, scaleAt, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP,
           get calm() { return calm; },
           set calm(on) { calm = on; try { localStorage.setItem("pixelCalm", on ? "1" : "0"); } catch (_) {} }};
 })();

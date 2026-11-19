@@ -2741,9 +2741,10 @@ const PalHang = (() => {
     let boxW = canvas.getBoundingClientRect().width, boxH = canvas.getBoundingClientRect().height;
     const sizer = new ResizeObserver(([e]) => { boxW = e.contentRect.width; boxH = e.contentRect.height; });
     sizer.observe(canvas);
-    const mix = document.createElement("canvas");
-    mix.width = W; mix.height = H;
-    const mixG = mix.getContext("2d");
+    const mix = document.createElement("canvas"), base = document.createElement("canvas");
+    mix.width = base.width = W; mix.height = base.height = H;
+    const mixG = mix.getContext("2d"), baseG = base.getContext("2d");
+    let baseKey = "";
     // 🖼️ The class mural changes a square at a time, but it is a big board: paint it
     // once into its own picture and put that down each frame. The picture is only
     // made again when the squares or colours really change.
@@ -2771,7 +2772,7 @@ const PalHang = (() => {
     }
     // Paints `img` at x, fading in over its left edge (round `seam`, unless it's the first
     // place) and stopping at `right`. Going left to right, each place fades in over the last.
-    function blendIn(img, x, seam, fade, right) {
+    function blendIn(img, x, seam, fade, right, into = baseG) {
       mixG.globalCompositeOperation = "source-over";
       mixG.clearRect(0, 0, W, H);
       mixG.drawImage(img, Math.round(x), 0);
@@ -2783,7 +2784,7 @@ const PalHang = (() => {
       } else mixG.fillStyle = "#000f";
       mixG.fillRect(0, 0, Math.max(0, Math.min(W, right)), H);
       if (right < W) { mixG.globalCompositeOperation = "destination-out"; mixG.fillRect(Math.max(0, right), 0, W, H); }
-      lo.drawImage(mix, 0, 0);
+      into.drawImage(mix, 0, 0);
     }
     function paint(now) {
       if (stopped) return;
@@ -2817,29 +2818,35 @@ const PalHang = (() => {
         // 1. A home: each room is one picture, behind everything.
         for (const i of showing) lo.drawImage(artFor(places[i], state.home, i), i * W - cam, 0);
       } else {
-        // 1. Far away: the sky and hills slide past slowly, and each place fades into the next.
-        for (const i of near) {
-          const d = i * W - cam, art = layersOf(places[i]);
-          blendIn(art.back, BACK_SLIDE * d - BACK_MARGIN, d, i > 0, i + 1 < places.length ? d + W + BLEND : W);
-        }
-        if (!calm) finely(() => {
+        // 1. Far away, the sky and hills slide past slowly; then the ground, at the pals' own
+        // pace. Each place fades into the next. It only changes when the camera moves, so the
+        // two are kept as one picture until it does.
+        const key = cam + ":" + places.join();
+        if (baseKey !== key) {
+          baseKey = key;
+          baseG.clearRect(0, 0, W, H);
+          for (const i of near) {
+            const d = i * W - cam, art = layersOf(places[i]), right = i + 1 < places.length ? d + W + BLEND : W;
+            blendIn(art.back, BACK_SLIDE * d - BACK_MARGIN, d, i > 0, right);
+          }
           for (const i of near) {
             const d = i * W - cam;
-            ink.save();
-            ink.beginPath(); ink.rect(d - BLEND, 0, W + BLEND * 2, H); ink.clip();
-            ink.translate(BACK_SLIDE * d, 0);
-            drift(ink, places[i], t, true);
-            ink.restore();
+            blendIn(layersOf(places[i]).floor, d - FLOOR_MARGIN, d, i > 0, i + 1 < places.length ? d + W + BLEND : W);
           }
-        });
-        // 2. The ground, at the pals' own pace.
-        for (const i of near) {
-          const d = i * W - cam;
-          blendIn(layersOf(places[i]).floor, d - FLOOR_MARGIN, d, i > 0, i + 1 < places.length ? d + W + BLEND : W);
         }
+        lo.drawImage(base, 0, 0);
       }
-      // 3. What lies on the ground, painted fine and then turned into pixels.
+      // 2. What lies on the ground, and the clouds and birds far off (which are all up in the
+      // sky, above the ground), painted fine and then turned into pixels.
       finely(() => {
+        if (!inside && !calm) for (const i of near) {
+          const d = i * W - cam;
+          ink.save();
+          ink.beginPath(); ink.rect(d - BLEND, 0, W + BLEND * 2, H); ink.clip();
+          ink.translate(BACK_SLIDE * d, 0);
+          drift(ink, places[i], t, true);
+          ink.restore();
+        }
         for (const i of showing) {
           ink.save();
           ink.beginPath(); ink.rect(i * W - cam, 0, W, H); ink.clip();
@@ -2879,7 +2886,7 @@ const PalHang = (() => {
           && (state.game.phase === "dressing" || state.game.phase === "runway");
         if (fashion) runway(ink, 160 - cam, calm ? 0 : Math.abs(Math.sin(now / 650)));
       });
-      // 4. Things standing on the ground, from the back to the front. Any that could be in
+      // 3. Things standing on the ground, from the back to the front. Any that could be in
       // front of a pal go to the stage too, which hides the pals behind them.
       if (!inside) {
         const standing = near.flatMap(i => layersOf(places[i]).props.map(p => ({p, x: i * W + p.left}))).sort((a, b) => a.p.feet - b.p.feet);
@@ -2889,7 +2896,7 @@ const PalHang = (() => {
           if (p.feet > PalStage.GROUND_TOP) scenery.push({y: PalStage.depthAt(p.feet), x, top: p.top, mask: p.mask});
         }
       }
-      // 5. What moves: butterflies, fish, the fire, falling snow.
+      // 4. What moves: butterflies, fish, the fire, falling snow.
       finely(() => {
         for (const i of showing) {
           ink.save();
@@ -2906,12 +2913,12 @@ const PalHang = (() => {
           ink.restore();
         }
       });
-      // 6. The hiding places, standing on top of all that.
+      // 5. The hiding places, standing on top of all that.
       for (const c of covers) cutCover(lo, c, cam);
-      // 7. The strip along the front, sliding a little faster than the ground.
+      // 6. The strip along the front, sliding a little faster than the ground.
       if (!inside) for (const i of near) {
         const d = i * W - cam, f = layersOf(places[i]).front, x = FRONT_SLIDE * d - (FRONT_W - W) / 2;
-        blendIn(f.full, x, d * FRONT_SLIDE, i > 0, i + 1 < places.length ? FRONT_SLIDE * (d + W) + BLEND : W);
+        blendIn(f.full, x, d * FRONT_SLIDE, i > 0, i + 1 < places.length ? FRONT_SLIDE * (d + W) + BLEND : W, lo);
         scenery.push({y: 9, x: Math.round(x) + f.left + cam, top: f.top, mask: f.mask});
       }
       state.scenery = scenery;
@@ -2933,7 +2940,7 @@ const PalHang = (() => {
           ball(lo, ballDrawn.x - cam, ballDrawn.y, PalStage.calm ? 0 : ballDrawn.x / 10);
         }
       }
-      // 4. Onto the screen in big pixels, with the words kept sharp enough to read.
+      // 7. Onto the screen in big pixels, with the words kept sharp enough to read.
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, w, h);
