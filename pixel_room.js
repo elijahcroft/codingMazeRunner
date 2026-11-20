@@ -64,7 +64,13 @@ function gameTip(g) {
 const chestTip = () => { const c = roomPane === "chest" && chestNow(); return c && !c.open ? `🧰 ${c.job} ${c.icons}` : ""; };
 const weddingTip = () => inWedding() && !(roomInfo && roomInfo.wedding)
   ? "💒 Tap 🎉 Party, then Hold a wedding. Pick a friend in the garden!" : "";
-const roomTipNow = () => (atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || ROOM_TIP);
+// 🐾 In the Pet Park, the tip says what's special here.
+function petParkTip() {
+  const me = myMember(), places = roomStage && roomStage.state && roomStage.state.places;
+  if (!me || atHome() || !places || places[Math.floor(me.x / PalStage.W)] !== "petpark") return "";
+  return me.pet ? `🐾 Click the hoop and ${me.pet.name} jumps through! Click the balls to play fetch.` : "🐾 This is the Pet Park! Hatch a pet in 🐾 Pets, then bring it here to play.";
+}
+const roomTipNow = () => (atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || ROOM_TIP);
 
 function fitRoomScreen() {
   const host = $("roomHost"), wrap = host.parentElement, main = wrap.parentElement;
