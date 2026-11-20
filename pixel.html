@@ -727,6 +727,11 @@
   .hang-view.racing #myMove, .hang-view.racing #nextMission, .hang-view.racing #palStrip { display: none; }
   .hang-view.playing #myMove, .hang-view.playing #nextMission, .hang-view.playing #palStrip { display: none; }     /* in any round: room for its buttons */
   .hang-view.chesting #myMove, .hang-view.chesting #nextMission, .hang-view.chesting #palStrip { display: none; }     /* and at a 🧰 chest */
+  .hang-view.decorating #nextMission, .hang-view.decorating #palStrip, .hang-view.decorating #coinNudge { display: none; }     /* 🏠 Home and 🛍️ Shop: room to see the things */
+  .room-buttons .home-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border-radius: 14px; background: #fff3c4; color: #4a3a10; font-size: 14px; font-weight: 800; }
+  .room-buttons .home-line > span { flex: 1; min-width: 0; display: grid; gap: 3px; font-size: 14px; line-height: 1.2; }
+  .room-buttons .home-line button { flex: none; min-height: 0; grid-auto-flow: column; gap: 4px; padding: 6px 10px; font-size: 14px; }
+  .room-buttons .home-line button span { font-size: 18px; }
   .room-buttons .draw-start { grid-auto-flow: row; gap: 2px; background: linear-gradient(135deg, #ffe0ec, #fff3c4); box-shadow: 0 3px 0 #e8b6c8; color: #6b1f45; }
   .room-buttons .draw-start b { font-size: 18px; }
   .room-buttons .draw-board { grid-column: 1 / -1; justify-self: center; width: min(100%, 216px); height: auto; aspect-ratio: 1; border: 3px solid #1b1530; border-radius: 8px;
@@ -773,6 +778,10 @@
   #seekerCurtain strong { font-size: clamp(32px, 6vw, 80px); line-height: 1; }
   .room-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex: none; }
   .room-tabs button { padding: 7px 3px; white-space: nowrap; border: 2px solid #b9cfb4; border-radius: 12px; background: #fff; color: #1f3d3c; font-size: 16px; font-weight: 900; cursor: pointer; }     /* clear edges so each tab looks like a button */
+  @media (min-width: 1300px) {     /* a wide side: four tabs a row, so three rows, not four */
+    .room-tabs { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .room-tabs button { padding-left: 1px; padding-right: 1px; font-size: 15px; }
+  }
   .room-tabs button:hover { background: #eef5e8; }
   .room-tabs button[aria-pressed="true"] { background: var(--place-ink); border-color: var(--place-ink); color: #fffdf6; transition: background-color .9s ease; }
   .room-buttons { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: max-content; gap: 7px; align-content: start; padding: 2px 3px 5px 0; }
@@ -793,6 +802,7 @@
     .room-buttons button[data-perform] small { display: none; }     /* the label says enough */
   }
   @media (max-height: 650px) { #nextMission { display: none; } }     /* 1024x600: the top bar's button already says it; the buttons get the room */
+  @media (max-height: 650px) { .hang-view.decorating #myMove { display: none; } }     /* and while shopping or fixing up a home, the things get it */
   .room-buttons .tap-code { font: 700 12px/1.1 var(--mono); color: #6a4fb0; background: none; padding: 0; white-space: normal; overflow-wrap: normal; }
   .room-buttons button:hover:not(:disabled) { background: #e5efdc; }
   .room-buttons button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #dbe2cf; }

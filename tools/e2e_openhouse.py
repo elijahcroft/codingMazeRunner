@@ -276,6 +276,7 @@ def main():
         check("the teacher page loaded", not teacher.js("return document.getElementById('page').hidden"))
 
         pane(ana, "home")
+        click_room(ana, '[data-hometab="rooms"]')
         check("Ana's Home pane has the Open house button", "Open house" in text_of(ana, "#roomButtons"),
               text_of(ana, "#roomButtons")[:400])
         shot(ana, "ana-home-open-house-button")
@@ -369,6 +370,7 @@ def main():
         click_room(ben, '[data-home="mine"]')
         check("Ben goes to his own home", wait(ben, "return !!(roomInfo.home && roomInfo.home.mine)", 12, "Ben's home"),
               ben.js("return roomInfo.home"))
+        click_room(ben, '[data-hometab="rooms"]')
         click_room(ben, "[data-openhouse]")
         check("Ben's open house is on", wait(ben, "return !!(roomInfo.openhouse && roomInfo.openhouse.mine)", 10, "Ben's open house"),
               ben.js("return roomInfo.openhouse"))
