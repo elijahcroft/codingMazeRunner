@@ -4,7 +4,29 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
-## New this week (Nov 18)
+## New: pets and a daily surprise (Nov 19)
+
+Every student sees a new **✨ New in the Hang out!** card once (even those who saw last week's).
+
+| What | Where students find it | Your part |
+|---|---|---|
+| 🐾 Pets | 🐾 Pets in the Hang out (and 🛍️ Shop → 🥚 Pet eggs) | Nothing. Everyone starts with **one free egg** |
+| 🥚 Hatching | Tap an egg 5 times; it wobbles, cracks and hatches | Nothing. No waiting: it's 5 taps |
+| 💕 Patting and love | Click any pet in the world. Love wins the pet a 🎀 bow (10), ✨ sparkles (30), 👑 tiny crown (60) | Each pet takes at most 15 love a day, so spamming doesn't help |
+| 🎾 Tricks | 🐾 Pets → Fetch, Hop, Spin, Hug, Nap | Calm mode stops the hopping |
+| 🎩 Pet hats, 🍰 feeding | 🐾 Pets → Put a hat on it (any hat they own); a snack from ✏️ Make | Nothing |
+| 🏠 Pets at home | Pets not out with you wander about your home's rooms | Nothing |
+| 📖 Pet book | 🐾 Pets, at the bottom: 18 pets, grey shapes for the missing ones | Nothing |
+| 🎁 Today's surprise | A pink present in the corner of the Hang out, once a day | Coins (10-25), an egg, or a box wearable. Every 5th day they came: a golden egg. Missing days loses nothing |
+| 🐾 New job | 🎯 Today's jobs can now be "Pat 2 friends' pets" | Nothing |
+| 🐾 New goals | 🧢 Me → Next to unlock: Paw sparkles (3 kinds of pet), Puppy ears (8), Paw crown (all 18) | Nothing |
+
+**Eggs:** Pet egg 🪙40 (puppy, kitten, bunny, hamster, chick, frog, turtle, piglet), Spotty egg 🪙90
+(fox, panda, penguin, owl, axolotl, koala), Golden egg 🪙200 (unicorn, baby dragon, star cat, rainbow
+slime). An egg never gives a pet the child already has until they have every pet in that egg, so nobody
+gets stuck with five puppies. Pet names are picked from a list, never typed.
+
+## New last week (Nov 18)
 
 Each student sees a one-time **✨ New in the Hang out!** card with Show me buttons for the first four.
 
