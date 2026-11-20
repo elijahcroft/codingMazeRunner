@@ -1,10 +1,12 @@
 // Pixel Pals: ✏️ Make a thing. A student draws a snack, a toy, a home thing, a hat or a face
 // thing on a little grid, then walks over to a friend and gives it to them. The friend gets
-// a present card. Names are picked from a list, so nothing typed shows up for the class.
+// a present card. The drawing fills the whole screen. A name is typed (the server checks it for
+// rude words, and the teacher can rename or hide it) or tapped from a list of ideas. A home
+// thing can have 💻 code: clicking it in a home runs its on_click.
 "use strict";
 
 let mkStep = null;            // null: my things; "draw": the grid
-let mkKind = "snack", mkName = null, mkInk = 0, mkLast = -1, mkGrid = null;
+let mkKind = "snack", mkName = "", mkInk = 0, mkLast = -1, mkGrid = null;
 let mkSel = null;             // the thing picked in My things, to see what it can do
 let mkGive = null;            // the thing being given: who gets it?
 let mkBin = null;             // the thing a first 🗑 click armed
@@ -54,11 +56,22 @@ function buildMakePane(box) {
   if (!S.hang.made_kinds) { box.innerHTML = `<p class="me-note">Reload the page to use ✏️ Make.</p>`; return; }
   if (mkSel && !madeThing(mkSel)) mkSel = null;
   if (mkGive && !madeThing(mkGive)) mkGive = null;
-  if (mkStep === "draw") box.innerHTML = mkDrawHtml();
+  mkSheet(mkStep === "draw");
+  if (mkStep === "draw") box.innerHTML = `<p class="me-note">✏️ Drawing... <button class="mk-wipe" data-mk-cancel="1">✖ Stop</button></p>`;
   else if (mkGive) box.innerHTML = mkGiveHtml();
   else box.innerHTML = mkBagHtml();
   box.querySelectorAll("[data-mkpic]").forEach(cv => { const t = madeThing(cv.dataset.mkpic); if (t) mkPictureInto(cv, t.art, +(cv.dataset.big || 0) || 34); });
   mkPaintBoard();
+}
+// ✏️ The drawing sheet covers the whole screen while a thing is being drawn.
+function mkSheet(open) {
+  const sheet = $("makeSheet");
+  if (!open) { if (!sheet.hidden) { sheet.hidden = true; $("makeStudio").innerHTML = ""; } return; }
+  const typing = document.activeElement && document.activeElement.id === "mkNameBox";
+  $("makeStudio").innerHTML = mkDrawHtml();
+  sheet.hidden = false;
+  mkPaintBoard();
+  if (typing) { const box = $("mkNameBox"); box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
 }
 function mkBagHtml() {
   const things = mkAll(), kinds = mkKinds(), sel = mkSel && madeThing(mkSel);
@@ -83,7 +96,8 @@ function mkThingCard(t) {
   else if (kind === "toy" && S.hang.holding === t.key)
     use = `<button data-mk-toss="1"><span>🤹</span>Play with it</button><button data-mk-hold=""><span>📦</span>Put it away</button>`;
   else if (kind === "toy") use = `<button data-mk-hold="${esc(t.key)}"><span>✋</span>Hold it</button>`;
-  else if (kind === "home") use = outAtHome ? `<button disabled><span>🏠</span>It's in your home</button>` : `<button data-mk-home="${esc(t.key)}"><span>🏠</span>Put it in my home</button>`;
+  else if (kind === "home") use = (outAtHome ? `<button disabled><span>🏠</span>It's in your home</button>` : `<button data-mk-home="${esc(t.key)}"><span>🏠</span>Put it in my home</button>`) +
+    `<button data-mk-code="${esc(t.key)}"><span>💻</span>${t.code ? "Change its code" : "Code it"}<small>${t.code ? "✨ Has code" : "Make it move when it's clicked"}</small></button>`;
   else use = S.hang.wear[kind] === t.key ? `<button data-mk-wear="${esc(t.key)}"><span>${k.icon}</span>Take it off</button>` : `<button data-mk-wear="${esc(t.key)}"><span>${k.icon}</span>Put it on</button>`;
   return `<div class="mk-card"><canvas data-mkpic="${esc(t.key)}" data-big="64"></canvas>
       <p><b>${esc(t.name)}</b> <small>${k.icon} ${esc(k.name)}<br>${mkWho(t)}</small></p></div>` + use +
@@ -113,21 +127,29 @@ function mkGiveHtml() {
   return html + `<button class="wide" data-mk-give=""><span>✖</span>Not now</button>`;
 }
 function mkDrawHtml() {
-  const kinds = mkKinds(), names = S.hang.made_names[mkKind], k = kinds[mkKind], short = k.price - S.hang.coins;
-  if (!names.includes(mkName)) mkName = names[0];
-  const ink = S.hang.made_colours;
-  return `<h4>✏️ What will you make?</h4><div class="mk-chips mk-kinds">` +
-    Object.entries(kinds).map(([key, kd]) => `<button data-mk-kind="${key}" aria-pressed="${key === mkKind}"><span>${kd.icon}</span>${esc(kd.name)}<small>🪙 ${kd.price}</small></button>`).join("") + `</div>` +
-    `<h4>🎨 Draw your ${esc(k.name.toLowerCase())}</h4>
-    <canvas id="makeBoard" class="draw-board mine" width="${mkGridSize() * 16}" height="${mkGridSize() * 16}" aria-label="Your drawing"></canvas>
+  const kinds = mkKinds(), names = S.hang.made_names[mkKind], k = kinds[mkKind];
+  const ink = S.hang.made_colours, n = mkGridSize();
+  return `<div class="mk-draw"><h2>🎨 Draw your ${esc(k.name.toLowerCase())}</h2>
+    <canvas id="makeBoard" class="draw-board mine" width="${n * 40}" height="${n * 40}" aria-label="Your drawing"></canvas>
     <div class="draw-inks">${ink.map((c, i) => `<button data-mk-ink="${i}" aria-pressed="${mkInk === i}" style="background:${c}" title="Colour ${i + 1}"></button>`).join("")}
       <button data-mk-ink="-1" aria-pressed="${mkInk === -1}" title="Rub out">🧽</button></div>
-    <p class="me-note">Click or drag on the squares to colour them. 🧽 rubs out. <button class="mk-wipe" data-mk-wipe="1">🗑 Start again</button></p>
-    <h4>🏷️ What is it?</h4><div class="mk-chips">` +
-    names.map(n => `<button data-mk-name="${esc(n)}" aria-pressed="${n === mkName}">${esc(n)}</button>`).join("") + `</div>` +
-    `<button class="wide mk-go" data-mk-make="1" ${short > 0 ? "disabled" : ""}><span>✨</span>${short > 0 ? `You need ${short} more 🪙 coins` : `Make my ${esc(mkName.toLowerCase())}! 🪙 ${k.price}`}</button>` +
-    (short > 0 ? `<p class="me-note">A coding mission pays the most!</p>` : "") +
-    `<button class="wide" data-mk-cancel="1"><span>✖</span>Not now</button>`;
+    <p class="me-note">Click or drag on the squares to colour them. 🧽 rubs out.</p></div>
+    <div class="mk-side"><h4>✏️ What will you make?</h4><div class="mk-chips mk-kinds">` +
+    Object.entries(kinds).map(([key, kd]) => `<button data-mk-kind="${key}" aria-pressed="${key === mkKind}"><span>${kd.icon}</span>${esc(kd.name)}<small>🪙 ${kd.price}</small></button>`).join("") + `</div>
+    <h4>🏷️ What is it called?</h4>
+    <input id="mkNameBox" class="mk-name" maxlength="${S.hang.made_name_max || 20}" value="${esc(mkName)}" placeholder="Type a name" aria-label="Its name" autocomplete="off">
+    <p class="me-note">Or tap an idea:</p><div class="mk-chips">` +
+    names.map(nm => `<button data-mk-name="${esc(nm)}" aria-pressed="${nm === mkName}">${esc(nm)}</button>`).join("") + `</div>` +
+    mkGoHtml() +
+    `<button data-mk-wipe="1"><span>🗑</span>Start again</button>
+    <button data-mk-cancel="1"><span>✖</span>Not now</button></div>`;
+}
+// The Make button: says what's missing, coins or a name.
+function mkGoHtml() {
+  const k = mkKinds()[mkKind], short = k.price - S.hang.coins, name = mkName.trim();
+  const label = short > 0 ? `You need ${short} more 🪙 coins` : !name ? "Give it a name first" : `Make it! 🪙 ${k.price}`;
+  return `<button class="mk-big mk-go" data-mk-make="1" ${short > 0 || !name ? "disabled" : ""}><span>✨</span>${esc(label)}</button>` +
+    (short > 0 ? `<p class="me-note">A coding mission pays the most!</p>` : "");
 }
 
 // ---- The drawing grid ------------------------------------------------------------------------
@@ -158,18 +180,30 @@ function mkDrawAt(e) {
   mkGrid[mkLast] = mkInk < 0 ? "." : String(mkInk);
   mkPaintBoard();
 }
-$("roomButtons").addEventListener("pointerdown", e => { if (e.target.id === "makeBoard") { mkLast = -1; PalStage.SFX.wake(); mkDrawAt(e); } });
-$("roomButtons").addEventListener("pointermove", e => { if (e.buttons && e.target.id === "makeBoard") mkDrawAt(e); });
+$("makeSheet").addEventListener("pointerdown", e => { if (e.target.id === "makeBoard") { mkLast = -1; PalStage.SFX.wake(); try { e.target.setPointerCapture(e.pointerId); } catch (_) {} mkDrawAt(e); } });
+$("makeSheet").addEventListener("pointermove", e => { if (e.buttons && e.target.id === "makeBoard") mkDrawAt(e); });
+// Typing a name only changes the Make button, so the box keeps what's typed and where.
+$("makeSheet").addEventListener("input", e => {
+  if (e.target.id !== "mkNameBox") return;
+  mkName = e.target.value;
+  const go = $("makeStudio").querySelector(".mk-go");
+  if (go) { if (go.nextElementSibling && go.nextElementSibling.matches(".me-note")) go.nextElementSibling.remove(); go.outerHTML = mkGoHtml(); }
+  $("makeStudio").querySelectorAll("[data-mk-name]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mkName === mkName));
+});
+$("makeSheet").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "mkNameBox") { e.preventDefault(); const go = $("makeStudio").querySelector(".mk-go"); if (go && !go.disabled) mkMake(); }
+  if (e.key === "Escape") { mkStep = null; buildRoomButtons(); }
+});
 
 // ---- Doing things --------------------------------------------------------------------------
 async function mkMake() {
   const n = mkGridSize(), rows = Array.from({length: n}, (_, y) => mkGrid.slice(y * n, y * n + n).join(""));
-  const out = await tap("make", {kind: mkKind, name: mkName, rows});
+  const out = await tap("make", {kind: mkKind, name: mkName.trim(), rows});
   if (!out || !out.ok) { tipFor((out && out.error) || "Couldn't reach the Hang out. Please try again.", 5000); return; }
   mkTakeBag(out);
   PalStage.SFX.play("gift");
   tipFor(`✨ You made ${mkThe(out.item)}! Give it to a friend, or keep it.`, 6000);
-  mkStep = null; mkSel = out.item.key; mkFresh();
+  mkStep = null; mkSel = out.item.key; mkName = ""; mkFresh();
   buildRoomButtons();
   $("roomButtons").scrollTop = 0;
 }
@@ -227,13 +261,13 @@ async function mkPutInHome(key) {
   $("roomButtons").scrollTop = 0;
   tipFor(`👉 Click the floor to put your ${madeThing(key).name.toLowerCase()} there!`, 6000);
 }
-$("roomButtons").addEventListener("click", e => {
+function mkClick(e) {
   const el = e.target.closest("button");
   if (!el || el.disabled) return;
   const d = el.dataset;
   if (d.mkNew !== undefined) { mkStep = "draw"; mkSel = mkGive = null; if (!mkGrid) mkFresh(); buildRoomButtons(); $("roomButtons").scrollTop = 0; }
   else if (d.mkCancel !== undefined) { mkStep = null; buildRoomButtons(); }
-  else if (d.mkKind !== undefined) { mkKind = d.mkKind; mkName = null; PalStage.SFX.play("click"); buildRoomButtons(); }
+  else if (d.mkKind !== undefined) { mkKind = d.mkKind; PalStage.SFX.play("click"); buildRoomButtons(); }
   else if (d.mkName !== undefined) { mkName = d.mkName; PalStage.SFX.play("click"); buildRoomButtons(); }
   else if (d.mkInk !== undefined) { mkInk = +d.mkInk; el.parentElement.querySelectorAll("[data-mk-ink]").forEach(b => b.setAttribute("aria-pressed", b === el)); }
   else if (d.mkWipe !== undefined) { mkFresh(); mkPaintBoard(); PalStage.SFX.play("whoosh"); }
@@ -246,6 +280,7 @@ $("roomButtons").addEventListener("click", e => {
   else if (d.mkHold !== undefined) mkDo("hold", {item: d.mkHold || null});
   else if (d.mkToss !== undefined) mkDo("toss", {});
   else if (d.mkHome !== undefined) mkPutInHome(d.mkHome);
+  else if (d.mkCode !== undefined) openThing(d.mkCode);
   else if (d.mkWear !== undefined) {
     const t = madeThing(d.mkWear), on = S.hang.wear[t.slot] === t.key;
     mkDo("wear", {slot: t.slot, item: on ? null : t.key}, () => { if (on) delete S.hang.wear[t.slot]; else S.hang.wear[t.slot] = t.key; });
@@ -254,7 +289,9 @@ $("roomButtons").addEventListener("click", e => {
     mkBin = null;
     mkDo("unmake", {item: d.mkBin}, () => { mkSel = null; PalStage.SFX.play("whoosh"); });
   }
-});
+}
+$("roomButtons").addEventListener("click", mkClick);
+$("makeSheet").addEventListener("click", mkClick);
 
 // ---- Getting a present -------------------------------------------------------------------------
 function makeEvent(e, you) {

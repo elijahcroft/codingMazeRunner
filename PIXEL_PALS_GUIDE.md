@@ -502,13 +502,19 @@ later visit.
   cut down to what's drawn, so changing or deleting the drawing later doesn't change it. Up
   to 6 each, and 🗑 Throw one away makes room. A drawing 16 squares wide is worn as wide as
   a 16 square pal. Like 🖼️ Art, it's a drawing everyone sees straight away.
-- **✏️ Make a thing:** in the ✏️ Make tab a student draws something on a 12 by 12 grid with
-  10 colours, and picks what it is and its name from a list (no typing, so nothing new is written
-  where the class sees it). There are five kinds: a 🍰 snack (10 coins), a 🧸 toy, a 🛋️ home thing,
+- **✏️ Make a thing:** in the ✏️ Make tab, **Draw something new** fills the whole screen with a
+  16 by 16 grid and 10 colours (things made on the old 12 by 12 grid still work). The student picks
+  what it is and **types its name** (up to 20 letters), or taps one of the ideas. A name with a rude
+  or unkind word is turned away ("Please pick a different name"). Names still show to friends and in
+  the class feed, so the teacher page has **✏️ Names students typed**: ✏️ Rename one, or 🙈 Hide it
+  so it's just called "Toy", "Snack" and so on. There are five kinds: a 🍰 snack (10 coins), a 🧸 toy, a 🛋️ home thing,
   a 🎩 hat or a 👓 face thing (15 each). A snack is eaten in three bites where everyone sees, and the
   pal says "Yum!" (and "Thank you, Ben!" if it was a present). A toy is held beside the pal, and
   🤹 Play with it throws it up and catches it. A home thing goes out in a room like furniture, can be
-  moved, painted, sized and flipped, and counts a home point. Hats and face things go with the
+  moved, painted, sized and flipped, and counts a home point. A home thing can also get **💻 Code it**:
+  the same `def on_click():` code as a drawing in 🖼️ Art. Out in a home, anyone who clicks it makes
+  it go, and the code goes with it when it's given away. (A coded one stands on its own in the room,
+  so its paint and flip don't show while it has code.) Hats and face things go with the
   drawings to wear from 🧢 Me (6 at most). A bag holds 12 snacks, toys and home things.
 - **🎁 Giving:** pick a thing, then **Give it to a friend**. Only friends close by can be given
   something (about two-thirds of a place across); the rest are listed under "Too far away" with a

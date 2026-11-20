@@ -221,6 +221,7 @@ function weddingEvent(e, you) {
 
 // ---- The buttons ----------------------------------------------------------------------
 function buildRoomButtons() {
+  if (roomPane !== "make" && typeof mkSheet === "function") mkSheet(false);     // ✏️ the drawing sheet goes with the Make pane
   if (bannerHeld && !chestBusy()) { const held = bannerHeld; bannerHeld = null; setTimeout(() => banner(...held), 600); }
   document.querySelectorAll("[data-pane]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pane === roomPane));
   const petTab = document.querySelector('#roomTabs [data-pane="pets"]');      // 🥚 an egg waiting to hatch shows on the tab
@@ -1906,12 +1907,15 @@ function thingTiles() {
   return `<h4>💻 Code your drawings</h4><p class="me-note">Give a drawing code, then put it out. Anyone who clicks it makes it go!</p>` + pics.map(d =>
     `<button data-code="${esc(d.key)}"><canvas data-artpic="${esc(d.key)}"></canvas>${esc(d.title || "Drawing")}<small>${S.hang.things[d.key] ? "✨ Has code" : "+ Add code"}</small></button>`).join("");
 }
+// ✏️ A home thing from Make ("mk:" keys) keeps its code on itself, so it goes with it as a present.
+const thingMade = () => /^mk:/.test(thingKey || "") ? madeThing(thingKey) : null;
+const thingPal = () => { const t = thingMade(); return t ? PalStage.madePal(t.art) : shelfList.find(p => p.key === thingKey); };
 function openThing(key) {
-  const d = shelfList.find(p => p.key === key);
+  const made = /^mk:/.test(key) ? madeThing(key) : null, d = made || shelfList.find(p => p.key === key);
   if (!d) return;
   thingKey = key;
-  thingSaved = S.hang.things[key] || "";
-  $("thingTitle").textContent = `💻 Code: ${d.title || "My drawing"}`;
+  thingSaved = (made ? made.code : S.hang.things[key]) || "";
+  $("thingTitle").textContent = `💻 Code: ${made ? made.name : d.title || "My drawing"}`;
   $("thingCode").value = thingSaved || S.hang.thing_start;
   $("thingError").textContent = "";
   $("thingChips").innerHTML = Object.values(S.hang.thing_usage).map(u => `<button class="chip" data-put="${esc(u)}">${esc(u)}</button>`).join("");
@@ -1925,7 +1929,7 @@ function thingAgain() {
   thingClicks = 0;
   $("thingClicks").textContent = "";
   thingStage.fresh();
-  thingStage.setPal(shelfList.find(p => p.key === thingKey));
+  thingStage.setPal(thingPal());
 }
 async function thingTry() {
   PalStage.SFX.wake();
@@ -1943,10 +1947,12 @@ async function thingTry() {
 }
 async function thingSave() {
   const code = $("thingCode").value;
-  const out = await post("/pixel/thing/save", {id: me, key: thingKey, code}).catch(() => null);
+  const made = thingMade();
+  const out = await post(made ? "/pixel/made/code" : "/pixel/thing/save", {id: me, key: thingKey, code}).catch(() => null);
   if (!out || !out.ok) { $("thingError").textContent = "Couldn't save. Try again."; return false; }
   thingSaved = code;
-  if (code.trim()) S.hang.things[thingKey] = code; else delete S.hang.things[thingKey];
+  if (made) { if (code.trim()) made.code = code; else delete made.code; }
+  else if (code.trim()) S.hang.things[thingKey] = code; else delete S.hang.things[thingKey];
   return true;
 }
 async function closeThing() {
@@ -1954,7 +1960,8 @@ async function closeThing() {
   if (changed && !(await thingSave())) return;
   $("thingSheet").hidden = true;
   if (thingStage) thingStage.fresh();
-  if (changed) tipFor(S.hang.things[thingKey] ? "💾 Saved! Put it out from 🖼️ Art, then click it." : "Code taken off.");
+  const made = thingMade(), has = made ? made.code : S.hang.things[thingKey];
+  if (changed) tipFor(!has ? "Code taken off." : made ? "💾 Saved! Put it in your home, then click it." : "💾 Saved! Put it out from 🖼️ Art, then click it.");
   buildRoomButtons();
 }
 $("thingTry").addEventListener("click", thingTry);

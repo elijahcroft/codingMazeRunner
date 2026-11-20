@@ -2731,14 +2731,42 @@ MADE_KINDS = {"snack": {"name": "Snack", "icon": "🍰", "price": 10, "do": "Eat
               "home": {"name": "Home thing", "icon": "🛋️", "price": 15, "do": "Put it in my home"},
               "hat": {"name": "Hat", "icon": "🎩", "price": MY_WEAR_PRICE, "do": "Put it on"},
               "face": {"name": "Face thing", "icon": "👓", "price": MY_WEAR_PRICE, "do": "Put it on"}}
-# Names are picked, not typed, so nothing new is written where everyone can see it.
+# Name ideas to tap. A student can also type their own name (made_name_ok checks it), and the
+# teacher can rename or hide one from the teacher page.
 MADE_NAMES = {"snack": ("Cake", "Cookie", "Pizza", "Donut", "Ice cream", "Sandwich", "Apple", "Candy", "Taco", "Pie", "Sushi", "Soup"),
               "toy": ("Ball", "Teddy", "Robot", "Kite", "Car", "Doll", "Magic wand", "Dino", "Plane", "Yo-yo", "Boat", "Rocket"),
               "home": ("Lamp", "Plant", "Picture", "Chair", "Clock", "Rug", "Statue", "Pet bed", "Sign", "Tent", "Vase", "Box"),
               "hat": ("Hat", "Crown", "Bow", "Helmet", "Cap", "Flower", "Ears", "Horns"),
               "face": ("Glasses", "Mask", "Moustache", "Sticker", "Beard", "Nose")}
 MADE_MAX = 12              # snacks, toys and home things in a bag
-MADE_GRID = 12             # the drawing grid, the same as 🎨 Draw & guess, with its colours (DRAW_COLOURS)
+MADE_GRID = 16             # the drawing grid, with 🎨 Draw & guess's colours (DRAW_COLOURS); things made on the old 12 grid still work
+MADE_NAME_MAX = 20         # letters in a name a student types
+# Words a typed name can't have. Most only count as a whole word ("hell" but not "hello");
+# the worst count anywhere in the name, even squashed together or spelled with numbers.
+NAME_ANYWHERE = ("fuck", "fuk", "shit", "bitch", "cunt", "nigg", "fag", "whore", "slut", "porn", "penis", "vagina",
+                 "asshole", "dildo", "wank", "twat", "rapist", "nazi", "hitler", "retard", "boob", "pussy", "sexy", "kkk")
+NAME_WORDS = ("ass", "arse", "butt", "butthole", "dick", "cock", "sex", "rape", "tits", "titties", "nude", "naked", "hell",
+              "damn", "crap", "piss", "bastard", "stupid", "idiot", "dumb", "ugly", "loser", "hate", "kys", "suck", "sucks")
+_LEET = str.maketrans("013457@$!", "oieastasi")
+
+
+def made_name(raw):
+    """A name a student typed for a thing they made, tidied: letters, numbers, spaces and a
+    little punctuation, at most MADE_NAME_MAX long. "" if nothing's left."""
+    if not isinstance(raw, str):
+        return ""
+    text = re.sub(r"[^A-Za-z0-9 '!?.-]", "", raw)
+    return re.sub(r" +", " ", text).strip()[:MADE_NAME_MAX].strip()
+
+
+def made_name_ok(name):
+    """Is a typed name all right for the class to see?"""
+    low = name.lower().translate(_LEET)
+    squashed = re.sub(r"[^a-z]", "", low)
+    if any(w in squashed for w in NAME_ANYWHERE):
+        return False
+    words = set(re.findall(r"[a-z]+", low))
+    return not words & set(NAME_WORDS)
 GIVE_NEAR = 200            # how close a friend has to be to hand them something (a place is 320 across)
 GIVE_GAP = 2               # seconds between gifts
 SNACK_WORDS = ("Yum!", "So tasty!", "Mmm!", "My favourite!", "Delicious!", "Crunch crunch!")

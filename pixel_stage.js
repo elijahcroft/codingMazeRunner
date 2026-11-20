@@ -660,8 +660,26 @@ const PalStage = (() => {
     const clampX = x => Math.max(8, Math.min(worldW() - 8, x)), clampY = y => Math.max(0, Math.min(1, y));
     function placedThing(p) {
       const look = p.look || {};
-      return {placed: true, id: p.id, x: p.x, y: p.y, mine: p.mine, coded: !!p.coded, pup: puppet(p.pal, Math.max(1, Math.round(38 / p.pal.size)), p.id + 1),
+      return {placed: true, id: p.id, x: p.x, y: p.y, mine: p.mine, coded: !!p.coded, pup: puppet(p.pal, p.scale || Math.max(1, Math.round(38 / p.pal.size)), p.id + 1),
               frame: look.frame || 0, size: look.size || 1, hidden: !!look.hidden, wear: look.wear || {}, queue: null, queueAt: 0, act: null, actFrom: 0, actMs: 0, grew: 1};
+    }
+    // 💻 A ✏️ home thing with code stands in the home like a coded drawing, so a click makes it go.
+    // Its number is MADE_ROW (server.py) + its number in the home. It's the size it's painted at.
+    const MADE_ROW = 100000, MADE_SIZES = [1, 1.4, 1.9];
+    function madeSync() {
+      const home = state.home, want = new Map();
+      if (!state.placed) return;
+      if (home) for (const i of home.items || []) if (i.coded && i.art) want.set(MADE_ROW + i.id, i);
+      state.placed = state.placed.filter(p => !p.made || want.has(p.id));
+      for (const [id, i] of want) {
+        const at = state.placed.findIndex(p => p.id === id), had = state.placed[at];
+        const key = JSON.stringify([i.x, i.y, i.art, i.size, i.look, home.mine]);
+        if (had && (had.madeKey === key || had.queue)) continue;
+        const scale = Math.max(2, Math.round(3 * (MADE_SIZES[i.size === undefined ? 1 : i.size] || 1.4)));
+        const th = Object.assign(placedThing({id, x: i.x, y: i.y, mine: !!home.mine, coded: true, pal: madePal(i.art), look: i.look, scale}),
+                                 {made: true, madeKey: key});
+        if (had) state.placed[at] = th; else state.placed.push(th);
+      }
     }
     // A thing someone drew and coded plays the steps of one click, one after another.
     const THING_SIZES = [1, 1.35, 1.7];
@@ -2046,7 +2064,7 @@ const PalStage = (() => {
         const gx = x - state.x, gy = y - (FLOOR - palW / 2);
         state.aim = [Math.abs(gx) > 14 ? Math.sign(gx) * (state.flip ? -1 : 1) : 0, Math.abs(gy) > 22 ? Math.sign(gy) : 0];
       },
-      roomStart, roomApply, roomStop, roomYou, roomSync,
+      roomStart, roomApply, roomStop, roomYou, roomSync, madeSync,
       /** What the page wants to know about: `caught(star)`, `moveEnded(pal)`, `everySound`. */
       roomHooks(h) { hooks = h; },
       /** Is this point on the stage on the pal? */
@@ -2097,6 +2115,12 @@ const PalStage = (() => {
     return OWN_WEAR.get(key);
   }
   // ✏️ A thing from the Make grid, `scale` screen pixels a square.
+  /** A ✏️ Make picture as a one-frame drawing, standing on its bottom row (server.py made_pal). */
+  function madePal(art) {
+    const rows = art.rows, size = Math.max(rows.length, ...rows.map(r => r.length)), left = Math.floor((size - rows[0].length) / 2);
+    const grid = Array(size - rows.length).fill(".".repeat(size)).concat(rows.map(r => ".".repeat(left) + r + ".".repeat(size - left - r.length)));
+    return {size, palette: art.palette, frames: [grid.join("")]};
+  }
   function madePicture(art, scale = 2) {
     const key = scale + JSON.stringify(art);
     if (!OWN_WEAR.has(key)) {
@@ -2135,6 +2159,7 @@ const PalStage = (() => {
         if (data.mural) stage.state.mural = data.mural;     // the full picture comes with a snapshot; later events patch it
         if (data.museum) stage.state.museum = data.museum;
         if (data.members) stage.roomStart(data, data.you);
+        stage.madeSync();
         for (const e of data.events) stage.roomApply(e, everySound || e.seat === data.you);
         const missing = data.game_members && stage.roomSync(data.game_members, data.you);
         stage.roomYou(data.you);
@@ -2148,7 +2173,7 @@ const PalStage = (() => {
     return stop;
   }
 
-  return {create, puppet, livePose, follow, sceneArt, wearPicture, madePicture, petPicture, PET_ART, groundOf, depthAt, scaleAt, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP,
+  return {create, puppet, livePose, follow, sceneArt, wearPicture, madePicture, madePal, petPicture, PET_ART, groundOf, depthAt, scaleAt, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP,
           get calm() { return calm; },
           set calm(on) { calm = on; try { localStorage.setItem("pixelCalm", on ? "1" : "0"); } catch (_) {} }};
 })();
