@@ -673,7 +673,7 @@ def do_sit_toy_gem_fish_chest(a, b, p, report):
             tap_world(a, gx, chest["deep"], report)
             time.sleep(2.2)
             report.check("clicking the chest again reopens it", a.js("return roomPane === 'chest'"),
-                         a.js("return [roomPane, chestNear, chestDismissed]"))
+                         a.js("return [roomPane, chestNear, chestWanted]"))
             if a.js("return roomPane === 'chest'"):
                 # wrong code says what the pal did
                 a.js("const t=document.getElementById('raceCode'); t.value='jump()'; "

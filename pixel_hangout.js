@@ -2477,9 +2477,7 @@ const PalHang = (() => {
   // A treasure chest: shut with a gold lock, or open with the lid up and coins shining.
   function chest(g, x, y, open, shine = 0) {
     g.save();
-    g.translate(x, y); g.scale(1.3, 1.3); g.translate(-x, -y);
-    if (!open) oval(g, x, y, 15, 4.5, `rgba(255, 217, 59, ${.25 + shine * .3})`);
-    oval(g, x, y + 1, 11, 2.4, "#1b15302e");
+        oval(g, x, y + 1, 11, 2.4, "#1b15302e");
     if (open) {
       box(g, x - 9.5, y - 21, 19, 8, 2.5, "#7a4318");
       box(g, x - 8, y - 19.5, 16, 5, 1.5, "#4a2410");
@@ -2496,7 +2494,7 @@ const PalHang = (() => {
       box(g, x + 4.5, y - 17, 2, 7, 0, "#e0a92e");
       box(g, x - 2.2, y - 12.5, 4.4, 5, 1, "#ffd93b");
       box(g, x - .6, y - 10.5, 1.2, 1.8, 0, "#6b3a16");
-      if (shine > .7) twinkle(g, x + 8, y - 17, 2.4, "#ffffff");
+      if (shine > .97) twinkle(g, x + 8, y - 17, 2, "#ffffff");     // a quiet glint now and then, so it doesn't shout
     } else twinkle(g, x + 4, y - 16, 2.4 + shine, "#fff8cf");
     g.restore();
   }
@@ -3297,12 +3295,12 @@ const PalHang = (() => {
         const i = places.indexOf(c.place), x = i * W + c.x - cam;
         if (i >= 0 && "count" in c && x > 0 && x < W) sign(g, x, `🧰 ${c.job}${c.count ? ` ✅ ${c.count}` : ""}`, seatFeet(c.deep) - 66, 6);     // above a pal standing at it
       }
-      // On a student's screen, a shut chest says it can be opened with code.
+      // On a student's screen, a shut chest says it can be opened with code, only once your pal is near it.
       const me = (state.room || []).find(m => m.seat === state.you);
-      if (!playing) for (const c of state.chests || []) {
-        const i = places.indexOf(c.place), x = i * W + c.x - cam;
-        if (me && Math.abs(me.x - i * W - c.x) < 34) continue;     // standing at it: the panel on the right says it all
-        if (i >= 0 && !("count" in c) && !c.open && x > 0 && x < W) sign(g, x, "🧰 Code me open!", seatFeet(c.deep) - 30 + (PalStage.calm ? 0 : Math.round(Math.sin(now / 400) * 1.5)), 6);
+      if (!playing && me) for (const c of state.chests || []) {
+        const i = places.indexOf(c.place), x = i * W + c.x - cam, far = Math.abs(me.x - i * W - c.x);
+        if (far < 34 || far > 110) continue;     // standing at it: the panel on the right says it all; far away: no sign
+        if (i >= 0 && !("count" in c) && !c.open && x > 0 && x < W) sign(g, x, "🧰 Click to code me open", seatFeet(c.deep) - 26, 6);
       }
     }
     frame = requestAnimationFrame(paint);

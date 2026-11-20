@@ -1816,7 +1816,7 @@ $("roomCanvas").addEventListener("click", async e => {
   const stairs = atHome() && PalHang.stairsAt(roomInfo.home, x, y);
   if (stairs) { climb({way: stairs}); return; }
   const chestHere = !atHome() && PalHang.chestAt(roomStage.state.places, x, depth, S.hang.chests);
-  if (chestHere && chestHere.place === chestDismissed) chestDismissed = null;     // a click on the chest asks for it again
+  chestWanted = chestHere ? chestHere.place : null;     // a click on a chest asks for it; a click anywhere else walks past chests
   const pier = !atHome() && PalHang.fishAt(roomStage.state.places, x, y);
   const front = pier && palAt(x, y);
   if (pier && (!front || front.me)) {

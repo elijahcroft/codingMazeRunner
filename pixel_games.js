@@ -300,7 +300,7 @@ $("roomButtons").addEventListener("click", e => {
   else if (e.target.closest("[data-drawwipe]")) { drawPending.clear(); tap("game", {action: "paint", wipe: true}); }
   else if (e.target.closest("[data-guess]")) drawGuess(e.target.closest("[data-guess]"));
   else if (e.target.closest("[data-chestleave]")) {     // the chest stays shut; click it again, or walk back, to code it
-    chestDismissed = chestPlace; chestNear = null;
+    chestWanted = chestNear = null;
     roomPane = "do"; buildRoomButtons();
     tipFor("Left the chest. Click it again to code it, or walk away.", 4000);
   }
@@ -433,14 +433,13 @@ $("roomButtons").addEventListener("keydown", e => {
 // Walking up to a chest opens its pane, with the same code box as the Code race. The chests further
 // along the world are harder, and they all lock again tomorrow with new puzzles.
 const CHEST_ANSWER_AFTER = 30;      // seconds of trying before More help shows the whole answer
-let chestPlace = null, chestNear = null, chestDismissed = null, chestSince = 0, chestJust = "";
+let chestPlace = null, chestNear = null, chestWanted = null, chestSince = 0, chestJust = "";
 const chestNow = () => (S.hang.chests || []).find(c => c.place === chestPlace);
 function lookForChest(mine) {
   const places = roomStage.state.places || ["park"];
   const c = PalHang.chestAt(places, mine.x, mine.y, S.hang.chests);
   if (!c) {
     chestNear = null;
-    chestDismissed = null;
     // Still standing at the chest we were coding (shut or already open)? Keep its pane.
     // Walked away? Put the usual buttons back, so a chest can't be coded from afar.
     const here = chestPlace && (S.hang.chests || []).find(x => x.place === chestPlace);
@@ -449,16 +448,15 @@ function lookForChest(mine) {
       if (at < 0 || Math.abs(mine.x - gx) > 38 || Math.abs(mine.y - here.deep) > .3) {
         roomPane = "do"; artArmed = furnArmed = buyArmed = null;
         buildRoomButtons();
-        tipFor("You walked away from the chest. Walk back to code it.", 4000);
+        tipFor("You walked away from the chest. Click it to code it.", 4000);
       }
     }
     return;
   }
-  if (c.place === chestDismissed) return;      // ← Leave: don't pop straight back open
+  if (c.place !== chestWanted) return;        // only a click on the chest (or 🧰 Take me) opens it; walking past doesn't
   if (mkGiveArmed()) return;                   // ✏️ walking over to give a friend something: the chest can wait
   if (c.place === chestNear) return;
   chestNear = chestPlace = c.place;
-  chestDismissed = null;
   roomPane = "chest"; artArmed = furnArmed = buyArmed = null;
   buildRoomButtons();
   PalStage.SFX.play("ding");
@@ -471,7 +469,7 @@ function goToChest() {
   const shut = (S.hang.chests || []).filter(c => !c.open && places.includes(c.place))
     .map(c => ({c, x: places.indexOf(c.place) * PalStage.W + c.x})).sort((a, b) => Math.abs(a.x - mine.x) - Math.abs(b.x - mine.x));
   if (!shut.length) { tipFor("You opened every chest today! New puzzles tomorrow."); return; }
-  chestDismissed = null;
+  chestWanted = shut[0].c.place;
   walkTo(shut[0].x, shut[0].c.deep);
   tipFor(`🧰 Walking to the ${PLACE_NAMES[shut[0].c.place][1]} chest...`);
 }
