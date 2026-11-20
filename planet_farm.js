@@ -128,12 +128,15 @@ let farmSerial = 0;       // bumped by take(): a buy during a day makes its snap
 let scene = null;         // what the yard shows: the farm, changed square by square as a day plays
 let visiting = null;      // a classmate's farm, while the Visit window shows one
 const rover = {x: 1, y: 1, px: 1, py: 1, angle: 0};   // on the field, in squares
-// The 🤖 second rover, once bought: it starts in the bottom corner (the yard draws it when on).
-const helperBot = {x: 1, y: 1, px: 1, py: 1, angle: 0, on: false};
+// The 🤖 helper rovers, once bought: bottom left, top right, bottom right (the yard draws them).
+// A frame's r says whose it is: 0 yours, 1 to 3 a helper.
+let helperBots = [];
 let actor = rover;        // the rover the frame being played belongs to
+const botOf = f => f.r ? helperBots[f.r - 1] : rover;
 function homeRovers(view) {
   Object.assign(rover, {x: 1, y: 1, px: 1, py: 1, angle: 0});
-  Object.assign(helperBot, {x: 1, y: view.h, px: 1, py: view.h, angle: 0, on: view.rovers > 1});
+  const corners = [[1, view.h], [view.w, 1], [view.w, view.h]];
+  helperBots = corners.slice(0, Math.max(0, (view.rovers || 1) - 1)).map(([x, y]) => ({x, y, px: x, py: y, angle: 0}));
   actor = rover;
 }
 let play = null;          // the day being played back
@@ -180,7 +183,7 @@ function playDay(out) {
 function stepPlay(now) {
   const frames = play.out.frames;
   while (play.i < frames.length) {
-    const f = frames[play.i], bot = f.r ? helperBot : rover;
+    const f = frames[play.i], bot = botOf(f);
     if (!play.begun) {
       play.begun = true; play.from = {x: bot.x, y: bot.y};
       if (!f.r) showLine(f.line);
@@ -204,7 +207,7 @@ function stepPlay(now) {
   done();
 }
 function applyFrame(f) {
-  actor = f.r ? helperBot : rover;
+  actor = botOf(f);
   Object.assign(actor, {x: f.x, y: f.y, px: f.x, py: f.y});
   const row = scene.field[f.y - 1], quiet = play.skip;
   if (f.do === "pick") {
@@ -549,6 +552,7 @@ const WORDS = [
   ['drill("east")', 'Breaks the rock on the next square east and sells it. Use it like  if look("east") == "rock":', 13, "do"],
   ["dig()", "Clears the square under the rover, so you can plant something else.", 15, "do"],
   ["wait()", "Stays still for one tick.", 15, "do"],
+  ["rover()", "Which rover is running the code: 1 is yours, 2 to 4 are helpers. Try  if rover() == 2:", 15, "ask"],
   ["water()", "Waters the plant under the rover, so it grows 2 days tonight. Needs a 💧 Water tank from the shop.", 15, "do"],
   ["crop()", 'The name of the plant under the rover, like "berry". An empty square is "none".', 15, "ask"],
   ["x()", "How far east the rover is. The first square is 1.", 15, "ask"],
@@ -654,9 +658,21 @@ function showBattery(left, full) {
 }
 function renderTop() {
   $("title").textContent = farm.title;
-  $("hot").innerHTML = `📈 <span>Wanted today: </span><b>${farm.hot.icon} ${esc(farm.hot.name)}</b> pays double`;
-  $("hot").title = farm.hot.have ? "Today the space station pays double for this crop. It changes every day."
-    : "Today the space station pays double for this crop. Its seeds are in the shop.";
+  const times = farm.hot.times === 2 ? "double" : `${farm.hot.times}×`;
+  $("hot").innerHTML = `📈 <span>Wanted today: </span><b>${farm.hot.icon} ${esc(farm.hot.name)}</b> pays ${times}`;
+  $("hot").title = farm.hot.have ? `Today the space station pays ${times} for this crop. It changes every day.`
+    : `Today the space station pays ${times} for this crop. Its seeds are in the shop.`;
+  // 🎯 The next thing to work towards: the cheapest thing still out of reach.
+  const nu = farm.next_up;
+  $("nextUp").hidden = !nu;
+  if (nu) {
+    const short = nu.needs.filter(n => n.have < n.need);
+    $("nextUp").innerHTML = `🎯 <span>Next: </span><b>${nu.icon} ${esc(nu.name)}</b> ` +
+      (short.length ? short.map(n => `${n.icon} ${coinText(n.have)}/${coinText(n.need)}`).join(" ") + " · " : "") +
+      `🪙 ${coinText(Math.min(farm.coins, nu.cost))}/${coinText(nu.cost)}` +
+      `<i><b style="width:${Math.min(100, 100 * farm.coins / nu.cost)}%"></b></i>`;
+    $("nextUp").title = `${$("nextUp").textContent.replace(/^🎯 (Next: )?/, "Next to work towards: ")}. Press to open the shop.`;
+  }
   $("bonus").innerHTML = `⭐ <span>Star bonus </span><b>+${farm.stars}%</b>`;
   $("dayLabel").textContent = `Day ${farm.day + 1}`;
   const rec = farm.record;
@@ -855,10 +871,11 @@ function needsHtml(g) {
 function renderShop() {
   const s = farm.shop;
   $("shopCoins").textContent = coinText(coinsShown);
-  const ups = s.upgrades.map(g => `<div class="good"><span class="ico">${g.icon}</span><div><b>${esc(g.name)}</b>` +
+  const upgrade = g => `<div class="good"><span class="ico">${g.icon}</span><div><b>${esc(g.name)}</b>` +
     `<small>${g.next ? `${esc(g.now)} → <b style="display:inline;color:var(--bone)">${esc(g.next)}</b>` : esc(g.now)}</small>` +
     (g.next ? needsHtml(g) : "") + `</div>` +
-    (g.next ? buyButton("upgrade", g) : `<span class="tag">✓ As big as it gets</span>`) + `</div>`).join("");
+    (g.next ? buyButton("upgrade", g) : `<span class="tag">✓ As big as it gets</span>`) + `</div>`;
+  const ups = s.upgrades.filter(g => !g.tool).map(upgrade).join(""), tools = s.upgrades.filter(g => g.tool).map(upgrade).join("");
   const crops = s.crops.map(g => `<div class="good ${g.have ? "" : "locked"}"><span class="ico">${g.icon}</span><div><b>${esc(g.name)}</b>` +
     `<small>${g.days} ${g.days > 1 ? "days" : "day"} to grow · pays 🪙 ${g.pay}</small><small>${codeSpans(g.about)}</small>` +
     (g.have ? `<small><code>plant("${esc(g.key)}")</code></small>` : needsHtml(g)) + `</div>` +
@@ -874,6 +891,7 @@ function renderShop() {
     (g.have ? `<span class="tag">✓ Yours</span>` : g.crate ? `<span class="tag" style="color:var(--haze)">🎁 Crate</span>` : buyButton("decor", g)) +
     `</div>`).join("");
   $("shopBody").innerHTML = `<h3>Make the farm bigger</h3><div class="goods">${ups}</div>` +
+    `<h3>🧰 Tools: each level makes your farm a little luckier or richer</h3><div class="goods">${tools}</div>` +
     `<h3>Seeds</h3><div class="goods">${crops}</div>` +
     `<h3>⭐ Better crops: each one pays more (pick lots of it first)</h3><div class="goods">${levels}</div>` +
     `<h3>For your yard (click one in the yard and it says hello). 🎁 ones only come in crates, from orders.</h3><div class="goods decor-grid">${decor}</div>`;
@@ -886,7 +904,9 @@ async function buy(kind, key) {
   SFX.play("buy");
   const news = {field: "The new squares are empty. Plant them!", battery: "Your rover can do more in a day.",
                 memory: "Your rover remembers more lines of code.", tank: "water()  makes a plant grow 2 days tonight.",
-                rover: "Write  def helper():  and your second rover does it, from the bottom corner."};
+                rover: "Write  def helper():  and your helper rovers do it, from the other corners.",
+                luck: "More of your plants will grow golden.", market: "Today's wanted crop pays even more.",
+                magnet: "Meteors will land more often. Drill them!", drill: "Every rock you drill pays more."};
   toast("🛒", `You bought: ${out.bought}`, kind === "upgrade" ? news[key] : kind === "crop" ? `Plant them with  plant("${key}")`
     : kind === "level" ? "It pays more every time you pick it." : "Look for it in your yard.");
   for (const job of out.jobs || []) { SFX.play("job"); toast("✅", `Job done: ${job.title}`, `+${job.pay} coins`); }
@@ -954,6 +974,7 @@ $("speedButton").addEventListener("click", () => {
 });
 $("muteButton").addEventListener("click", () => { $("muteButton").textContent = SFX.toggle() ? "🔇" : "🔊"; });
 $("shopButton").addEventListener("click", () => { renderShop(); $("shop").hidden = false; });
+$("nextUp").addEventListener("click", () => { renderShop(); $("shop").hidden = false; });
 $("shopBody").addEventListener("click", e => { const b = e.target.closest(".buy"); if (b && !b.disabled) buy(b.dataset.kind, b.dataset.key); });
 $("shopClose").addEventListener("click", closeDialogs);
 $("visitButton").addEventListener("click", openVisit);

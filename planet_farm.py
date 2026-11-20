@@ -39,28 +39,35 @@ CROPS = {
               "about": "Ripe the very next day."},
     "carrot": {"icon": "🥕", "name": "Moon carrot", "days": 2, "pay": 3, "cost": 30,
                "about": "Ask  ripe()  first, so no battery is wasted."},
+    "corn": {"icon": "🌽", "name": "Rocket corn", "days": 1, "pay": 2, "cost": 120,
+             "about": "Ripe the next day, like a berry, and pays twice as much."},
     "melon": {"icon": "🍉", "name": "Star melon", "days": 3, "pay": 6, "cost": 300,
               "about": "Slow, but it earns a lot for each tick of battery."},
     "bloom": {"icon": "🌻", "name": "Sun bloom", "days": 1, "pay": 5, "cost": 1200, "alone": True,
               "about": "Only grows with no sun bloom beside it. Plant them like a chess board."},
+    "grape": {"icon": "🍇", "name": "Moon grapes", "days": 4, "pay": 14, "cost": 2500, "friends": True,
+              "about": "Grows 2 days a night with another grape beside it. Plant them side by side!"},
     "pumpkin": {"icon": "🎃", "name": "Space pumpkin", "days": 3, "pay": 4, "cost": 3000, "giant": True,
                 "about": "Ripe pumpkins in a 2×2 or 3×3 square join into a GIANT one overnight. "
                          "Some go bad: dig() them and plant again."},
     "pizza": {"icon": "🍕", "name": "Pizza plant", "days": 4, "pay": 16, "cost": 8000,
               "about": "Yes, it grows pizza."},
     "gem": {"icon": "💎", "name": "Crystal bloom", "days": 6, "pay": 40, "cost": 40000,
-            "about": "The best there is."},
+            "about": "Worth a lot. Only one crop is worth more."},
+    "galaxy": {"icon": "🍍", "name": "Galaxy pineapple", "days": 8, "pay": 150, "cost": 250000,
+               "about": "Grown on the far side of the galaxy."},
+    "coconut": {"icon": "🥥", "name": "Nebula coconut", "days": 10, "pay": 600, "cost": 1500000,
+                "about": "It fell out of a nebula. Nobody knows how."},
+    "star": {"icon": "🌟", "name": "Star fruit", "days": 12, "pay": 2500, "cost": 8000000,
+             "about": "The best there is: a piece of a real star."},
 }
-GOLD_ODDS = 12     # one plant in this many grows golden
 GOLD_PAYS = 5      # and pays this many times over
-HOT_PAYS = 2       # today's wanted crop pays double
 
 # ---- Meteors and perfect days: what better code earns -------------------------------
 # After the meteor job, space rocks sometimes land in the field at night. A
 # rock stops the rover (a loop that drives into one is stuck behind it),
 # look() says "rock", and drill("east") cracks it for more than any crop pays.
 ROCK = "rock"
-METEOR_ODDS = 3      # a meteor lands on about one night in this many
 SHOWER_ODDS = 8      # and one meteor night in this many brings three
 GEM_ODDS = 5         # one rock in this many has a space gem inside
 ROCK_PAYS = 3        # a rock pays this many times the best crop the farm has
@@ -80,33 +87,66 @@ ROT_ODDS = 5
 # water() on a growing plant makes it grow two days that night. The 💧 tank
 # says how many it can water in a day.
 # ⭐ A crop's level makes it pay more: level n pays (2 + n) / 2 times as much.
-LEVEL_PRICE = [50, 200, 800, 3200]   # coins for the next level, times the crop's pay
-LEVEL_NEEDS = [20, 60, 150, 400]     # and that many of it picked, ever
+# There's no top level: after these, each costs 4 times the last and needs 2.5 times as many.
+LEVEL_PRICE = [50, 200, 800, 3200, 12800, 51200]   # coins for the next level, times the crop's pay
+LEVEL_NEEDS = [20, 60, 150, 400, 1000, 2500]       # and that many of it picked, ever
+
+
+def level_price(at, crop):
+    """Coins for a crop's next ⭐ level, from level at (counting from 0)."""
+    more = max(0, at - len(LEVEL_PRICE) + 1)
+    return LEVEL_PRICE[min(at, len(LEVEL_PRICE) - 1)] * 4 ** more * CROPS[crop]["pay"]
+
+
+def level_needs(at):
+    more = max(0, at - len(LEVEL_NEEDS) + 1)
+    return int(LEVEL_NEEDS[min(at, len(LEVEL_NEEDS) - 1)] * 2.5 ** more)
 
 # ---- What coins buy ------------------------------------------------------------
 # Each list is the levels in order: the first is what a new farm starts with.
 FIELDS = [   # (squares wide, squares tall, coins)
-    (3, 1, 0), (3, 2, 15), (4, 3, 60), (5, 4, 240), (6, 5, 900), (7, 6, 5000), (8, 7, 25000)]
+    (3, 1, 0), (3, 2, 15), (4, 3, 60), (5, 4, 240), (6, 5, 900), (7, 6, 5000), (8, 7, 25000), (9, 8, 150000)]
 BATTERIES = [   # (ticks in a day, coins)
-    (14, 0), (20, 20), (32, 70), (48, 260), (72, 900), (110, 3000), (170, 15000), (260, 60000)]
+    (14, 0), (20, 20), (32, 70), (48, 260), (72, 900), (110, 3000), (170, 15000), (260, 60000), (400, 250000)]
 MEMORIES = [   # (lines of code the rover remembers, coins)
-    (10, 0), (12, 30), (16, 160), (24, 700), (40, 3000)]
+    (10, 0), (12, 30), (16, 160), (24, 700), (40, 3000), (60, 40000)]
 TANKS = [   # (plants water() can water in a day, coins)
-    (0, 0), (6, 500), (15, 2500), (30, 9000), (60, 30000)]
-ROVERS = [   # (rovers on the farm, coins): the second runs  def helper():
-    (1, 0), (2, 6000)]
+    (0, 0), (6, 500), (15, 2500), (30, 9000), (60, 30000), (100, 120000)]
+ROVERS = [   # (rovers on the farm, coins): every one after the first runs  def helper():
+    (1, 0), (2, 6000), (3, 50000), (4, 250000)]
+# Tools: they change the farm's rules a little, each level more.
+LUCKS = [   # (one plant in this many grows golden, coins)
+    (12, 0), (10, 3000), (8, 20000), (6, 100000), (5, 500000), (4, 2500000)]
+MARKETS = [   # (times today's wanted crop pays, coins)
+    (2, 0), (3, 8000), (4, 80000), (5, 800000), (6, 5000000)]
+MAGNETS = [   # (a meteor lands about one night in this many, coins)
+    (3, 0), (2, 15000), (1, 200000)]
+DRILLS = [   # (a rock pays this many times the best crop, coins)
+    (3, 0), (5, 10000), (8, 120000), (12, 1000000), (20, 6000000)]
+# Where each rover starts: yours top left, then bottom left, top right, bottom right.
+ROVER_STARTS = (("top", "left"), ("bottom", "left"), ("top", "right"), ("bottom", "right"))
 # "needs": the level (counting from 0) -> crops that must have been picked,
 # ever, before it can be bought. It's what makes a student grow a crop they'd
 # rather skip.
 UPGRADES = {
-    "field": {"icon": "🌾", "name": "Bigger field", "levels": FIELDS, "needs": {6: {"bloom": 40}}},
-    "battery": {"icon": "🔋", "name": "Bigger battery", "levels": BATTERIES},
-    "memory": {"icon": "🧠", "name": "More memory", "levels": MEMORIES},
+    "field": {"icon": "🌾", "name": "Bigger field", "levels": FIELDS,
+              "needs": {6: {"bloom": 40}, 7: {"pumpkin": 300, "gem": 20}}},
+    "battery": {"icon": "🔋", "name": "Bigger battery", "levels": BATTERIES, "needs": {8: {"gem": 40}}},
+    "memory": {"icon": "🧠", "name": "More memory", "levels": MEMORIES, "needs": {5: {"pizza": 200}}},
     "tank": {"icon": "💧", "name": "Water tank", "levels": TANKS,
-             "needs": {1: {"carrot": 20}, 2: {"melon": 40}, 3: {"bloom": 60}, 4: {"pizza": 80}}},
-    "rover": {"icon": "🤖", "name": "Second rover", "levels": ROVERS, "needs": {1: {"bloom": 30}}},
+             "needs": {1: {"carrot": 20}, 2: {"melon": 40}, 3: {"bloom": 60}, 4: {"pizza": 80}, 5: {"gem": 30}}},
+    "rover": {"icon": "🤖", "name": "More rovers", "levels": ROVERS,
+              "needs": {1: {"bloom": 30}, 2: {"pumpkin": 100}, 3: {"gem": 30}}},
+    "luck": {"icon": "🍀", "name": "Lucky soil", "levels": LUCKS, "tool": True,
+             "needs": {3: {"bloom": 300}, 5: {"galaxy": 100}}},
+    "market": {"icon": "📈", "name": "Market stall", "levels": MARKETS, "tool": True,
+               "needs": {2: {"melon": 300}, 3: {"pizza": 500}, 4: {"coconut": 50}}},
+    "magnet": {"icon": "🧲", "name": "Meteor magnet", "levels": MAGNETS, "tool": True},
+    "drill": {"icon": "⛏", "name": "Better drill", "levels": DRILLS, "tool": True,
+              "needs": {3: {"gem": 100}, 4: {"galaxy": 200}}},
 }
-CROP_NEEDS = {"pumpkin": {"bloom": 10}}   # seeds that need other crops picked first
+CROP_NEEDS = {"pumpkin": {"bloom": 10}, "grape": {"melon": 30}, "galaxy": {"gem": 25},
+              "coconut": {"galaxy": 50}, "star": {"coconut": 40}}   # seeds that need other crops picked first
 
 # Things for the yard. They do nothing but look good, and say something when
 # clicked ("big" ones are drawn larger). "cost" ones are in the shop. "crate" ones only come out of a 🎁
@@ -126,6 +166,13 @@ DECOR = [
     {"key": "castle", "big": True, "icon": "🏰", "name": "Castle", "cost": 60000, "say": "Fit for a farm king."},
     {"key": "rocket", "big": True, "icon": "🚀", "name": "Your own rocket", "cost": 150000, "say": "3... 2... 1..."},
     {"key": "planet", "big": True, "icon": "🪐", "name": "Your own planet", "cost": 500000, "say": "It's all yours."},
+    {"key": "volcano", "big": True, "icon": "🌋", "name": "Pet volcano", "cost": 800000, "say": "Rumble rumble."},
+    {"key": "tower", "big": True, "icon": "🗼", "name": "Space tower", "cost": 1200000, "say": "You can see the whole galaxy."},
+    {"key": "stadium", "big": True, "icon": "🏟️", "name": "Rover stadium", "cost": 2000000, "say": "The crowd goes wild!"},
+    {"key": "comet", "big": True, "icon": "☄️", "name": "Tame comet", "cost": 3000000, "say": "Whoosh!"},
+    {"key": "galaxy", "big": True, "icon": "🌌", "name": "Your own galaxy", "cost": 5000000, "say": "Billions of stars. All yours."},
+    {"key": "island", "big": True, "icon": "🏝️", "name": "Your own island", "cost": 10000000, "say": "Sun, sand and rovers."},
+    {"key": "fireworks", "big": True, "icon": "🎆", "name": "Fireworks every night", "cost": 25000000, "say": "BOOM! Ooooh."},
     {"key": "turkey", "icon": "🦃", "name": "Turkey", "cost": 120, "say": "Gobble gobble!", "from": "11-01", "until": "11-30"},
     {"key": "snowman", "icon": "⛄", "name": "Snowman", "cost": 200, "say": "Brrr!", "from": "12-01", "until": "01-15"},
     {"key": "xmastree", "icon": "🎄", "name": "Twinkle tree", "cost": 350, "say": "Twinkle twinkle.", "from": "12-01", "until": "01-05"},
@@ -147,11 +194,13 @@ DECOR_BY_KEY = {d["key"]: d for d in DECOR}
 
 # A title that grows with every coin the farm has ever earned.
 TITLES = [(0, "🌱 Sprout"), (60, "🧑‍🌾 Farm Hand"), (400, "🚜 Farmer"), (2500, "🌾 Rancher"),
-          (15000, "🏆 Tycoon"), (100000, "👑 Farm Legend")]
+          (15000, "🏆 Tycoon"), (100000, "👑 Farm Legend"), (750000, "🚀 Space Farmer"),
+          (3000000, "🌌 Galaxy Farmer"), (15000000, "🌟 Star Farmer"), (60000000, "♾️ Farmer Forever")]
 
 # 🏅 Goals: always on the board, never in the way. Each pays its prize the day
 # it's reached. stat is a count the farm keeps: "picked:<crop>" for a crop ever
-# picked, or one of perfects, drills, giants, orders, quotas, day, golden.
+# picked, or one of perfects, drills, giants, orders, quotas, day, golden,
+# earned or rover_level (counting from 0: 2 is three rovers).
 GOALS = [
     {"key": "berry500", "icon": "🍓", "text": "Pick 500 glowberries", "stat": "picked:berry", "need": 500, "prize": 300},
     {"key": "days50", "icon": "📅", "text": "Farm 50 days", "stat": "day", "need": 50, "prize": 200},
@@ -176,7 +225,25 @@ GOALS = [
     {"key": "days500", "icon": "📅", "text": "Farm 500 days", "stat": "day", "need": 500, "prize": 3000},
     {"key": "gem25", "icon": "💎", "text": "Pick 25 crystal blooms", "stat": "picked:gem", "need": 25, "prize": 30000},
     {"key": "quota10", "icon": "🗓", "text": "Fill 10 weekly quotas", "stat": "quotas", "need": 10, "prize": 20000},
+    {"key": "earn100k", "icon": "💰", "text": "Earn 100,000 coins", "stat": "earned", "need": 100000, "prize": 5000},
+    {"key": "rovers3", "icon": "🤖", "text": "Have 3 rovers", "stat": "rover_level", "need": 2, "prize": 10000},
+    {"key": "pumpkin500", "icon": "🎃", "text": "Pick 500 pumpkins", "stat": "picked:pumpkin", "need": 500, "prize": 20000},
+    {"key": "giant50", "icon": "🎃", "text": "Grow 50 giant pumpkins", "stat": "giants", "need": 50, "prize": 40000},
+    {"key": "galaxy10", "icon": "🍍", "text": "Pick 10 galaxy pineapples", "stat": "picked:galaxy", "need": 10, "prize": 50000},
+    {"key": "earn1m", "icon": "💰", "text": "Earn 1,000,000 coins", "stat": "earned", "need": 1000000, "prize": 50000},
+    {"key": "rovers4", "icon": "🤖", "text": "Have 4 rovers", "stat": "rover_level", "need": 3, "prize": 50000},
+    {"key": "galaxy100", "icon": "🍍", "text": "Pick 100 galaxy pineapples", "stat": "picked:galaxy", "need": 100, "prize": 200000},
+    {"key": "earn5m", "icon": "🌌", "text": "Earn 5,000,000 coins", "stat": "earned", "need": 5000000, "prize": 250000},
+    {"key": "corn100", "icon": "🌽", "text": "Pick 100 rocket corn", "stat": "picked:corn", "need": 100, "prize": 400},
+    {"key": "grape100", "icon": "🍇", "text": "Pick 100 moon grapes", "stat": "picked:grape", "need": 100, "prize": 4000},
+    {"key": "coconut10", "icon": "🥥", "text": "Pick 10 nebula coconuts", "stat": "picked:coconut", "need": 10, "prize": 300000},
+    {"key": "star10", "icon": "🌟", "text": "Pick 10 star fruit", "stat": "picked:star", "need": 10, "prize": 1000000},
 ]
+# Once a count's last goal above is reached, it gets another twice as big
+# (with twice the prize), for ever: there is always a next goal.
+LADDERS = {"earned": "Earn {n} coins", "day": "Farm {n} days", "giants": "Grow {n} giant pumpkins",
+           "perfects": "Have {n} perfect days", "drills": "Drill {n} rocks", "orders": "Fill {n} orders",
+           "quotas": "Fill {n} weekly quotas"}
 GOALS_FROM = 5       # the job (counting from 0) the 🏅 Goals board comes with
 # 🗓 The weekly quota: one crop the station needs this week, chosen from the
 # seeds the farm has picked least of. It can't be swapped, and a new one comes
@@ -325,7 +392,7 @@ METEOR_JOB = next(i for i, job in enumerate(JOBS) if job["key"] == "meteor")
 
 LOOK_WORDS = {"fence", "empty", "growing", "ripe", ROCK, ROTTEN}
 FARM_COMMANDS = ("harvest", "plant", "dig", "drill", "water")
-FARM_SENSORS = ("ripe", "empty", "crop", "x", "y", "width", "height", "battery", "coins", "day")
+FARM_SENSORS = ("ripe", "empty", "crop", "x", "y", "width", "height", "battery", "coins", "day", "rover")
 FARM_WORDS = ('north(), south(), east(), west(), harvest(), plant("berry"), drill("east"), '
               'water(), dig() and wait()')
 PLANT_HOW = 'plant() needs a crop in quotes, like  plant("berry")'
@@ -400,6 +467,9 @@ class Field:
         self.owned = farm["crops"]
         self.levels = farm["crop_levels"]
         self.tank = TANKS[farm["tank_level"]][0]
+        self.hot_pays = MARKETS[farm["market_level"]][0]
+        self.gold_odds = LUCKS[farm["luck_level"]][0]
+        self.rock_times = DRILLS[farm["drill_level"]][0]
         self.line = None
         self.typed = False     # the planet's rover sets this: nothing here reads it
         self.prints = []
@@ -474,7 +544,7 @@ class Field:
             self.frame("nodrill", way=way)
             return
         gem = bool(self.cell(x, y)[2])
-        pay = rock_pay(self.owned) * (GEM_PAYS if gem else 1)
+        pay = rock_pay(self.owned, self.rock_times) * (GEM_PAYS if gem else 1)
         self.cells[y - 1][x - 1] = None
         self.drilled += 1
         self.gems += gem
@@ -507,6 +577,8 @@ class Field:
             return self.h
         if name == "day":
             return self.days + 1
+        if name == "rover":
+            return self.r + 1
         if name == "harvest":
             return self.harvest()
         if name == "water":
@@ -538,7 +610,7 @@ class Field:
             self.frame("rotten")
         elif cell[0] == GIANT:
             size, ox, oy = cell[1], cell[3], cell[4]
-            pay = crop_pay(self.levels, "pumpkin") * size ** 3 * (HOT_PAYS if self.hot == "pumpkin" else 1)
+            pay = crop_pay(self.levels, "pumpkin") * size ** 3 * (self.hot_pays if self.hot == "pumpkin" else 1)
             self.clear(self.x, self.y)
             self.picked["pumpkin"] = self.picked.get("pumpkin", 0) + size * size
             self.income += pay
@@ -549,7 +621,7 @@ class Field:
             self.frame("early")
         else:
             crop, gold = cell[0], bool(cell[2])
-            pay = crop_pay(self.levels, crop) * (GOLD_PAYS if gold else 1) * (HOT_PAYS if crop == self.hot else 1)
+            pay = crop_pay(self.levels, crop) * (GOLD_PAYS if gold else 1) * (self.hot_pays if crop == self.hot else 1)
             self.cells[self.y - 1][self.x - 1] = None
             self.picked[crop] = self.picked.get(crop, 0) + 1
             self.golden += gold
@@ -562,7 +634,7 @@ class Field:
             self.full += 1
             self.frame("full")
             return
-        gold = zlib.crc32(f"{self.seed}:{self.days}:{self.x}:{self.y}".encode()) % GOLD_ODDS == 0
+        gold = zlib.crc32(f"{self.seed}:{self.days}:{self.x}:{self.y}".encode()) % self.gold_odds == 0
         self.cells[self.y - 1][self.x - 1] = [crop, 0, int(gold)]
         self.planted += 1
         self.frame("plant", crop=crop, gold=gold)
@@ -677,7 +749,8 @@ def new_farm(seed):
 
 def fill(farm):
     """What a farm saved before the upgrades, goals and quotas didn't have yet."""
-    for key, value in (("tank_level", 0), ("rover_level", 0), ("crop_levels", {}), ("perfects", 0),
+    for key, value in (("tank_level", 0), ("rover_level", 0), ("luck_level", 0), ("market_level", 0),
+                       ("magnet_level", 0), ("drill_level", 0), ("crop_levels", {}), ("perfects", 0),
                        ("drills", 0), ("giants", 0), ("quotas", 0), ("goals", []), ("quota", None),
                        ("skipped_on", None)):
         farm.setdefault(key, copy.deepcopy(value))
@@ -703,20 +776,21 @@ def title(farm):
 
 
 def grow(farm):
-    """A night passes: everything in the ground is a day older (two, if it
-    was watered). A plant that has to stand alone waits while one of its own
-    kind is beside it. A pumpkin coming ripe may go bad."""
+    """A night passes: everything in the ground is a day older (a day more
+    if it was watered, and a day more for a grape beside a grape). A plant
+    that has to stand alone waits while one of its own kind is beside it. A
+    pumpkin coming ripe may go bad."""
     field = farm["field"]
     shaded = 0
-    blocked = set()
+    blocked, friends = set(), set()   # a plant beside one of its own kind
     for y, row in enumerate(field):
         for x, cell in enumerate(row):
-            if cell and cell[0] in CROPS and CROPS[cell[0]].get("alone"):
+            if cell and cell[0] in CROPS and (CROPS[cell[0]].get("alone") or CROPS[cell[0]].get("friends")):
                 for dy, dx in DIRS:
                     yy, xx = y + dy, x + dx
                     if 0 <= yy < len(field) and 0 <= xx < len(row) and field[yy][xx] \
                             and field[yy][xx][0] == cell[0]:
-                        blocked.add((x, y))
+                        (blocked if CROPS[cell[0]].get("alone") else friends).add((x, y))
     for y, row in enumerate(field):
         for x, cell in enumerate(row):
             if not cell or cell[0] not in CROPS:
@@ -727,7 +801,7 @@ def grow(farm):
             if (x, y) in blocked and cell[1] < days:
                 shaded += 1
                 continue
-            was, cell[1] = cell[1], min(cell[1] + (2 if wet else 1), days)
+            was, cell[1] = cell[1], min(cell[1] + 1 + bool(wet) + ((x, y) in friends), days)
             if CROPS[cell[0]].get("giant") and was < days <= cell[1] and not cell[2] \
                     and zlib.crc32(f"{farm['seed']}:rot:{farm['day']}:{x}:{y}".encode()) % ROT_ODDS == 0:
                 row[x] = [ROTTEN, 0, 0]
@@ -753,8 +827,8 @@ def join_giants(farm):
     return made
 
 
-def rock_pay(crops):
-    return ROCK_PAYS * max(CROPS[c]["pay"] for c in crops)
+def rock_pay(crops, times=ROCK_PAYS):
+    return times * max(CROPS[c]["pay"] for c in crops)
 
 
 def meteors(farm):
@@ -764,14 +838,15 @@ def meteors(farm):
     if farm["job"] <= METEOR_JOB or farm["field_level"] < 1:
         return []
     roll = zlib.crc32(f"{farm['seed']}:meteor:{farm['day']}".encode())
-    if roll % METEOR_ODDS:
+    odds = MAGNETS[farm.get("magnet_level", 0)][0]
+    if roll % odds:
         return []
     field = farm["field"]
     w, h = len(field[0]), len(field)
     room = max(1, w * h // 5) - sum(1 for row in field for cell in row if cell and cell[0] == ROCK)
     spots = [(x, y) for y in range(h) for x in range(w)
              if (x, y) != (0, 0) and not (field[y][x] and (field[y][x][0] in (ROCK, GIANT) or field[y][x][2]))]
-    many = 3 if roll // METEOR_ODDS % SHOWER_ODDS == 0 else 1
+    many = 3 if roll // odds % SHOWER_ODDS == 0 else 1
     landed = []
     for k in range(min(many, room, len(spots))):
         pick = zlib.crc32(f"{farm['seed']}:rock:{farm['day']}:{k}".encode())
@@ -864,18 +939,37 @@ def stat(farm, name):
     return farm[name]
 
 
+def goal_list(farm):
+    """The goals on this farm's board: every one in GOALS, then for each
+    ladder the bigger ones it has reached and the next one."""
+    out = list(GOALS)
+    for name, text in LADDERS.items():
+        top = max((g for g in GOALS if g["stat"] == name), key=lambda g: g["need"])
+        need, prize = top["need"], top["prize"]
+        for _ in range(60):
+            need, prize = need * 2, prize * 2
+            key = f"{name}:{need}"
+            out.append({"key": key, "icon": top["icon"], "text": text.format(n=f"{need:,}"), "stat": name,
+                        "need": need, "prize": prize})
+            if key not in farm["goals"]:
+                break
+    return out
+
+
 def check_goals(farm):
-    """Pay every 🏅 goal the farm has just reached."""
+    """Pay every 🏅 goal the farm has just reached (a ladder's next one too)."""
     if farm["job"] < GOALS_FROM:
         return []
     reached = []
-    for goal in GOALS:
-        if goal["key"] not in farm["goals"] and stat(farm, goal["stat"]) >= goal["need"]:
+    while True:
+        new = [g for g in goal_list(farm) if g["key"] not in farm["goals"] and stat(farm, g["stat"]) >= g["need"]]
+        if not new:
+            return reached
+        for goal in new:
             farm["goals"].append(goal["key"])
             farm["coins"] += goal["prize"]
             farm["earned"] += goal["prize"]
             reached.append({"icon": goal["icon"], "text": goal["text"], "prize": goal["prize"]})
-    return reached
 
 
 def open_crate(farm, why=None):
@@ -1049,11 +1143,17 @@ def helper_tree(tree, line):
     tree.body = keep + [call]
 
 
-def run_rovers(field, farmer, helper):
-    """Your rover and the helper on one field, a tick each in turn. Your
-    rover's trouble is said first."""
-    field.turns = Turns(field, [(1, 1), (1, field.h)])
-    said = [(None, None), (None, None)]
+def rover_starts(w, h, n):
+    """Where the first n rovers start, as (x, y)."""
+    spot = {"top": 1, "bottom": h, "left": 1, "right": w}
+    return [(spot[across], spot[down]) for down, across in ROVER_STARTS[:n]]
+
+
+def run_rovers(field, bots):
+    """Your rover and the helpers on one field, a tick each in turn. Your
+    rover's trouble is said first, then each helper's."""
+    field.turns = Turns(field, rover_starts(field.w, field.h, len(bots)))
+    said = [(None, None)] * len(bots)
 
     def go(k, bot):
         try:
@@ -1062,7 +1162,7 @@ def run_rovers(field, farmer, helper):
         finally:
             field.turns.done(k)
 
-    threads = [threading.Thread(target=go, args=(k, bot), daemon=True) for k, bot in enumerate((farmer, helper))]
+    threads = [threading.Thread(target=go, args=(k, bot), daemon=True) for k, bot in enumerate(bots)]
     for t in threads:
         t.start()
     for t in threads:
@@ -1070,8 +1170,9 @@ def run_rovers(field, farmer, helper):
     field.r = 0
     if said[0][0]:
         return said[0]
-    if said[1][0]:
-        return f"🤖 Your helper rover: {said[1][0]}", said[1][1]
+    for k, (error, line) in enumerate(said[1:], 2):
+        if error:
+            return f"🤖 Your helper rover{'' if len(bots) == 2 else f' {k}'}: {error}", line
     return None, None
 
 
@@ -1099,9 +1200,10 @@ def run_day(farm, code, stars=0, today="2000-01-01"):
     if farmer:
         helping = ROVERS[farm["rover_level"]][0] > 1 and "helper" in farmer.defs
         if helping:
-            helper = Farmer(code, field)
-            helper_tree(helper.tree, farmer.defs["helper"])
-            error, line = run_rovers(field, farmer, helper)
+            helpers = [Farmer(code, field) for _ in range(ROVERS[farm["rover_level"]][0] - 1)]
+            for helper in helpers:
+                helper_tree(helper.tree, farmer.defs["helper"])
+            error, line = run_rovers(field, [farmer] + helpers)
         else:
             error, line = _attempt(farmer.run)
     start = farm["field"]
@@ -1116,8 +1218,8 @@ def run_day(farm, code, stars=0, today="2000-01-01"):
            "drilled": 0, "gems": 0, "perfect": 0, "wasted": field.wasted(),
            "helper": helping, "giants": [], "quota": None, "goals": []}
     if farmer and not error and ROVERS[farm["rover_level"]][0] > 1 and not helping and len(out["say"]) < 2:
-        out["say"].append("🤖 Your second rover is waiting. Write  def helper():  and it farms at the "
-                          "same time, starting in the bottom corner.")
+        out["say"].append("🤖 Your helper rovers are waiting. Write  def helper():  and they farm at the "
+                          "same time, from the other corners. rover() says which one is running.")
     farm["code"] = code[:MAX_CODE]
     if farmer:
         farm["ideas"] = sorted(set(farm["ideas"]) | set(used))
@@ -1202,8 +1304,8 @@ def needs(kind, key, farm):
         want = UPGRADES[key].get("needs", {}).get(farm[f"{key}_level"] + 1, {})
     elif kind == "crop":
         want = CROP_NEEDS.get(key, {})
-    elif kind == "level" and key in CROPS and farm["crop_levels"].get(key, 0) < len(LEVEL_NEEDS):
-        want = {key: LEVEL_NEEDS[farm["crop_levels"].get(key, 0)]}
+    elif kind == "level" and key in CROPS:
+        want = {key: level_needs(farm["crop_levels"].get(key, 0))}
     else:
         want = {}
     return [{"crop": c, "icon": CROPS[c]["icon"], "have": min(n, farm["picked"].get(c, 0)), "need": n}
@@ -1221,9 +1323,7 @@ def price(kind, key, farm, today):
         at = farm["crop_levels"].get(key, 0)
         if key not in farm["crops"]:
             return None, "Buy the seeds first."
-        if at >= len(LEVEL_PRICE):
-            return None, "That crop is as good as it gets!"
-        return LEVEL_PRICE[at] * CROPS[key]["pay"], None
+        return level_price(at, key), None
     if kind == "decor" and key in DECOR_BY_KEY:
         item = DECOR_BY_KEY[key]
         if key in farm["decor"]:
@@ -1277,13 +1377,17 @@ def shop(farm, today):
     upgrades = []
     sizes = {"field": lambda lv: f"{lv[0]} by {lv[1]}", "battery": lambda lv: f"{lv[0]} ticks",
              "memory": lambda lv: f"{lv[0]} lines", "tank": lambda lv: f"waters {lv[0]} a day",
-             "rover": lambda lv: f"{lv[0]} rover{'s' if lv[0] > 1 else ''}"}
+             "rover": lambda lv: f"{lv[0]} rover{'s' if lv[0] > 1 else ''}",
+             "luck": lambda lv: f"1 plant in {lv[0]} golden", "market": lambda lv: f"wanted crop pays {lv[0]}×",
+             "magnet": lambda lv: "a meteor every night" if lv[0] == 1 else f"a meteor 1 night in {lv[0]}",
+             "drill": lambda lv: f"rocks pay {lv[0]}× your best crop"}
     ready = lambda kind, key: all(n["have"] >= n["need"] for n in needs(kind, key, farm))
     for key, up in UPGRADES.items():
         levels, at = up["levels"], farm[f"{key}_level"]
         nxt = levels[at + 1] if at + 1 < len(levels) else None
         size = sizes[key]
         upgrades.append({"key": key, "icon": up["icon"], "name": up["name"], "now": size(levels[at]),
+                         "tool": bool(up.get("tool")),
                          "next": nxt and size(nxt), "cost": nxt and nxt[-1], "needs": needs("upgrade", key, farm),
                          "can": bool(nxt) and coins >= nxt[-1] and ready("upgrade", key)})
     crops = [{"key": key, "icon": c["icon"], "name": c["name"], "days": c["days"],
@@ -1294,13 +1398,11 @@ def shop(farm, today):
     levels = []
     for key in farm["crops"]:
         at = farm["crop_levels"].get(key, 0)
-        top = at >= len(LEVEL_PRICE)
-        cost = None if top else LEVEL_PRICE[at] * CROPS[key]["pay"]
+        cost = level_price(at, key)
         levels.append({"key": key, "icon": CROPS[key]["icon"], "name": CROPS[key]["name"], "level": at + 1,
-                       "pay": crop_pay(farm["crop_levels"], key),
-                       "next": None if top else crop_pay({key: at + 1}, key), "cost": cost,
-                       "needs": needs("level", key, farm),
-                       "can": not top and coins >= cost and ready("level", key)})
+                       "pay": crop_pay(farm["crop_levels"], key), "next": crop_pay({key: at + 1}, key),
+                       "cost": cost, "needs": needs("level", key, farm),
+                       "can": coins >= cost and ready("level", key)})
     decor = [{"key": d["key"], "icon": d["icon"], "name": d["name"], "cost": d.get("cost"),
               "have": d["key"] in farm["decor"], "crate": bool(d.get("crate")),
               "until": d.get("until") if "cost" in d else None,
@@ -1334,7 +1436,7 @@ def view(farm, stars=0, today="2000-01-01"):
                memory=MEMORIES[farm["memory_level"]][0], crops=farm["crops"],
                stars=stars, golden=farm["golden"], orders=farm["orders"],
                hot={"key": hot, "icon": CROPS[hot]["icon"], "name": CROPS[hot]["name"],
-                    "have": hot in farm["crops"]},
+                    "have": hot in farm["crops"], "times": MARKETS[farm["market_level"]][0]},
                next_field=nxt and {"w": nxt[0], "h": nxt[1], "cost": nxt[2]},
                shop=shop(farm, today), idle_days=IDLE_DAYS,
                icons={key: c["icon"] for key, c in CROPS.items()},
@@ -1348,6 +1450,25 @@ def view(farm, stars=0, today="2000-01-01"):
     out["quota"] = quota and dict(quota, icon=CROPS[quota["crop"]]["icon"], name=CROPS[quota["crop"]]["name"])
     out["goals"] = None if farm["job"] < GOALS_FROM else [
         dict(goal, have=min(goal["need"], stat(farm, goal["stat"])), done=goal["key"] in farm["goals"])
-        for goal in GOALS]
+        for goal in goal_list(farm)]
     out["tank"] = TANKS[farm["tank_level"]][0]
+    out["next_up"] = None if farm["job"] < GOALS_FROM else next_up(out["shop"], farm["coins"])
     return out
+
+
+def next_up(shop, coins):
+    """The cheapest thing in the shop this farm can't buy yet, so there's
+    always something to work towards (yard things only once nothing else is left)."""
+    def short(g):
+        return any(n["have"] < n["need"] for n in g.get("needs", ()))
+    things = [(g["cost"], g["icon"], f"{g['name']}: {g['next']}", g) for g in shop["upgrades"] if g["next"]] \
+        + [(g["cost"], g["icon"], f"{g['name']} seeds", g) for g in shop["crops"] if not g["have"]] \
+        + [(g["cost"], g["icon"], f"{g['name']} ⭐ {g['level'] + 1}", g) for g in shop["levels"]]
+    left = [t for t in things if t[0] > coins or short(t[3])]
+    if not left:
+        left = [(g["cost"], g["icon"], g["name"], g) for g in shop["decor"]
+                if g["cost"] and not g["have"] and g["cost"] > coins]
+    if not left:
+        return None
+    cost, icon, name, g = min(left, key=lambda t: t[0])
+    return {"icon": icon, "name": name, "cost": cost, "needs": g.get("needs", [])}

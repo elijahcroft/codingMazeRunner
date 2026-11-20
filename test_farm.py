@@ -495,7 +495,8 @@ class Levels(unittest.TestCase):
         self.assertIn("18 more 🌻 sun blooms", farm_rules.buy(f, "upgrade", "rover", DAY)["error"])
         f["picked"]["bloom"] = 30
         self.assertNotIn("error", farm_rules.buy(f, "upgrade", "rover", DAY))
-        self.assertIn("bloom", farm_rules.view(fresh(), 0, DAY)["shop"]["crops"][4]["needs"][0]["crop"])
+        pumpkin = next(g for g in farm_rules.view(fresh(), 0, DAY)["shop"]["crops"] if g["key"] == "pumpkin")
+        self.assertEqual(pumpkin["needs"][0]["crop"], "bloom")
 
 
 class Helper(unittest.TestCase):
@@ -531,6 +532,26 @@ class Helper(unittest.TestCase):
         out = day(self.farm(), 'def helper():\n    jump("east")\nharvest()\n')
         self.assertTrue(out["error"].startswith("🤖 Your helper rover"))
         self.assertEqual(out["line"], 2)
+
+    def test_up_to_four_rovers_start_in_the_corners_and_know_which_they_are(self):
+        f = fresh(rover_level=3, field_level=3, battery_level=2)
+        f["field"] = [[["berry", 1, 0] for _ in range(5)] for _ in range(4)]
+        out = day(f, "def helper():\n    print(rover())\n    harvest()\nprint(rover())\nharvest()\n")
+        self.assertIsNone(out["error"])
+        self.assertEqual([p["text"] for p in out["prints"]], ["1", "2", "3", "4"])
+        self.assertEqual([(fr.get("r", 0), fr["x"], fr["y"]) for fr in out["frames"]],
+                         [(0, 1, 1), (1, 1, 4), (2, 5, 1), (3, 5, 4)])
+        out = day(f, 'def helper():\n    if rover() == 4:\n        jump("east")\nwait()\n')
+        self.assertTrue(out["error"].startswith("🤖 Your helper rover 4:"), out["error"])
+        self.assertEqual(out["line"], 3)
+
+    def test_the_last_rovers_wait_for_rare_crops(self):
+        f = fresh(coins=10 ** 7, rover_level=1, picked={"pumpkin": 99})
+        self.assertIn("1 more 🎃", farm_rules.buy(f, "upgrade", "rover", DAY)["error"])
+        f["picked"]["pumpkin"] = 100
+        self.assertNotIn("error", farm_rules.buy(f, "upgrade", "rover", DAY))
+        self.assertIn("💎", farm_rules.buy(f, "upgrade", "rover", DAY)["error"])
+        self.assertIn("💎", farm_rules.buy(f, "crop", "galaxy", DAY)["error"])
 
     def test_without_def_helper_it_waits_and_says_so(self):
         out = day(self.farm(), "harvest()\n")
@@ -598,6 +619,70 @@ class Goals(unittest.TestCase):
         old["job"] = len(farm_rules.JOBS)
         json.dumps(farm_rules.view(old, 0, DAY))
         self.assertIsNone(day(old, "harvest()")["error"])
+
+
+class Forever(unittest.TestCase):
+    """There's always a next thing to work towards."""
+
+    def test_tools_change_the_rules(self):
+        hot = farm_rules.hot_crop(DAY)
+        f = fresh(market_level=2, crops=["berry", hot])
+        f["field"] = [[[hot, farm_rules.CROPS[hot]["days"], 0], None, None]]
+        self.assertEqual(day(f, "harvest()")["income"], farm_rules.CROPS[hot]["pay"] * 4)
+        self.assertEqual(farm_rules.view(f, 0, DAY)["hot"]["times"], 4)
+        lucky = sum(farm_rules.Field(fresh(luck_level=5), "x").gold_odds == 4 for _ in range(1))
+        self.assertEqual(lucky, 1)
+        f = fresh(drill_level=2)
+        f["field"] = [[None, ["rock", 0, 0], None]]
+        self.assertEqual(day(f, 'drill("east")')["income"], 8 * 1)
+        f = fresh(magnet_level=2, field_level=4, job=len(farm_rules.JOBS))
+        nights = 0
+        for n in range(10):
+            f["day"] = n
+            nights += bool(farm_rules.meteors(f))
+            f["field"] = [[None] * 6 for _ in range(5)]
+        self.assertEqual(nights, 10)
+
+    def test_grapes_grow_twice_as_fast_beside_a_grape(self):
+        f = fresh(crops=["berry", "grape"], field_level=1)
+        f["field"] = [[["grape", 0, 0], ["grape", 0, 0], None], [None, None, ["grape", 0, 0]]]
+        farm_rules.grow(f)
+        self.assertEqual([f["field"][0][0][1], f["field"][0][1][1], f["field"][1][2][1]], [2, 2, 1])
+
+    def test_crop_levels_never_run_out(self):
+        f = fresh(coins=10 ** 15, picked={"berry": 10 ** 9})
+        pays = []
+        for _ in range(10):
+            self.assertNotIn("error", farm_rules.buy(f, "level", "berry", DAY))
+            pays.append(farm_rules.crop_pay(f["crop_levels"], "berry"))
+        self.assertEqual(pays, sorted(pays))
+        costs = [farm_rules.level_price(n, "berry") for n in range(12)]
+        self.assertEqual(costs, sorted(set(costs)))
+
+    def test_a_ladder_always_has_a_next_goal(self):
+        f = fresh(earned=4999999)
+        f["goals"] = [g["key"] for g in farm_rules.GOALS if g["key"] != "earn5m"]
+        f["earned"] = 25 * 10 ** 6
+        reached = farm_rules.check_goals(f)
+        self.assertEqual([g["text"] for g in reached],
+                         ["Earn 5,000,000 coins", "Earn 10,000,000 coins", "Earn 20,000,000 coins"])
+        board = [g for g in farm_rules.view(f, 0, DAY)["goals"] if g["stat"] == "earned" and not g["done"]]
+        self.assertEqual([g["need"] for g in board], [40 * 10 ** 6])
+
+    def test_there_is_always_a_next_thing_to_buy(self):
+        f = fresh(coins=100)
+        nxt = farm_rules.view(f, 0, DAY)["next_up"]
+        self.assertTrue(nxt["cost"] > 100 or any(n["have"] < n["need"] for n in nxt["needs"]), nxt)
+        # Every upgrade at the top, every seed bought, every yard thing bought: the
+        # crop levels still go on.
+        f = fresh(coins=10 ** 9, picked={c: 10 ** 6 for c in farm_rules.CROPS}, crops=list(farm_rules.CROPS),
+                  crop_levels={c: 8 for c in farm_rules.CROPS}, decor=[d["key"] for d in farm_rules.DECOR])
+        for key, up in farm_rules.UPGRADES.items():
+            f[f"{key}_level"] = len(up["levels"]) - 1
+        nxt = farm_rules.view(f, 0, DAY)["next_up"]
+        self.assertIn("⭐ 10", nxt["name"])
+        self.assertGreater(nxt["cost"], 10 ** 9)
+        self.assertIsNone(farm_rules.view(fresh(job=2), 0, DAY)["next_up"])
 
 
 class Tables(unittest.TestCase):
