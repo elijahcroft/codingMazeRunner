@@ -1199,15 +1199,42 @@ coin prize paid the day it's reached. They never block anything.
   `harvest()` or `dig()` clears it (that tick isn't wasted). So the program has to replant gaps.
 - **💧 Water tank** (5 levels). `water()` makes the plant under the rover grow 2 days that
   night. The tank waters 6 to 60 a day; watering nothing, a ripe plant or twice is a wasted tick.
-- **🤖 Second rover** (6,000 coins, after 30 🌻 picked). It starts in the bottom-left corner
-  and runs the student's `def helper():`, a tick each in turn with their own rover, with
-  its own battery. Without a `def helper():` it waits, and the day says so. The class screen
-  shows only the student's own rover.
-- **⭐ Better crops.** Each crop can go up 4 levels, paying up to 3 times as much. Each level
-  needs that crop picked (20, 60, 150, 400 ever) as well as coins.
+- **🤖 More rovers**: a 2nd (6,000 coins, after 30 🌻 picked), a 3rd (50,000, after 100 🎃)
+  and a 4th (250,000, after 30 💎). Helpers start in the other corners (bottom left, top
+  right, bottom right) and run the student's `def helper():`, a tick each in turn with their
+  own rover, each with its own battery. `rover()` says which one is running the code (1 is
+  theirs, 2 to 4 helpers), so `if rover() == 3:` can send one rover to its own part of the
+  field. Without a `def helper():` they wait, and the day says so. The class screen shows
+  only the student's own rover.
+- **⭐ Better crops.** Crop levels never run out: each level pays half the crop's pay more
+  again. Each needs that crop picked (20, 60, 150, 400, 1,000, 2,500 ever, then 2.5 times
+  more each time) as well as coins (4 times more each level after the 7th).
+- **🧰 Tools.** 🍀 Lucky soil (a golden plant 1 in 12, down to 1 in 4), 📈 Market stall
+  (the wanted crop pays 2× up to 6×), 🧲 Meteor magnet (a meteor up to every night) and
+  ⛏ Better drill (a rock pays 3× up to 20× the best crop). From 3,000 up to 6,000,000 coins.
+- **More crops.** 🌽 Rocket corn (120 coins: ripe the next day, pays 2), 🍇 Moon grapes
+  (2,500, after 30 🍉: 4 days, but 2 days a night with another grape beside it, the opposite
+  of sun blooms), 🥥 Nebula coconut (1,500,000, after 50 🍍) and 🌟 Star fruit (8,000,000,
+  after 40 🥥).
+
+**🎯 Always a next thing.** From job 6, the bar under the field shows the cheapest thing in
+the shop the student can't buy yet (coins, or crops still to pick), with a bar for how close
+they are. Pressing it opens the shop. Since crop levels never end and 🏅 goals for coins,
+days, giants, perfect days, rocks, orders and quotas double each time one is reached, there
+is always one. Two more titles come late: 🌟 Star Farmer (15,000,000) and ♾️ Farmer Forever
+(60,000,000), and two more yard things: 🏝️ your own island (10,000,000) and 🎆 fireworks
+every night (25,000,000).
+
+**Things to save up for, late on.** 🍍 Galaxy pineapple seeds (250,000 coins, after 25 💎
+picked: 8 days to grow, pays 150), a 9 by 8 field (150,000), a 400-tick battery (250,000),
+60 lines of memory (40,000), a 100-plant tank (120,000), ⭐ crop levels 6 and 7 (up to 4×
+pay), yard things from a 🌋 pet volcano (800,000) up to 🌌 your own galaxy (5,000,000), and two
+titles past Farm Legend: 🚀 Space Farmer (750,000 coins ever) and 🌌 Galaxy Farmer
+(3,000,000). The 🏅 Goals board has goals for these too.
 
 Some things in the shop need crops picked first (the shop shows a bar): the water tank
-levels, the second rover, pumpkin seeds, crop levels and the biggest field. It's what
+levels, the extra rovers, pumpkin and pineapple seeds, crop levels, and the top field,
+battery and memory. It's what
 gets a student growing a crop they'd rather skip.
 
 **It stays fresh without you doing anything:**

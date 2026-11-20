@@ -2,7 +2,7 @@
 // (planet_farm.js) and the class screen (planet_show.html), which plays farm
 // days when nothing else is on. Needs planet_render.js first. With mine=true
 // it reads the page's rover, floaters, bubble, night, falls and FALL_MS;
-// it always reads CALM, pops, wiggles and coinText, and helperBot when the page has one.
+// it always reads CALM, pops, wiggles and coinText, and helperBots when the page has them.
 "use strict";
 
 const EMOJI = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", system-ui, sans-serif';
@@ -153,8 +153,9 @@ function drawYard(cv, view, now, mine) {
   // The rover, and the 🤖 second one (same paint, a little smaller, with a badge).
   const r = mine ? rover : {px: 1, py: 1, angle: 0};
   const rx = sx(L, r.px), ry = sy(L, r.py), gear = view.look || {};
-  if (view.rovers > 1) {
-    const mate = mine && typeof helperBot !== "undefined" ? helperBot : {px: 1, py: view.h, angle: 0};
+  const corners = [[1, view.h], [view.w, 1], [view.w, view.h]].slice(0, Math.max(0, (view.rovers || 1) - 1));
+  const mates = mine && typeof helperBots !== "undefined" ? helperBots : corners.map(([x, y]) => ({px: x, py: y, angle: 0}));
+  for (const mate of mates) {
     const hx = sx(L, mate.px), hy = sy(L, mate.py);
     drawRover(ctx, hx, hy, c * .86, mate.angle, 1, gear, now);
     emoji(ctx, "🤖", hx - c * .32, hy - c * .34, c * .24);
