@@ -5,6 +5,7 @@
 
 let petNaming = -1;           // which pet's name list is open
 let petHats = false;          // the hat list for the pet that's out
+let petCollars = false;       // the collar list
 let petShopOpen = false;      // the egg shelf
 let petBusy = false;          // a tap on its way, so a fast double tap doesn't count twice
 let petCardTimer = 0;
@@ -21,6 +22,7 @@ function petTake(out) {
   if (out.eggs) S.hang.eggs = out.eggs;
   if (out.out !== undefined) S.hang.pet_out = out.out;
   if (out.today) S.hang.today = out.today;
+  if (out.collars) S.hang.collars = out.collars;
   if (out.coins !== undefined) { S.hang.coins = out.coins; coinsSeen = out.coins; paintCoins(); }
 }
 /** Draws a pet (or its dark shape, for one not found yet) into a canvas. */
@@ -69,6 +71,17 @@ function buildPetPane(box) {
     paintPetPictures(box);
     return;
   }
+  if (petCollars && pets[outI]) {
+    const pet = pets[outI], kinds = S.hang.collar_kinds || {}, have = S.hang.collars || [];
+    html += `<div class="mk-card"><canvas data-petpic="${esc(pet.kind)}" data-zoom="4"></canvas><p><b>A collar for ${esc(pet.name)}</b><br><small>Buy one once, then any pet can wear it.</small></p></div>` +
+      `<button data-pet-collar="" aria-pressed="${!pet.collar}"><span>🚫</span>No collar</button>` +
+      Object.entries(kinds).map(([k, c]) => `<button data-pet-collar="${k}" aria-pressed="${pet.collar === k}"${have.includes(k) || S.hang.coins >= c.price ? "" : ' aria-disabled="true" class="dear"'}>` +
+        `<span class="collar-swatch collar-${k}"></span>${esc(c.name)}<small>${pet.collar === k ? "✅ On" : have.includes(k) ? "Yours" : `🪙 ${c.price}`}</small></button>`).join("") +
+      `<button class="wide" data-pet-collars="0"><span>✔</span>Done</button>`;
+    box.innerHTML = html;
+    paintPetPictures(box);
+    return;
+  }
   if (petHats && pets[outI]) {
     const pet = pets[outI], hats = (S.hang.gifts || []).filter(k => (S.hang.catalog[k] || {}).slot === "hat");
     html += `<div class="mk-card"><canvas data-petpic="${esc(pet.kind)}" data-zoom="4"></canvas><p><b>Pick a hat for ${esc(pet.name)}</b><br><small>Any hat you have!</small></p></div>` +
@@ -91,6 +104,7 @@ function buildPetPane(box) {
       PET_TRICKS.map(([name, icon, word]) => `<button data-pet-trick="${name}"><span>${icon}</span>${word}</button>`).join("") +
       petSnacksHtml() +
       `<button data-pet-hats="1"><span>🎩</span>Put a hat on it</button>` +
+      `<button data-pet-collars="1"><span>🎀</span>Collars</button>` +
       `<button data-pet-naming="${outI}"><span>✏️</span>Give it a name</button>` +
       `<button data-pet-out="${outI}"><span>🏠</span>Leave it at home</button>`;
   }
@@ -189,6 +203,11 @@ $("roomButtons").addEventListener("click", async e => {
     PalStage.SFX.play("click");
     petTake(await tap("pet", {do: "out", pet: +d.petOut}));
     buildRoomButtons();
+  } else if (d.petCollars !== undefined) { petCollars = d.petCollars === "1"; petHats = false; PalStage.SFX.play("click"); buildRoomButtons(); $("roomButtons").scrollTop = 0; }
+  else if (d.petCollar !== undefined) {
+    const out = await tap("pet", {do: "collar", pet: S.hang.pet_out, collar: d.petCollar || null});
+    if (!out || out.error) { if (out && out.error) { tipFor(out.error, 6000); PalStage.SFX.play("nope"); } return; }
+    petTake(out); PalStage.SFX.play("pop"); buildRoomButtons();
   } else if (d.petHats !== undefined) { petHats = d.petHats === "1"; PalStage.SFX.play("click"); buildRoomButtons(); $("roomButtons").scrollTop = 0; }
   else if (d.petHat !== undefined) {
     const out = await tap("pet", {do: "hat", pet: S.hang.pet_out, hat: d.petHat || null});

@@ -2779,6 +2779,10 @@ PET_MAX = 30               # pets one student can keep
 EGG_MAX = 6                # eggs waiting at once
 PAT_GAP = 1                # seconds between pats
 PET_TRICKS = ("hop", "spin", "love", "nap", "fetch")
+# 🎀 Collars, bought once each and swapped freely between pets. The colours are in pixel_stage.js PET_COLLARS.
+PET_COLLARS = {"red": {"name": "Red collar", "price": 15}, "blue": {"name": "Blue collar", "price": 15},
+               "pink": {"name": "Pink collar", "price": 15}, "bell": {"name": "Bell collar", "price": 30},
+               "gold": {"name": "Gold collar", "price": 50}, "rainbow": {"name": "Rainbow collar", "price": 60}}
 # 🎁 A surprise to open once a day in the Hang out. Every DAILY_EVERY-th day it's a golden egg.
 # Missing a day loses nothing: it counts days you came, not days in a row.
 DAILY_EVERY = 5

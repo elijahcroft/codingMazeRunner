@@ -252,6 +252,9 @@ const PalStage = (() => {
                      piggy: "oink", fox: "woof", panda: "squeak", penguin: "peep", owl: "hoot", axolotl: "blip", koala: "squeak",
                      unicorn: "chime", dragon: "roar", starcat: "chime", slime: "boing"};
   // 💕 What a pet's love wins it, drawn over the pet's picture at [column, row] of its 14 by 16 art.
+  // 🎀 A collar is a band across the neck (row 10 of the pet's art), and the bell collar has a bell.
+  const PET_COLLARS = {red: ["#e8294f"], blue: ["#2f6fe4"], pink: ["#ff5fa2"], bell: ["#e8294f", "#ffd93b"], gold: ["#ffd93b", "#fff2a6"],
+                       rainbow: ["#ff5fa2", "#ffd93b", "#35d0bd", "#7ab8ff", "#c5a3ff", "#ff9a3c"]};
   const PET_DRESS = {
     bow: {at: [0, 2], sprite: rowsSprite(["pp.pp", "pprpp", "pp.pp"], {p: "#ff5fa2", r: "#c2258c"})},
     crown: {at: [4, 1], sprite: rowsSprite(["y.yy.y", "yyyyyy", "yryyry"], {y: "#ffd93b", r: "#e8294f"})},
@@ -726,7 +729,7 @@ const PalStage = (() => {
     function petOf(member, pet) {
       if (!pet || !PET_ART[pet.kind]) return null;
       const x = clampX(member.x - 42), y = clampY(member.y - .03);
-      return {petOf: member, kind: pet.kind, name: pet.name, dress: pet.dress || [], hat: pet.hat || null, shiny: !!pet.shiny, x, y, tx: x, ty: y, flip: false, walking: false,
+      return {petOf: member, kind: pet.kind, name: pet.name, dress: pet.dress || [], hat: pet.hat || null, shiny: !!pet.shiny, collar: pet.collar || null, x, y, tx: x, ty: y, flip: false, walking: false,
               hopAt: performance.now() + 1500 + Math.random() * 4000, hopFrom: 0, loveUntil: 0, seed: member.seat * 7};
     }
     const buddiesOf = (member, pals) => pals.map((pal, i) => Object.assign(roomBuddy(member, pal, i), {host: member}));
@@ -975,6 +978,12 @@ const PalStage = (() => {
       const facing = hoop ? (trick.dir < 0) !== (tt >= .6) : fetching ? (dir < 0) !== back : p.flip !== turned;
       g.save(); g.translate(x, base - Math.round(hop)); g.scale(facing ? -1 : 1, sleepy ? .88 : 1);
       g.drawImage(art, -art.width / 2, -art.height + 2);
+      const collar = p.collar && PET_COLLARS[p.collar];
+      if (collar) {
+        const left = -art.width / 2 + 4 * 2, top = -art.height + 2 + 10 * 2;
+        for (let c = 0; c < 6; c++) { g.fillStyle = collar[c % collar.length]; g.fillRect(left + c * 2, top, 2, 2); }
+        if (p.collar === "bell") { g.fillStyle = "#1b1530"; g.fillRect(-2, top + 1, 4, 4); g.fillStyle = "#ffd93b"; g.fillRect(-1, top + 2, 2, 2); }
+      }
       const hat = p.hat && WEAR_SPRITES[p.hat];
       if (hat) g.drawImage(hat, -hat.width, -art.height + 2 + 5 * 2 - hat.height * 2, hat.width * 2, hat.height * 2);
       for (const key of p.dress || []) {
@@ -994,13 +1003,13 @@ const PalStage = (() => {
     let homePets = [], homePetKey = "";
     function syncHomePets() {
       const h = state.home, list = (h && h.pets) || [];
-      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room + (p.dress || []).join("") + (p.hat || "") + (p.shiny ? "*" : "")).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
+      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room + (p.dress || []).join("") + (p.hat || "") + (p.shiny ? "*" : "") + (p.collar || "")).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
       if (key === homePetKey) return;
       homePetKey = key;
       homePets = list.map((p, i) => {
         const room = h.rooms[p.room] || h.rooms[0], left = (room && room.at ? room.at[1] * 6 + room.at[0] : 0) * W;
         const x = left + 70 + (i * 97) % 190, y = .25 + (i * .37) % .65;
-        return {homePet: true, kind: p.kind, name: p.name, dress: p.dress || [], hat: p.hat || null, shiny: !!p.shiny, left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
+        return {homePet: true, kind: p.kind, name: p.name, dress: p.dress || [], hat: p.hat || null, shiny: !!p.shiny, collar: p.collar || null, left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
                 hopAt: performance.now() + 2000 + i * 900, hopFrom: 0, loveUntil: 0, seed: i * 3, wanderAt: 0};
       });
     }

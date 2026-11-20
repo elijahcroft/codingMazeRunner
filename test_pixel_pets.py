@@ -238,6 +238,19 @@ class Pets(Room):
                      {"do": "snack", "item": ["x"]}, {"do": "out", "pet": [0]}, {"do": ["warm"]}):
             self.assertIn("error", self.pet(self.mia, **data), data)
 
+    def test_collars_are_bought_once_then_free_to_swap(self):
+        entry = server.pixel_entry(self.mia)
+        entry["coins"] = 40
+        self.hatch(self.mia)
+        out = self.pet(self.mia, do="collar", pet=0, collar="bell")
+        self.assertEqual((out["coins"], out["collars"]), (10, ["bell"]))
+        self.assertEqual(self.spot(self.mia)["pet"]["collar"], "bell")
+        self.assertIn("more coins", self.pet(self.mia, do="collar", pet=0, collar="rainbow")["error"])
+        self.assertTrue(self.pet(self.mia, do="collar", pet=0, collar=None)["ok"])
+        self.assertEqual(self.pet(self.mia, do="collar", pet=0, collar="bell")["coins"], 10)      # already hers: free
+        self.assertEqual(self.pet(self.mia, do="collar", pet=0, collar="sock")["error"], "bad")
+        self.assertEqual(self.pet(self.mia, do="collar", pet=0, collar=["red"])["error"], "bad")
+
     def test_bad_requests(self):
         for data in ({"do": "warm", "egg": 3}, {"do": "warm", "egg": "0"}, {"do": "warm"}, {"do": "fly"}, {},
                      {"do": "name", "pet": 0, "name": "Mochi"}):

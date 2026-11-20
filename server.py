@@ -5847,7 +5847,7 @@ def pixel_entry(p):
                        ("wedding_day", ""), ("birthday_day", ""), ("birthday_crown_day", ""),
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
-                       ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0])):     # 🐾 everyone starts with one free egg
+                       ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", [])):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "coins" not in entry:        # coins came later: pay for the stars and gems already earned
         firsts = sum(1 for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY and stars[0])
@@ -6517,7 +6517,7 @@ def pixel_state(p):
                      "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry),
                      "pets": entry["pets"], "pet_out": entry["pet_out"], "eggs": entry["eggs"], "pet_kinds": pixel.PETS,
                      "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM,
-                     "pet_steps": pixel.PET_LOVE_STEPS, "chapter_eggs": pixel.CHAPTER_EGGS, "pet_love_day": pixel.PET_LOVE_DAY, "today": pixel_day_name(), "daily": daily_view(entry), "wish": entry.get("wish"),
+                     "pet_steps": pixel.PET_LOVE_STEPS, "collars": entry["collars"], "collar_kinds": pixel.PET_COLLARS, "chapter_eggs": pixel.CHAPTER_EGGS, "pet_love_day": pixel.PET_LOVE_DAY, "today": pixel_day_name(), "daily": daily_view(entry), "wish": entry.get("wish"),
                      "shop_nudge": pixel_shop_nudge(entry),
                      "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES}}
 
@@ -9287,7 +9287,8 @@ def pet_row(entry):
 
 
 def pet_public(pet):
-    return {"kind": pet["kind"], "name": pet["name"], "dress": pet_dress(pet), "hat": pet.get("hat"), "shiny": bool(pet.get("shiny"))}
+    return {"kind": pet["kind"], "name": pet["name"], "dress": pet_dress(pet), "hat": pet.get("hat"), "shiny": bool(pet.get("shiny")),
+            "collar": pet.get("collar")}
 
 
 def pet_dress(pet):
@@ -9323,7 +9324,8 @@ def pet_love(owner_p, spot, i, amount):
 
 
 def pets_view(entry):
-    return {"pets": entry["pets"], "out": entry["pet_out"], "eggs": entry["eggs"], "coins": entry["coins"], "today": pixel_day_name()}
+    return {"pets": entry["pets"], "out": entry["pet_out"], "eggs": entry["eggs"], "coins": entry["coins"], "today": pixel_day_name(),
+            "collars": entry["collars"]}
 
 
 def pet_hatch(entry, egg):
@@ -9437,6 +9439,21 @@ def room_pet(p, spot, data):
         room_event("float", seat=seat, text=f"😋 {random.choice(pixel.SNACK_WORDS)}")
         pet_love(p, spot, entry["pet_out"], pixel.PET_SNACK_LOVE)
         return dict(pets_view(entry), **made_out(entry), ok=True)
+    if do == "collar":    # 🎀 buy a collar the first time, then put it on (or None to take it off)
+        i, key = data.get("pet"), data.get("collar")
+        if not isinstance(i, int) or not 0 <= i < len(entry["pets"]) or (key is not None and (not isinstance(key, str) or key not in pixel.PET_COLLARS)):
+            return {"error": "bad"}
+        if key and key not in entry["collars"]:
+            price = pixel.PET_COLLARS[key]["price"]
+            if entry["coins"] < price:
+                return {"error": f"You need {price - entry['coins']} more coins. A coding mission pays the most!"}
+            entry["coins"] -= price
+            entry["collars"].append(key)
+        entry["pets"][i]["collar"] = key
+        if i == entry["pet_out"]:
+            show_pet()
+        pixel_save_soon()
+        return dict(pets_view(entry), ok=True)
     if do == "hat":       # 🎩 a pet can wear any hat its owner has (not drawn ones)
         i, hat = data.get("pet"), data.get("hat")
         if not isinstance(i, int) or not 0 <= i < len(entry["pets"]):
