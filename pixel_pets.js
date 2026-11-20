@@ -1,0 +1,166 @@
+// Pixel Pals: 🐾 Pets. Tap an egg to warm it up and it hatches into a pet that follows your
+// pal around the Hang out. Anyone can click a pet to pat it. Names are picked, not typed.
+// The server side is server.py room_pet; the pictures are PalStage.PET_ART.
+"use strict";
+
+let petNaming = -1;           // which pet's name list is open
+let petShopOpen = false;      // the egg shelf
+let petBusy = false;          // a tap on its way, so a fast double tap doesn't count twice
+let petCardTimer = 0;
+
+const petKinds = () => S.hang.pet_kinds || {};
+const eggKinds = () => S.hang.egg_kinds || {};
+const myPets = () => S.hang.pets || [];
+const myEggs = () => S.hang.eggs || [];
+const petName = kind => (petKinds()[kind] || {name: kind}).name;
+function petTake(out) {
+  if (!out) return;
+  if (out.pets) S.hang.pets = out.pets;
+  if (out.eggs) S.hang.eggs = out.eggs;
+  if (out.out !== undefined) S.hang.pet_out = out.out;
+  if (out.coins !== undefined) { S.hang.coins = out.coins; coinsSeen = out.coins; paintCoins(); }
+}
+/** Draws a pet (or its dark shape, for one not found yet) into a canvas. */
+function petPictureInto(cv, kind, zoom = 3, shadow = false) {
+  const img = PalStage.petPicture(kind, 1);
+  if (!img) return;
+  cv.width = img.width * zoom; cv.height = img.height * zoom;
+  const g = cv.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 0, 0, cv.width, cv.height);
+  if (shadow) { g.globalCompositeOperation = "source-in"; g.fillStyle = "#b9b2c9"; g.fillRect(0, 0, cv.width, cv.height); }
+}
+// An egg, drawn here so it can wobble and crack as it warms up.
+const EGG_INK = {egg: ["#fff7e6", "#f0dcb4"], spotty: ["#e8f6ff", "#7ab8ff"], golden: ["#ffe58a", "#f2b630"]};
+function eggPictureInto(cv, egg, warm, zoom = 4) {
+  const rows = ["....kkkk....", "...kwwwwk...", "..kwwwwwwk..", ".kwwswwwwwk.", ".kwwwwwwswk.", "kwwwwwwwwwwk",
+                "kwswwwwwwwwk", "kwwwwwswwwwk", "kwwwwwwwwswk", ".kwwswwwwwk.", "..kwwwwwwk..", "...kkkkkk..."];
+  const [w, s] = EGG_INK[egg] || EGG_INK.egg, ink = {k: "#1b1530", w, s: egg === "egg" ? w : s};
+  const crack = [[3, 5], [4, 6], [5, 5], [6, 6], [7, 7], [6, 4], [5, 3], [8, 6]].slice(0, Math.max(0, warm * 2 - 2));
+  cv.width = 12 * zoom; cv.height = 12 * zoom;
+  const g = cv.getContext("2d");
+  rows.forEach((row, y) => Array.from(row).forEach((ch, x) => {
+    if (ch === ".") return;
+    g.fillStyle = crack.some(([cy, cx]) => cy === y && cx === x) ? "#1b1530" : ink[ch];
+    g.fillRect(x * zoom, y * zoom, zoom, zoom);
+  }));
+}
+
+function buildPetPane(box) {
+  if (!S.hang.pet_kinds) { box.innerHTML = `<p class="me-note">Reload the page to see your 🐾 Pets.</p>`; return; }
+  const pets = myPets(), eggs = myEggs(), need = S.hang.pet_warm || 5;
+  let html = "";
+  if (eggs.length) {
+    html += `<h4>🥚 Your eggs: tap one to warm it up!</h4>`;
+    html += eggs.map((e, i) => `<button class="pet-egg" data-pet-warm="${i}"><canvas data-eggpic="${i}"></canvas>` +
+      `${esc((eggKinds()[e.egg] || {}).name || "Egg")}<small>${"🔥".repeat(e.warm)}${"·".repeat(Math.max(0, need - e.warm))} ${need - e.warm} more ${need - e.warm === 1 ? "tap" : "taps"}</small></button>`).join("");
+  }
+  const outI = S.hang.pet_out;
+  if (petNaming >= 0 && pets[petNaming]) {
+    const pet = pets[petNaming];
+    html += `<div class="mk-card"><canvas data-petpic="${esc(pet.kind)}" data-zoom="4"></canvas><p><b>Pick a name for your ${esc(petName(pet.kind).toLowerCase())}</b><br><small>Now: ${esc(pet.name)}</small></p></div>
+      <div class="mk-chips">` + [petName(pet.kind), ...(S.hang.pet_names || [])].map(n =>
+        `<button data-pet-name="${esc(n)}" aria-pressed="${n === pet.name}">${esc(n)}</button>`).join("") +
+      `</div><button class="wide" data-pet-naming="-1"><span>✔</span>Done</button>`;
+    box.innerHTML = html;
+    paintPetPictures(box);
+    return;
+  }
+  html += `<h4>🐾 Your pets: ${pets.length}</h4>`;
+  if (!pets.length) html += `<p class="me-note">${eggs.length ? "Tap your egg above! Something is inside… 👀" : "Get an egg below and hatch a pet!"}</p>`;
+  else {
+    html += `<p class="me-note">Your pet follows you around. Friends can click it to pat it! 💕</p>`;
+    html += pets.map((pet, i) => `<button class="pet-card" data-pet-out="${i}" aria-pressed="${i === outI}"><canvas data-petpic="${esc(pet.kind)}"></canvas>` +
+      `${esc(pet.name)}<small>${i === outI ? "✅ With you" : "Take it out"}</small></button>`).join("");
+    if (outI >= 0 && pets[outI]) html += `<button data-pet-naming="${outI}"><span>✏️</span>Name ${esc(pets[outI].name)}</button>` +
+      `<button data-pet-out="${outI}"><span>🏠</span>Leave it at home</button>`;
+  }
+  html += `<h4>🛒 Get an egg</h4>` + Object.entries(eggKinds()).map(([key, egg]) => {
+    const inside = Object.entries(petKinds()).filter(([, p]) => p.egg === key), have = new Set(pets.map(p => p.kind));
+    const got = inside.filter(([k]) => have.has(k)).length;
+    return `<button class="pet-buy" data-pet-buy="${key}" ${S.hang.coins < egg.price ? "aria-disabled=\"true\"" : ""}><canvas data-eggshop="${key}"></canvas>` +
+      `${esc(egg.name)}<small>🪙 ${egg.price} · found ${got} of ${inside.length}</small></button>`;
+  }).join("");
+  html += `<h4>📖 Pet book: ${new Set(pets.map(p => p.kind)).size} of ${Object.keys(petKinds()).length}</h4>
+    <div class="pet-book">` + Object.entries(petKinds()).map(([k, p]) => {
+      const have = pets.some(x => x.kind === k), egg = eggKinds()[p.egg] || {name: ""};
+      return `<div class="pet-slot${have ? " got" : ""}" title="${have ? esc(p.name) : `A ${esc(egg.name.toLowerCase())} might have this one`}"><canvas data-petpic="${k}" data-zoom="2"${have ? "" : " data-shadow=\"1\""}></canvas><small>${have ? esc(p.name) : "?"}</small></div>`;
+    }).join("") + `</div>`;
+  box.innerHTML = html;
+  paintPetPictures(box);
+}
+function paintPetPictures(box) {
+  box.querySelectorAll("[data-petpic]").forEach(cv => petPictureInto(cv, cv.dataset.petpic, +(cv.dataset.zoom || 3), !!cv.dataset.shadow));
+  box.querySelectorAll("[data-eggpic]").forEach(cv => { const e = myEggs()[+cv.dataset.eggpic]; if (e) eggPictureInto(cv, e.egg, e.warm); });
+  box.querySelectorAll("[data-eggshop]").forEach(cv => eggPictureInto(cv, cv.dataset.eggshop, 0, 3));
+}
+
+async function petWarm(i, el) {
+  if (petBusy) return;
+  petBusy = true;
+  if (!document.body.classList.contains("calm")) { el.classList.remove("wobble"); void el.offsetWidth; el.classList.add("wobble"); }
+  PalStage.SFX.play("boing");
+  const out = await tap("pet", {do: "warm", egg: i});
+  petBusy = false;
+  if (!out || out.error) { if (out && out.error && out.error.length > 8) tipFor(out.error); return; }
+  petTake(out);
+  if (out.hatched) { petNaming = -1; showHatched(out.hatched); }
+  buildRoomButtons();
+}
+function showHatched(h) {
+  const el = $("giftCard");
+  const i = myPets().length - 1;
+  el.innerHTML = `<h3>🐣 It's a ${esc(petName(h.kind).toLowerCase())}!</h3><canvas id="petHatchPic"></canvas>
+    <p>${h.new ? "A new one for your 📖 Pet book! " : ""}It will follow you everywhere. Friends can click it to pat it.</p>
+    <div class="gift-row"><button class="gift-use" data-pet-card="name" data-i="${i}"><span>✏️</span> Give it a name</button>
+    <button data-pet-card="ok">Yay! 🎉</button></div>`;
+  petPictureInto($("petHatchPic"), h.kind, 6);
+  el.hidden = false;
+  PalStage.SFX.play("fanfare");
+  clearTimeout(petCardTimer);
+  petCardTimer = setTimeout(() => { if (el.querySelector("[data-pet-card]")) el.hidden = true; }, 20000);
+}
+$("giftCard").addEventListener("click", e => {
+  const b = e.target.closest("[data-pet-card]");
+  if (!b) return;
+  e.stopPropagation();
+  $("giftCard").hidden = true;
+  clearTimeout(petCardTimer);
+  if (b.dataset.petCard === "name") { petNaming = +b.dataset.i; roomPane = "pets"; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
+  PalStage.SFX.play("click");
+});
+$("roomButtons").addEventListener("click", async e => {
+  if (roomPane !== "pets") return;
+  const el = e.target.closest("button");
+  if (!el || el.disabled) return;
+  const d = el.dataset;
+  if (d.petWarm !== undefined) petWarm(+d.petWarm, el);
+  else if (d.petOut !== undefined) {
+    PalStage.SFX.play("click");
+    petTake(await tap("pet", {do: "out", pet: +d.petOut}));
+    buildRoomButtons();
+  } else if (d.petNaming !== undefined) { petNaming = +d.petNaming; PalStage.SFX.play("click"); buildRoomButtons(); $("roomButtons").scrollTop = 0; }
+  else if (d.petName !== undefined) {
+    const out = await tap("pet", {do: "name", pet: petNaming, name: d.petName});
+    petTake(out);
+    PalStage.SFX.play("pop");
+    buildRoomButtons();
+  } else if (d.petBuy !== undefined) {
+    const egg = eggKinds()[d.petBuy];
+    if (S.hang.coins < egg.price) { tipFor(`🪙 The ${egg.name.toLowerCase()} costs ${egg.price}. You need ${egg.price - S.hang.coins} more. A coding mission pays the most!`, 6000); PalStage.SFX.play("nope"); return; }
+    const out = await tap("pet", {do: "buy", egg: d.petBuy});
+    if (!out || out.error) { if (out && out.error) tipFor(out.error, 6000); return; }
+    petTake(out);
+    PalStage.SFX.play("gift");
+    tipFor(`🥚 You got a ${egg.name.toLowerCase()}! Tap it to warm it up.`, 5000);
+    buildRoomButtons();
+    $("roomButtons").scrollTop = 0;
+  }
+});
+/** The pet under a click in the Hang out, if there is one: a click pats it. */
+function petAt(x, y) {
+  return ((roomStage && roomStage.state.room) || []).map(m => m.pet).filter(Boolean).reverse().find(p => {
+    const k = PalStage.scaleAt(p.y), base = PalStage.groundOf(p);
+    return Math.abs(x - p.x) < 15 * k && y > base - 30 * k && y < base + 4;
+  });
+}

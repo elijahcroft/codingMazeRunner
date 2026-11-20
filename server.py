@@ -5824,7 +5824,8 @@ def pixel_entry(p):
                        ("chests", {}), ("chest_count", 0), ("mywear", []), ("made", []), ("holding", None), ("presents", {}), ("present_count", 0), ("snowballs", 0),
                        ("wedding_day", ""), ("birthday_day", ""), ("birthday_crown_day", ""),
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
-                       ("news", 0), ("reached", pixel.LEVEL_ORDER[0])):
+                       ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
+                       ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}])):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "coins" not in entry:        # coins came later: pay for the stars and gems already earned
         firsts = sum(1 for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY and stars[0])
@@ -6490,7 +6491,9 @@ def pixel_state(p):
                      "mywear": entry["mywear"], "my_wear_price": pixel.MY_WEAR_PRICE, "my_wear_max": pixel.MY_WEAR_MAX,
                      "made": entry["made"], "holding": entry["holding"], "made_kinds": pixel.MADE_KINDS, "made_names": pixel.MADE_NAMES,
                      "made_max": pixel.MADE_MAX, "made_grid": pixel.MADE_GRID, "made_colours": pixel.DRAW_COLOURS, "give_near": pixel.GIVE_NEAR,
-                     "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry), "wish": entry.get("wish"),
+                     "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry),
+                     "pets": entry["pets"], "pet_out": entry["pet_out"], "eggs": entry["eggs"], "pet_kinds": pixel.PETS,
+                     "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM, "wish": entry.get("wish"),
                      "shop_nudge": pixel_shop_nudge(entry),
                      "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES}}
 
@@ -6888,7 +6891,7 @@ def hang_name(p):
 def room_row(spot):
     return ({k: spot[k] for k in ("seat", "name", "x", "y", "mood", "rest", "pal", "buddies", "wear", "prop")}
             | {"hid": bool(spot.get("hid")), "wear_art": spot.get("wear_art", {}), "crown": bool(spot.get("crown")),
-               "hold": spot.get("hold")})
+               "hold": spot.get("hold"), "pet": spot.get("pet")})
 
 
 def wear_art(entry):
@@ -9198,6 +9201,105 @@ def room_hold(p, spot, key):
     return dict(made_out(entry), ok=True)
 
 
+# ---- 🐾 Pets ---------------------------------------------------------------------------------------
+def pet_row(entry):
+    """The pet out with a student in the Hang out, as every screen draws it, or None."""
+    i = entry["pet_out"]
+    return dict(entry["pets"][i]) if 0 <= i < len(entry["pets"]) else None
+
+
+def pets_view(entry):
+    return {"pets": entry["pets"], "out": entry["pet_out"], "eggs": entry["eggs"], "coins": entry["coins"]}
+
+
+def pet_hatch(entry, egg):
+    """Which pet an egg gives: one you don't have yet if there is one, then any of them."""
+    pool = [k for k, pet in pixel.PETS.items() if pet["egg"] == egg]
+    have = {pet["kind"] for pet in entry["pets"]}
+    return random.choice([k for k in pool if k not in have] or pool)
+
+
+def room_pet(p, spot, data):
+    entry, do = pixel_entry(p), data.get("do")
+    seat = spot["seat"]
+
+    def show_pet():
+        spot["pet"] = pet_row(entry)
+        room_event("pet", seat=seat, pet=spot["pet"])
+
+    if do == "buy":
+        egg = data.get("egg")
+        if egg not in pixel.EGGS:
+            return {"error": "bad"}
+        if len(entry["eggs"]) >= pixel.EGG_MAX:
+            return {"error": "Hatch an egg you have first!"}
+        if len(entry["pets"]) + len(entry["eggs"]) >= pixel.PET_MAX:
+            return {"error": "You have lots of pets already!"}
+        price = pixel.EGGS[egg]["price"]
+        if entry["coins"] < price:
+            return {"error": f"You need {price - entry['coins']} more coins. A coding mission pays the most!"}
+        entry["coins"] -= price
+        entry["eggs"].append({"egg": egg, "warm": 0})
+        pixel_save_soon()
+        return dict(pets_view(entry), ok=True)
+    if do == "warm":
+        i = data.get("egg")
+        if not isinstance(i, int) or not 0 <= i < len(entry["eggs"]):
+            return {"error": "bad"}
+        if len(entry["pets"]) >= pixel.PET_MAX:
+            return {"error": "You have lots of pets already!"}
+        egg = entry["eggs"][i]
+        egg["warm"] += 1
+        hatched = None
+        if egg["warm"] >= pixel.PET_WARM:
+            entry["eggs"].pop(i)
+            kind = pet_hatch(entry, egg["egg"])
+            new = kind not in {pet["kind"] for pet in entry["pets"]}
+            hatched = {"kind": kind, "name": pixel.PETS[kind]["name"]}
+            entry["pets"].append(dict(hatched))
+            entry["pet_out"] = len(entry["pets"]) - 1        # a new pet comes straight out with you
+            show_pet()
+            room_event("hatched", seat=seat, pet=kind)
+            if new:
+                pixel_feed_add(f"🐣 {hang_name(p)} hatched a {pixel.PETS[kind]['name'].lower()}!")
+            hatched["new"] = new
+        pixel_save_soon()
+        return dict(pets_view(entry), ok=True, hatched=hatched, warm=egg["warm"])
+    if do == "out":
+        i = data.get("pet")
+        if i is not None and (not isinstance(i, int) or not 0 <= i < len(entry["pets"])):
+            return {"error": "bad"}
+        entry["pet_out"] = -1 if i is None or i == entry["pet_out"] else i
+        show_pet()
+        pixel_save_soon()
+        return dict(pets_view(entry), ok=True)
+    if do == "name":
+        i, name = data.get("pet"), data.get("name")
+        if not isinstance(i, int) or not 0 <= i < len(entry["pets"]):
+            return {"error": "bad"}
+        kind = entry["pets"][i]["kind"]
+        if name not in pixel.PET_NAMES and name != pixel.PETS[kind]["name"]:
+            return {"error": "bad"}
+        entry["pets"][i]["name"] = name
+        if i == entry["pet_out"]:
+            show_pet()
+        pixel_save_soon()
+        return dict(pets_view(entry), ok=True)
+    if do == "pat":
+        other = next((s for s in pixel_room["here"].values() if s["seat"] == data.get("seat")), None)
+        if not other or not other.get("pet") or other["loc"] != spot["loc"]:
+            return {"error": "bad"}
+        now = time.time()
+        if now - spot.get("patted", 0) < pixel.PAT_GAP:
+            return {"error": "wait"}
+        spot["patted"] = now
+        room_event("patted", loc=spot["loc"], seat=other["seat"], by=seat)
+        return {"ok": True}
+    if do == "list":
+        return dict(pets_view(entry), ok=True)
+    return {"error": "bad"}
+
+
 def room_unmake(p, spot, key):
     """🗑 Throws a thing away."""
     if not made_take(p, spot, key):
@@ -9852,7 +9954,7 @@ def room_do(p, data):
                 "seat": room["seats"], "name": hang_name(p), "real": p["name"], "x": x, "y": y,
                 "mood": None, "rest": None, "seen": time.time(), "pal": room_compact(pixel_pal(entry)), "buddies": room_buddies(entry), "wear": dict(entry["wear"]),
                 "wear_art": wear_art(entry), "hold": hold_art(entry), "loc": 0, "prop": False, "hid": bool(entry.get("hide_name")),
-                "crown": bool(entry.get("birthday_crown_day") == pixel_day_name())}
+                "crown": bool(entry.get("birthday_crown_day") == pixel_day_name()), "pet": pet_row(entry)}
             room_event("join", loc=0, member=room_row(spot))
         return {"ok": True, "you": spot["seat"]}
     if not spot:
@@ -10028,6 +10130,8 @@ def room_do(p, data):
         return room_hold(p, spot, data.get("item"))
     elif what == "unmake":
         return room_unmake(p, spot, data.get("item"))
+    elif what == "pet":
+        return room_pet(p, spot, data)
     elif what == "bag":
         return dict(made_out(pixel_entry(p)), ok=True)
     elif what == "toss":         # 🧸 plays with the toy in its hands
@@ -10960,6 +11064,7 @@ PAGES = {
     "/pixel/hangout.js": ("pixel_hangout.js", "text/javascript; charset=utf-8"),
     "/pixel/room.js": ("pixel_room.js", "text/javascript; charset=utf-8"),
     "/pixel/make.js": ("pixel_make.js", "text/javascript; charset=utf-8"),
+    "/pixel/pets.js": ("pixel_pets.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
     "/pixel/page.js": ("pixel_page.js", "text/javascript; charset=utf-8"),
     "/leaderboard": ("leaderboard.html", "text/html; charset=utf-8"),

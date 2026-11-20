@@ -220,7 +220,7 @@ function buildRoomButtons() {
   box.classList.remove("games-pane");
   box.classList.toggle("words", roomPane === "say");
   $("hangView").classList.toggle("chesting", roomPane === "chest");
-  box.classList.toggle("me-pane", ["me", "art", "shop", "home", "mural"].includes(roomPane));
+  box.classList.toggle("me-pane", ["me", "art", "shop", "home", "mural", "pets"].includes(roomPane));
   const big = ([icon, word, what, name]) => {
     const code = tapCode(what, name);
     return `<button data-tap="${what}" data-name="${name}"><span>${icon}</span>${esc(word)}${code ? `<code class="tap-code">${esc(code).replace("(", "(<wbr>")}</code>` : ""}</button>`;
@@ -258,6 +258,8 @@ function buildRoomButtons() {
     buildMePane(box);
   } else if (roomPane === "make") {
     buildMakePane(box);
+  } else if (roomPane === "pets") {
+    buildPetPane(box);
   } else if (roomPane === "art") {
     buildArtPane(box);
   } else if (roomPane === "mural") {
@@ -1776,6 +1778,8 @@ $("roomCanvas").addEventListener("click", async e => {
     return;
   }
   const hit = palAt(x, y);
+  const pet = !mkGiveArmed() && petAt(x, y);     // 🐾 a click on a pet pats it, unless a pal stands in front of it
+  if (pet && (!hit || hit.y <= pet.y)) { tap("pet", {do: "pat", seat: pet.petOf.seat}); return; }
   const thing = roomPane !== "art" && thingAt(x, y);
   // A friend under the click is a high-five, even if a coded drawing is under them.
   if (thing && !(hit && !hit.me)) { pokeThing(thing); return; }

@@ -1,0 +1,129 @@
+"""🐾 Pets: tap an egg to hatch it, a pet follows your pal, friends pat it."""
+import re
+import unittest
+
+import pixel
+import server
+from test_pixel_more_fun import Room
+
+
+class Pets(Room):
+    def pet(self, p, **data):
+        return server.room_do(p, dict(data, what="pet"))
+
+    def hatch(self, p, egg=0):
+        out = None
+        for _ in range(pixel.PET_WARM):
+            out = self.pet(p, do="warm", egg=egg)
+        return out
+
+    def test_everyone_starts_with_one_free_egg(self):
+        entry = server.pixel_entry(self.mia)
+        self.assertEqual(entry["eggs"], [{"egg": "egg", "warm": 0}])
+        self.assertEqual(entry["pets"], [])
+        self.assertIsNone(self.spot(self.mia)["pet"])
+
+    def test_taps_warm_an_egg_and_the_last_one_hatches_it(self):
+        for n in range(1, pixel.PET_WARM):
+            out = self.pet(self.mia, do="warm", egg=0)
+            self.assertEqual((out["warm"], out["hatched"]), (n, None))
+        out = self.pet(self.mia, do="warm", egg=0)
+        kind = out["hatched"]["kind"]
+        self.assertEqual(pixel.PETS[kind]["egg"], "egg")
+        self.assertTrue(out["hatched"]["new"])
+        self.assertEqual(out["eggs"], [])
+        self.assertEqual(out["pets"], [{"kind": kind, "name": pixel.PETS[kind]["name"]}])
+        self.assertEqual(out["out"], 0)       # straight out with you
+        self.assertEqual(self.spot(self.mia)["pet"]["kind"], kind)
+        self.assertEqual(self.events("pet")[-1]["pet"]["kind"], kind)
+        self.assertEqual(self.events("hatched")[-1]["pet"], kind)
+        self.assertEqual(server.room_row(self.spot(self.mia))["pet"]["kind"], kind)
+
+    def test_an_egg_gives_every_pet_once_before_any_twice(self):
+        entry = server.pixel_entry(self.mia)
+        entry["coins"] = 10_000
+        pool = [k for k, p in pixel.PETS.items() if p["egg"] == "spotty"]
+        got = []
+        for _ in pool:
+            self.assertTrue(self.pet(self.mia, do="buy", egg="spotty")["ok"])
+            got.append(self.hatch(self.mia, len(entry["eggs"]) - 1)["hatched"]["kind"])
+        self.assertEqual(sorted(got), sorted(pool))
+
+    def test_buying_costs_coins_and_says_how_many_more(self):
+        entry = server.pixel_entry(self.mia)
+        entry["coins"] = 50
+        out = self.pet(self.mia, do="buy", egg="egg")
+        self.assertEqual((out["coins"], len(out["eggs"])), (10, 2))
+        self.assertIn("80 more coins", self.pet(self.mia, do="buy", egg="spotty")["error"])
+        self.assertEqual(self.pet(self.mia, do="buy", egg="dino")["error"], "bad")
+        self.assertEqual(entry["coins"], 10)
+
+    def test_eggs_waiting_have_a_limit(self):
+        entry = server.pixel_entry(self.mia)
+        entry["coins"] = 10_000
+        while len(entry["eggs"]) < pixel.EGG_MAX:
+            self.assertTrue(self.pet(self.mia, do="buy", egg="egg")["ok"])
+        self.assertIn("Hatch", self.pet(self.mia, do="buy", egg="egg")["error"])
+
+    def test_take_out_switch_and_leave_at_home(self):
+        entry = server.pixel_entry(self.mia)
+        entry["eggs"].append({"egg": "egg", "warm": 0})
+        self.hatch(self.mia)
+        self.hatch(self.mia)
+        self.assertEqual(entry["pet_out"], 1)
+        self.assertEqual(self.pet(self.mia, do="out", pet=0)["out"], 0)
+        self.assertEqual(self.spot(self.mia)["pet"]["kind"], entry["pets"][0]["kind"])
+        self.assertEqual(self.pet(self.mia, do="out", pet=0)["out"], -1)      # the same one again: leave it at home
+        self.assertIsNone(self.spot(self.mia)["pet"])
+        self.assertEqual(self.pet(self.mia, do="out", pet=5)["error"], "bad")
+        self.assertEqual(self.pet(self.mia, do="out", pet="0")["error"], "bad")
+
+    def test_names_are_picked_not_typed(self):
+        self.hatch(self.mia)
+        out = self.pet(self.mia, do="name", pet=0, name="Mochi")
+        self.assertEqual(out["pets"][0]["name"], "Mochi")
+        self.assertEqual(self.spot(self.mia)["pet"]["name"], "Mochi")
+        self.assertEqual(self.pet(self.mia, do="name", pet=0, name="Something rude")["error"], "bad")
+        kind = out["pets"][0]["kind"]
+        self.assertTrue(self.pet(self.mia, do="name", pet=0, name=pixel.PETS[kind]["name"])["ok"])     # back to its own name
+
+    def test_a_friend_pats_a_pet_nearby(self):
+        self.hatch(self.mia)
+        out = self.pet(self.ben, do="pat", seat=self.spot(self.mia)["seat"])
+        self.assertTrue(out["ok"])
+        self.assertEqual(self.events("patted")[-1]["seat"], self.spot(self.mia)["seat"])
+        self.assertEqual(self.pet(self.ben, do="pat", seat=self.spot(self.mia)["seat"])["error"], "wait")
+        self.clock += pixel.PAT_GAP
+        self.assertTrue(self.pet(self.ben, do="pat", seat=self.spot(self.mia)["seat"])["ok"])
+        self.assertEqual(self.pet(self.mia, do="pat", seat=self.spot(self.ben)["seat"])["error"], "bad")     # Ben has no pet out
+        self.spot(self.ben)["loc"] = 99
+        self.clock += pixel.PAT_GAP
+        self.assertEqual(self.pet(self.ben, do="pat", seat=self.spot(self.mia)["seat"])["error"], "bad")     # not in the same place
+
+    def test_bad_requests(self):
+        for data in ({"do": "warm", "egg": 3}, {"do": "warm", "egg": "0"}, {"do": "warm"}, {"do": "fly"}, {},
+                     {"do": "name", "pet": 0, "name": "Mochi"}):
+            self.assertEqual(self.pet(self.mia, **data)["error"], "bad", data)
+
+    def test_the_page_gets_everything_it_needs(self):
+        hang = server.pixel_state(self.mia)["hang"]
+        for key in ("pets", "pet_out", "eggs", "pet_kinds", "egg_kinds", "pet_names", "pet_warm"):
+            self.assertIn(key, hang)
+
+    def test_every_pet_and_egg_has_a_picture_and_a_place(self):
+        with open("pixel_stage.js", encoding="utf-8") as f:
+            stage = f.read()
+        art = set(re.findall(r'"([a-z]+)":\{"rows"', stage))
+        self.assertEqual(art, set(pixel.PETS))
+        for pet in pixel.PETS.values():
+            self.assertIn(pet["egg"], pixel.EGGS)
+        for egg in pixel.EGGS:
+            self.assertTrue(any(p["egg"] == egg for p in pixel.PETS.values()), egg)
+        with open("pixel_pets.js", encoding="utf-8") as f:
+            panel = f.read()
+        for egg in pixel.EGGS:
+            self.assertIn(egg + ":", panel.split("EGG_INK")[1].split(";")[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

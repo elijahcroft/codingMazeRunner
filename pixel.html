@@ -517,6 +517,17 @@
   #giftCard button.gift-use { grid-column: 1 / -1; background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; font-size: 17px; }
   #giftCard button:active { transform: translateY(2px); box-shadow: none; }
   #giftCard button[disabled] { opacity: .55; cursor: default; }
+  /* 🐾 Pets: eggs to tap, pets to take out, and the pet book. */
+  .room-buttons canvas[data-petpic], .room-buttons canvas[data-eggpic], .room-buttons canvas[data-eggshop] { image-rendering: pixelated; }
+  .room-buttons .pet-egg { background: #fff3c4; box-shadow: 0 3px 0 #e8cf7a; }
+  .room-buttons .pet-egg small { letter-spacing: 1px; }
+  .room-buttons .pet-buy[aria-disabled="true"] { opacity: .6; }
+  .room-buttons .wobble canvas { animation: egg-wobble .45s ease-in-out; }
+  @keyframes egg-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 60% { transform: rotate(11deg); } 80% { transform: rotate(-5deg); } }
+  .pet-book { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .pet-slot { display: grid; justify-items: center; padding: 3px 1px; border-radius: 10px; background: #f3f0f7; font-size: 10px; font-weight: 800; color: #6d6680; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
+  .pet-slot.got { background: #e4f6dd; color: #2c5352; }
+  .pet-slot canvas { image-rendering: pixelated; }
   /* ✏️ Make: the thing that's picked, big, with who drew it. */
   .mk-card { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: #fff3c4; color: #4a3a10; }
   .mk-card canvas { flex: none; image-rendering: pixelated; }
@@ -1133,6 +1144,7 @@
         <button data-pane="shop">🛍️ Shop</button>
         <button data-pane="art">🖼️ Art</button>
         <button data-pane="make">✏️ Make</button>
+        <button data-pane="pets">🐾 Pets</button>
       </div>
       <div class="room-buttons" id="roomButtons"></div>
       <form id="roomType" class="life-say" hidden>
@@ -1270,6 +1282,7 @@
 <script src="/pixel/hangout.js"></script>
 <script src="/pixel/room.js"></script>
 <script src="/pixel/make.js"></script>
+<script src="/pixel/pets.js"></script>
 <script src="/pixel/games.js"></script>
 <script src="/pixel/page.js"></script>
 </body>

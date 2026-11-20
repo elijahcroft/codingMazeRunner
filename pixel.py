@@ -2631,6 +2631,32 @@ def wear_cut(drawing):
         return None
     xs = [x for x in range(size) if any(row[x] != "." for row in rows)]
     return {"size": size, "palette": drawing["palette"], "rows": [row[xs[0]:xs[-1] + 1] for row in rows[ys[0]:ys[-1] + 1]]}
+# 🐾 Pets: an egg hatches into a pet that follows your pal around the Hang out. Tap an egg a
+# few times to warm it up and it hatches. An egg never gives a pet you already have until you
+# have every pet that egg can give. The pictures are in pixel_stage.js PET_ART.
+PETS = {
+    "puppy": {"name": "Puppy", "egg": "egg"}, "kitten": {"name": "Kitten", "egg": "egg"},
+    "bunny": {"name": "Bunny", "egg": "egg"}, "hamster": {"name": "Hamster", "egg": "egg"},
+    "chick": {"name": "Chick", "egg": "egg"}, "frog": {"name": "Frog", "egg": "egg"},
+    "turtle": {"name": "Turtle", "egg": "egg"}, "piggy": {"name": "Piglet", "egg": "egg"},
+    "fox": {"name": "Fox", "egg": "spotty"}, "panda": {"name": "Panda", "egg": "spotty"},
+    "penguin": {"name": "Penguin", "egg": "spotty"}, "owl": {"name": "Owl", "egg": "spotty"},
+    "axolotl": {"name": "Axolotl", "egg": "spotty"}, "koala": {"name": "Koala", "egg": "spotty"},
+    "unicorn": {"name": "Unicorn", "egg": "golden"}, "dragon": {"name": "Baby dragon", "egg": "golden"},
+    "starcat": {"name": "Star cat", "egg": "golden"}, "slime": {"name": "Rainbow slime", "egg": "golden"},
+}
+EGGS = {"egg": {"name": "Pet egg", "price": 40, "icon": "🥚"},
+        "spotty": {"name": "Spotty egg", "price": 90, "icon": "🥚"},
+        "golden": {"name": "Golden egg", "price": 200, "icon": "🥚"}}
+PET_WARM = 5               # taps to hatch an egg
+PET_MAX = 30               # pets one student can keep
+EGG_MAX = 6                # eggs waiting at once
+PAT_GAP = 1                # seconds between pats
+PET_NAMES = ("Buttons", "Pickle", "Mochi", "Biscuit", "Peanut", "Sprinkles", "Noodle", "Pebble", "Muffin",
+             "Bubbles", "Ziggy", "Coco", "Jelly", "Taco", "Pip", "Snowy", "Sunny", "Waffles", "Nugget",
+             "Bean", "Cupcake", "Rocket", "Twinkle", "Pudding", "Fluffy", "Toast", "Maple", "Star")
+
+
 BOX_GIFTS = tuple(key for key, gift in GIFTS.items() if not gift.get("class") and not gift.get("price") and not gift.get("goal"))
 GOAL_GIFTS = tuple(key for key, gift in GIFTS.items() if gift.get("goal"))
 WEAR_SLOTS = ("hat", "face", "sparkle")
