@@ -6536,7 +6536,7 @@ def pixel_state(p):
                      "thing_start": pixel.THING_START,
                      "mywear": entry["mywear"], "my_wear_price": pixel.MY_WEAR_PRICE, "my_wear_max": pixel.MY_WEAR_MAX,
                      "made": entry["made"], "holding": entry["holding"], "made_kinds": pixel.MADE_KINDS, "made_names": pixel.MADE_NAMES,
-                     "made_max": pixel.MADE_MAX, "made_grid": pixel.MADE_GRID, "made_name_max": pixel.MADE_NAME_MAX, "made_colours": pixel.DRAW_COLOURS, "give_near": pixel.GIVE_NEAR,
+                     "made_max": pixel.MADE_MAX, "made_grid": pixel.MADE_GRID, "made_name_max": pixel.MADE_NAME_MAX, "made_colours": pixel.PAINT_COLOURS, "made_inks": pixel.PAINT_INKS, "give_near": pixel.GIVE_NEAR,
                      "market_prices": pixel.MARKET_PRICES, "market_each": pixel.MARKET_EACH,
                      "market_min": pixel.MARKET_MIN, "market_max": pixel.MARKET_MAX,
                      "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry),
@@ -9267,10 +9267,10 @@ def hold_show(spot, entry):
 
 def made_art(rows):
     """A picture from the ✏️ Make grid, cut down to the squares that are drawn, or None."""
-    n, inks = pixel.MADE_GRID, "0123456789"[:len(pixel.DRAW_COLOURS)] + "."
+    n, inks = pixel.MADE_GRID, pixel.PAINT_INKS + "."
     if not isinstance(rows, list) or len(rows) != n or not all(isinstance(r, str) and len(r) == n and set(r) <= set(inks) for r in rows):
         return None
-    return pixel.wear_cut({"size": n, "palette": list(pixel.DRAW_COLOURS), "frames": ["".join(rows)]})
+    return pixel.wear_cut({"size": n, "palette": list(pixel.PAINT_COLOURS), "frames": ["".join(rows)]})
 
 
 def made_out(entry):

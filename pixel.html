@@ -588,13 +588,28 @@
   /* ✏️ Drawing a thing fills the whole screen: a big grid on the left, everything else on the right. */
   .mk-sheet { padding: 10px; place-items: stretch; z-index: 60; }     /* over the Hang out's 🎁 surprise and banners */
   .mk-studio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 16px; padding: 14px 16px; min-height: 0; overflow: auto; }
-  .mk-draw { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 0; }
+  /* 🎨 Tools and colours on the left, like the Art studio's easel, then the big grid */
+  .mk-draw { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 14px; align-items: center; min-height: 0; }
   .mk-draw h2 { margin: 0; font-size: 24px; font-weight: 900; }
-  .mk-sheet .draw-board { width: min(100%, calc(100vh - 170px)); height: auto; aspect-ratio: 1; border: 4px solid #1b1530; border-radius: 10px;
+  .mk-board-side { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+  .mk-board-side .me-note { margin: 0; font-size: 15px; font-weight: 800; text-align: center; }
+  .mk-sheet .draw-board { width: min(100%, calc(100vh - 150px)); height: auto; aspect-ratio: 1; border: 4px solid #1b1530; border-radius: 10px;
     image-rendering: pixelated; cursor: crosshair; touch-action: none; background: #fffdf6; }
-  .mk-sheet .draw-inks { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .mk-sheet .draw-inks button { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 3px solid #1b1530; font-size: 20px; cursor: pointer; }
-  .mk-sheet .draw-inks button[aria-pressed="true"] { outline: 4px solid #376dba; outline-offset: 3px; }
+  .mk-tools { display: flex; flex-direction: column; gap: 8px; }
+  .mk-tools button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; padding: 5px 2px; border: 2px solid #1b1530;
+    border-radius: 12px; background: #fffdf6; color: #1b1530; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+  .mk-tools button span { font-size: 20px; line-height: 1.1; }
+  .mk-tools button[aria-pressed="true"] { background: #ffd27a; }
+  .mk-tools button:disabled { opacity: .45; cursor: default; }
+  .mk-tool-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .mk-tool-row { display: flex; align-items: center; gap: 5px; }
+  .mk-tool-row > button { flex: 1; min-height: 36px; }
+  .mk-tool-row > span { font-size: 14px; font-weight: 900; }
+  .mk-tool-row [data-mk-size] i { display: block; border-radius: 50%; background: #1b1530; }
+  .mk-tools .mk-flip { flex-direction: row; gap: 6px; font-size: 15px; }
+  .mk-swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .mk-tools .mk-swatches button { aspect-ratio: 1; padding: 0; border-radius: 50%; background: var(--sw); }
+  .mk-tools .mk-swatches button[aria-pressed="true"] { background: var(--sw); outline: 3px solid #376dba; outline-offset: 2px; }
   .mk-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
   .mk-side h4 { margin: 6px 0 0; font-size: 17px; font-weight: 900; }
   .mk-side button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 4px; border: 2px solid #1b1530;
@@ -611,7 +626,7 @@
   .mk-side .mk-big { padding: 12px; font-size: 19px; }
   .mk-side .mk-go:not(:disabled) { background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; }
   .mk-side .me-note { margin: 0; }
-  @media (max-width: 760px) { .mk-studio { grid-template-columns: 1fr; } .mk-sheet .draw-board { width: min(100%, 70vh); } }
+  @media (max-width: 760px) { .mk-studio, .mk-draw { grid-template-columns: 1fr; } .mk-sheet .draw-board { width: min(100%, 70vh); } }
   /* ✨ New in the Hang out: a one-time card, big rows that jump to each new thing. */
   #hangNews { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 10px; background: #1b153055; }
   #hangNews[hidden] { display: none; }

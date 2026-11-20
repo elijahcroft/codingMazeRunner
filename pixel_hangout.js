@@ -2267,7 +2267,7 @@ const PalHang = (() => {
   const SIZES = [1, 1.4, 1.9];
   const sizeOf = item => SIZES[item.size === undefined ? 1 : item.size] || 1.4;
   // ✏️ A home thing a student drew on the Make grid: three pixels a square, standing on the floor.
-  const madeArt = item => item.art && PalStage.madePicture(item.art, 3);
+  const madeArt = item => item.art && PalStage.madeWorldPicture(item.art, 3);     // a 32 grid thing as big as a 16 grid one
   function drawPiece(g, item, x, y, far = 1) {
     const art = madeArt(item);
     if (!art && !FURNITURE_ART[item.key]) return;

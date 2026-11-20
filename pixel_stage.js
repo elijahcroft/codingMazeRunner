@@ -675,7 +675,8 @@ const PalStage = (() => {
         const at = state.placed.findIndex(p => p.id === id), had = state.placed[at];
         const key = JSON.stringify([i.x, i.y, i.art, i.size, i.look, home.mine]);
         if (had && (had.madeKey === key || had.queue)) continue;
-        const scale = Math.max(2, Math.round(3 * (MADE_SIZES[i.size === undefined ? 1 : i.size] || 1.4)));
+        const grid = 16 / Math.max(16, (i.art && i.art.size) || 16);     // a 32 grid thing is as big as a 16 grid one, with finer squares
+        const scale = Math.max(1, Math.round(3 * grid * (MADE_SIZES[i.size === undefined ? 1 : i.size] || 1.4)));
         const th = Object.assign(placedThing({id, x: i.x, y: i.y, mine: !!home.mine, coded: true, pal: madePal(i.art), look: i.look, scale}),
                                  {made: true, madeKey: key});
         if (had) state.placed[at] = th; else state.placed.push(th);
@@ -1091,7 +1092,7 @@ const PalStage = (() => {
     }
     // ✏️ Things drawn on the Make grid: held, eaten, and handed over. Two screen pixels a square.
     const MADE_SCALE = 2;
-    const madeSprite = art => madePicture(art, MADE_SCALE);
+    const madeSprite = art => madeWorldPicture(art, MADE_SCALE);
     // Beside the pal, on the side it faces, about halfway up.
     function besidePal(m, img, rig, base, up = .45) {
       const px = m.pup.scale, way = m.flip ? -1 : 1, tall = (rig.feet - rig.top + 1) * px;
@@ -2132,6 +2133,23 @@ const PalStage = (() => {
     }
     return OWN_WEAR.get(key);
   }
+  /** A ✏️ Make picture at the size of a 16 square one: `scale` screen pixels a 16-grid square.
+   *  A 32 grid thing (Make's grid since the bigger canvas) gets half-size squares, so it's as
+   *  big in the world as before, with more detail. Old 12 and 16 grid things are unchanged. */
+  function madeWorldPicture(art, scale) {
+    const s = scale * 16 / Math.max(16, art.size || 16);
+    if (Number.isInteger(s)) return madePicture(art, s);
+    const key = "w" + s + JSON.stringify(art);
+    if (!OWN_WEAR.has(key)) {
+      const src = madePicture(art, Math.ceil(s));
+      const cv = sprite(Math.max(1, Math.round(art.rows[0].length * s)), Math.max(1, Math.round(art.rows.length * s))), g = cv.getContext("2d");
+      g.imageSmoothingEnabled = false;
+      g.drawImage(src, 0, 0, cv.width, cv.height);
+      if (OWN_WEAR.size > 200) OWN_WEAR.clear();
+      OWN_WEAR.set(key, cv);
+    }
+    return OWN_WEAR.get(key);
+  }
   const PROPS = {};
   for (const [key, {rows, ink}] of Object.entries(PROP_ART)) PROPS[key] = rowsSprite(rows, ink, 2);
   PROPS.rocket = rowsSprite(["...rr...", "..rwwr..", "..wwww..", "..wbbw..", "..wbbw..", "..wwww..", ".rwwwwr.", "rrwwwwrr", "r.oyyo.r", "...oo..."],
@@ -2175,7 +2193,7 @@ const PalStage = (() => {
     return stop;
   }
 
-  return {create, puppet, livePose, follow, sceneArt, wearPicture, madePicture, madePal, petPicture, PET_ART, groundOf, depthAt, scaleAt, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP,
+  return {create, puppet, livePose, follow, sceneArt, wearPicture, madePicture, madeWorldPicture, madePal, petPicture, PET_ART, groundOf, depthAt, scaleAt, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP,
           get calm() { return calm; },
           set calm(on) { calm = on; try { localStorage.setItem("pixelCalm", on ? "1" : "0"); } catch (_) {} }};
 })();

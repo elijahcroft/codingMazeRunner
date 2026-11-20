@@ -2739,7 +2739,7 @@ MADE_NAMES = {"snack": ("Cake", "Cookie", "Pizza", "Donut", "Ice cream", "Sandwi
               "hat": ("Hat", "Crown", "Bow", "Helmet", "Cap", "Flower", "Ears", "Horns"),
               "face": ("Glasses", "Mask", "Moustache", "Sticker", "Beard", "Nose")}
 MADE_MAX = 12              # snacks, toys and home things in a bag
-MADE_GRID = 16             # the drawing grid, with 🎨 Draw & guess's colours (DRAW_COLOURS); things made on the old 12 grid still work
+MADE_GRID = 32             # the drawing grid, with the 🎨 easel's colours (PAINT_COLOURS); things made on the old 12 and 16 grids still work
 MADE_NAME_MAX = 20         # letters in a name a student types
 # Words a typed name can't have. Most only count as a whole word ("hell" but not "hello");
 # the worst count anywhere in the name, even squashed together or spelled with numbers.

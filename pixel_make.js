@@ -6,7 +6,12 @@
 "use strict";
 
 let mkStep = null;            // null: my things; "draw": the grid
-let mkKind = "snack", mkName = "", mkInk = 0, mkLast = -1, mkGrid = null;
+let mkKind = "snack", mkName = "", mkInk = 0, mkGrid = null;
+// 🎨 The drawing tools, like the Art studio's easel: a tool, a brush size, mirror, undo.
+const MK_TOOLS = [["brush", "✏️", "Brush"], ["eraser", "🧽", "Eraser"], ["fill", "🪣", "Fill"],
+                  ["line", "📏", "Line"], ["box", "⬛", "Box"], ["pick", "💧", "Pick"]];
+let mkTool = "brush", mkSize = 1, mkMirror = false, mkFrom = null, mkHover = null, mkDown = false, mkLastCell = null;
+let mkUndo = [], mkRedo = [];
 let mkSel = null;             // the thing picked in My things, to see what it can do
 let mkGive = null;            // the thing being given: who gets it?
 let mkBin = null;             // the thing a first 🗑 click armed
@@ -29,6 +34,7 @@ function madeThing(key) {
 function mkFresh() {
   const n = mkGridSize();
   mkGrid = Array(n * n).fill(".");
+  mkUndo = []; mkRedo = []; mkFrom = null;
 }
 function mkTakeBag(out) {
   if (!out) return;
@@ -193,11 +199,20 @@ function mkGiveHtml() {
 function mkDrawHtml() {
   const kinds = mkKinds(), names = S.hang.made_names[mkKind], k = kinds[mkKind];
   const ink = S.hang.made_colours, n = mkGridSize();
-  return `<div class="mk-draw"><h2>🎨 Draw your ${esc(k.name.toLowerCase())}</h2>
-    <canvas id="makeBoard" class="draw-board mine" width="${n * 40}" height="${n * 40}" aria-label="Your drawing"></canvas>
-    <div class="draw-inks">${ink.map((c, i) => `<button data-mk-ink="${i}" aria-pressed="${mkInk === i}" style="background:${c}" title="Colour ${i + 1}"></button>`).join("")}
-      <button data-mk-ink="-1" aria-pressed="${mkInk === -1}" title="Rub out">🧽</button></div>
-    <p class="me-note">Click or drag on the squares to colour them. 🧽 rubs out.</p></div>
+  const tools = MK_TOOLS.map(([key, icon, word]) => `<button data-mk-tool="${key}" aria-pressed="${mkTool === key}"><span>${icon}</span>${word}</button>`).join("");
+  const sizes = [1, 2, 3].map(n => `<button data-mk-size="${n}" aria-pressed="${mkSize === n}" title="${["Small", "Medium", "Big"][n - 1]} brush" aria-label="${["Small", "Medium", "Big"][n - 1]} brush"><i style="width:${n * 5 + 1}px;height:${n * 5 + 1}px"></i></button>`).join("");
+  const swatches = ink.map((c, i) => `<button data-mk-ink="${i}" style="--sw:${c}" aria-pressed="${mkTool !== "eraser" && mkInk === i}" aria-label="Colour ${i + 1}"></button>`).join("");
+  return `<div class="mk-draw">
+    <div class="mk-tools">
+      <div class="mk-tool-grid">${tools}</div>
+      <div class="mk-tool-row"><span>Size</span>${sizes}</div>
+      <button class="mk-flip" data-mk-mirror="1" aria-pressed="${mkMirror}" title="Draw both sides at once, like a butterfly"><span>🦋</span>Mirror</button>
+      <div class="mk-swatches">${swatches}</div>
+      <div class="mk-tool-row"><button data-mk-undo="1" id="mkUndo"><span>↶</span>Undo</button><button data-mk-redo="1" id="mkRedo"><span>↷</span>Redo</button></div>
+    </div>
+    <div class="mk-board-side"><h2>🎨 Draw your ${esc(k.name.toLowerCase())}</h2>
+      <canvas id="makeBoard" class="draw-board mine" width="${n * 20}" height="${n * 20}" aria-label="Your drawing"></canvas>
+      <p class="me-note" id="mkToolTip" aria-live="polite">${mkToolTip()}</p></div></div>
     <div class="mk-side"><h4>✏️ What will you make?</h4><div class="mk-chips mk-kinds">` +
     Object.entries(kinds).map(([key, kd]) => `<button data-mk-kind="${key}" aria-pressed="${key === mkKind}"><span>${kd.icon}</span>${esc(kd.name)}<small>🪙 ${kd.price}</small></button>`).join("") + `</div>
     <h4>🏷️ What is it called?</h4>
@@ -339,35 +354,130 @@ function mkAfterState(data) {
 }
 
 // ---- The drawing grid ------------------------------------------------------------------------
+const mkInks = () => S.hang.made_inks || "0123456789";
+const mkChar = () => (mkTool === "eraser" ? "." : mkInks()[mkInk]);
+const mkOffsets = () => (mkSize === 1 ? [0] : mkSize === 2 ? [0, 1] : [-1, 0, 1]);
+function mkToolTip() {
+  if (mkFrom) return mkTool === "line" ? "📏 Now click where the line ends." : "⬛ Now click the other corner of the box.";
+  return {brush: "✏️ Click or drag on the squares to colour them.", eraser: "🧽 Click or drag to make squares blank again.",
+          fill: "🪣 Click a space to fill it all with your colour.", line: "📏 Click where a line starts, then where it ends.",
+          box: "⬛ Click one corner of a box, then the other.", pick: "💧 Click a colour in your drawing to draw with it again."}[mkTool];
+}
+function mkSet(x, y, ch) {
+  const n = mkGridSize();
+  if (x < 0 || y < 0 || x >= n || y >= n) return;
+  mkGrid[y * n + x] = ch;
+  if (mkMirror) mkGrid[y * n + (n - 1 - x)] = ch;
+}
+function mkStamp(c) { const ch = mkChar(); for (const dy of mkOffsets()) for (const dx of mkOffsets()) mkSet(c.x + dx, c.y + dy, ch); }
+function mkSnap() { mkUndo.push(mkGrid.join("")); if (mkUndo.length > 60) mkUndo.shift(); mkRedo = []; }
+function mkFill(c) {
+  const n = mkGridSize(), ch = mkChar();
+  const from = start => {
+    const was = mkGrid[start];
+    if (was === ch) return;
+    const todo = [start];
+    while (todo.length) {
+      const i = todo.pop();
+      if (mkGrid[i] !== was) continue;
+      mkGrid[i] = ch;
+      const x = i % n;
+      if (x > 0) todo.push(i - 1);
+      if (x < n - 1) todo.push(i + 1);
+      if (i >= n) todo.push(i - n);
+      if (i < n * (n - 1)) todo.push(i + n);
+    }
+  };
+  from(c.y * n + c.x);
+  if (mkMirror) from(c.y * n + (n - 1 - c.x));
+}
+function mkCellAt(e, clamp = false) {
+  const n = mkGridSize(), r = $("makeBoard").getBoundingClientRect();
+  let x = Math.floor((e.clientX - r.left) / r.width * n), y = Math.floor((e.clientY - r.top) / r.height * n);
+  if (clamp) { x = Math.max(0, Math.min(n - 1, x)); y = Math.max(0, Math.min(n - 1, y)); }
+  return x >= 0 && y >= 0 && x < n && y < n ? {x, y} : null;
+}
 function mkPaintBoard() {
   const cv = $("makeBoard");
   if (!cv) return;
   if (!mkGrid) mkFresh();
-  const n = mkGridSize(), c = cv.getContext("2d"), size = cv.width / n, ink = S.hang.made_colours;
+  const n = mkGridSize(), c = cv.getContext("2d"), size = cv.width / n, ink = S.hang.made_colours, inks = mkInks();
   c.fillStyle = "#fffdf6"; c.fillRect(0, 0, cv.width, cv.height);
   mkGrid.forEach((ch, i) => {
     if (ch === ".") return;
-    c.fillStyle = ink[+ch];
+    c.fillStyle = ink[inks.indexOf(ch)] || "#1b1530";
     c.fillRect(i % n * size, Math.floor(i / n) * size, size, size);
   });
+  // What a click would do: the shape from its first corner, or the brush under the pointer.
+  const ghost = [], add = (x, y) => { if (x >= 0 && y >= 0 && x < n && y < n) { ghost.push([x, y]); if (mkMirror) ghost.push([n - 1 - x, y]); } };
+  if (mkHover && mkFrom && (mkTool === "line" || mkTool === "box")) {
+    if (mkTool === "line") lineCells(mkFrom, mkHover).forEach(p => mkOffsets().forEach(dy => mkOffsets().forEach(dx => add(p.x + dx, p.y + dy))));
+    else boxCells(mkFrom, mkHover).forEach(p => add(p.x, p.y));
+  } else if (mkFrom) add(mkFrom.x, mkFrom.y);
+  else if (mkHover && ["brush", "eraser", "line"].includes(mkTool)) mkOffsets().forEach(dy => mkOffsets().forEach(dx => add(mkHover.x + dx, mkHover.y + dy)));
+  else if (mkHover) add(mkHover.x, mkHover.y);
+  c.globalAlpha = .55;
+  c.fillStyle = mkTool === "eraser" || mkTool === "pick" ? "#ffffff" : ink[mkInk];
+  ghost.forEach(([x, y]) => c.fillRect(x * size, y * size, size, size));
+  c.globalAlpha = 1;
   c.strokeStyle = "#1b153018"; c.lineWidth = 1;
   for (let k = 1; k < n; k++) {
     c.beginPath(); c.moveTo(k * size + .5, 0); c.lineTo(k * size + .5, cv.height); c.stroke();
     c.beginPath(); c.moveTo(0, k * size + .5); c.lineTo(cv.width, k * size + .5); c.stroke();
   }
+  const undo = $("mkUndo"), redo = $("mkRedo"), tip = $("mkToolTip");
+  if (undo) undo.disabled = !mkUndo.length;
+  if (redo) redo.disabled = !mkRedo.length;
+  if (tip) tip.textContent = mkToolTip();
 }
-function mkDrawAt(e) {
-  const cv = e.target;
-  if (cv.id !== "makeBoard") return;
-  const n = mkGridSize(), r = cv.getBoundingClientRect();
-  const x = Math.floor((e.clientX - r.left) / r.width * n), y = Math.floor((e.clientY - r.top) / r.height * n);
-  if (x < 0 || y < 0 || x >= n || y >= n || y * n + x === mkLast) return;
-  mkLast = y * n + x;
-  mkGrid[mkLast] = mkInk < 0 ? "." : String(mkInk);
+function mkBoardDown(e) {
+  if (e.button > 0) return;
+  e.preventDefault();
+  PalStage.SFX.wake();
+  const c = mkCellAt(e);
+  if (!c) return;
+  if (mkTool === "pick") {
+    const at = mkInks().indexOf(mkGrid[c.y * mkGridSize() + c.x]);
+    if (at < 0) { tipFor("💧 That square is blank. Click a square with colour on it.", 4000); return; }
+    mkInk = at; mkTool = "brush"; PalStage.SFX.play("click"); mkSheet(true);
+    return;
+  }
+  if (mkTool === "fill") { mkSnap(); mkFill(c); PalStage.SFX.play("pop"); mkPaintBoard(); return; }
+  if (mkTool === "line" || mkTool === "box") {
+    if (!mkFrom) { mkFrom = c; PalStage.SFX.play("click"); mkPaintBoard(); return; }
+    mkSnap();
+    if (mkTool === "line") lineCells(mkFrom, c).forEach(mkStamp);
+    else { const ch = mkChar(); boxCells(mkFrom, c).forEach(p => mkSet(p.x, p.y, ch)); }
+    mkFrom = null;
+    PalStage.SFX.play("pop");
+    mkPaintBoard();
+    return;
+  }
+  mkSnap();
+  mkDown = true; mkLastCell = c;
+  try { e.target.setPointerCapture(e.pointerId); } catch (_) {}
+  mkStamp(c);
   mkPaintBoard();
 }
-$("makeSheet").addEventListener("pointerdown", e => { if (e.target.id === "makeBoard") { mkLast = -1; PalStage.SFX.wake(); try { e.target.setPointerCapture(e.pointerId); } catch (_) {} mkDrawAt(e); } });
-$("makeSheet").addEventListener("pointermove", e => { if (e.buttons && e.target.id === "makeBoard") mkDrawAt(e); });
+function mkBoardMove(e) {
+  const c = mkCellAt(e, mkDown);
+  mkHover = c;
+  if (mkDown && c && mkLastCell) { lineCells(mkLastCell, c).forEach(mkStamp); mkLastCell = c; }
+  mkPaintBoard();
+}
+function mkUndoRedo(back) {
+  const from = back ? mkUndo : mkRedo, to = back ? mkRedo : mkUndo;
+  if (!from.length) return;
+  to.push(mkGrid.join("")); mkGrid = from.pop().split(""); mkFrom = null;
+  PalStage.SFX.play("pop");
+  mkPaintBoard();
+}
+$("makeSheet").addEventListener("pointerdown", e => { if (e.target.id === "makeBoard") mkBoardDown(e); });
+$("makeSheet").addEventListener("pointermove", e => { if (e.target.id === "makeBoard") mkBoardMove(e); });
+$("makeSheet").addEventListener("pointerup", () => { mkDown = false; });
+$("makeSheet").addEventListener("pointercancel", () => { mkDown = false; });
+$("makeSheet").addEventListener("pointerout", e => { if (e.target.id === "makeBoard" && !mkDown) { mkHover = null; mkPaintBoard(); } });
+$("makeSheet").addEventListener("contextmenu", e => { if (e.target.id === "makeBoard") e.preventDefault(); });
 // Typing a name only changes the Make button, so the box keeps what's typed and where.
 $("makeSheet").addEventListener("input", e => {
   if (e.target.id !== "mkNameBox") return;
@@ -491,8 +601,13 @@ function mkClick(e) {
   else if (d.mkUnsell !== undefined) mkDo("market", {action: "unsell", item: d.mkUnsell}, () => tipFor("📦 You took it back. It's in 🎒 My things.", 4000));
   else if (d.mkKind !== undefined) { mkKind = d.mkKind; PalStage.SFX.play("click"); buildRoomButtons(); }
   else if (d.mkName !== undefined) { mkName = d.mkName; PalStage.SFX.play("click"); buildRoomButtons(); }
-  else if (d.mkInk !== undefined) { mkInk = +d.mkInk; el.parentElement.querySelectorAll("[data-mk-ink]").forEach(b => b.setAttribute("aria-pressed", b === el)); }
-  else if (d.mkWipe !== undefined) { mkFresh(); mkPaintBoard(); PalStage.SFX.play("whoosh"); }
+  else if (d.mkInk !== undefined) { mkInk = +d.mkInk; if (!["brush", "fill", "line", "box"].includes(mkTool)) mkTool = "brush"; PalStage.SFX.play("click"); mkSheet(true); }
+  else if (d.mkTool !== undefined) { mkTool = d.mkTool; mkFrom = null; PalStage.SFX.play("click"); mkSheet(true); }
+  else if (d.mkSize !== undefined) { mkSize = +d.mkSize; if (!["brush", "eraser", "line"].includes(mkTool)) mkTool = "brush"; PalStage.SFX.play("click"); mkSheet(true); }
+  else if (d.mkMirror !== undefined) { mkMirror = !mkMirror; PalStage.SFX.play("whoosh"); mkSheet(true); }
+  else if (d.mkUndo !== undefined) mkUndoRedo(true);
+  else if (d.mkRedo !== undefined) mkUndoRedo(false);
+  else if (d.mkWipe !== undefined) { mkSnap(); mkGrid.fill("."); mkFrom = null; mkPaintBoard(); PalStage.SFX.play("whoosh"); }
   else if (d.mkMake !== undefined) mkMake();
   else if (d.mkSel !== undefined) { mkSel = d.mkSel && d.mkSel !== mkSel ? d.mkSel : null; mkBin = mkSellPick = null; buildRoomButtons(); if (mkSel) $("roomButtons").scrollTop = 0; }
   else if (d.mkGive !== undefined) { mkGive = d.mkGive || null; mkBin = null; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
