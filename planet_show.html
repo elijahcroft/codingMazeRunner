@@ -467,7 +467,14 @@ function stepFarm(now) {
     Object.assign(rover, {x: fr.x, y: fr.y, px: fr.x, py: fr.y});
     const row = f.field[fr.y - 1], pop = (text, color, big, at) =>
       floaters.push({x: at ? at[0] : fr.x, y: at ? at[1] : fr.y, text, color, big, t0: now, life: big ? 1100 : 800});
-    if (fr.do === "pick") { row[fr.x - 1] = null; pop(`+${fr.pay}`, "#ffd36b", fr.gold); }
+    if (fr.do === "pick" && fr.giant) {   // a giant pumpkin goes all at once
+      const [gx, gy, n] = fr.giant;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) f.field[gy - 1 + j][gx - 1 + i] = null;
+      pop(`🎃 +${fr.pay}`, "#ffd36b", true);
+    }
+    else if (fr.do === "pick") { row[fr.x - 1] = null; pop(`+${fr.pay}`, "#ffd36b", fr.gold); }
+    else if (fr.do === "rotten") row[fr.x - 1] = null;
+    else if (fr.do === "water" && row[fr.x - 1]) row[fr.x - 1][3] = 1;
     else if (fr.do === "drill") { f.field[fr.at[1] - 1][fr.at[0] - 1] = null; pop(`${fr.gem ? "💎" : "💥"} +${fr.pay}`, "#ffd36b", true, fr.at); }
     else if (fr.do === "plant") row[fr.x - 1] = [fr.crop, 0, fr.gold ? 1 : 0];
     else if (fr.do === "dig") row[fr.x - 1] = null;
