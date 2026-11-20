@@ -42,9 +42,24 @@ class Making(Made):
         self.assertEqual(out["made"], [])
         self.assertTrue(server.room_do(self.mia, {"what": "wear", "slot": "hat", "item": out["item"]["key"]})["ok"])
 
-    def test_names_are_picked_not_typed(self):
-        self.assertEqual(self.make(self.mia, name="Something rude")["error"], "bad")
-        self.assertEqual(self.make(self.mia, "toy", "Cake")["error"], "bad")
+    def test_a_name_can_be_typed_and_is_tidied(self):
+        self.assertEqual(self.make(self.mia, name="  Super   <Cake>  🍰 ")["item"]["name"], "Super Cake")
+        self.assertEqual(self.make(self.mia, "toy", "Cake")["item"]["name"], "Cake")    # an idea from another kind is fine
+        self.assertEqual(len(self.make(self.mia, name="A" * 40)["item"]["name"]), pixel.MADE_NAME_MAX)
+
+    def test_a_blank_or_rude_name_is_refused_and_costs_nothing(self):
+        self.assertIn("Give it a name", self.make(self.mia, name="   ")["error"])
+        self.assertIn("Give it a name", self.make(self.mia, name="🍰🍰")["error"])
+        for rude in ("sh1t pie", "F U C K", "stupid Ben", "My butt"):
+            self.assertIn("different name", self.make(self.mia, name=rude)["error"], rude)
+        for fine in ("Glass lamp", "Hello kitty", "Peacock", "Grape", "Butter", "Seashell"):
+            self.assertTrue(pixel.made_name_ok(fine), fine)
+        self.assertEqual(server.pixel_entry(self.mia)["coins"], 100)
+
+    def test_the_grid_is_16_and_a_thing_made_on_the_old_12_grid_still_shows(self):
+        self.assertEqual(N, 16)
+        old = {"size": 12, "palette": list(pixel.DRAW_COLOURS), "rows": ["111", "1.."]}
+        self.assertEqual(server.made_pal(old), {"size": 3, "palette": list(pixel.DRAW_COLOURS), "frames": ["...1111.."]})
 
     def test_a_blank_or_tiny_picture_says_draw_more(self):
         self.assertIn("Draw a bit more", self.make(self.mia, rows=["." * N] * N)["error"])
@@ -215,3 +230,75 @@ class Using(Made):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Coded(Made):
+    """💻 A home thing can have code: clicking it at home runs its on_click."""
+    CODE = 'def on_click():\n    jump()\n    say("Hi")\n'
+
+    def lamp_at_home(self):
+        key = self.make(self.mia, "home", "Lamp")["item"]["key"]
+        server.room_do(self.mia, {"what": "home", "who": "mine"})
+        self.assertTrue(server.room_do(self.mia, {"what": "furnish", "key": key, "x": 200, "y": .5})["ok"])
+        home = server.home_of(server.pixel_entry(self.mia))
+        return key, next(i for r in server.home_rooms(home) for i in r["items"] if i["key"] == key)
+
+    def save(self, p, key, code):
+        return server.made_code_save(p, {"key": key, "code": code})
+
+    def test_only_a_home_thing_takes_code(self):
+        snack = self.make(self.mia)["item"]["key"]
+        self.assertEqual(self.save(self.mia, snack, self.CODE)["error"], "bad")
+        key, _ = self.lamp_at_home()
+        self.assertEqual(self.save(self.ben, key, self.CODE)["error"], "bad")      # not Ben's
+        self.assertTrue(self.save(self.mia, key, self.CODE)["ok"])
+        self.assertEqual(server.made_item(server.pixel_entry(self.mia), key)["code"], self.CODE)
+        self.assertTrue(self.save(self.mia, key, "  ")["ok"])
+        self.assertNotIn("code", server.made_item(server.pixel_entry(self.mia), key))
+
+    def test_the_home_marks_it_coded_and_a_click_plays_it_for_everyone_there(self):
+        key, item = self.lamp_at_home()
+        view = lambda: server.home_view(self.mia, self.mia)["items"]
+        self.assertNotIn("coded", view()[0])
+        self.save(self.mia, key, self.CODE)
+        self.assertTrue(view()[0]["coded"])
+        out = server.room_do(self.mia, {"what": "poke", "piece": server.MADE_ROW + item["id"]})
+        self.assertTrue(out["ok"], out)
+        poke = self.events("poke")[-1]
+        self.assertEqual(poke["piece"], server.MADE_ROW + item["id"])
+        # say("Hi") isn't on the tap list, and typing is off, so friends don't see the words.
+        self.assertEqual([s["do"] for s in poke["steps"]], ["jump"])
+        self.assertEqual(item["clicks"], 1)
+
+    def test_a_bug_tells_the_owner_the_line(self):
+        key, item = self.lamp_at_home()
+        self.save(self.mia, key, "def on_click():\n    jumpp()\n")
+        out = server.room_do(self.mia, {"what": "poke", "piece": server.MADE_ROW + item["id"]})
+        self.assertEqual(out["line"], 2)
+
+    def test_try_runs_the_code_without_saving(self):
+        key, _ = self.lamp_at_home()
+        out = server.pixel_post("/pixel/thing/try", {"id": self.mia["id"], "key": key, "code": self.CODE, "clicks": 1})
+        self.assertEqual([s["do"] for s in out["steps"]], ["jump", "say"])
+        self.assertNotIn("code", server.made_item(server.pixel_entry(self.mia), key))
+
+    def test_the_code_goes_with_it_as_a_present(self):
+        key, _ = self.lamp_at_home()
+        self.save(self.mia, key, self.CODE)
+        self.spot(self.mia).update(loc=0, x=100)
+        self.assertTrue(self.give(self.mia, self.ben, key)["ok"])
+        self.assertEqual(server.pixel_entry(self.ben)["made"][0]["code"], self.CODE)
+
+
+class TeacherNames(Made):
+    def test_the_teacher_sees_typed_names_and_can_rename_or_hide_one(self):
+        typed = self.make(self.mia, "toy", "Zoomy")["item"]
+        self.make(self.ben, "toy", "Ball")            # an idea from the list isn't shown
+        listed = server.pixel_teacher({"action": "made_list"})["things"]
+        self.assertEqual([(t["student"], t["name"]) for t in listed], [("Mia", "Zoomy")])
+        out = server.pixel_teacher({"action": "made_rename", "id": self.mia["id"], "thing": typed["key"], "name": "Rocket car"})
+        self.assertEqual(out["name"], "Rocket car")
+        out = server.pixel_teacher({"action": "made_rename", "id": self.mia["id"], "thing": typed["key"], "name": ""})
+        self.assertEqual(out["name"], "Toy")
+        self.assertEqual(server.made_item(server.pixel_entry(self.mia), typed["key"])["name"], "Toy")
+        self.assertEqual(server.pixel_teacher({"action": "made_list"})["things"], [])

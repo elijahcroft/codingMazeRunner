@@ -571,6 +571,33 @@
   .room-buttons .mk-chips button small { font-size: 11px; }
   .room-buttons .me-note .mk-wipe { display: inline; min-height: 0; padding: 2px 8px; margin-left: 4px; font-size: 13px; }
   .room-buttons .mk-go:not(:disabled) { background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; }
+  /* ✏️ Drawing a thing fills the whole screen: a big grid on the left, everything else on the right. */
+  .mk-sheet { padding: 10px; place-items: stretch; z-index: 60; }     /* over the Hang out's 🎁 surprise and banners */
+  .mk-studio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 16px; padding: 14px 16px; min-height: 0; overflow: auto; }
+  .mk-draw { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 0; }
+  .mk-draw h2 { margin: 0; font-size: 24px; font-weight: 900; }
+  .mk-sheet .draw-board { width: min(100%, calc(100vh - 170px)); height: auto; aspect-ratio: 1; border: 4px solid #1b1530; border-radius: 10px;
+    image-rendering: pixelated; cursor: crosshair; touch-action: none; background: #fffdf6; }
+  .mk-sheet .draw-inks { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .mk-sheet .draw-inks button { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 3px solid #1b1530; font-size: 20px; cursor: pointer; }
+  .mk-sheet .draw-inks button[aria-pressed="true"] { outline: 4px solid #376dba; outline-offset: 3px; }
+  .mk-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .mk-side h4 { margin: 6px 0 0; font-size: 17px; font-weight: 900; }
+  .mk-side button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 4px; border: 2px solid #1b1530;
+    border-radius: 12px; background: #fffdf6; font: inherit; font-weight: 800; cursor: pointer; }
+  .mk-side button[aria-pressed="true"] { background: #ffd27a; }
+  .mk-side button:disabled { opacity: .55; cursor: default; }
+  .mk-side .mk-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .mk-side .mk-chips.mk-kinds { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .mk-side .mk-chips button { font-size: 13px; line-height: 1.15; }
+  .mk-side .mk-chips button span { font-size: 22px; }
+  .mk-side .mk-chips button small { font-size: 11px; }
+  .mk-name { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 3px solid #1b1530; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 800; }
+  .mk-side > button { flex-direction: row; gap: 8px; }
+  .mk-side .mk-big { padding: 12px; font-size: 19px; }
+  .mk-side .mk-go:not(:disabled) { background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; }
+  .mk-side .me-note { margin: 0; }
+  @media (max-width: 760px) { .mk-studio { grid-template-columns: 1fr; } .mk-sheet .draw-board { width: min(100%, 70vh); } }
   /* ✨ New in the Hang out: a one-time card, big rows that jump to each new thing. */
   #hangNews { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 10px; background: #1b153055; }
   #hangNews[hidden] { display: none; }
@@ -1298,6 +1325,10 @@
     <p style="margin:6px 0 8px">Click a word to add it to your code.</p>
     <dl class="book" id="book"></dl>
   </div>
+</section>
+
+<section id="makeSheet" class="sheet mk-sheet" role="dialog" aria-modal="true" aria-label="Make a thing" hidden>
+  <div class="panel mk-studio" id="makeStudio"></div>
 </section>
 
 <section id="thingSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Code your thing" hidden>

@@ -2352,7 +2352,8 @@ const PalHang = (() => {
     box(g, 0, ROOM_FLOOR - 4, W, 5, 0, "#fffdf6");
     if (below >= 0) stairsDown(g, STAIRS_X[(floor - 1) % 2], ladderRoom(room) && ladderRoom(rooms[below]));
     // Normal size sits beside a pal, and like a pal it's smaller at the back.
-    for (const item of roomItems(home, slot).sort((a, b) => a.y - b.y)) drawPiece(g, item, item.x, seatFeet(item.y), PalStage.scaleAt(item.y));
+    // A ✏️ home thing with 💻 code isn't painted in: it stands in the room on its own, to move when it's clicked.
+    for (const item of roomItems(home, slot).sort((a, b) => a.y - b.y)) if (!item.coded) drawPiece(g, item, item.x, seatFeet(item.y), PalStage.scaleAt(item.y));
   }
   /** The piece of furniture at a spot in a home, frontmost first. A painting on the wall counts. */
   function furnitureAt(home, x, y) {

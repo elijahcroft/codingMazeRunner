@@ -6527,7 +6527,7 @@ def pixel_state(p):
                      "thing_start": pixel.THING_START,
                      "mywear": entry["mywear"], "my_wear_price": pixel.MY_WEAR_PRICE, "my_wear_max": pixel.MY_WEAR_MAX,
                      "made": entry["made"], "holding": entry["holding"], "made_kinds": pixel.MADE_KINDS, "made_names": pixel.MADE_NAMES,
-                     "made_max": pixel.MADE_MAX, "made_grid": pixel.MADE_GRID, "made_colours": pixel.DRAW_COLOURS, "give_near": pixel.GIVE_NEAR,
+                     "made_max": pixel.MADE_MAX, "made_grid": pixel.MADE_GRID, "made_name_max": pixel.MADE_NAME_MAX, "made_colours": pixel.DRAW_COLOURS, "give_near": pixel.GIVE_NEAR,
                      "market_prices": pixel.MARKET_PRICES, "market_each": pixel.MARKET_EACH,
                      "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry),
                      "pets": entry["pets"], "pet_out": entry["pet_out"], "eggs": entry["eggs"], "pet_kinds": pixel.PETS,
@@ -8415,7 +8415,8 @@ def home_view(owner, p):
     after = pixel.HOME_LEVELS[level + 1] if level + 1 < len(pixel.HOME_LEVELS) else None
     out = {"name": hang_name(owner), "mine": owner is p,
            "rooms": [{"kind": room_kind(r), "name": room_name(r), "wall": r["wall"], "floor": r["floor"], "at": r["at"]} for r in rooms],
-           "items": [dict(i, x=i["x"] + room_left(home, n)) for n, r in enumerate(rooms) for i in r["items"]],
+           "items": [dict(i, x=i["x"] + room_left(home, n), **({"coded": True} if made_code(entry, i["key"]) else {}))
+                     for n, r in enumerate(rooms) for i in r["items"]],
            "house": [pixel.HOUSE_W, pixel.HOUSE_H],
            "more": len(home["rooms"]) < len(pixel.HOME_ROOMS), "points": points, "level": level, "next": after and after[1],
            "things": home_things(home),
@@ -9049,7 +9050,10 @@ def thing_poke(p, spot, data):
     now = time.time()
     host = home_owner(spot["loc"]) if spot["loc"] else None
     rows = [r for room in home_rooms(home_of(pixel_entry(host))) for r in room["art"]] if host else [] if spot["loc"] else pixel_class.get("placed", [])
-    row = next((r for r in rows if r["id"] == data.get("piece")), None)
+    piece = data.get("piece")
+    if host and type(piece) is int and piece > MADE_ROW:
+        return made_poke(p, spot, host, piece - MADE_ROW)
+    row = next((r for r in rows if r["id"] == piece), None)
     owner = row and players.get(row["owner"])
     code = owner and pixel_entry(owner)["things"].get(row["key"])
     if not code:
@@ -9064,6 +9068,26 @@ def thing_poke(p, spot, data):
         return {"error": f"{row['by']}'s code has a bug, so nothing happened." if owner is not p else out["error"], "line": out["line"]}
     steps, row["look"] = pixel.thing_steps(out["steps"], len(row["pal"]["frames"]), pixel_room["words"], row.get("look"))
     room_event("poke", loc=spot["loc"], piece=row["id"], seat=spot["seat"], steps=steps, look=row["look"])
+    pixel_save_soon()
+    return {"ok": True}
+
+
+def made_poke(p, spot, host, n):
+    """Someone clicked a coded ✏️ home thing: its on_click runs and everyone in the home sees it."""
+    now, entry = time.time(), pixel_entry(host)
+    item = next((i for r in home_rooms(home_of(entry)) for i in r["items"] if i["id"] == n), None)
+    code = item and made_code(entry, item["key"])
+    if not code:
+        return {"error": "bad"}
+    if now - spot.get("poked", 0) < pixel.THING_GAP:
+        return {"error": "wait"}
+    spot["poked"] = now
+    item["clicks"] = item.get("clicks", 0) + 1
+    out = pixel.run_thing(code, made_pal(item["art"]), item["clicks"], seed=n)
+    if out["error"]:
+        return {"error": f"{hang_name(host)}'s code has a bug, so nothing happened." if host is not p else out["error"], "line": out["line"]}
+    steps, item["look"] = pixel.thing_steps(out["steps"], 1, pixel_room["words"], item.get("look"))
+    room_event("poke", loc=spot["loc"], piece=MADE_ROW + n, seat=spot["seat"], steps=steps, look=item["look"])
     pixel_save_soon()
     return {"ok": True}
 
@@ -9243,8 +9267,8 @@ def made_out(entry):
     return {"made": entry["made"], "mywear": entry["mywear"], "wear": entry["wear"], "holding": entry["holding"], "coins": entry["coins"]}
 
 
-def made_new(entry, kind, name, art, by):
-    """A new thing with a student's things, with its own key."""
+def made_new(entry, kind, name, art, by, code=None):
+    """A new thing with a student's things, with its own key. A home thing can have code."""
     if kind in pixel.MY_WEAR_SLOTS:
         entry["mywear_n"] = entry.get("mywear_n", 0) + 1
         item = {"key": f"my:{entry['mywear_n']}", "slot": kind, "name": name, "art": art, "by": by}
@@ -9252,8 +9276,49 @@ def made_new(entry, kind, name, art, by):
     else:
         entry["made_n"] = entry.get("made_n", 0) + 1
         item = {"key": f"mk:{entry['made_n']}", "kind": kind, "name": name, "art": art, "by": by}
+        if code:
+            item["code"] = code
         entry["made"].append(item)
     return item
+
+
+def made_pal(art):
+    """A ✏️ Make picture as a one-frame drawing, standing on its bottom row, for run_thing."""
+    rows = art["rows"]
+    size = max(len(rows), max(len(r) for r in rows))
+    left = (size - len(rows[0])) // 2
+    grid = ["." * size] * (size - len(rows)) + ["." * left + r + "." * (size - left - len(r)) for r in rows]
+    return {"size": size, "palette": art["palette"], "frames": ["".join(grid)]}
+
+
+MADE_ROW = 100000      # a coded home thing clicked in a home is "placed" thing MADE_ROW + its item number
+
+
+def made_code(entry, key):
+    """The code on a home thing this student drew or was given, or None."""
+    item = made_item(entry, key)
+    return item.get("code") if item and item["kind"] == "home" else None
+
+
+def made_code_save(p, data):
+    """💻 Saves (or, when empty, takes off) the code on one of this student's home things."""
+    entry, code = pixel_entry(p), data.get("code")
+    item = made_item(entry, data.get("key"))
+    if not item or item["kind"] != "home" or not isinstance(code, str) or len(code) > pixel.MAX_CODE:
+        return {"error": "bad"}
+    if code.strip():
+        item["code"] = code
+    else:
+        item.pop("code", None)
+    home = home_of(entry)
+    for room in home_rooms(home):
+        for i in room["items"]:
+            if i["key"] == item["key"]:
+                i.pop("look", None)        # new code starts from the thing as it was drawn
+                i["clicks"] = 0
+    room_event("home", loc=home["id"])
+    pixel_save_soon()
+    return {"ok": True}
 
 
 def made_take(p, spot, key):
@@ -9290,8 +9355,13 @@ def made_put_away(p, spot, item):
 def room_make(p, data):
     entry, kind, name = pixel_entry(p), data.get("kind"), data.get("name")
     info = pixel.MADE_KINDS.get(kind) if isinstance(kind, str) else None
-    if not info or name not in pixel.MADE_NAMES[kind]:
+    if not info:
         return {"error": "bad"}
+    name = pixel.made_name(name)
+    if not name:
+        return {"error": "Give it a name first! Type one, or tap an idea."}
+    if not pixel.made_name_ok(name):
+        return {"error": "Please pick a different name. Friends will see it!"}
     art = made_art(data.get("rows"))
     if not art or sum(c != "." for row in art["rows"] for c in row) < 3:
         return {"error": "Draw a bit more first! Click the squares to colour them in."}
@@ -9330,7 +9400,7 @@ def room_give(p, spot, data):
     spot["gave"] = now
     made_take(p, spot, key)
     kind = item["slot"] if wearing else item["kind"]
-    gift = made_new(theirs, kind, item["name"], item["art"], item.get("by") or hang_name(p))
+    gift = made_new(theirs, kind, item["name"], item["art"], item.get("by") or hang_name(p), item.get("code"))
     gift["from"] = hang_name(p)
     # Over to the friend, as for a high five, so everyone sees it handed over.
     spot["x"] = max(8, min(room_width(spot) - 8, other["x"] + (-24 if spot["x"] <= other["x"] else 24)))
@@ -11113,6 +11183,33 @@ def pixel_teacher(data):
     if action == "room":
         room_set(data.get("on"))
         return {"ok": True}
+    if action == "made_list":             # ✏️ things with a name a student typed, newest first
+        out = []
+        for q in players.values():
+            entry = q.get("pixel")
+            for t in (entry or {}).get("made", []) + (entry or {}).get("mywear", []):
+                kind = t.get("kind") or t.get("slot")
+                if kind in pixel.MADE_KINDS and t["name"] not in pixel.MADE_NAMES[kind] and t["name"] != pixel.MADE_KINDS[kind]["name"]:
+                    out.append({"id": q["id"], "student": q["name"], "key": t["key"], "name": t["name"], "by": t.get("by", ""),
+                                "icon": pixel.MADE_KINDS[kind]["icon"]})
+        return {"ok": True, "things": out[::-1]}
+    if action == "made_rename":           # a new name, or "" to hide it (the thing is just called "Toy")
+        q = players.get(data.get("id")) if isinstance(data.get("id"), str) else None
+        t = q and q.get("pixel") and made_any(pixel_entry(q), data.get("thing"))
+        kind = t and (t.get("kind") or t.get("slot"))
+        if not t or kind not in pixel.MADE_KINDS:
+            return {"error": "That thing isn't there any more."}
+        name = pixel.made_name(data.get("name")) or pixel.MADE_KINDS[kind]["name"]
+        t["name"] = name
+        home = home_of(pixel_entry(q))
+        if any(i["key"] == t["key"] for r in home_rooms(home) for i in r["items"]):
+            for r in home_rooms(home):
+                for i in r["items"]:
+                    if i["key"] == t["key"]:
+                        i["name"] = name
+            room_event("home", loc=home["id"])
+        pixel_save_soon()
+        return {"ok": True, "name": name}
     if action == "museum_list":
         return {"ok": True, "open": museum_open(), "works": museum_teacher_list(), "paint": paint_kit()}
     if action == "museum_remove":
@@ -11313,6 +11410,8 @@ def pixel_post(path, data):
             return room_do(p, data)
         if path == "/pixel/thing/save":
             return thing_save(p, data)
+        if path == "/pixel/made/code":
+            return made_code_save(p, data)
         if path == "/pixel/free/shows":       # 📼 My shows: keep this one and start a new one, open one, or delete one
             if not pixel_free_open(entry):
                 return {"error": "🔒 The Free stage opens with My Move."}
@@ -11352,7 +11451,9 @@ def pixel_post(path, data):
         code = code_in(data)[:pixel.MAX_CODE + 1]
     if path == "/pixel/thing/try":           # runs outside the lock, like a mission
         with lock:
-            drawing = next((d for d in entry["drawings"] if d["key"] == data.get("key")), None)
+            made = made_item(entry, data.get("key"))
+            drawing = made_pal(made["art"]) if made and made["kind"] == "home" else \
+                next((d for d in entry["drawings"] if d["key"] == data.get("key")), None)
         clicks = data.get("clicks")
         if not drawing or not isinstance(clicks, int) or isinstance(clicks, bool):
             return {"error": "bad"}

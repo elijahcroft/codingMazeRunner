@@ -57,6 +57,9 @@
   .museum-list figure { margin: 0; padding: 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fffdf6; display: grid; gap: 4px; }
   .museum-list canvas { width: 100%; height: auto; image-rendering: pixelated; border: 3px solid #8a5a33; }
   .museum-list figcaption { font-size: 13px; }
+  .made-list { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  .made-list td { padding: 6px 4px; border-top: 1px solid #0001; vertical-align: middle; }
+  .made-list input { width: 11em; padding: 4px 6px; font: inherit; }
   #muralPic { display: block; width: 100%; max-width: 440px; height: auto; image-rendering: pixelated; border: 2px solid var(--ink); border-radius: 10px; background: #fffdf6; }
   .mural-side { flex: 1; min-width: 220px; display: grid; gap: 7px; align-content: start; }
   .mural-side select { max-width: 100%; padding: 5px; border: 2px solid var(--ink); border-radius: 8px; font: inherit; }
@@ -175,6 +178,14 @@
     <div id="museumList" class="museum-list"></div>
   </div>
 
+  <h2>✏️ Names students typed</h2>
+  <div class="card">
+    <div class="row"><button class="btn" id="madeLook">👀 See the names</button></div>
+    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">Students name the things they make in ✏️ Make. Rude words are turned away, but a name can still be unkind. Rename one, or press Hide to call it just “Toy”, “Snack” and so on. Friends see the new name straight away.</p>
+    <p id="madeNote" aria-live="polite" hidden></p>
+    <table class="made-list" id="madeList"></table>
+  </div>
+
   <h2>Just now</h2>
   <div class="card"><ul class="feed" id="feed"></ul></div>
 </div>
@@ -283,6 +294,26 @@ async function showMuseum() {
   });
 }
 $("museumLook").addEventListener("click", showMuseum);
+// ✏️ Names students typed for the things they made, newest first, to rename or hide.
+async function showMade() {
+  const out = await call({action: "made_list"}).catch(() => null);
+  if (!out || out.error) { $("madeNote").hidden = false; $("madeNote").textContent = "Couldn't reach the server."; return; }
+  $("madeList").innerHTML = out.things.length ? out.things.map(t => `<tr><td>${esc(t.icon)} <b>${esc(t.name)}</b></td><td>${esc(t.student)}${t.by && t.by !== t.student ? ` (made by ${esc(t.by)})` : ""}</td>
+    <td><input aria-label="New name for ${esc(t.name)}" maxlength="20" value="${esc(t.name)}"> <button class="btn" data-rename="${esc(t.key)}" data-pid="${esc(t.id)}">✏️ Rename</button>
+    <button class="btn" data-hide="${esc(t.key)}" data-pid="${esc(t.id)}">🙈 Hide</button></td></tr>`).join("")
+    : `<tr><td style="color:var(--soft)">No typed names yet.</td></tr>`;
+}
+$("madeLook").addEventListener("click", showMade);
+$("madeList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-rename], [data-hide]");
+  if (!b) return;
+  b.disabled = true;
+  const name = b.dataset.hide ? "" : b.closest("td").querySelector("input").value;
+  const out = await call({action: "made_rename", id: b.dataset.pid, thing: b.dataset.hide || b.dataset.rename, name}).catch(() => null);
+  $("madeNote").hidden = false;
+  $("madeNote").textContent = !out ? "Couldn't reach the server." : out.error || `Now called “${out.name}”.`;
+  showMade();
+});
 $("museumList").addEventListener("click", async e => {
   const b = e.target.closest("[data-takedown]");
   if (!b || !confirm(`Take down “${b.dataset.title}” by ${b.dataset.by}? It goes from the Museum, and every copy goes from everyone's homes.`)) return;
