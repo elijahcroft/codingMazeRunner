@@ -63,7 +63,7 @@ function buildPetPane(box) {
   const outI = S.hang.pet_out;
   if (petNaming >= 0 && pets[petNaming]) {
     const pet = pets[petNaming];
-    html += `<div class="mk-card"><canvas data-petpic="${esc(pet.kind)}" data-zoom="4"></canvas><p><b>Pick a name for your ${esc(petName(pet.kind).toLowerCase())}</b><br><small>Now: ${esc(pet.name)}</small></p></div>
+    html = `<div class="mk-card"><canvas data-petpic="${esc(pet.kind)}" data-zoom="4"></canvas><p><b>Pick a name for your ${esc(petName(pet.kind).toLowerCase())}</b><br><small>Now: ${esc(pet.name)}</small></p></div>
       <div class="mk-chips">` + [petName(pet.kind), ...(S.hang.pet_names || [])].map(n =>
         `<button data-pet-name="${esc(n)}" aria-pressed="${n === pet.name}">${esc(n)}</button>`).join("") +
       `</div><button class="wide" data-pet-naming="-1"><span>✔</span>Done</button>`;
@@ -73,7 +73,7 @@ function buildPetPane(box) {
   }
   if (petCollars && pets[outI]) {
     const pet = pets[outI], kinds = S.hang.collar_kinds || {}, have = S.hang.collars || [];
-    html += `<div class="mk-card"><canvas data-petpic="${esc(pet.kind)}" data-zoom="4"></canvas><p><b>A collar for ${esc(pet.name)}</b><br><small>Buy one once, then any pet can wear it.</small></p></div>` +
+    html = `<div class="mk-card"><canvas data-petpic="${esc(pet.kind)}" data-zoom="4"></canvas><p><b>A collar for ${esc(pet.name)}</b><br><small>Buy one once, then any pet can wear it.</small></p></div>` +
       `<button data-pet-collar="" aria-pressed="${!pet.collar}"><span>🚫</span>No collar</button>` +
       Object.entries(kinds).map(([k, c]) => `<button data-pet-collar="${k}" aria-pressed="${pet.collar === k}"${have.includes(k) || S.hang.coins >= c.price ? "" : ' aria-disabled="true" class="dear"'}>` +
         `<span class="collar-swatch collar-${k}"></span>${esc(c.name)}<small>${pet.collar === k ? "✅ On" : have.includes(k) ? "Yours" : `🪙 ${c.price}`}</small></button>`).join("") +
@@ -84,7 +84,7 @@ function buildPetPane(box) {
   }
   if (petHats && pets[outI]) {
     const pet = pets[outI], hats = (S.hang.gifts || []).filter(k => (S.hang.catalog[k] || {}).slot === "hat");
-    html += `<div class="mk-card"><canvas data-petpic="${esc(pet.kind)}" data-zoom="4"></canvas><p><b>Pick a hat for ${esc(pet.name)}</b><br><small>Any hat you have!</small></p></div>` +
+    html = `<div class="mk-card"><canvas data-petpic="${esc(pet.kind)}" data-zoom="4"></canvas><p><b>Pick a hat for ${esc(pet.name)}</b><br><small>Any hat you have!</small></p></div>` +
       `<button data-pet-hat="" aria-pressed="${!pet.hat}"><span>🚫</span>No hat</button>` +
       hats.map(k => `<button data-pet-hat="${esc(k)}" aria-pressed="${pet.hat === k}"><canvas data-pic="${esc(k)}"></canvas>${esc(S.hang.catalog[k].name)}</button>`).join("") +
       (hats.length ? "" : `<p class="me-note">No hats yet! Finish a mission to open a gift box, or buy one in 🛍️ Shop.</p>`) +
