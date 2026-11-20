@@ -428,6 +428,8 @@ class Show:
 
     # 🐾 A pet on stage: pretend, like wear(). Any of the Hang out's pets, and a few friendly words.
     def c_pet(self, name, *args):
+        if len(args) > 1:
+            raise BotError('pet() takes one pet, like  pet("puppy") . To swap pets, write pet() again on a new line.')
         word = args[0].strip().lower() if len(args) == 1 and isinstance(args[0], str) else None
         if not args or word == "none":
             if self.pet:
@@ -438,7 +440,8 @@ class Show:
         if kind not in PETS:
             close = difflib.get_close_matches(word or "", list(PETS) + list(PET_ALIASES), n=1, cutoff=.6)
             pick = PET_ALIASES.get(close[0], close[0]) if close else "puppy"
-            raise BotError(f'I don\'t know a "{args[0] if args else ""}" pet. Try  pet("{pick}") . The pets are: {word_list(PETS)}.')
+            raise BotError(f'I don\'t know a "{args[0] if args else ""}" pet. Try  pet("{pick}") . '
+                           f'Some more: {word_list(["kitten", "bunny", "frog", "panda", "unicorn", "dragon"])}.')
         self.pet = kind
         self.step("pet", kind=kind)
 
@@ -2772,7 +2775,10 @@ EGGS = {"egg": {"name": "Pet egg", "price": 40, "icon": "🥚"},
         "golden": {"name": "Golden egg", "price": 200, "icon": "🥚"},
         "snow": {"name": "Snow egg", "price": 120, "icon": "🥚", "season": "winter"}}
 PET_ALIASES = {"dog": "puppy", "cat": "kitten", "pig": "piggy", "piglet": "piggy", "rabbit": "bunny", "chicken": "chick",
-               "duck": "chick", "bird": "owl", "star cat": "starcat", "baby dragon": "dragon", "rainbow slime": "slime"}
+               "duck": "chick", "bird": "owl", "star cat": "starcat", "baby dragon": "dragon", "rainbow slime": "slime",
+               "doggy": "puppy", "doggie": "puppy", "pup": "puppy", "kitty": "kitten", "bunny rabbit": "bunny", "froggy": "frog",
+               "tortoise": "turtle", "bear": "polarbear", "polar bear": "polarbear", "arctic fox": "arcticfox",
+               "snowy owl": "snowowl", "deer": "reindeer", "hamster": "hamster"}
 PET_WARM = 5               # taps to hatch an egg
 SHINY_ODDS = 15            # about one hatch in this many is ✨ shiny: a golden outline and sparkles
 # 🎉 Once the class party meter has brought every reward, each full meter is an egg for everyone:
