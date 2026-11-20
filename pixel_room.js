@@ -230,6 +230,7 @@ function buildRoomButtons() {
   box.classList.remove("games-pane");
   box.classList.toggle("words", roomPane === "say");
   $("hangView").classList.toggle("chesting", roomPane === "chest");
+  $("hangView").classList.toggle("decorating", roomPane === "shop" || roomPane === "home");     // fewer cards above the buttons
   box.classList.toggle("me-pane", ["me", "art", "shop", "home", "mural", "pets"].includes(roomPane));
   const big = ([icon, word, what, name]) => {
     const code = tapCode(what, name);
@@ -366,7 +367,6 @@ function buildShopPane(box) {
   const now = all.filter(([key, item]) => !mine(key, item) && coins >= item.price), later = all.filter(([key, item]) => !mine(key, item) && coins < item.price);
   const done = all.filter(([key, item]) => mine(key, item));
   box.innerHTML = tabs +
-    (shopTab === "furniture" ? `<p class="me-note">Buy things more than once! At home, ✋ pick one up to paint it.</p>` : "") +
     (now.length ? `<h4>🪙 You can buy these now</h4>` + now.map(tile).join("") : "") +
     (later.length ? `<h4>💰 Save up: click one to ⭐ wish for it</h4>` + later.map(tile).join("") : "") +
     (shopTab === "wear" ? `<button class="wide" data-pane="me"><span>✏️</span>Wear my drawing<small>🪙 ${S.hang.my_wear_price} · Make it in 🧢 Me</small></button>` : "") +
@@ -432,6 +432,15 @@ function homeLevelCard(home) {
     <i class="goal-bar"><i style="width:${part}%"></i></i>
     <small>${after ? `${after[1] - home.points} more point${after[1] - home.points === 1 ? "" : "s"} to <b>${esc(after[0])}</b>` : "The best home there is! 👑"}</small></p>`;
 }
+// The same, in one short line above your own home's tabs, with the way out beside it.
+function homeLevelLine(home) {
+  const levels = S.hang.levels, now = levels[home.level], after = levels[home.level + 1];
+  const part = after ? Math.max(0, Math.min(100, Math.round((home.points - now[1]) / (after[1] - now[1]) * 100))) : 100;
+  return `<div class="home-line"><span><span><b>🏡 ${esc(now[0])}</b> · ⭐ ${home.points} points</span><i class="goal-bar"><i style="width:${part}%"></i></i></span>` +
+    `<button data-home="out"><span>🚪</span>Outside</button></div>`;
+}
+let homeTab = "things";
+const HOME_TABS = [["things", "🛋️", "My things"], ["rooms", "🚪", "Rooms"], ["look", "🎨", "Walls & floors"], ["prizes", "🏆", "Prizes"]];
 function homeGrew(name) {
   if (!name) return;
   banner(`🏡 YOUR HOME GREW! 🏡<small>It's a ${esc(name)} now! Look in 🏠 Home for your prize.</small>`, 6000, true);
@@ -449,7 +458,7 @@ function openHouseCard(home) {
       <button class="wide" data-house-close="1"><span>🚪</span>Close the door</button></div>`;
   }
   if (!home || home.things < 3)
-    return `<p class="me-note">🎉 Open house: put 3 things out first! Pick a thing below, then click the floor.</p>`;
+    return `<p class="me-note">🎉 Open house: put 3 things out first! Then you can invite everyone in.</p>`;
   if (home.house_cool > 0) {
     const mins = Math.ceil(home.house_cool / 60);
     return `<p class="me-note">🎉 Open house: try again in ${mins} minute${mins === 1 ? "" : "s"}.</p>`;
@@ -492,24 +501,37 @@ function buildHomePane(box) {
       `<button data-size="${i}" aria-pressed="${(held.size === undefined ? 1 : held.size) === i}"><span>${["🐭", "🙂", "🐘"][i]}</span>${word}</button>`).join("") +
     `<button class="wide" data-flip="1"><span>🔁</span>Flip it round</button>` : "";
   const prizes = Object.entries({...furniture, ...walls, ...floors}).filter(([key, item]) => item.prize && !stuff.includes(key));
-  box.innerHTML = (held ? "" : openHouseCard(home) + homeLevelCard(home) +     // a thing in hand: what to do with it comes first
-    `<p class="me-note">Get points: ⭐ 1 for each thing you put out, ⭐ 2 for a drawing with code. ⭐ 3 for each room, and ⭐ 1 for each ❤️ from a friend.</p>`) +
-    `<p class="me-note"><b>${esc(room.name)}</b> · ${note}</p>` +
-    `<button class="wide" data-moving="1" aria-pressed="${moving || !!held}"><span>✋</span>${moving || held ? "Done" : "Move or paint my things"}</button>` +
-    style + (held ? `<button class="wide" data-away="${furnArmed.piece}"><span>📦</span>Put it away</button>` : "") +
-    `<h4>🛋️ Your things</h4>` + Object.keys(furniture).filter(have).map(key =>
-      `<button data-furn="${key}" aria-pressed="${!!furnArmed && !furnArmed.piece && furnArmed.key === key}"><canvas data-furnpic="${key}"></canvas>${esc(furniture[key].name)}<small>${outOf(key)} of ${copies(key)} out</small></button>`).join("") +
-    madeHomeTiles(home) + paintingHomeTiles(home) +
-    `<p class="me-note">Want more? You can buy things more than once in the 🛍️ Shop.</p>` + rooms +
-    `<h4>🎨 Walls and floors for the ${esc(room.name.toLowerCase())}</h4>` + [...Object.keys(walls), ...Object.keys(floors)].filter(have).map(key =>
+  const doing = `<p class="me-note"><b>${esc(room.name)}</b> · ${note}</p>` +
+    `<button class="wide" data-moving="1" aria-pressed="${moving || !!held}"><span>✋</span>${moving || held ? "Done" : "Move or paint my things"}</button>`;
+  // A thing in hand: only what to do with it.
+  if (held) {
+    box.innerHTML = doing + style + `<button class="wide" data-away="${furnArmed.piece}"><span>📦</span>Put it away</button>`;
+    paintPanePictures(box);
+    return;
+  }
+  // Your own home has small tabs, like the Shop, so each part is short.
+  const houseOn = roomInfo && roomInfo.openhouse && roomInfo.openhouse.mine;
+  const tabs = `<div class="shop-tabs">` + HOME_TABS.map(([tab, icon, word]) =>
+      `<button data-hometab="${tab}" aria-pressed="${homeTab === tab}"><span>${icon}</span>${word}</button>`).join("") + `</div>`;
+  const body = {
+    things: doing +
+      `<h4>🛋️ Your things</h4>` + Object.keys(furniture).filter(have).map(key =>
+        `<button data-furn="${key}" aria-pressed="${!!furnArmed && !furnArmed.piece && furnArmed.key === key}"><canvas data-furnpic="${key}"></canvas>${esc(furniture[key].name)}<small>${outOf(key)} of ${copies(key)} out</small></button>`).join("") +
+      madeHomeTiles(home) + paintingHomeTiles(home) +
+      `<button class="wide" data-pane="shop" data-furnshop="1"><span>🛍️</span>Get more things in the Shop</button>` +
+      `<h4>🛠️ Make your own furniture</h4>
+       <button class="wide" data-drawthing="1"><span>✏️</span>Draw new furniture</button>
+       <button class="wide" data-pane="art"><span>🖼️</span>Put a drawing in my home</button>` + thingTiles(),
+    rooms: rooms + (houseOn ? "" : openHouseCard(home)) + visit,
+    look: `<h4>🎨 Walls and floors for the ${esc(room.name.toLowerCase())}</h4>` + [...Object.keys(walls), ...Object.keys(floors)].filter(have).map(key =>
       `<button data-look="${key}" aria-pressed="${room.wall === key || room.floor === key}"><i class="swatch" style="background:${PalHang.lookColour(key)}"></i>${esc(kindOf(key).name)}</button>`).join("") +
-    (prizes.length ? `<h4>🏆 Prizes still to win</h4>` + prizes.map(([key, item]) =>
-      `<button class="locked" data-prize="${key}">${key in furniture ? `<canvas data-furnpic="${key}"></canvas>` : `<i class="swatch" style="background:${PalHang.lookColour(key)}"></i>`}${esc(item.name)}<small>🔒 ${esc(levels[item.prize][0])}</small></button>`).join("") : "") +
-    `<h4>🛠️ Make your own furniture</h4>
-     <p class="me-note">Draw a chair, a lamp, a magic bed... anything! Put it in your home from 🖼️ Art, then give it code.</p>
-     <button class="wide" data-drawthing="1"><span>✏️</span>Draw new furniture</button>
-     <button class="wide" data-pane="art"><span>🖼️</span>Put a drawing in my home</button>` + thingTiles() +
-    `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` + visit;
+      `<button class="wide" data-pane="shop" data-lookshop="1"><span>🛍️</span>More walls and floors in the Shop</button>`,
+    prizes: homeLevelCard(home) +
+      `<p class="me-note">Get points: ⭐ 1 for each thing you put out, ⭐ 2 for a drawing with code. ⭐ 3 for each room, and ⭐ 1 for each ❤️ from a friend.</p>` +
+      (prizes.length ? `<h4>🏆 Prizes still to win</h4>` + prizes.map(([key, item]) =>
+        `<button class="locked" data-prize="${key}">${key in furniture ? `<canvas data-furnpic="${key}"></canvas>` : `<i class="swatch" style="background:${PalHang.lookColour(key)}"></i>`}${esc(item.name)}<small>🔒 ${esc(levels[item.prize][0])}</small></button>`).join("") : ""),
+  }[homeTab];
+  box.innerHTML = homeLevelLine(home) + (houseOn ? openHouseCard(home) : "") + tabs + body;
   paintPanePictures(box);
   paintHomePictures(box);
   box.querySelectorAll("[data-artpic]").forEach(cv => drawingInto(cv, shelfList.find(p => p.key === cv.dataset.artpic)));
@@ -520,7 +542,7 @@ async function goHome(where) {
   PalStage.SFX.wake();
   const out = await tap("home", where === "out" ? {out: true} : where === "mine" ? {} : {seat: +where});
   if (out && out.error) tipFor(out.error);
-  else if (out && out.ok && where !== "out") { roomPane = "home"; buildRoomButtons(); $("roomButtons").scrollTop = 0; homeGrew(out.grew); }
+  else if (out && out.ok && where !== "out") { roomPane = "home"; homeTab = "things"; buildRoomButtons(); $("roomButtons").scrollTop = 0; homeGrew(out.grew); }
 }
 async function furnish(data) {
   PalStage.SFX.play("pop");
@@ -1648,6 +1670,7 @@ $("roomButtons").addEventListener("click", e => {
   }
   if (pick("buy")) { buy(pick("buy")); return; }
   if (pick("shoptab")) { shopTab = pick("shoptab"); buyArmed = null; buildRoomButtons(); $("roomButtons").scrollTop = 0; return; }
+  if (pick("hometab")) { homeTab = pick("hometab"); buildRoomButtons(); $("roomButtons").scrollTop = 0; return; }
   if (furnArmed && furnArmed.piece && (pick("paint") || pick("size") || pick("flip"))) {
     const held = roomInfo.home.items.find(i => i.id === furnArmed.piece);
     if (!held) return;
@@ -1682,6 +1705,8 @@ $("roomButtons").addEventListener("click", e => {
   if (pick("code")) { openThing(pick("code")); return; }
   if (pick("pane")) {
     if (e.target.closest("[data-roomshop]")) shopTab = "room";
+    if (e.target.closest("[data-lookshop]")) shopTab = "look";
+    if (e.target.closest("[data-furnshop]")) shopTab = "furniture";
     roomPane = pick("pane"); artArmed = furnArmed = buyArmed = null; moving = false; buildRoomButtons();
     $("roomButtons").scrollTop = 0; return;
   }

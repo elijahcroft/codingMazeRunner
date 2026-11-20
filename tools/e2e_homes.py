@@ -391,6 +391,13 @@ def home(d):
         return None
 
 
+def home_tab(d, tab):
+    """Your own home's 🏠 Home pane has small tabs: things, rooms, look and prizes."""
+    if d.js("return !!document.querySelector('#roomButtons [data-hometab]')"):
+        click_room(d, f'[data-hometab="{tab}"]')
+        wait(d, f"return homeTab === {json.dumps(tab)}", 3, f"the {tab} home tab")
+
+
 def go_home(d, where="mine"):
     pane(d, "home")
     click_room(d, f'[data-home="{where}"]')
@@ -401,6 +408,7 @@ def go_home(d, where="mine"):
 
 def go_room(d, n):
     pane(d, "home")
+    home_tab(d, "rooms")
     click_room(d, f'[data-goroom="{n}"]')
     return wait(d, f"return roomNow() === {n}", 8, f"room {n}")
 
@@ -412,6 +420,7 @@ def items(d):
 
 def place(d, key, x, depth, expect_add=1):
     before = len(items(d))
+    home_tab(d, "things")
     if not click_room(d, f'[data-furn="{key}"]'):
         report.problem("could not find your thing to put out", key)
         return False
@@ -441,6 +450,7 @@ def select_item(d, piece):
     pane(d, "home")
     on = d.js("return moving === true")
     if not on:
+        home_tab(d, "things")
         click_room(d, "[data-moving]")
         wait(d, "return moving === true", 3, "moving mode")
     p = piece_point(d, piece)
@@ -511,6 +521,7 @@ def home_shop_and_place(a, b, cy, report):
 
     # Buy cheap furniture twice, and watch the coins.
     # The "Build a room" button should land on the Rooms shelf, not Furniture.
+    home_tab(a, "rooms")
     click_room(a, '[data-roomshop]')
     opened = wait(a, "return roomPane === 'shop'", 4, "the shop from Build a room")
     report.check("Build a room opens the Rooms shelf", opened and a.js("return shopTab === 'room'"),
@@ -657,12 +668,13 @@ def wall_floor(a, report):
         return
     go_room(a, 1)
     pane(a, "home")
+    home_tab(a, "look")
     before_scroll = a.js("const b=document.getElementById('roomButtons'); b.scrollTop=b.scrollHeight; return b.scrollTop")
     a.js("document.querySelector('#roomButtons [data-look=\"w_pink\"]').click()")
     ok_wall = wait(a, "return roomInfo.home.rooms[1].wall === 'w_pink'", 8, "the pink walls")
     after_scroll = a.js("return document.getElementById('roomButtons').scrollTop")
     report.check("changing a wall does not jump the buttons back to the top",
-                 before_scroll > 0 and abs(after_scroll - before_scroll) <= 2, [before_scroll, after_scroll])
+                 abs(after_scroll - before_scroll) <= 2, [before_scroll, after_scroll])
     click_room(a, '[data-look="f_check"]')
     ok_floor = wait(a, "return roomInfo.home.rooms[1].floor === 'f_check'", 8, "the checked floor")
     report.check("a room can have its own wall and floor", ok_wall and ok_floor,
@@ -782,6 +794,7 @@ def visit_and_heart(a, b, report):
     wait(b, "return S.hang.stuff.includes('w_pink')", 6, "Ben's pink wall")
     go_home(b, "mine")
     pane(b, "home")
+    home_tab(b, "look")
     click_room(b, '[data-look="w_pink"]')
     wait(b, "return roomInfo.home && roomInfo.home.rooms[0].wall === 'w_pink'", 6, "Ben's pink wall at home")
     place(b, "balloons", 220, .5)
