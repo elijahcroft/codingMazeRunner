@@ -10568,6 +10568,14 @@ def pixel_teacher(data):
     if action == "party":
         room_event("party", reward=None, meter=hang_view())
         return {"ok": True}
+    if action == "eggs":               # 🥚 the teacher gives everyone an egg (the next class party egg)
+        meter = hang_meter()
+        meter["eggs"] = meter.get("eggs", 0) + 1
+        reward = party_egg_reward(meter["eggs"])
+        pixel_feed_add(f"🥚 {reward['name'][2:]}, from your teacher!")
+        room_event("party", reward=reward, meter=hang_view())
+        pixel_save_soon()
+        return {"ok": True, "egg": reward["key"]}
     if action == "shower":
         if pixel_room["open"] and not pixel_room["shower"]:
             if pixel_room.get("birthday"):

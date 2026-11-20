@@ -249,6 +249,12 @@ class PartyEggs(Room):
         server.pixel_state(self.ben)              # Ben was away for all three: he gets the last two
         self.assertEqual([e["egg"] for e in ben["eggs"]], ["egg", "spotty", "golden"])
 
+    def test_the_teacher_gives_everyone_an_egg(self):
+        out = server.pixel_teacher({"key": server.ADMIN_KEY, "action": "eggs"})
+        self.assertEqual(out, {"ok": True, "egg": "spotty"})
+        self.assertEqual(self.events("party")[-1]["reward"]["kind"], "egg")
+        self.assertEqual(server.pixel_state(self.zoe)["hang"]["eggs"][-1], {"egg": "spotty", "warm": 0})
+
     def pet(self, p, **data):
         return server.room_do(p, dict(data, what="pet"))
 

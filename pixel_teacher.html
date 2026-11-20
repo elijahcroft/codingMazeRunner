@@ -123,6 +123,7 @@
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <button class="btn" id="roomOpen"></button>
       <button class="btn" id="party">🎉 Party now</button>
+      <button class="btn" id="eggs" title="Every student gets an egg to hatch in 🐾 Pets (they get it next time they come if they're away)">🥚 An egg for everyone</button>
       <button class="btn" id="shower">🌠 Star shower now</button>
       <button class="btn" id="codeRace">💻 Code race for everyone</button>
       <button class="btn" id="endGame" hidden>⏹ End this game</button>
@@ -340,6 +341,10 @@ $("muralDownload").addEventListener("click", () => {
 $("gate").addEventListener("submit", e => { e.preventDefault(); key = $("key").value.trim(); refresh(); });
 $("openGo").addEventListener("click", async () => { await call({action: "open", level: $("openTo").value}); refresh(); });
 $("party").addEventListener("click", () => call({action: "party"}));
+$("eggs").addEventListener("click", async () => {
+  const b = $("eggs"), out = await call({action: "eggs"}).catch(() => null);
+  if (out && out.ok) { b.textContent = `🥚 Sent a ${out.egg} egg!`; setTimeout(() => { b.textContent = "🥚 An egg for everyone"; }, 2500); }
+});
 $("shower").addEventListener("click", async () => {
   const out = await call({action: "shower"}).catch(() => null);
   if (out && !out.error && out.message) {
