@@ -156,6 +156,17 @@ class Pets(Room):
         self.assertEqual(entry["pets"][0]["love"], pixel.PET_SNACK_LOVE)
         self.assertEqual(self.pet(self.mia, do="snack", item=item["key"])["error"], "bad")      # it's eaten
 
+    def test_a_pet_wears_a_hat_its_owner_has(self):
+        entry = server.pixel_entry(self.mia)
+        self.hatch(self.mia)
+        self.assertEqual(self.pet(self.mia, do="hat", pet=0, hat="tophat")["error"], "bad")      # not Mia's
+        entry["gifts"].append("tophat")
+        self.assertTrue(self.pet(self.mia, do="hat", pet=0, hat="tophat")["ok"])
+        self.assertEqual(self.spot(self.mia)["pet"]["hat"], "tophat")
+        self.assertEqual(self.pet(self.mia, do="hat", pet=0, hat="shades")["error"], "bad")      # not a hat
+        self.assertTrue(self.pet(self.mia, do="hat", pet=0, hat=None)["ok"])
+        self.assertIsNone(self.spot(self.mia)["pet"]["hat"])
+
     def test_bad_requests(self):
         for data in ({"do": "warm", "egg": 3}, {"do": "warm", "egg": "0"}, {"do": "warm"}, {"do": "fly"}, {},
                      {"do": "name", "pet": 0, "name": "Mochi"}):

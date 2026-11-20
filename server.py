@@ -9219,7 +9219,7 @@ def pet_row(entry):
 
 
 def pet_public(pet):
-    return {"kind": pet["kind"], "name": pet["name"], "dress": pet_dress(pet)}
+    return {"kind": pet["kind"], "name": pet["name"], "dress": pet_dress(pet), "hat": pet.get("hat")}
 
 
 def pet_dress(pet):
@@ -9353,6 +9353,17 @@ def room_pet(p, spot, data):
         room_event("float", seat=seat, text=f"😋 {random.choice(pixel.SNACK_WORDS)}")
         pet_love(p, spot, entry["pet_out"], pixel.PET_SNACK_LOVE)
         return dict(pets_view(entry), **made_out(entry), ok=True)
+    if do == "hat":       # 🎩 a pet can wear any hat its owner has (not drawn ones)
+        i, hat = data.get("pet"), data.get("hat")
+        if not isinstance(i, int) or not 0 <= i < len(entry["pets"]):
+            return {"error": "bad"}
+        if hat is not None and not ((pixel.GIFTS.get(hat) or {}).get("slot") == "hat" and hat in pixel_owned(entry)):
+            return {"error": "bad"}
+        entry["pets"][i]["hat"] = hat
+        if i == entry["pet_out"]:
+            show_pet()
+        pixel_save_soon()
+        return dict(pets_view(entry), ok=True)
     if do == "trick":
         name, now = data.get("name"), time.time()
         if name not in pixel.PET_TRICKS or not spot.get("pet"):

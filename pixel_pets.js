@@ -4,6 +4,7 @@
 "use strict";
 
 let petNaming = -1;           // which pet's name list is open
+let petHats = false;          // the hat list for the pet that's out
 let petShopOpen = false;      // the egg shelf
 let petBusy = false;          // a tap on its way, so a fast double tap doesn't count twice
 let petCardTimer = 0;
@@ -68,6 +69,18 @@ function buildPetPane(box) {
     paintPetPictures(box);
     return;
   }
+  if (petHats && pets[outI]) {
+    const pet = pets[outI], hats = (S.hang.gifts || []).filter(k => (S.hang.catalog[k] || {}).slot === "hat");
+    html += `<div class="mk-card"><canvas data-petpic="${esc(pet.kind)}" data-zoom="4"></canvas><p><b>Pick a hat for ${esc(pet.name)}</b><br><small>Any hat you have!</small></p></div>` +
+      `<button data-pet-hat="" aria-pressed="${!pet.hat}"><span>🚫</span>No hat</button>` +
+      hats.map(k => `<button data-pet-hat="${esc(k)}" aria-pressed="${pet.hat === k}"><canvas data-pic="${esc(k)}"></canvas>${esc(S.hang.catalog[k].name)}</button>`).join("") +
+      (hats.length ? "" : `<p class="me-note">No hats yet! Finish a mission to open a gift box, or buy one in 🛍️ Shop.</p>`) +
+      `<button class="wide" data-pet-hats="0"><span>✔</span>Done</button>`;
+    box.innerHTML = html;
+    paintPetPictures(box);
+    box.querySelectorAll("[data-pic]").forEach(cv => wearInto(cv, cv.dataset.pic, 2));
+    return;
+  }
   html += `<h4>🐾 Your pets: ${pets.length}</h4>`;
   if (!pets.length) html += `<p class="me-note">${eggs.length ? "Tap your egg above! Something is inside… 👀" : "Get an egg below and hatch a pet!"}</p>`;
   else {
@@ -77,6 +90,7 @@ function buildPetPane(box) {
     if (outI >= 0 && pets[outI]) html += petLoveHtml(pets[outI]) + `<h4>🎾 Play with ${esc(pets[outI].name)}</h4>` +
       PET_TRICKS.map(([name, icon, word]) => `<button data-pet-trick="${name}"><span>${icon}</span>${word}</button>`).join("") +
       petSnacksHtml() +
+      `<button data-pet-hats="1"><span>🎩</span>Put a hat on it</button>` +
       `<button data-pet-naming="${outI}"><span>✏️</span>Give it a name</button>` +
       `<button data-pet-out="${outI}"><span>🏠</span>Leave it at home</button>`;
   }
@@ -164,6 +178,10 @@ $("roomButtons").addEventListener("click", async e => {
     PalStage.SFX.play("click");
     petTake(await tap("pet", {do: "out", pet: +d.petOut}));
     buildRoomButtons();
+  } else if (d.petHats !== undefined) { petHats = d.petHats === "1"; PalStage.SFX.play("click"); buildRoomButtons(); $("roomButtons").scrollTop = 0; }
+  else if (d.petHat !== undefined) {
+    const out = await tap("pet", {do: "hat", pet: S.hang.pet_out, hat: d.petHat || null});
+    if (out && out.ok) { petTake(out); PalStage.SFX.play("pop"); buildRoomButtons(); }
   } else if (d.petNaming !== undefined) { petNaming = +d.petNaming; PalStage.SFX.play("click"); buildRoomButtons(); $("roomButtons").scrollTop = 0; }
   else if (d.petTrick !== undefined) {
     const out = await tap("pet", {do: "trick", name: d.petTrick});

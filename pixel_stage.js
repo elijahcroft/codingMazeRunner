@@ -683,7 +683,7 @@ const PalStage = (() => {
     function petOf(member, pet) {
       if (!pet || !PET_ART[pet.kind]) return null;
       const x = clampX(member.x - 42), y = clampY(member.y - .03);
-      return {petOf: member, kind: pet.kind, name: pet.name, dress: pet.dress || [], x, y, tx: x, ty: y, flip: false, walking: false,
+      return {petOf: member, kind: pet.kind, name: pet.name, dress: pet.dress || [], hat: pet.hat || null, x, y, tx: x, ty: y, flip: false, walking: false,
               hopAt: performance.now() + 1500 + Math.random() * 4000, hopFrom: 0, loveUntil: 0, seed: member.seat * 7};
     }
     const buddiesOf = (member, pals) => pals.map((pal, i) => Object.assign(roomBuddy(member, pal, i), {host: member}));
@@ -875,10 +875,11 @@ const PalStage = (() => {
     function stepPet(m, p, dt, now) {
       // Behind the pal: to its left when it faces right. At the edge of the world, or of a room
       // at home, it goes on the other side.
-      const lo = state.home ? Math.floor(m.tx / W) * W + 14 : 8, hi = state.home ? lo + W - 28 : worldW() - 8;
+      // It trails where its pal is now (not where it's going), so it never runs ahead.
+      const lo = state.home ? Math.floor(m.x / W) * W + 14 : 8, hi = state.home ? lo + W - 28 : worldW() - 8;
       let side = m.flip ? 1 : -1;
-      if (m.tx + side * 42 < lo || m.tx + side * 42 > hi) side = -side;
-      p.tx = Math.max(lo, Math.min(hi, m.tx + side * 42)); p.ty = clampY(m.ty - .03);
+      if (m.x + side * 42 < lo || m.x + side * 42 > hi) side = -side;
+      p.tx = Math.max(lo, Math.min(hi, m.x + side * 42)); p.ty = clampY(m.y - .03);
       const gx = p.tx - p.x, gy = p.ty - p.y, far = Math.hypot(gx, gy * GROUND_DEEP);
       p.walking = far > 2;
       if (p.walking) {
@@ -919,8 +920,11 @@ const PalStage = (() => {
       const facing = fetching ? (dir < 0) !== back : p.flip !== turned;
       g.save(); g.translate(x, base - Math.round(hop)); g.scale(facing ? -1 : 1, sleepy ? .88 : 1);
       g.drawImage(art, -art.width / 2, -art.height + 2);
+      const hat = p.hat && WEAR_SPRITES[p.hat];
+      if (hat) g.drawImage(hat, -hat.width, -art.height + 2 + 5 * 2 - hat.height * 2, hat.width * 2, hat.height * 2);
       for (const key of p.dress || []) {
         const d = PET_DRESS[key];
+        if (hat && key === "crown") continue;     // a hat on top hides the tiny crown
         if (d) g.drawImage(d.sprite, 0, 0, d.sprite.width, d.sprite.height, -art.width / 2 + d.at[0] * 2, -art.height + 2 + d.at[1] * 2, d.sprite.width * 2, d.sprite.height * 2);
       }
       g.restore();
@@ -933,13 +937,13 @@ const PalStage = (() => {
     let homePets = [], homePetKey = "";
     function syncHomePets() {
       const h = state.home, list = (h && h.pets) || [];
-      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room + (p.dress || []).join("")).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
+      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room + (p.dress || []).join("") + (p.hat || "")).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
       if (key === homePetKey) return;
       homePetKey = key;
       homePets = list.map((p, i) => {
         const room = h.rooms[p.room] || h.rooms[0], left = (room && room.at ? room.at[1] * 6 + room.at[0] : 0) * W;
         const x = left + 70 + (i * 97) % 190, y = .25 + (i * .37) % .65;
-        return {homePet: true, kind: p.kind, name: p.name, dress: p.dress || [], left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
+        return {homePet: true, kind: p.kind, name: p.name, dress: p.dress || [], hat: p.hat || null, left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
                 hopAt: performance.now() + 2000 + i * 900, hopFrom: 0, loveUntil: 0, seed: i * 3, wanderAt: 0};
       });
     }
