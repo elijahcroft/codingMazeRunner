@@ -8260,7 +8260,7 @@ def room_view(p, after, watch=0):
            "wedding": wedding_view() if not loc else None, "birthday": birthday_view(),
            "cover": [] if loc else GAME_COVER, "home": home_view(owner, p) if owner else None, "world": hang_places(),
            "people": [room_person(s) for s in room["here"].values()], "loc": loc,
-           "class_jobs": [DAY_JOBS[k][:2] for k in day_pick(day_order()[1])]}
+           "class_jobs": [DAY_JOBS[k][:2] for k in day_pick(day_order()[1], lambda k: k != "hoop" or "petpark" in hang_places())]}
     house = openhouse_at(loc) if loc else None
     out["openhouse"] = openhouse_public(house, spot["seat"] if spot else None) if house else None
     out["house_invite"] = openhouse_invite(spot)
