@@ -16,7 +16,8 @@ class Puzzles(unittest.TestCase):
         self.assertEqual(set(pixel.CHEST_SPOTS), set(pixel.HANG_WORLD))
         self.assertEqual(set(pixel.CHEST_TIER), set(pixel.HANG_WORLD))
         for place in pixel.HANG_WORLD:
-            self.assertIn(pixel.chest_job(place, "2026-11-16"), pixel.CHEST_JOBS[pixel.CHEST_TIER[place]])
+            self.assertIn(pixel.chest_job(place, "2026-11-16"),       # 🐾 the Pet Park's chest has pet puzzles of its own
+                      pixel.PET_CHEST_JOBS if place == "petpark" else pixel.CHEST_JOBS[pixel.CHEST_TIER[place]])
 
     def test_the_puzzle_is_the_same_all_day_and_changes_over_the_days(self):
         self.assertEqual(pixel.chest_job("night", "2026-11-16"), pixel.chest_job("night", "2026-11-16"))

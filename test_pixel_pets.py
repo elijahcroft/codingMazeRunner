@@ -373,6 +373,26 @@ class PetPark(unittest.TestCase):
         self.assertEqual(server.hang_view()["next"], "🥚 A spotty egg for everyone")
 
 
+class PetChest(unittest.TestCase):
+    def test_the_pet_park_chest_wants_pet_code_and_each_answer_opens_it(self):
+        for job in pixel.PET_CHEST_JOBS:
+            with self.subTest(job=job["job"]):
+                self.assertTrue(pixel.race_check(job, job["answer"])["ok"])
+                self.assertTrue(pixel.chest_chips(job))
+        self.assertIn(pixel.chest_job("petpark", "2026-11-20"), pixel.PET_CHEST_JOBS)
+        self.assertNotIn(pixel.chest_job("park", "2026-11-20"), pixel.PET_CHEST_JOBS)
+
+    def test_a_pet_chest_says_what_is_missing_in_words(self):
+        job = pixel.PET_CHEST_JOBS[1]
+        out = pixel.race_check(job, 'pet("kitten")\npet_trick("fetch")')
+        self.assertFalse(out["ok"])
+        self.assertIn("Next is 🎾 pet fetch", out["message"])
+        self.assertIn("loop", pixel.race_check(job, 'pet("kitten")\npet_trick("fetch")\npet_trick("fetch")\npet_trick("fetch")')["message"])
+
+    def test_other_chests_still_turn_pets_away(self):
+        self.assertIn("Code race uses", pixel.race_check(pixel.RACE_JOBS[0][0], 'pet("cat")')["message"])
+
+
 class Daily(Room):
     def daily(self, p):
         return server.room_do(p, {"what": "daily"})

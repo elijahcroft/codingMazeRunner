@@ -2993,7 +2993,9 @@ DANCE_MOVES = ("wave", "jump", "spin", "cheer")
 # is what its note() lines must sing, in order, and `depth` 2 asks for a loop in a loop.
 RACE_COMMANDS = ("say", "jump", "wave", "spin", "dance", "cheer", "hearts", "stars", "confetti", "note")
 RACE_ICONS = {"say": "💬", "jump": "🦘", "wave": "👋", "spin": "🌀", "dance": "💃", "cheer": "🎉",
-              "hearts": "💕", "stars": "⭐", "confetti": "🎊", "note": "🎵"}
+              "hearts": "💕", "stars": "⭐", "confetti": "🎊", "note": "🎵",
+              # 🐾 the Pet Park's chest: pet() and each pet_trick() count as moves of their own
+              "pet": "🐾", "pet_hop": "⏫", "pet_spin": "💫", "pet_fetch": "🎾", "pet_love": "🤗", "pet_nap": "💤"}
 RACE_JOBS = (
     ({"job": "Jump 2 times.", "want": ["jump"] * 2, "answer": "jump()\njump()"},
      {"job": "Wave, then spin.", "want": ["wave", "spin"], "answer": "wave()\nspin()"},
@@ -3059,7 +3061,8 @@ def race_icons(names, notes=()):
 
 
 RACE_WORDS = {"say": "say", "jump": "jump", "wave": "wave", "spin": "spin", "dance": "dance", "cheer": "cheer",
-              "hearts": "hearts", "stars": "stars", "confetti": "confetti", "note": "note"}
+              "hearts": "hearts", "stars": "stars", "confetti": "confetti", "note": "note",
+              "pet": "pet", "pet_hop": "pet hop", "pet_spin": "pet spin", "pet_fetch": "pet fetch", "pet_love": "pet hug", "pet_nap": "pet nap"}
 
 
 def _race_word_labels(names, notes=()):
@@ -3097,7 +3100,7 @@ def race_miss(did, want, wants, looped=False, did_notes=(), want_notes=()):
     def label(names, slots, i):
         if names[i] == "note" and slots[i]:
             return f"🎵 {slots[i]}"
-        return f"{RACE_ICONS.get(names[i], '')} {names[i]}"
+        return f"{RACE_ICONS.get(names[i], '')} {RACE_WORDS.get(names[i], names[i])}"
 
     if len(did) < len(want) and did == want[:len(did)]:
         missing = len(want) - len(did)
@@ -3123,9 +3126,9 @@ def race_miss(did, want, wants, looped=False, did_notes=(), want_notes=()):
 def race_check(job, code, wants="The job wants"):
     """Runs a student's code for a Code race job. Returns whether it does the job,
     a message for the student, the error's line, and the steps for the Hang out."""
-    out = perform(code, PIP, commands=RACE_COMMANDS)
+    out = perform(code, PIP, commands=RACE_COMMANDS + (("pet", "pet_trick") if job.get("pets") else ()))
     r, error = out["report"], out["error"]
-    did = [name for name, _ in r.log]
+    did = [f"pet_{str(args[0]).lower()}" if name == "pet_trick" and args else name for name, args in r.log]
     did_notes = [args[0] for name, args in r.log if name == "note" and args]
     want_notes = list(job.get("notes") or ())
     if error:
@@ -3183,11 +3186,25 @@ CHEST_JOBS = RACE_JOBS + ((
     {"job": 'Say "Hi" 3 times in one bubble, then jump!', "want": ["say", "jump"], "said": ["HiHiHi"], "words": ["Hi"],
      "chips": ['say("Hi" * 3)'], "answer": 'say("Hi" * 3)\njump()'}),)
 CHEST_COINS = 10           # coding coins, so no daily limit
+# 🐾 The Pet Park's chest wants pet code. pet() brings any pet; each trick counts as its own move.
+PET_CHEST_JOBS = (
+    {"job": "Bring a pet, then make it hop 2 times.", "want": ["pet", "pet_hop", "pet_hop"], "pets": True,
+     "chips": ['pet("puppy")', 'pet_trick("hop")'], "answer": 'pet("puppy")\npet_trick("hop")\npet_trick("hop")'},
+    {"job": "Bring a pet. Make it fetch 3 times with a loop!", "want": ["pet"] + ["pet_fetch"] * 3, "loops": 1, "pets": True,
+     "chips": ['pet("kitten")', 'pet_trick("fetch")'], "answer": 'pet("kitten")\nfor i in range(3):\n    pet_trick("fetch")'},
+    {"job": "Bring a pet. Hop, then spin. Do that 2 times with a loop!", "want": ["pet"] + ["pet_hop", "pet_spin"] * 2, "loops": 1, "pets": True,
+     "chips": ['pet("bunny")', 'pet_trick("hop")', 'pet_trick("spin")'],
+     "answer": 'pet("bunny")\nfor i in range(2):\n    pet_trick("hop")\n    pet_trick("spin")'},
+    {"job": 'Bring a pet, say "Good pet!", then give it a hug.', "want": ["pet", "say", "pet_love"], "said": ["Good pet!"], "pets": True,
+     "chips": ['pet("frog")', 'say("Good pet!")', 'pet_trick("love")'], "answer": 'pet("frog")\nsay("Good pet!")\npet_trick("love")'},
+)
 
 
 def chest_chips(job):
     """The green buttons at a chest: only the moves its puzzle needs, so nothing else gets in the way."""
     chips = list(job.get("chips", []))
+    if job.get("pets"):
+        return chips          # pet jobs list their own buttons: pet("...") and pet_trick("...")
     for name in dict.fromkeys(job["want"]):
         if name == "say":
             chips += [] if any(c.startswith("say(") for c in chips) else [f'say("{w}")' for w in dict.fromkeys(job.get("said", ["Hello!"]))]
@@ -3200,7 +3217,8 @@ def chest_chips(job):
 
 def chest_job(place, day):
     """Today's puzzle for the chest in this place."""
-    return random.Random(f"chest {day} {place}").choice(CHEST_JOBS[CHEST_TIER[place]])
+    jobs = PET_CHEST_JOBS if place == "petpark" else CHEST_JOBS[CHEST_TIER[place]]
+    return random.Random(f"chest {day} {place}").choice(jobs)
 
 
 def party_egg(n):

@@ -8783,6 +8783,9 @@ def room_chest(p, spot, data):
     coins = pixel_pay(p, pixel.CHEST_COINS, play=False)
     day_job(p, "chest")
     code_spotlight(spot, job, out["steps"], now, "🧰 Opened a chest!", False)
+    if job.get("pets") and spot.get("pet"):        # 🐾 the pet does the job's first trick too
+        trick = next((w[4:] for w in job["want"] if w.startswith("pet_")), "hop")
+        room_event("pettrick", seat=spot["seat"], name=trick)
     if len(mine["open"]) == len([place for place in hang_places() if place in pixel.CHEST_SPOTS]):
         pixel_feed_add(f"🧰 {hang_name(p)} opened every chest today!")
     elif first:
