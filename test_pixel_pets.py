@@ -426,6 +426,59 @@ class PetChest(unittest.TestCase):
         self.assertIn("Code race uses", pixel.race_check(pixel.RACE_JOBS[0][0], 'pet("cat")')["message"])
 
 
+class PetRace(Room):
+    def setUp(self):
+        super().setUp()
+        for kid in (self.mia, self.ben):
+            for _ in range(pixel.PET_WARM):
+                server.room_do(kid, {"what": "pet", "do": "warm", "egg": 0})
+
+    def game(self, p, **data):
+        return server.room_do(p, dict(data, what="game"))
+
+    def start(self):
+        self.assertTrue(self.game(self.mia, action="create", kind="petrace").get("ok", True))
+        self.game(self.ben, action="join")
+        self.game(self.mia, action="start")
+        return server.pixel_room["game"]
+
+    def test_you_need_a_pet_out_to_race(self):
+        self.assertIn("Take a pet out", self.game(self.zoe, action="create", kind="petrace")["error"])
+        self.game(self.mia, action="create", kind="petrace")
+        self.assertIn("Take a pet out", self.game(self.zoe, action="join")["error"])
+
+    def test_the_pets_run_on_their_own_and_one_wins(self):
+        game = self.start()
+        self.assertEqual(game["phase"], "playing")
+        self.assertEqual(set(server.game_view(None)["pos"]), set(game["joined"]))
+        for _ in range(80):
+            self.clock += 1
+            for kid in (self.mia, self.ben):
+                self.spot(kid)["seen"] = self.clock
+            server.game_tick(self.clock)
+            if game["phase"] == "results":
+                break
+        self.assertEqual(game["phase"], "results")
+        self.assertEqual(len(game["done"]), 2)
+        winner = game["done"][0]
+        self.assertTrue(game["rewards"][winner]["won"])
+        self.assertIn("play_petrace", server.pixel_entry(self.mia)["badges"])
+
+    def test_a_cheer_helps_a_little_and_mashing_doesnt_help_more(self):
+        game = self.start()
+        seat = self.spot(self.mia)["seat"]
+        self.game(self.mia, action="cheer")
+        self.assertAlmostEqual(game["pos"][seat], server.PETRACE_CHEER)
+        self.game(self.mia, action="cheer")                 # too soon: no more
+        self.assertAlmostEqual(game["pos"][seat], server.PETRACE_CHEER)
+        self.assertEqual(self.events("pettrick")[-1]["seat"], seat)
+        self.clock += server.PETRACE_CHEER_GAP
+        server.game_tick(self.clock)                         # the pets run on their own in the meantime
+        before = game["pos"][seat]
+        self.game(self.mia, action="cheer")
+        self.assertGreaterEqual(game["pos"][seat] - before, server.PETRACE_CHEER - 1e-9)
+
+
 class Daily(Room):
     def daily(self, p):
         return server.room_do(p, {"what": "daily"})

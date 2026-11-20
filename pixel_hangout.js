@@ -2888,7 +2888,7 @@ const PalHang = (() => {
       const showing = [first, first + 1].filter(i => places[i]);
       const playing = state.game && ["hiding", "playing"].includes(state.game.phase), hiding = playing && state.game.kind === "hide";
       const covers = (state.cover || []).filter(c => c.x - cam > -40 && c.x - cam < W + 40).sort((a, b) => a.y - b.y);
-      const inside = places.includes("home"), race = playing && state.game.kind === "race" ? state.game : null;
+      const inside = places.includes("home"), race = playing && ["race", "petrace"].includes(state.game.kind) ? state.game : null;
       const locked = !inside && places.filter(p => p !== "village").length < Object.keys(PLACES).length - 1 && !places.includes("village")
         && Math.abs(places.length * W - cam - W) < 40;
       const edge = playing && cam > 320 - W && 640 - cam >= 0 && 640 - cam <= W ? 640 - cam : null;
@@ -3075,7 +3075,7 @@ const PalHang = (() => {
       }
       if (edge !== null && !race) sign(g, edge - 48, "Play area ends here", 104);     // under the sign for the next place
       if (race) {
-        sign(g, W / 2, race.light === "red" ? "🔴 RED LIGHT: FREEZE!" : "🟢 GREEN LIGHT: RUN!", 8, 11);
+        sign(g, W / 2, race.kind === "petrace" ? "🐾 PET RACE: CHEER! 📣" : race.light === "red" ? "🔴 RED LIGHT: FREEZE!" : "🟢 GREEN LIGHT: RUN!", 8, 11);
         if (race.finish - cam > 0 && race.finish - cam < W) sign(g, race.finish - cam, "🏁 Finish", 104);
       }
       if (playing && state.game.kind === "ball") {

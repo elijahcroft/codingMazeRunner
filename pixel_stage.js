@@ -895,7 +895,9 @@ const PalStage = (() => {
       // The camera follows your pal, unless the page has its own idea (the projector does).
       // A page can keep it to part of the world (a home's Treetop is only seen from in it).
       const span = !state.camera && mine && hooks.span && hooks.span(mine);
-      const aim = Math.max(span ? span[0] : 0, Math.min((span ? span[1] : worldW()) - W, state.camera ? state.camera() : mine ? mine.x - W / 2 : state.camX));
+      // 🐾 In a Pet race, your camera runs with your pet.
+      const racing = mine && mine.pet && state.game && state.game.kind === "petrace" && state.game.phase === "playing" && state.game.joined.includes(mine.seat);
+      const aim = Math.max(span ? span[0] : 0, Math.min((span ? span[1] : worldW()) - W, state.camera ? state.camera() : racing ? mine.pet.x - W / 3 : mine ? mine.x - W / 2 : state.camX));
       state.camX = Math.abs(aim - state.camX) > W * 1.5 || state.camSnap ? aim : state.camX + (aim - state.camX) * Math.min(1, dt * .006);
       state.camSnap = false;
       if (mine && !mine.playing && hooks.caught) for (const star of stars) {
@@ -921,6 +923,15 @@ const PalStage = (() => {
       });
     }
     function stepPet(m, p, dt, now) {
+      // 🐾 In a Pet race the pet runs its lane: from the start line to the flag, as far as the server says.
+      const g = state.game;
+      if (g && g.kind === "petrace" && (g.phase === "playing" || g.phase === "results") && g.joined.includes(m.seat)) {
+        const tx = 30 + ((g.pos || {})[m.seat] || 0) * 570, ty = m.y, far = Math.abs(tx - p.x);
+        p.walking = far > 1;
+        p.x += (tx - p.x) * Math.min(1, dt / 160); p.y += (ty - p.y) * Math.min(1, dt / 160);
+        p.flip = false;
+        return;
+      }
       // Jumping through the Pet Park's hoop, it runs at the hoop's depth, so it goes through the ring.
       if (p.trick && p.trick.at != null && p.trick.deep != null && now - p.trick.from < 2200) { p.y += (p.trick.deep + .02 - p.y) * Math.min(1, dt / 120); return; }
       // Behind the pal: to its left when it faces right. At the edge of the world, or of a room
@@ -1227,7 +1238,8 @@ const PalStage = (() => {
         if (m.homePet) { inDepth(m, 2, () => paintPet(m, now)); continue; }
         if (m.petOf) {
           // Pets sit out games, except one: 👗 the pet walks the runway with its pal.
-          const o = m.petOf, g = state.game, runway = !!(g && g.kind === "fashion" && g.phase === "runway" && g.walker === o.seat);
+          const o = m.petOf, g = state.game, runway = !!(g && (g.kind === "fashion" && g.phase === "runway" && g.walker === o.seat
+                                                              || g.kind === "petrace" && g.joined.includes(o.seat)));
           if ((!o.playing || runway) && !o.concealed && !o.prop && !o.hidden) inDepth(m, 2, () => paintPet(m, now));
           continue;
         }

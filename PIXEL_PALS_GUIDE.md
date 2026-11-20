@@ -30,6 +30,7 @@ Every student sees a new **✨ New in the Hang out!** card once (even those who 
 | 🎀 Collars, 🎩 pet hats | 🐾 Pets → Collars (🪙15-60, bought once) / Put a hat on it | Nothing |
 | ❄️ Snow egg | 🐾 Pets, only while the Snow Village is open (🪙120): polar bear cub, arctic fox, snowy owl, reindeer | Nothing; it disappears from the shop after winter, the pets stay |
 | 🐾 Pet Park chest | The chest in the Pet Park wants pet code: `pet("kitten")` and `pet_trick("fetch")` in a loop | Shows in Today's chests like the others |
+| 🐾 Pet race | 🎯 Games → Pet race (everyone in it needs a pet out). Pets run their lanes to the flag; 📣 Cheer gives a small push, capped so mashing doesn't help | ⏹ End this game works as for other games; it shows on the projector |
 | 🖨️ Poster pets | Teacher page → Print a class poster: each pal with its pet and both names | Print it |
 
 **Eggs:** Pet egg 🪙40 (puppy, kitten, bunny, hamster, chick, frog, turtle, piglet), Spotty egg 🪙90

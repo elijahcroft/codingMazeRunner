@@ -42,6 +42,7 @@ function gameTip(g) {
   if (g.kind === "hide" && g.phase === "hiding") return it ? "You're counting. Everyone else is hiding!" : "Hide! Pick a hiding place on the right.";
   if (g.kind === "hide") return it ? "Click a hiding place to walk there and look." : "Stay still! The seeker is looking.";
   if (g.kind === "race") return "Green light: press Run or → again and again. Red light: stop!";
+  if (g.kind === "petrace") return "🐾 Your pet is racing! Tap 📣 Cheer on the right to help it.";
   if (g.kind === "dance") return "Tap the lit-up move on the right, in order.";
   if (g.kind === "apples") return "Walk onto apples! Golden ones are worth 3. Most apples when time is up wins.";
   if (g.kind === "ball") {

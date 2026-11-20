@@ -5752,6 +5752,7 @@ PIXEL_BADGES = {
     "play_apples": ("🍎", "Apple Picker", "Finish a round of Apple grab"),
     "play_ball": ("⚽", "Ball Player", "Finish a round of Pal ball"),
     "play_fashion": ("👗", "Runway Star", "Finish a round of Fashion show"),
+    "play_petrace": ("🐾", "Pet Racer", "Finish a Pet race"),
     "angler": ("🎣", "Gone Fishing", "Catch every kind of thing in the sea"),
     "all": ("🏆", "Star of the Show", "Get all the stars in the game"),
     "remix": ("🎨", "Remixer", "Do a Your turn: change a mission's code your own way"),
@@ -7070,14 +7071,21 @@ GAME_HIDE_SECONDS = 20
 GAME_ROUND_SECONDS = 90
 GAME_SPEED = 85
 GAME_WIDTH = 640                 # Park + Wedding garden, available to every class
-GAME_KINDS = ("hide", "tag", "race", "dance", "code", "draw", "apples", "ball", "fashion")
+GAME_KINDS = ("hide", "tag", "race", "dance", "code", "draw", "apples", "ball", "fashion", "petrace")
 GAME_TITLES = {"hide": "Hide & seek", "tag": "Tag", "race": "Red light, green light", "dance": "Copy the dance", "code": "a Code race",
-               "draw": "Draw & guess", "apples": "Apple grab", "ball": "Pal ball", "fashion": "Fashion show"}
+               "draw": "Draw & guess", "apples": "Apple grab", "ball": "Pal ball", "fashion": "Fashion show", "petrace": "a Pet race"}
 GAME_RECAP_ICONS = {"hide": "🙈", "tag": "🏃", "race": "🚦", "dance": "💃", "code": "💻",
-                    "draw": "🎨", "apples": "🍎", "ball": "⚽", "fashion": "👗"}
+                    "draw": "🎨", "apples": "🍎", "ball": "⚽", "fashion": "👗", "petrace": "🐾"}
 GAME_RECAP_NAMES = {"hide": "Hide & seek", "tag": "Tag", "race": "Red light, green light",
                     "dance": "Copy the dance", "code": "Code race", "draw": "Draw & guess",
-                    "apples": "Apple grab", "ball": "Pal ball", "fashion": "Fashion show"}
+                    "apples": "Apple grab", "ball": "Pal ball", "fashion": "Fashion show", "petrace": "Pet race"}
+# 🐾 Pet race: the pets run from the start line to the flag on their own, a little faster or slower
+# each moment, and a 📣 cheer from the owner gives a small push. Cheers are capped, so tapping
+# faster than PETRACE_CHEER_GAP does nothing more. Pals stand behind the start line and watch.
+PETRACE_SECONDS = 45
+PETRACE_PACE = (.032, .05)       # the share of the track a pet runs each second
+PETRACE_CHEER = .012             # one cheer's push: at most about a third faster, so luck still counts
+PETRACE_CHEER_GAP = .6           # seconds between cheers that count
 STILL_GAMES = ("code", "draw")   # everyone stands in a row in the Park, and nothing is hidden
 APPLE_SECONDS = 60               # one short round, so the next game can start
 APPLE_COUNT = 5                  # apples on the ground at once
@@ -7373,7 +7381,7 @@ def game_begin(now):
     game, seats, kind = pixel_room["game"], game_seats(), pixel_room["game"]["kind"]
     game["it"] = random.choice(game["joined"]) if kind in ("hide", "tag") else None
     game.update(phase="hiding" if kind == "hide" else "playing",
-                until=now + (GAME_HIDE_SECONDS if kind == "hide" else RACE_SECONDS if kind == "race"
+                until=now + (GAME_HIDE_SECONDS if kind == "hide" else RACE_SECONDS if kind == "race" else PETRACE_SECONDS if kind == "petrace"
                              else APPLE_SECONDS if kind == "apples" else BALL_SECONDS if kind == "ball" else GAME_ROUND_SECONDS),
                 motion={}, hidden={}, found=[], tags={}, grace=now + 3, started=now)
     teams = game_teams(game["joined"]) if kind == "ball" else {}
@@ -7395,6 +7403,8 @@ def game_begin(now):
             spot.update(x=x, y=y)
         if kind == "fashion":       # the audience sits on both sides of the runway in the Park
             spot.update(**fashion_side(i))
+        if kind == "petrace":       # the pals watch from behind the start line; their pets are in the lanes
+            spot.update(x=12 + (i % 2) * 10, y=round((i + .5) / len(game["joined"]), 2))
         game["motion"][seat] = {"x": spot["x"], "y": spot["y"], "tx": spot["x"], "ty": spot["y"], "at": now}
     if kind == "race":
         game.update(light="green", light_until=now + random.uniform(*RACE_GREEN), done=[])
@@ -7420,6 +7430,10 @@ def game_begin(now):
         game.update(team_score={"blue": 0, "orange": 0}, goal_until=0, kick_at=0,
                     ball={"x": GAME_WIDTH / 2, "y": .55, "vx": 0, "vy": 0}, ball_at=now)
         room_event("game", message="⚽ Pal ball! Blue kicks right, Orange kicks left. Walk into the ball to kick it!", moment="game", focus=game["host"])
+    elif kind == "petrace":
+        game.update(pos={s: 0 for s in game["joined"]}, pace={s: random.uniform(*PETRACE_PACE) for s in game["joined"]},
+                    done=[], cheer_at={}, tick_at=now)
+        room_event("game", message="🐾 Pet race! Tap 📣 Cheer to help your pet run!", moment="game", focus=game["host"])
     elif kind == "fashion":
         theme = random.choice(FASHION_THEMES)
         game.update(phase="dressing", theme=theme, ready=[], until=now + FASHION_DRESS_SECONDS,
@@ -7674,6 +7688,27 @@ def race_tick(game, seats, now):
                 room_event("game", message=f"Oops! {seats[seat][1]['name']} moved on red. Back a bit!")
 
 
+def petrace_tick(game, seats, now):
+    """The pets run on their own, each a little faster or slower now and then. First to the flag wins."""
+    dt, game["tick_at"] = min(1, max(0, now - game["tick_at"])), now
+    for seat in game["joined"]:
+        if seat in game["done"]:
+            continue
+        if random.random() < dt * .5:           # a new burst of speed, or a little rest
+            game["pace"][seat] = random.uniform(*PETRACE_PACE)
+        game["pos"][seat] = min(1, game["pos"].get(seat, 0) + game["pace"].get(seat, PETRACE_PACE[0]) * dt)
+        if game["pos"][seat] >= 1:
+            game["done"].append(seat)
+            pet = (seats[seat][1].get("pet") or {}).get("name", "A pet")
+            name = seats[seat][1]["name"]
+            room_event("game", message=f"🏁 {pet} ({name}) wins!" if len(game["done"]) == 1 else f"🐾 {pet} made it!")
+    if now >= game["until"] or all(s in game["done"] for s in game["joined"]):
+        first = game["done"][:1]
+        pet = (seats[first[0]][1].get("pet") or {}).get("name", "A pet") if first else ""
+        game_finish(f"🏁 {pet} won the Pet race! Every pet gets a 🎀 ribbon." if first else "Time! Every pet gets a 🎀 ribbon for running.",
+                    reward=True, winners=first)
+
+
 def apples_tick(game, seats, now):
     """Pals pick up apples by walking onto them, and a new one grows when one is taken."""
     if now >= game["until"]:
@@ -7843,6 +7878,9 @@ def game_tick(now):
     if game["kind"] == "fashion":
         fashion_tick(game, seats, now)
         return
+    if game["kind"] == "petrace":
+        petrace_tick(game, seats, now)
+        return
     if game["phase"] == "hiding":
         if now >= game["until"]:
             game.update(phase="playing", until=now + GAME_ROUND_SECONDS)
@@ -7889,6 +7927,8 @@ def game_action(p, spot, data):
         kind = data.get("kind")
         if kind not in GAME_KINDS:
             return {"error": "Choose a game to play."}
+        if kind == "petrace" and not spot.get("pet"):
+            return {"error": "🐾 Take a pet out in 🐾 Pets first. Then it can race!"}
         if spot["loc"]:
             return {"error": "Step outside to start a game!"}
         pixel_room["game_serial"] += 1
@@ -7900,6 +7940,8 @@ def game_action(p, spot, data):
     elif action == "join" and (game["phase"] == "lobby" or (game["kind"] in STILL_GAMES and game["phase"] == "playing")):
         if spot["loc"]:
             return {"error": "Step outside to join the game!"}
+        if game["kind"] == "petrace" and not spot.get("pet"):
+            return {"error": "🐾 Take a pet out in 🐾 Pets first. Then it can race!"}
         if seat not in game["joined"]:
             game["joined"].append(seat)
             if game["phase"] == "playing":      # a Code race can be joined late: stand at the end of the row
@@ -7925,6 +7967,13 @@ def game_action(p, spot, data):
             fashion_runway(game, now)
             return {"ok": True, "message": "🎉 Everyone is ready! The runway is starting!"}
         return {"ok": True, "message": "⭐ You're ready! Wait for your friends."}
+    elif action == "cheer" and game["kind"] == "petrace" and game["phase"] == "playing":
+        at = game["cheer_at"]
+        if now - at.get(seat, 0) >= PETRACE_CHEER_GAP and seat not in game["done"]:
+            at[seat] = now
+            game["pos"][seat] = min(1, game["pos"][seat] + PETRACE_CHEER)
+            room_event("pettrick", seat=seat, name="hop")
+        return {"ok": True}
     elif action == "ready" and game["kind"] == "fashion" and game["phase"] == "runway":
         return {"error": "The runway has started! Watch your friends."}
     elif action == "react" and game["kind"] == "fashion" and game["phase"] == "runway":
@@ -8051,6 +8100,8 @@ def game_view(you):
         out.update(ball={"x": round(ball.get("x", GAME_WIDTH / 2), 1), "y": round(ball.get("y", .55), 2)},
                    teams={s: t for s, t in game.get("teams", {}).items() if s in game["joined"]},
                    team_scores=game.get("team_score", {"blue": 0, "orange": 0}), goal_until=game.get("goal_until", 0))
+    if game["kind"] == "petrace":
+        out.update(pos={s: round(v, 3) for s, v in game.get("pos", {}).items()})
     if game["kind"] == "fashion":
         out.update(theme=game.get("theme"), walker=game.get("walker"), walk_no=game.get("walk_no", 0),
                    walked=game.get("walked", []), reactions=game.get("reactions", {}),
