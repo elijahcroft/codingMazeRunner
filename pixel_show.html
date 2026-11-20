@@ -235,6 +235,12 @@ const crew = () => stage.state.room || [];
 const worldWide = () => (stage.state.places || ["park"]).length * PLACE_W;
 const keepIn = x => Math.max(0, Math.min(worldWide() - PLACE_W, x));
 stage.state.camera = () => {
+  // 🐾 A Pet race on Auto: watch the leading pet run, not the pals waiting at the start line.
+  const g = stage.state.game;
+  if (cam.mode === "auto" && !cam.loc && g && g.kind === "petrace" && g.phase === "playing") {
+    const pets = crew().filter(m => m.pet && g.joined.includes(m.seat)).map(m => m.pet.x);
+    if (pets.length) return Math.max(...pets) - PLACE_W * .6;
+  }
   const who = cam.mode !== "free" && crew().find(m => m.seat === cam.seat);
   const x = who ? who.x - PLACE_W / 2 : cam.x;
   if (!homeData) return x;
