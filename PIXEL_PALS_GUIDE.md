@@ -27,6 +27,11 @@ Every student sees a new **✨ New in the Hang out!** card once (even those who 
 | 🎉 Party eggs | Once the class party meter has brought every reward (yours has), each full meter is an egg for everyone | 🥚 An egg for everyone button on this page too |
 | ✨ Shiny pets, 🛏️ pet bed, 🏆 4 pet trophies | 🐾 Pets / 🛍️ Shop / Missions → Trophies | Nothing |
 
+| 🎀 Collars, 🎩 pet hats | 🐾 Pets → Collars (🪙15-60, bought once) / Put a hat on it | Nothing |
+| ❄️ Snow egg | 🐾 Pets, only while the Snow Village is open (🪙120): polar bear cub, arctic fox, snowy owl, reindeer | Nothing; it disappears from the shop after winter, the pets stay |
+| 🐾 Pet Park chest | The chest in the Pet Park wants pet code: `pet("kitten")` and `pet_trick("fetch")` in a loop | Shows in Today's chests like the others |
+| 🖨️ Poster pets | Teacher page → Print a class poster: each pal with its pet and both names | Print it |
+
 **Eggs:** Pet egg 🪙40 (puppy, kitten, bunny, hamster, chick, frog, turtle, piglet), Spotty egg 🪙90
 (fox, panda, penguin, owl, axolotl, koala), Golden egg 🪙200 (unicorn, baby dragon, star cat, rainbow
 slime). An egg never gives a pet the child already has until they have every pet in that egg, so nobody
