@@ -31,7 +31,7 @@ function tapCode(what, name) {
 }
 const PLACE_NAMES = {park: ["🌳", "Park"], wedding: ["💒", "Wedding"], beach: ["🏖️", "Beach"], night: ["🌙", "Night"],
                      snowy: ["⛄", "Snowy hill"], candy: ["🍭", "Candy land"], space: ["🚀", "Space"], sea: ["🌊", "Under the sea"],
-                     petpark: ["🐾", "Pet Park"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"]};
+                     petpark: ["🐾", "Pet Park"], market: ["🛒", "Market"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"]};
 const SLOT_NAMES = {hat: "Hats", face: "Faces", sparkle: "Sparkles"};
 const ROOM_TIP = "👆 Click the ground to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
 const HOME_TIP = "Click the floor to walk. Walk through doorways, and click the stairs to go up or down! 🏗️ My house plan shows every room. The brown door goes outside.";
@@ -70,7 +70,7 @@ function petParkTip() {
   if (!me || atHome() || !places || places[Math.floor(me.x / PalStage.W)] !== "petpark") return "";
   return me.pet ? `🐾 Click the hoop and ${me.pet.name} jumps through! Click the balls to play fetch.` : "🐾 This is the Pet Park! Hatch a pet in 🐾 Pets, then bring it here to play.";
 }
-const roomTipNow = () => (atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || museumTip() || ROOM_TIP);
+const roomTipNow = () => (atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || museumTip() || marketTip() || ROOM_TIP);
 
 function fitRoomScreen() {
   const host = $("roomHost"), wrap = host.parentElement, main = wrap.parentElement;
@@ -1032,6 +1032,7 @@ function roomEvent(e, you) {
   }
   if ((e.kind === "place" || e.kind === "unplace") && roomPane === "art") buildRoomButtons();
   if (e.kind === "museum") paintMuseumChanged();
+  if (e.kind === "market") mkMarketChanged();
   if (e.kind === "game" && e.message) {
     // "The seeker is counting!" is said to everyone, but the seeker is the one who
     // has to count, so their tip comes from the game itself ("You're counting...").
@@ -1190,6 +1191,7 @@ function roomState(data) {
   for (const e of data.events) roomEvent(e, data.you);
   if (data.mural && roomPane === "mural") muralRefresh();
   paintAfterState(data);
+  mkAfterState(data);
   paintNewsCard();
   paintShopNudge();
 }
@@ -1782,6 +1784,13 @@ $("roomCanvas").addEventListener("click", async e => {
     if (museum.easel) walkTo(museum.x, museum.y);
     if (w) openStudio("museum", w.key);
     else openStudio("paint");
+    return;
+  }
+  const stall = !atHome() && !artArmed && PalHang.marketAt(roomStage.state.places, x, y), atStall = stall && palAt(x, y);
+  if (stall && !(atStall && !atStall.me)) {        // 🛒 a stall: walk up to it, and see what's for sale (a friend in front of it gets the high five)
+    PalStage.SFX.wake();
+    walkTo(stall.x, .08);
+    mkOpenMarket(stall.slot);
     return;
   }
   const depth = Math.round(PalStage.depthAt(y) * 100) / 100;

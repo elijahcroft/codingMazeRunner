@@ -2772,6 +2772,16 @@ MUSEUM = "museum"          # the place. It opens at the class party after the la
                            # it's never in HANG_WORLD (no gems or chests wait on it), like the Snow Village.
 MUSEUM_REWARD = {"kind": "place", "key": MUSEUM, "name": "🏛️ Museum"}
 
+# 🛒 The Market: a student sells things from ✏️ Make (ones they drew, or were given) at their
+# own stall, with a price picked from MARKET_PRICES. The buyer gets the thing itself: it
+# leaves the seller's bag, and all the coins go to the seller. It's open from the start, and
+# like the Museum it's never in HANG_WORLD (no gems or chests wait on it).
+MARKET = "market"
+MARKET_PRICES = (5, 10, 15, 20, 30)
+MARKET_EACH = 3            # things on a stall at once
+MARKET_STALLS = 4          # stalls standing in the Market in the Hang out: the sellers who put something out last
+MARKET_NEWS_MAX = 10       # "Ben bought your cookie!" notes kept for a seller who isn't here
+
 
 def wear_cut(drawing):
     """The first frame of a drawing, cut down to the squares that are drawn."""

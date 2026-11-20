@@ -540,6 +540,36 @@ const PalHang = (() => {
     });
   }
 
+  // ---- 🛒 The Market: a stall for each seller --------------------------------------------------
+  // The four stalls (pixel.py MARKET_STALLS) by the middle of each, clear of the signposts at the
+  // seams. The stalls themselves are scenery; who sells there, and what's on each counter, is
+  // drawn on top as it changes (marketWares).
+  const MARKET_SPOTS = [80, 133, 187, 240], STALL_HALF = 24, STALL_TOP = 46, COUNTER_TOP = 86, STALL_FEET = 104;
+  const AWNINGS = [["#e8294f", "#fffdf6"], ["#2f6fe4", "#fffdf6"], ["#1f8a4c", "#fffdf6"], ["#ff8f3f", "#fff3a8"]];
+  function stall(g, x, [a, b]) {
+    ink(g, g => {
+      const left = x - STALL_HALF, wide = STALL_HALF * 2, stripe = wide / 6;
+      oval(g, x, STALL_FEET + 1, STALL_HALF + 4, 2.4, "#5a463026");
+      box(g, left + 2, STALL_TOP + 6, wide - 4, COUNTER_TOP - STALL_TOP - 6, 0, "#d9ad7a");     // the back board
+      box(g, left + 2, STALL_TOP + 22, wide - 4, 2, 0, "#b98a58");                             // a shelf on it
+      [-1, 1].forEach(side => box(g, x + side * (STALL_HALF - 2) - 1.5, STALL_TOP, 3, STALL_FEET - STALL_TOP, .6, "#8a5a33"));
+      box(g, left - 3, STALL_TOP - 5, wide + 6, 3, 1, a);                                      // the awning, striped,
+      for (let i = 0; i < 6; i++) box(g, left + i * stripe, STALL_TOP - 2, stripe, 7, 0, i % 2 ? b : a);
+      for (let i = 0; i < 6; i++) oval(g, left + i * stripe + stripe / 2, STALL_TOP + 5, stripe / 2, 2.6, i % 2 ? b : a);     // with a scalloped edge
+      box(g, left, COUNTER_TOP, wide, 3, .8, "#f0c088");                                       // the counter
+      box(g, left + 1, COUNTER_TOP + 3, wide - 2, STALL_FEET - COUNTER_TOP - 3, 0, "#c88a4c");
+      for (let i = 1; i < 4; i++) box(g, left + 1, COUNTER_TOP + 3 + i * 4, wide - 2, .8, 0, "#a86f3c");
+    });
+  }
+  function crate(g, x, y, colour = "#c88a4c") {
+    ink(g, g => {
+      oval(g, x, y + 1, 9, 1.8, "#5a463026");
+      box(g, x - 7, y - 11, 14, 11, 1, colour);
+      line(g, [[x - 6, y - 10], [x + 6, y - 1]], "#a86f3c", 1); line(g, [[x + 6, y - 10], [x - 6, y - 1]], "#a86f3c", 1);
+      [[-3, "#e8294f"], [1, "#ffd23f"], [4, "#4cc35a"]].forEach(([dx, c]) => oval(g, x + dx, y - 12, 2.2, 2, c));     // fruit on top
+    });
+  }
+
   // ---- The places ---------------------------------------------------------------------
   // Each place is a little stage set, in layers:
   //   back:  the sky and everything far away. It is painted wider than the screen and slides
@@ -1167,6 +1197,36 @@ const PalHang = (() => {
       ],
       front: {grass: ["#5fa25a", "#79b86e"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
     },
+    // 🛒 The Market: a town square with four striped stalls under bunting. Each stall has a
+    // seller's name over it and the things they're selling on its counter (marketWares).
+    market: {
+      back(g) {
+        sky(g, "#9fd8ee", "#fdeedd");
+        sun(g, 280, 16, 9);
+        [[60, 12, .9], [190, 8, .7], [350, 14, .8], [-40, 10, .7]].forEach(([x, y, s]) => cloud(g, x, y, s));
+        hills(g, 92, "#bfe0c0", [[-20, 66, 110], [150, 70, 230], [300, 64, 380]]);
+        soft(() => [[18, 98, "#f2c6a0", "#c96f4a"], [52, 96, "#c9e3c2", "#7c5a9e"], [270, 97, "#b9c7e8", "#c96f4a"], [304, 98, "#ffe0a8", "#3f6a68"]]
+          .forEach(([x, y, wall, roof]) => cottage(g, x, y, wall, roof)));
+      },
+      floor(g) {
+        ground(g, 104, "#eadcc0", "#d6c3a0");
+        // cobbles, in rows that get bigger as they come closer
+        for (let row = 0, y = 107; y < H; row++, y += 4 + row * 1.6) {
+          const r = 1.6 + row * .6;
+          for (let x = (row % 2) * r * 1.8 - 10; x < 330; x += r * 3.6) oval(g, x, y, r * 1.5, r * .55, "#d2bd96");
+        }
+      },
+      props: [
+        prop(STALL_FEET, g => {
+          bunting(g, 20, 20, 160, 20, 9); bunting(g, 160, 20, 300, 20, 9);
+          MARKET_SPOTS.forEach((x, i) => stall(g, x, AWNINGS[i]));
+          sign(g, 160, "🛒 MARKET", 4, 7);
+        }),
+        prop(116, g => { crate(g, 40, 116); crate(g, 286, 116, "#b97a45"); }),
+        prop(126, g => { lamp(g, 18, 126, false); lamp(g, 302, 126, false); }),
+      ],
+      front: {grass: ["#6aa863", "#83bd77"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
+    },
     // 🏛️ The Museum: a long gallery hall with columns, on a stone square. The class's paintings
     // hang in the six frames on its wall, drawn on top as they change (museumWall). A red carpet
     // runs up to a statue of a pal; there are velvet seats, and an easel to paint at.
@@ -1431,6 +1491,7 @@ const PalHang = (() => {
     sea: [[112, .59], [232, .72]],
     petpark: [[70, .39]],
     museum: [[86, MUSEUM_SEAT_DEEP], [234, MUSEUM_SEAT_DEEP]],
+    market: [],
     village: [],
     home: [],
   };
@@ -1446,6 +1507,7 @@ const PalHang = (() => {
     sea: [[160, .32, 34, "bubbles"], [92, .64, 36, "bubbles"], [300, .59, 34, "bubbles"]],
     petpark: [[122, .18, 40, "hoop"], [233, .65, 22, "fetch"], [160, .68, 16, "splash"]],
     museum: [],
+    market: [],
     village: [],
     home: [],
   };
@@ -1454,7 +1516,7 @@ const PalHang = (() => {
     park: [[70, .72], [168, .85], [304, .56]], wedding: [[22, .62], [160, .82], [300, .75]], beach: [[130, .82], [230, .59], [20, .75]],
     night: [[50, .69], [150, .82], [300, .62]], snowy: [[60, .78], [190, .62], [305, .82]], candy: [[90, .69], [240, .82], [20, .56]],
     space: [[80, .75], [240, .56], [310, .82]], sea: [[70, .74], [196, .59], [304, .83]],
-    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], village: [], home: [],
+    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], market: [], village: [], home: [],
   };
   // ❄️ The same spots as TREE_X, SNOWMAN_X and SNOWMAN_DEEP in pixel.py.
   const VILLAGE_TREE_X = 92, SNOWMAN_X = 238, SNOWMAN_DEEP = .49, SNOWMAN_REACH = 46;
@@ -1465,7 +1527,7 @@ const PalHang = (() => {
   const ORNAMENT_SLOTS = [[52, [-5, 5]], [64, [-10, 0, 10]], [76, [-15, -5, 5, 15]], [88, [-20, -10, 0, 10, 20]],
                           [100, [-20, -12, -4, 4, 12, 20]], [112, [-28, -20, -12, -4, 4, 12, 20, 28]]].flatMap(([y, xs]) => xs.map(dx => [dx, y]));
   const ORNAMENT_ORDER = ORNAMENT_SLOTS.map((_, i) => i * 11 % ORNAMENT_SLOTS.length);
-  const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", museum: "Museum", village: "Snow Village"};
+  const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market", museum: "Museum", village: "Snow Village"};
   const seatFeet = deep => PalStage.groundOf({y: deep});
   const placeAt = (places, x) => { const i = Math.floor(x / W); return places[i] ? {scene: places[i], left: i * W} : null; };
   /** The seat at a spot in the world (the furniture counts as well as the ground in front of it). */
@@ -1533,6 +1595,41 @@ const PalHang = (() => {
       g.fillStyle = "#d8c8a8"; g.fillRect(x - 4, top + 14, 8, 2); g.fillRect(x - 1, top + 11, 2, 8);
     });
     museumArt.key = key; museumArt.cv = cv;
+    return cv;
+  }
+  /** 🛒 The stall a click in the Market landed on: {slot, x} (0 to 3, and where to stand), or null.
+   * The ground in front of a stall is for walking, so only the stall itself counts. */
+  function marketAt(places, x, y) {
+    const at = placeAt(places, x);
+    if (!at || at.scene !== "market" || y < STALL_TOP - 20 || y >= STALL_FEET) return null;
+    const slot = MARKET_SPOTS.findIndex(c => Math.abs(x - at.left - c) <= STALL_HALF + 2);
+    return slot < 0 ? null : {slot, x: at.left + MARKET_SPOTS[slot]};
+  }
+  // Who sells at each stall, and what's on its counter, as one picture: made again only when they change.
+  const marketArt = {key: null, cv: null};
+  function marketWares(stalls) {
+    const key = JSON.stringify(stalls || []);
+    if (marketArt.key === key) return marketArt.cv;
+    const cv = document.createElement("canvas");
+    cv.width = W; cv.height = STALL_FEET;
+    const g = cv.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    MARKET_SPOTS.forEach((x, i) => {
+      const s = (stalls || [])[i];
+      if (!s) { sign(g, x, "Free stall", STALL_TOP - 18, 5); return; }
+      sign(g, x, `${s.by}'s`, STALL_TOP - 18, 6);
+      // up to three things on the counter: one or two are drawn bigger than three. Whole
+      // pixels a square when they fit, so a drawing stays sharp.
+      const most = [24, 20, 14][s.things.length - 1] || 14, spots = [[0], [-11, 11], [-15, 0, 15]][s.things.length - 1] || [];
+      s.things.forEach((t, n) => {
+        if (spots[n] === undefined) return;
+        const img = PalStage.madePicture(t.art, 1), big = Math.max(img.width, img.height);
+        const fit = big <= most ? Math.floor(most / big) : most / big;
+        const w = Math.max(1, Math.round(img.width * fit)), h = Math.max(1, Math.round(img.height * fit));
+        g.drawImage(img, Math.round(x + spots[n] - w / 2), COUNTER_TOP - h, w, h);
+      });
+    });
+    marketArt.key = key; marketArt.cv = cv;
     return cv;
   }
   /** Whether a click landed on the class mural board in the Park. */
@@ -3207,6 +3304,9 @@ const PalHang = (() => {
       // 🏛️ The paintings in the Museum's frames.
       const museumPlace = places.indexOf("museum");
       if (!inside && museumPlace >= 0 && Math.abs(museumPlace * W - cam) < W) lo.drawImage(museumWall(state.museum), museumPlace * W - cam, 0);
+      // 🛒 The sellers at the Market's stalls, and what's on their counters.
+      const marketPlace = places.indexOf("market");
+      if (!inside && marketPlace >= 0 && Math.abs(marketPlace * W - cam) < W) lo.drawImage(marketWares(state.market), marketPlace * W - cam, 0);
       // The 🖼️ class mural, already in fine pixels: straight on, a third of the size.
       const muralPlace = places.indexOf("park");
       if (!inside && muralPlace >= 0 && Math.abs(muralPlace * W - cam) < W) {
@@ -3310,5 +3410,5 @@ const PalHang = (() => {
   /** Hides the part of a pal (already drawn on the stage, at world x) that stands behind a
       piece of scenery. */
   const cutScenery = (g, piece) => g.drawImage(piece.mask, piece.x, piece.top);
-  return {start, cutScenery, placePicture, seatAt, toyAt, gemAt, chestAt, presentAt, villageAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
+  return {start, cutScenery, placePicture, seatAt, toyAt, gemAt, chestAt, presentAt, villageAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, marketAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
 })();

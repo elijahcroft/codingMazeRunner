@@ -5861,7 +5861,7 @@ def pixel_entry(p):
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
                        ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
-                       ("paintings", []), ("paint_news", [])):     # 🐾 everyone starts with one free egg
+                       ("paintings", []), ("paint_news", []), ("market_news", [])):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "coins" not in entry:        # coins came later: pay for the stars and gems already earned
         firsts = sum(1 for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY and stars[0])
@@ -6528,6 +6528,7 @@ def pixel_state(p):
                      "mywear": entry["mywear"], "my_wear_price": pixel.MY_WEAR_PRICE, "my_wear_max": pixel.MY_WEAR_MAX,
                      "made": entry["made"], "holding": entry["holding"], "made_kinds": pixel.MADE_KINDS, "made_names": pixel.MADE_NAMES,
                      "made_max": pixel.MADE_MAX, "made_grid": pixel.MADE_GRID, "made_colours": pixel.DRAW_COLOURS, "give_near": pixel.GIVE_NEAR,
+                     "market_prices": pixel.MARKET_PRICES, "market_each": pixel.MARKET_EACH,
                      "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry),
                      "pets": entry["pets"], "pet_out": entry["pet_out"], "eggs": entry["eggs"], "pet_kinds": pixel.PETS,
                      "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM,
@@ -7008,7 +7009,7 @@ def hang_earned():
 
 def hang_places():
     return (list(pixel.HANG_PLACES) + [r["key"] for r in hang_earned() if r["kind"] == "place"]
-            + ([pixel.MUSEUM] if museum_open() else []) + ([pixel.VILLAGE] if winter() else []))
+            + [pixel.MARKET] + ([pixel.MUSEUM] if museum_open() else []) + ([pixel.VILLAGE] if winter() else []))
 
 
 def museum_open():
@@ -8357,6 +8358,8 @@ def room_view(p, after, watch=0):
                    stuff=entry["stuff"], news=int(entry.get("news", 0) >= pixel.NEWS), shop_nudge=pixel_shop_nudge(entry))
         if entry["paint_news"]:
             out["paint_news"] = entry["paint_news"]
+        if entry["market_news"]:
+            out["market_news"] = entry["market_news"]
     if whole:
         out.update(members=[game_room_row(s, out["you"]) for s in here], events=[],
                    placed=[room_placed_row(r, p, room_left(owned, n)) for n, each in enumerate(rooms) for r in each["art"]]
@@ -8366,6 +8369,8 @@ def room_view(p, after, watch=0):
         out["mural"] = mural_view(p)
         if not loc and museum_open():
             out["museum"] = museum_wall()
+        if not loc:
+            out["market"] = market_world()
         if p and winter():
             out["ornament"] = next((r["key"] for r in pixel_class.get("tree", []) if r["owner"] == p["id"]), None)
     else:
@@ -8536,6 +8541,8 @@ def room_furnish(p, spot, data):
             elif made:      # ✏️ a home thing someone drew: there's one of it
                 if made["kind"] != "home":
                     return {"error": "bad"}
+                if made.get("sale"):
+                    return {"error": ON_STALL}
                 if any(i["key"] == key for r in rooms for i in r["items"]):
                     return {"error": f"Your {made['name']} is out already! Use ✋ Move my things to move it."}
                 home["item_seq"] += 1
@@ -8810,7 +8817,7 @@ def room_find(p, spot, key):
 
 
 PLACE_WORDS = {"park": "Park", "wedding": "Wedding", "beach": "Beach", "night": "Night", "snowy": "Snowy hill", "candy": "Candy land", "space": "Outer space",
-               "sea": "Under the sea", "petpark": "Pet Park", "museum": "Museum", "village": "Snow Village"}
+               "sea": "Under the sea", "petpark": "Pet Park", "market": "Market", "museum": "Museum", "village": "Snow Village"}
 
 
 def chests_today(entry):
@@ -9148,6 +9155,8 @@ def room_wear(p, spot, slot, item):
     if slot not in pixel.WEAR_SLOTS or (item is not None and not (gift and gift["slot"] == slot and item in pixel_owned(entry))
                                         and not (own and own["slot"] == slot)):
         return {"error": "bad"}
+    if own and own.get("sale"):
+        return {"error": ON_STALL}
     if item is None:
         entry["wear"].pop(slot, None)
     else:
@@ -9248,29 +9257,34 @@ def made_new(entry, kind, name, art, by):
 
 
 def made_take(p, spot, key):
-    """Takes a thing away from a student: off their pal, out of their hands and out of their home."""
+    """Takes a thing away from a student: off their pal, out of their hands, out of their home and off their stall."""
     entry = pixel_entry(p)
     item = made_any(entry, key)
     if not item:
         return None
-    if item in entry["mywear"]:
-        entry["mywear"].remove(item)
-        if key in entry["wear"].values():
-            entry["wear"] = {slot: k for slot, k in entry["wear"].items() if k != key}
-            wear_show(spot, entry)
-        return item
-    entry["made"].remove(item)
+    (entry["mywear"] if item in entry["mywear"] else entry["made"]).remove(item)
+    made_put_away(p, spot, item)
+    if item.get("sale"):
+        market_changed()
+    return item
+
+
+def made_put_away(p, spot, item):
+    """Takes a thing off a student's pal, out of their hands and out of their home."""
+    entry, key = pixel_entry(p), item["key"]
+    if key in entry["wear"].values():
+        entry["wear"] = {slot: k for slot, k in entry["wear"].items() if k != key}
+        wear_show(spot, entry)
     if entry["holding"] == key:
         entry["holding"] = None
         hold_show(spot, entry)
-    if item["kind"] == "home":
+    if item.get("kind") == "home":
         home = home_of(entry)
         rooms = home_rooms(home)
         if any(i["key"] == key for r in rooms for i in r["items"]):
             for room in rooms:
                 room["items"] = [i for i in room["items"] if i["key"] != key]
             room_event("home", loc=home["id"])
-    return item
 
 
 def room_make(p, data):
@@ -9351,6 +9365,8 @@ def room_hold(p, spot, key):
     item = made_item(entry, key)
     if key is not None and (not item or item["kind"] != "toy"):
         return {"error": "bad"}
+    if item and item.get("sale"):
+        return {"error": ON_STALL}
     entry["holding"] = key
     hold_show(spot, entry)
     pixel_save_soon()
@@ -9596,6 +9612,132 @@ def museum_remove(key):
         museum_changed()
         pixel_save_soon()
     return gone
+
+
+# ---- 🛒 The Market ---------------------------------------------------------------------------------
+# A student puts things from ✏️ Make on their stall with a price ("sale": its id, numbered across
+# the class, the price, and when it went out). Anyone else at the Market can buy one: the thing
+# itself moves to the buyer's bag, and the coins go to the seller.
+ON_STALL = "It's on your 🛒 stall! Take it back first."
+
+
+def market_items():
+    """[(seller, thing)] for everything on a stall."""
+    return [(q, t) for q in players.values() if isinstance(q.get("pixel"), dict)
+            for t in (q["pixel"].get("made") or []) + (q["pixel"].get("mywear") or []) if t.get("sale")]
+
+
+def market_public(t):
+    return {"id": t["sale"]["id"], "name": t["name"], "kind": t.get("kind") or t.get("slot"), "art": t["art"],
+            "price": t["sale"]["price"], "drew": t.get("by", "")}
+
+
+def market_stalls(p=None):
+    """Every stall with something on it, the one with the newest thing first."""
+    stalls = {}
+    for q, t in market_items():
+        stalls.setdefault(q["id"], (q, []))[1].append(t)
+    out = []
+    for q, things in sorted(stalls.values(), key=lambda s: -max(t["sale"]["at"] for t in s[1])):
+        things.sort(key=lambda t: t["sale"]["at"])
+        out.append({"by": hang_name(q), "mine": q is p, "things": [market_public(t) for t in things]})
+    return out
+
+
+def market_world():
+    """The stalls standing in the Market in the Hang out, for every screen."""
+    return [{"by": s["by"], "things": s["things"]} for s in market_stalls()[:pixel.MARKET_STALLS]]
+
+
+def market_changed():
+    room_event("market", loc=0, stalls=market_world())
+
+
+def in_market(spot):
+    places, i = hang_places(), int(spot["x"] // pixel.PLACE_W)
+    return not spot["loc"] and 0 <= i < len(places) and places[i] == pixel.MARKET
+
+
+def market_sell(p, spot, data):
+    """Puts a thing on the stall, or changes its price."""
+    entry, price = pixel_entry(p), data.get("price")
+    item = made_any(entry, data.get("item"))
+    if not item or type(price) is not int or price not in pixel.MARKET_PRICES:
+        return {"error": "bad"}
+    if item.get("sale"):
+        item["sale"]["price"] = price
+    else:
+        if sum(1 for t in entry["made"] + entry["mywear"] if t.get("sale")) >= pixel.MARKET_EACH:
+            return {"error": f"Your stall has {pixel.MARKET_EACH} things on it already! Wait for one to sell, or take one back."}
+        made_put_away(p, spot, item)
+        pixel_class["sale_n"] = pixel_class.get("sale_n", 0) + 1
+        item["sale"] = {"id": f"sl:{pixel_class['sale_n']}", "price": price, "at": time.time()}
+        a = "an" if item["name"][0].lower() in "aeiou" else "a"
+        pixel_feed_add(f"🛒 {hang_name(p)} is selling {a} {item['name'].lower()} at the Market!")
+    market_changed()
+    pixel_save_soon()
+    return dict(made_out(entry), ok=True)
+
+
+def market_unsell(p, data):
+    entry = pixel_entry(p)
+    item = made_any(entry, data.get("item"))
+    if not item:
+        return {"error": "bad"}
+    if item.pop("sale", None):
+        market_changed()
+        pixel_save_soon()
+    return dict(made_out(entry), ok=True)
+
+
+def market_buy(p, spot, data):
+    entry = pixel_entry(p)
+    owner, t = next(((q, x) for q, x in market_items() if x["sale"]["id"] == data.get("sale")), (None, None))
+    if not t:
+        return {"error": "Someone else bought that one, or it's not for sale any more."}
+    if owner is p:
+        return {"error": "That's on your own stall!"}
+    if not spot or not in_market(spot):
+        return {"error": "Walk to the 🛒 Market to buy it!"}
+    kind = t.get("kind") or t["slot"]
+    if kind in pixel.MY_WEAR_SLOTS and len(entry["mywear"]) >= pixel.MY_WEAR_MAX:
+        return {"error": f"You have {pixel.MY_WEAR_MAX} things to wear already! Give one away, or throw one away in ✏️ Make."}
+    if kind not in pixel.MY_WEAR_SLOTS and len(entry["made"]) >= pixel.MADE_MAX:
+        return {"error": f"Your bag is full! {pixel.MADE_MAX} things is the most. Give one away, or eat a snack."}
+    price = t["sale"]["price"]
+    if entry["coins"] < price:
+        return {"error": f"You need {price - entry['coins']} more coins. A coding mission pays the most!"}
+    entry["coins"] -= price
+    pixel_pay(owner, price, play=False)      # all of it goes to the seller, and it isn't play coins
+    owner_spot = pixel_room["here"].get(owner["id"])
+    made_take(owner, owner_spot, t["key"])
+    got = made_new(entry, kind, t["name"], t["art"], t.get("by") or hang_name(owner))
+    got["shop"] = hang_name(owner)
+    theirs = pixel_entry(owner)
+    theirs["market_news"] = (theirs["market_news"] + [{"who": hang_name(p), "name": t["name"], "coins": price}])[-pixel.MARKET_NEWS_MAX:]
+    pixel_feed_add(f"🛒 {hang_name(p)} bought {hang_name(owner)}'s {t['name'].lower()}!")
+    room_event("fx", seat=spot["seat"], name="hearts", x=spot["x"])
+    if owner_spot:              # wakes the seller's screen, wherever they are, for the good news
+        room_event("sold", loc=owner_spot["loc"], seat=owner_spot["seat"])
+    pixel_save_soon()
+    return dict(made_out(entry), ok=True, item=got)
+
+
+def room_market(p, spot, data):
+    action = data.get("action")
+    if action == "list":
+        return {"ok": True, "stalls": market_stalls(p)}
+    if action == "sell":
+        return market_sell(p, spot, data)
+    if action == "unsell":
+        return market_unsell(p, data)
+    if action == "buy":
+        return market_buy(p, spot, data)
+    if action == "seen":
+        pixel_entry(p)["market_news"] = []
+        pixel_save_soon()
+        return dict(made_out(pixel_entry(p)), ok=True)
+    return {"error": "bad"}
 
 
 # ---- 🐾 Pets ---------------------------------------------------------------------------------------
@@ -10651,6 +10793,8 @@ def room_do(p, data):
         return room_mural(p, spot, data)
     elif what == "paint":
         return room_paint(p, spot, data)
+    elif what == "market":
+        return room_market(p, spot, data)
     elif what == "poke":
         return thing_poke(p, spot, data)
     elif what == "mymove":
