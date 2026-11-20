@@ -3227,6 +3227,8 @@ FARM_BADGES = {
     "farm_rich": ("💰", "Money Bags", "Earn 1,000 coins on the Rover Farm"),
     "farm_rock": ("🪨", "Rock Breaker", "Drill a meteor rock on the Rover Farm"),
     "farm_perfect": ("💯", "Perfect Day", "Farm a day on the Rover Farm with no tick wasted"),
+    "farm_giant": ("🎃", "Giant Grower", "Grow a giant pumpkin on the Rover Farm"),
+    "farm_team": ("🤖", "Teamwork", "Farm a day with two rovers on the Rover Farm"),
 }
 PLANET_BADGES.update(FARM_BADGES)
 HALLOWEEN_GARAGE = [
@@ -4555,6 +4557,10 @@ def farm_badges(p, out):
         earned.append("farm_rock")
     if out["perfect"]:
         earned.append("farm_perfect")
+    if out["giants"]:
+        earned.append("farm_giant")
+    if out["helper"] and sum(out["picked"].values()):
+        earned.append("farm_team")
     new = []
     for key in earned:
         if key not in entry["badges"]:
@@ -4585,6 +4591,8 @@ def farm_run(p, data):
         n = len(planet_farm.JOBS)
         feed(f"🌱 {p['name']} finished every farm job!" if farm["job"] >= n else
              f"🌱 {p['name']} finished farm job {farm['job']} of {n}: {out['jobs'][-1]['title']}")
+    if out["quota"]:
+        feed(f"🗓 {p['name']} filled this week's farm quota: {out['quota']['need']} {planet_farm.plural(out['quota']['crop'])}")
     if out["order"] and out["order"].get("crate") and out["order"]["crate"].get("key"):
         feed(f"🎁 {p['name']} found a {out['order']['crate']['name'].lower()} in a farm crate")
     if out["frames"]:
@@ -4595,7 +4603,8 @@ def farm_run(p, data):
             "w": yard["w"], "h": yard["h"], "start": out["start"], "decor": yard["decor"],
             "icons": {key: c["icon"] for key, c in planet_farm.CROPS.items()},
             "days": {key: c["days"] for key, c in planet_farm.CROPS.items()},
-            "frames": out["frames"], "prints": out["prints"], "end": out["end"],
+            # Just their own rover: the class screen draws one.
+            "frames": [f for f in out["frames"] if not f.get("r")], "prints": out["prints"], "end": out["end"],
             "coins": out["income"] + out["bonus"] + out["perfect"]})
         del farm_days[:-FARM_DAYS_KEPT]
     out["farm"] = farm_state(p)
@@ -4607,8 +4616,8 @@ def farm_buy(p, data):
         return {"open": False}
     farm = farm_of(p)
     if data.get("kind") == "order":
-        planet_farm.skip_order(farm)
-        out = {}
+        why = planet_farm.skip_order(farm, time.strftime("%Y-%m-%d"))
+        out = {"error": why} if why else {}
     else:
         out = planet_farm.buy(farm, str(data.get("kind", "")), str(data.get("key", "")),
                               time.strftime("%Y-%m-%d"))

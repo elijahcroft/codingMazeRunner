@@ -2,7 +2,7 @@
 // (planet_farm.js) and the class screen (planet_show.html), which plays farm
 // days when nothing else is on. Needs planet_render.js first. With mine=true
 // it reads the page's rover, floaters, bubble, night, falls and FALL_MS;
-// it always reads CALM, pops, wiggles and coinText.
+// it always reads CALM, pops, wiggles and coinText, and helperBot when the page has one.
 "use strict";
 
 const EMOJI = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", system-ui, sans-serif';
@@ -97,6 +97,21 @@ function drawYard(cv, view, now, mine) {
       emoji(ctx, "🪨", cx, cy, c * .66);
       continue;
     }
+    if (cell[0] === "giant") {   // drawn once, from its top-left square, over the whole square it fills
+      const [, n, , gx, gy] = cell;
+      if (gx !== x || gy !== y) continue;
+      const cx = sx(L, x) + (n - 1) * c / 2, cy = sy(L, y) + (n - 1) * c / 2, bob = Math.sin(t / 600 + x) * c * .02;
+      ctx.fillStyle = "rgba(10,4,16,.3)"; ctx.beginPath(); ctx.ellipse(cx, cy + n * c * .34, n * c * .36, n * c * .1, 0, 0, 7); ctx.fill();
+      emoji(ctx, "🎃", cx, cy + bob, n * c * .82);
+      continue;
+    }
+    if (cell[0] === "rotten") {
+      const cx = sx(L, x), cy = sy(L, y);
+      ctx.save(); ctx.globalAlpha = .75; ctx.filter = "grayscale(1) brightness(.55)";
+      emoji(ctx, "🎃", cx, cy + c * .04, c * .5); ctx.restore();
+      emoji(ctx, "🪰", cx + c * .22 + Math.sin(t / 160 + x) * c * .05, cy - c * .24, c * .2);
+      continue;
+    }
     const [crop, age, gold] = cell, days = view.days[crop] || 1, ripe = age >= days;
     const cx = sx(L, x), cy = sy(L, y), born = pops[`${x},${y}`];
     const grow = born && !CALM ? Math.min(1, (now - born) / 260) : 1;
@@ -118,6 +133,7 @@ function drawYard(cv, view, now, mine) {
       ctx.fillText(String(left), cx + c * .3, cy - c * .29);
     }
     if (gold) emoji(ctx, "✨", cx + c * .26, cy - (ripe ? c * .26 : -c * .22) + Math.sin(t / 300 + x) * c * .03, c * .26);
+    if (cell[3]) emoji(ctx, "💧", cx - c * .3, cy + c * .28, c * .2);   // watered: two days' growth tonight
   }
   // The yard's things, back to front.
   const spots = decorSpots(view), things = [];
@@ -134,15 +150,21 @@ function drawYard(cv, view, now, mine) {
     hits.push({d, cx, cy, r: size * .55});
     if (w && now - w < 1800) speech(ctx, d.say, cx, cy - size * .62, c, L.W);
   }
-  // The rover.
+  // The rover, and the 🤖 second one (same paint, a little smaller, with a badge).
   const r = mine ? rover : {px: 1, py: 1, angle: 0};
   const rx = sx(L, r.px), ry = sy(L, r.py), gear = view.look || {};
+  if (view.rovers > 1) {
+    const mate = mine && typeof helperBot !== "undefined" ? helperBot : {px: 1, py: view.h, angle: 0};
+    const hx = sx(L, mate.px), hy = sy(L, mate.py);
+    drawRover(ctx, hx, hy, c * .86, mate.angle, 1, gear, now);
+    emoji(ctx, "🤖", hx - c * .32, hy - c * .34, c * .24);
+  }
   drawRover(ctx, rx, ry, c * 1.02, r.angle, 1, gear, now);
   if (gear.pet && PETS[gear.pet]) drawPet(ctx, rx + c * .46, ry - c * .5, c * 1.15, gear.pet, now);
   // What's under the rover would be hidden by it, so it shows in the corner.
   const ux = Math.round(r.px), uy = Math.round(r.py), under = view.field[uy - 1] && view.field[uy - 1][ux - 1];
-  if (under && Math.abs(r.px - ux) + Math.abs(r.py - uy) < .05) {
-    const ripe = under[1] >= (view.days[under[0]] || 1), bx = sx(L, ux) + c * .3, by = sy(L, uy) + c * .3;
+  if (under && under[0] !== "giant" && Math.abs(r.px - ux) + Math.abs(r.py - uy) < .05) {
+    const ripe = under[0] !== "rotten" && under[1] >= (view.days[under[0]] || 1), bx = sx(L, ux) + c * .3, by = sy(L, uy) + c * .3;
     ctx.fillStyle = "rgba(27,23,51,.82)"; ctx.beginPath(); ctx.arc(bx, by, c * .19, 0, 7); ctx.fill();
     if (under[2]) { ctx.strokeStyle = "#ffd36b"; ctx.lineWidth = Math.max(1.5, c * .03); ctx.stroke(); }
     emoji(ctx, ripe ? view.icons[under[0]] || "🌱" : "🌱", bx, by, c * (ripe ? .26 : .2));

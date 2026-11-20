@@ -22,6 +22,8 @@ Adding to the farm is adding a row: see "Adding to the farm" in the guide.
 
 import ast
 import copy
+import datetime
+import threading
 import zlib
 
 import planet
@@ -41,6 +43,9 @@ CROPS = {
               "about": "Slow, but it earns a lot for each tick of battery."},
     "bloom": {"icon": "🌻", "name": "Sun bloom", "days": 1, "pay": 5, "cost": 1200, "alone": True,
               "about": "Only grows with no sun bloom beside it. Plant them like a chess board."},
+    "pumpkin": {"icon": "🎃", "name": "Space pumpkin", "days": 3, "pay": 4, "cost": 3000, "giant": True,
+                "about": "Ripe pumpkins in a 2×2 or 3×3 square join into a GIANT one overnight. "
+                         "Some go bad: dig() them and plant again."},
     "pizza": {"icon": "🍕", "name": "Pizza plant", "days": 4, "pay": 16, "cost": 8000,
               "about": "Yes, it grows pizza."},
     "gem": {"icon": "💎", "name": "Crystal bloom", "days": 6, "pay": 40, "cost": 40000,
@@ -65,6 +70,19 @@ GEM_PAYS = 5         # and a gem in it, this many times more
 PERFECT_PAYS = 50
 PERFECT_PICKS = 3    # once it picks at least this many
 
+# ---- Pumpkins, water and crop levels ---------------------------------------------------
+# A pumpkin that comes ripe goes bad one time in ROT_ODDS (never a golden one).
+# Ripe pumpkins filling a 2×2 or 3×3 square join overnight into one giant
+# pumpkin, which pays size × size × size pumpkins: 8 for a 2×2, 27 for a 3×3.
+GIANT = "giant"      # a giant's cell: ["giant", size, 0, x, y], (x, y) its top-left square
+ROTTEN = "rotten"    # a pumpkin gone bad: ["rotten", 0, 0]
+ROT_ODDS = 5
+# water() on a growing plant makes it grow two days that night. The 💧 tank
+# says how many it can water in a day.
+# ⭐ A crop's level makes it pay more: level n pays (2 + n) / 2 times as much.
+LEVEL_PRICE = [50, 200, 800, 3200]   # coins for the next level, times the crop's pay
+LEVEL_NEEDS = [20, 60, 150, 400]     # and that many of it picked, ever
+
 # ---- What coins buy ------------------------------------------------------------
 # Each list is the levels in order: the first is what a new farm starts with.
 FIELDS = [   # (squares wide, squares tall, coins)
@@ -73,11 +91,22 @@ BATTERIES = [   # (ticks in a day, coins)
     (14, 0), (20, 20), (32, 70), (48, 260), (72, 900), (110, 3000), (170, 15000), (260, 60000)]
 MEMORIES = [   # (lines of code the rover remembers, coins)
     (10, 0), (12, 30), (16, 160), (24, 700), (40, 3000)]
+TANKS = [   # (plants water() can water in a day, coins)
+    (0, 0), (6, 500), (15, 2500), (30, 9000), (60, 30000)]
+ROVERS = [   # (rovers on the farm, coins): the second runs  def helper():
+    (1, 0), (2, 6000)]
+# "needs": the level (counting from 0) -> crops that must have been picked,
+# ever, before it can be bought. It's what makes a student grow a crop they'd
+# rather skip.
 UPGRADES = {
-    "field": {"icon": "🌾", "name": "Bigger field", "levels": FIELDS},
+    "field": {"icon": "🌾", "name": "Bigger field", "levels": FIELDS, "needs": {6: {"bloom": 40}}},
     "battery": {"icon": "🔋", "name": "Bigger battery", "levels": BATTERIES},
     "memory": {"icon": "🧠", "name": "More memory", "levels": MEMORIES},
+    "tank": {"icon": "💧", "name": "Water tank", "levels": TANKS,
+             "needs": {1: {"carrot": 20}, 2: {"melon": 40}, 3: {"bloom": 60}, 4: {"pizza": 80}}},
+    "rover": {"icon": "🤖", "name": "Second rover", "levels": ROVERS, "needs": {1: {"bloom": 30}}},
 }
+CROP_NEEDS = {"pumpkin": {"bloom": 10}}   # seeds that need other crops picked first
 
 # Things for the yard. They do nothing but look good, and say something when
 # clicked ("big" ones are drawn larger). "cost" ones are in the shop. "crate" ones only come out of a 🎁
@@ -119,6 +148,40 @@ DECOR_BY_KEY = {d["key"]: d for d in DECOR}
 # A title that grows with every coin the farm has ever earned.
 TITLES = [(0, "🌱 Sprout"), (60, "🧑‍🌾 Farm Hand"), (400, "🚜 Farmer"), (2500, "🌾 Rancher"),
           (15000, "🏆 Tycoon"), (100000, "👑 Farm Legend")]
+
+# 🏅 Goals: always on the board, never in the way. Each pays its prize the day
+# it's reached. stat is a count the farm keeps: "picked:<crop>" for a crop ever
+# picked, or one of perfects, drills, giants, orders, quotas, day, golden.
+GOALS = [
+    {"key": "berry500", "icon": "🍓", "text": "Pick 500 glowberries", "stat": "picked:berry", "need": 500, "prize": 300},
+    {"key": "days50", "icon": "📅", "text": "Farm 50 days", "stat": "day", "need": 50, "prize": 200},
+    {"key": "carrot100", "icon": "🥕", "text": "Pick 100 moon carrots", "stat": "picked:carrot", "need": 100, "prize": 600},
+    {"key": "perfect3", "icon": "💯", "text": "Have 3 perfect days", "stat": "perfects", "need": 3, "prize": 300},
+    {"key": "rock10", "icon": "🪨", "text": "Drill 10 rocks", "stat": "drills", "need": 10, "prize": 400},
+    {"key": "gold10", "icon": "✨", "text": "Pick 10 golden crops", "stat": "golden", "need": 10, "prize": 800},
+    {"key": "order5", "icon": "📦", "text": "Fill 5 orders", "stat": "orders", "need": 5, "prize": 800},
+    {"key": "bloom10", "icon": "🌻", "text": "Pick 10 sun blooms", "stat": "picked:bloom", "need": 10, "prize": 500},
+    {"key": "melon100", "icon": "🍉", "text": "Pick 100 star melons", "stat": "picked:melon", "need": 100, "prize": 1500},
+    {"key": "days200", "icon": "📅", "text": "Farm 200 days", "stat": "day", "need": 200, "prize": 1000},
+    {"key": "bloom50", "icon": "🌻", "text": "Pick 50 sun blooms", "stat": "picked:bloom", "need": 50, "prize": 2000},
+    {"key": "perfect15", "icon": "💯", "text": "Have 15 perfect days", "stat": "perfects", "need": 15, "prize": 800},
+    {"key": "giant1", "icon": "🎃", "text": "Grow a giant pumpkin", "stat": "giants", "need": 1, "prize": 2500},
+    {"key": "quota1", "icon": "🗓", "text": "Fill a weekly quota", "stat": "quotas", "need": 1, "prize": 1500},
+    {"key": "rock50", "icon": "🪨", "text": "Drill 50 rocks", "stat": "drills", "need": 50, "prize": 4000},
+    {"key": "order20", "icon": "📦", "text": "Fill 20 orders", "stat": "orders", "need": 20, "prize": 5000},
+    {"key": "bloom200", "icon": "🌻", "text": "Pick 200 sun blooms", "stat": "picked:bloom", "need": 200, "prize": 8000},
+    {"key": "pizza100", "icon": "🍕", "text": "Pick 100 pizzas", "stat": "picked:pizza", "need": 100, "prize": 8000},
+    {"key": "giant10", "icon": "🎃", "text": "Grow 10 giant pumpkins", "stat": "giants", "need": 10, "prize": 15000},
+    {"key": "perfect50", "icon": "💯", "text": "Have 50 perfect days", "stat": "perfects", "need": 50, "prize": 3000},
+    {"key": "days500", "icon": "📅", "text": "Farm 500 days", "stat": "day", "need": 500, "prize": 3000},
+    {"key": "gem25", "icon": "💎", "text": "Pick 25 crystal blooms", "stat": "picked:gem", "need": 25, "prize": 30000},
+    {"key": "quota10", "icon": "🗓", "text": "Fill 10 weekly quotas", "stat": "quotas", "need": 10, "prize": 20000},
+]
+GOALS_FROM = 5       # the job (counting from 0) the 🏅 Goals board comes with
+# 🗓 The weekly quota: one crop the station needs this week, chosen from the
+# seeds the farm has picked least of. It can't be swapped, and a new one comes
+# each Monday, so one that wasn't filled is simply gone (nothing is lost).
+QUOTA_PAYS = 10      # it pays this many times the crops' own pay, and a 🎁 crate
 
 IDLE_DAYS = 25       # days 🔁 Auto runs with nobody touching the page
 STUCK_SAME = 2       # days in a row the same code can miss a job before Auto stops and says so
@@ -242,16 +305,29 @@ JOBS = [
              '        drill("east")\n    east()\ncare()\n',
      "goal": {"need": PERFECT_PICKS, "what": "picked", "count": "picked", "perfect": True},
      "pay": 60, "done": lambda farm, day: bool(_day(day, "perfect"))},
+    {"key": "bloom", "title": "Sun blooms",
+     "say": "Sun blooms pay 5 each and are ripe the next day, but one won't grow with another "
+            "sun bloom beside it. Open the 🛒 Shop and buy 🌻 Sun blooms.",
+     "buy": ("crop", "bloom"), "pay": 50, "done": lambda farm, day: "bloom" in farm["crops"]},
+    {"key": "gap", "title": "Every other square",
+     "say": "Leave a gap between sun blooms.  %  is what's left over after dividing, so  "
+            "x() % 2  is 1 on squares 1, 3, 5 and 0 on squares 2, 4, 6. Plant only where it's 1, "
+            "and pick 2 sun blooms in one day:",
+     "code": 'def care():\n    if ripe():\n        harvest()\n    if empty() and x() % 2 == 1:\n'
+             '        plant("bloom")\nwhile look("east") != "fence":\n    care()\n'
+             '    if look("east") == "rock":\n        drill("east")\n    east()\ncare()\n',
+     "goal": {"need": 2, "what": "sun blooms picked", "crop": "bloom"},
+     "pay": 100, "done": lambda farm, day: (day or {}).get("picked", {}).get("bloom", 0) >= 2},
 ]
 METEOR_JOB = next(i for i, job in enumerate(JOBS) if job["key"] == "meteor")
 
 # ---- Words -----------------------------------------------------------------------
 
-LOOK_WORDS = {"fence", "empty", "growing", "ripe", ROCK}
-FARM_COMMANDS = ("harvest", "plant", "dig", "drill")
+LOOK_WORDS = {"fence", "empty", "growing", "ripe", ROCK, ROTTEN}
+FARM_COMMANDS = ("harvest", "plant", "dig", "drill", "water")
 FARM_SENSORS = ("ripe", "empty", "crop", "x", "y", "width", "height", "battery", "coins", "day")
 FARM_WORDS = ('north(), south(), east(), west(), harvest(), plant("berry"), drill("east"), '
-              'dig() and wait()')
+              'water(), dig() and wait()')
 PLANT_HOW = 'plant() needs a crop in quotes, like  plant("berry")'
 PICK = "To pick the plant under the rover, write  harvest()"
 SOW = 'To put a plant in the ground, write  plant("berry")'
@@ -261,24 +337,69 @@ GUESSES = {
     "take": PICK, "harvests": PICK, "havest": PICK,
     "seed": SOW, "sow": SOW, "grow": SOW, "plants": SOW, "put": SOW,
     "sell": "Crops sell by themselves as the rover picks them: no command needed.",
-    "water": "These plants don't need water. They grow overnight.",
     "remove": "To clear a square, write  dig()", "clear": "To clear a square, write  dig()",
     "is_ripe": "Here it's  ripe()", "is_empty": "Here it's  empty()",
     "smash": BREAK, "crack": BREAK, "mine": BREAK, "blast": BREAK, "hit": BREAK, "drills": BREAK,
 }
 
 
+def crop_pay(levels, crop):
+    """What one crop pays at the farm's ⭐ level for it."""
+    return -(-CROPS[crop]["pay"] * (2 + levels.get(crop, 0)) // 2)
+
+
+class Turns:
+    """Two rovers on one field take a tick each, in turn. Each runs in a
+    thread of its own (the interpreter can't pause half way through a line),
+    and only the one whose turn it is ever runs: the other waits here."""
+
+    def __init__(self, field, starts):
+        self.field, self.cv, self.turn = field, threading.Condition(), 0
+        self.state = [[x, y, field.battery] for x, y in starts]
+        self.live = [True] * len(starts)
+
+    def wait(self, k):
+        with self.cv:
+            while self.turn != k:
+                self.cv.wait()
+        f = self.field
+        f.r, (f.x, f.y, f.battery) = k, self.state[k]
+
+    def _hand_on(self, k):
+        f = self.field
+        self.state[k] = [f.x, f.y, f.battery]
+        with self.cv:
+            others = [j for j, live in enumerate(self.live) if live and j != k]
+            if others:
+                self.turn = others[0]
+                self.cv.notify_all()
+        return bool(others)
+
+    def next(self, k):
+        if self._hand_on(k):
+            self.wait(k)
+
+    def done(self, k):
+        with self.cv:
+            self.live[k] = False
+        self._hand_on(k)
+
+
 class Field:
-    """One farm day: the field, the rover on it, and the replay."""
+    """One farm day: the field, the rover (or rovers) on it, and the replay."""
 
     def __init__(self, farm, hot):
         self.w, self.h = FIELDS[farm["field_level"]][:2]
         self.cells = copy.deepcopy(farm["field"])
         self.x = self.y = 1
+        self.r = 0             # which rover is acting: 0 yours, 1 the helper
+        self.turns = None
         self.t = 0
         self.battery = BATTERIES[farm["battery_level"]][0]
         self.coins, self.days, self.seed, self.hot = farm["coins"], farm["day"], farm["seed"], hot
         self.owned = farm["crops"]
+        self.levels = farm["crop_levels"]
+        self.tank = TANKS[farm["tank_level"]][0]
         self.line = None
         self.typed = False     # the planet's rover sets this: nothing here reads it
         self.prints = []
@@ -289,6 +410,7 @@ class Field:
         self.golden = 0
         self.early = self.nothing = self.full = self.bumps = self.planted = 0
         self.rocked = self.missed = self.drilled = self.gems = 0
+        self.watered = self.dry = self.giants = 0
 
     # What the Rover calls on its world.
     def note(self, line):
@@ -299,19 +421,24 @@ class Field:
         return self.cells[y - 1][x - 1]
 
     def is_ripe(self, cell):
-        return bool(cell) and cell[0] in CROPS and cell[1] >= CROPS[cell[0]]["days"]
+        return bool(cell) and (cell[0] == GIANT or cell[0] in CROPS and cell[1] >= CROPS[cell[0]]["days"])
 
     def wasted(self):
         """Ticks that did nothing."""
-        return self.early + self.nothing + self.full + self.bumps + self.missed
+        return self.early + self.nothing + self.full + self.bumps + self.missed + self.dry
 
     def frame(self, do, **more):
+        if self.r:
+            more["r"] = self.r
         self.frames.append(dict(more, x=self.x, y=self.y, line=self.line, do=do))
         self.t += 1
         self.battery -= 1
         if self.battery <= 0:
-            self.end = "flat"
+            if not self.r:
+                self.end = "flat"
             raise _End()
+        if self.turns:
+            self.turns.next(self.r)
 
     def act(self, name, way=None):
         if name == "wait":
@@ -361,7 +488,8 @@ class Field:
         if not (1 <= x <= self.w and 1 <= y <= self.h):
             return "fence"
         cell = self.cell(x, y)
-        return "empty" if not cell else ROCK if cell[0] == ROCK else "ripe" if self.is_ripe(cell) else "growing"
+        return "empty" if not cell else ROCK if cell[0] == ROCK else ROTTEN if cell[0] == ROTTEN \
+            else "ripe" if self.is_ripe(cell) else "growing"
 
     def sense(self, name):
         cell = self.cell(self.x, self.y)
@@ -370,7 +498,7 @@ class Field:
         if name == "empty":
             return not cell
         if name == "crop":
-            return cell[0] if cell else "none"
+            return ("pumpkin" if cell[0] == GIANT else cell[0]) if cell else "none"
         if name in ("x", "y", "battery", "coins"):
             return getattr(self, name)
         if name == "width":
@@ -381,22 +509,47 @@ class Field:
             return self.days + 1
         if name == "harvest":
             return self.harvest()
+        if name == "water":
+            return self.water()
         if name == "dig":
-            self.cells[self.y - 1][self.x - 1] = None
+            self.clear(self.x, self.y)
             self.frame("dig")
         return None
+
+    def clear(self, x, y):
+        """Empty a square. A giant pumpkin is one thing, so all of it goes."""
+        cell = self.cell(x, y)
+        if cell and cell[0] == GIANT:
+            size, ox, oy = cell[1], cell[3], cell[4]
+            for j in range(size):
+                for i in range(size):
+                    self.cells[oy - 1 + j][ox - 1 + i] = None
+        else:
+            self.cells[y - 1][x - 1] = None
 
     def harvest(self):
         cell = self.cell(self.x, self.y)
         if not cell:
             self.nothing += 1
             self.frame("nothing")
+        elif cell[0] == ROTTEN:
+            # Not wasted: it clears the square for a new pumpkin.
+            self.clear(self.x, self.y)
+            self.frame("rotten")
+        elif cell[0] == GIANT:
+            size, ox, oy = cell[1], cell[3], cell[4]
+            pay = crop_pay(self.levels, "pumpkin") * size ** 3 * (HOT_PAYS if self.hot == "pumpkin" else 1)
+            self.clear(self.x, self.y)
+            self.picked["pumpkin"] = self.picked.get("pumpkin", 0) + size * size
+            self.income += pay
+            self.coins += pay
+            self.frame("pick", crop="pumpkin", pay=pay, gold=False, giant=[ox, oy, size])
         elif not self.is_ripe(cell):
             self.early += 1
             self.frame("early")
         else:
             crop, gold = cell[0], bool(cell[2])
-            pay = CROPS[crop]["pay"] * (GOLD_PAYS if gold else 1) * (HOT_PAYS if crop == self.hot else 1)
+            pay = crop_pay(self.levels, crop) * (GOLD_PAYS if gold else 1) * (HOT_PAYS if crop == self.hot else 1)
             self.cells[self.y - 1][self.x - 1] = None
             self.picked[crop] = self.picked.get(crop, 0) + 1
             self.golden += gold
@@ -413,6 +566,23 @@ class Field:
         self.cells[self.y - 1][self.x - 1] = [crop, 0, int(gold)]
         self.planted += 1
         self.frame("plant", crop=crop, gold=gold)
+
+    def water(self):
+        """water(): the plant under the rover grows two days tonight."""
+        if not self.tank:
+            raise BotError("water() needs a 💧 Water tank. It's in the 🛒 Shop.")
+        cell = self.cell(self.x, self.y)
+        if self.watered >= self.tank or not cell or cell[0] not in CROPS or self.is_ripe(cell) \
+                or (len(cell) > 3 and cell[3]):
+            self.dry += 1
+            self.frame("dry", empty=self.watered >= self.tank)
+            return
+        if len(cell) > 3:
+            cell[3] = 1
+        else:
+            cell.append(1)
+        self.watered += 1
+        self.frame("water")
 
 
 class Farmer(Rover):
@@ -432,7 +602,7 @@ class Farmer(Rover):
                 for s in sides:
                     if isinstance(s, ast.Constant) and isinstance(s.value, str) and s.value not in LOOK_WORDS:
                         raise BotError(f'look() never gives back "{s.value}" on the farm. It says '
-                                       f'"fence", "empty", "growing", "ripe" or "rock".')
+                                       f'"fence", "empty", "growing", "ripe", "rock" or "rotten".')
         return super().eval(node, frame)
 
     def lookup(self, name, frame):
@@ -497,12 +667,21 @@ def ideas(tree):
 
 def new_farm(seed):
     """A farm on its first morning: three ripe berries and the first job."""
-    return {"coins": 0, "earned": 0, "day": 0, "seed": seed,
-            "field_level": 0, "battery_level": 0, "memory_level": 0,
-            "field": [[["berry", 1, 0] for _ in range(FIELDS[0][0])]],
-            "crops": ["berry"], "decor": [], "code": "harvest()\n",
-            "best": 0, "job": 0, "job_tries": 0, "order": None, "orders": 0,
-            "picked": {}, "golden": 0, "ideas": [], "last": None}
+    return fill({"coins": 0, "earned": 0, "day": 0, "seed": seed,
+                 "field_level": 0, "battery_level": 0, "memory_level": 0,
+                 "field": [[["berry", 1, 0] for _ in range(FIELDS[0][0])]],
+                 "crops": ["berry"], "decor": [], "code": "harvest()\n",
+                 "best": 0, "job": 0, "job_tries": 0, "order": None, "orders": 0,
+                 "picked": {}, "golden": 0, "ideas": [], "last": None})
+
+
+def fill(farm):
+    """What a farm saved before the upgrades, goals and quotas didn't have yet."""
+    for key, value in (("tank_level", 0), ("rover_level", 0), ("crop_levels", {}), ("perfects", 0),
+                       ("drills", 0), ("giants", 0), ("quotas", 0), ("goals", []), ("quota", None),
+                       ("skipped_on", None)):
+        farm.setdefault(key, copy.deepcopy(value))
+    return farm
 
 
 def hot_crop(today):
@@ -524,8 +703,9 @@ def title(farm):
 
 
 def grow(farm):
-    """A night passes: everything in the ground is a day older. A plant that
-    has to stand alone waits while one of its own kind is beside it."""
+    """A night passes: everything in the ground is a day older (two, if it
+    was watered). A plant that has to stand alone waits while one of its own
+    kind is beside it. A pumpkin coming ripe may go bad."""
     field = farm["field"]
     shaded = 0
     blocked = set()
@@ -541,11 +721,36 @@ def grow(farm):
         for x, cell in enumerate(row):
             if not cell or cell[0] not in CROPS:
                 continue
-            if (x, y) in blocked and cell[1] < CROPS[cell[0]]["days"]:
+            days, wet = CROPS[cell[0]]["days"], len(cell) > 3 and cell[3]
+            if len(cell) > 3:
+                cell[3] = 0
+            if (x, y) in blocked and cell[1] < days:
                 shaded += 1
-            else:
-                cell[1] = min(cell[1] + 1, CROPS[cell[0]]["days"])
+                continue
+            was, cell[1] = cell[1], min(cell[1] + (2 if wet else 1), days)
+            if CROPS[cell[0]].get("giant") and was < days <= cell[1] and not cell[2] \
+                    and zlib.crc32(f"{farm['seed']}:rot:{farm['day']}:{x}:{y}".encode()) % ROT_ODDS == 0:
+                row[x] = [ROTTEN, 0, 0]
     return shaded
+
+
+def join_giants(farm):
+    """Ripe pumpkins filling a square join into one giant: 3×3 first, then
+    2×2. Returns each new giant as [x, y, size]."""
+    field = farm["field"]
+    h, w = len(field), len(field[0])
+    ripe = lambda c: bool(c) and CROPS.get(c[0], {}).get("giant") and c[1] >= CROPS[c[0]]["days"]
+    made = []
+    for size in (3, 2):
+        for y in range(h - size + 1):
+            for x in range(w - size + 1):
+                if all(ripe(field[y + j][x + i]) for j in range(size) for i in range(size)):
+                    for j in range(size):
+                        for i in range(size):
+                            field[y + j][x + i] = [GIANT, size, 0, x + 1, y + 1]
+                    made.append([x + 1, y + 1, size])
+    farm["giants"] += len(made)
+    return made
 
 
 def rock_pay(crops):
@@ -565,7 +770,7 @@ def meteors(farm):
     w, h = len(field[0]), len(field)
     room = max(1, w * h // 5) - sum(1 for row in field for cell in row if cell and cell[0] == ROCK)
     spots = [(x, y) for y in range(h) for x in range(w)
-             if (x, y) != (0, 0) and not (field[y][x] and (field[y][x][0] == ROCK or field[y][x][2]))]
+             if (x, y) != (0, 0) and not (field[y][x] and (field[y][x][0] in (ROCK, GIANT) or field[y][x][2]))]
     many = 3 if roll // METEOR_ODDS % SHOWER_ODDS == 0 else 1
     landed = []
     for k in range(min(many, room, len(spots))):
@@ -587,19 +792,30 @@ def next_order(farm):
     n = farm["orders"]
     pick = zlib.crc32(f"{farm['seed']}:order:{n}:{farm.get('skips', 0)}".encode())
     crop = farm["crops"][pick % len(farm["crops"])]
-    w, h = FIELDS[farm["field_level"]][:2]
-    need = max(3, w * h * (1 + pick // 7 % 3) // CROPS[crop]["days"])
-    return {"crop": crop, "need": need, "have": 0, "pay": need * CROPS[crop]["pay"] * 2,
+    need = max(3, _room(farm, crop) * (1 + pick // 7 % 3) // CROPS[crop]["days"])
+    return {"crop": crop, "need": need, "have": 0, "pay": need * crop_pay(farm["crop_levels"], crop) * 2,
             "crate": n % CRATE_EVERY == CRATE_EVERY - 1}
 
 
-def skip_order(farm):
-    """A different order, for free: a stuck order shouldn't sit there for ever.
+def _room(farm, crop):
+    """How many of a crop the field can grow at once: half of it for one that
+    grows alone (a chess board)."""
+    w, h = FIELDS[farm["field_level"]][:2]
+    return (w * h + 1) // 2 if CROPS[crop].get("alone") else w * h
+
+
+def skip_order(farm, today="2000-01-01"):
+    """A different order, for free, once a day: a stuck order shouldn't sit
+    there for ever, but a hard one is worth a try. Returns why not, or None.
 
     The hash can land on the same crop and count twice in a row, which looks
     like the 🔄 button did nothing, so keep looking until the order is really
     different (or give up after a dozen tries)."""
+    fill(farm)
+    if farm["skipped_on"] == today:
+        return "You can swap the order again tomorrow. Today, give it a go!"
     if farm["order"]:
+        farm["skipped_on"] = today
         old = (farm["order"]["crop"], farm["order"]["need"])
         for _ in range(12):
             farm["skips"] = farm.get("skips", 0) + 1
@@ -608,7 +824,61 @@ def skip_order(farm):
                 return
 
 
-def open_crate(farm):
+def week_of(today):
+    year, week, _ = datetime.date.fromisoformat(today).isocalendar()
+    return f"{year}-W{week:02d}"
+
+
+def new_quota(farm, today):
+    """This week's quota: the seeds the farm has picked least of (it's what
+    a student has been leaving out), enough for a few good days."""
+    crop = min(farm["crops"], key=lambda c: (farm["picked"].get(c, 0), -CROPS[c]["pay"]))
+    need = max(10, _room(farm, crop) * 2 // CROPS[crop]["days"])
+    return {"week": week_of(today), "crop": crop, "need": need, "have": 0, "done": False,
+            "pay": need * crop_pay(farm["crop_levels"], crop) * QUOTA_PAYS}
+
+
+def check_quota(farm, picked, today):
+    """A new quota each week once the jobs are done, and a day's crops
+    counted towards it. Returns it the day it's filled."""
+    if farm["job"] < len(JOBS):
+        return None
+    quota = farm["quota"]
+    if not quota or quota["week"] != week_of(today):
+        quota = farm["quota"] = new_quota(farm, today)
+    if quota["done"]:
+        return None
+    quota["have"] = min(quota["need"], quota["have"] + picked.get(quota["crop"], 0))
+    if quota["have"] < quota["need"]:
+        return None
+    quota["done"] = True
+    farm["quotas"] += 1
+    farm["coins"] += quota["pay"]
+    farm["earned"] += quota["pay"]
+    return dict(quota, crate=open_crate(farm, f"quota:{quota['week']}"))
+
+
+def stat(farm, name):
+    if name.startswith("picked:"):
+        return farm["picked"].get(name[7:], 0)
+    return farm[name]
+
+
+def check_goals(farm):
+    """Pay every 🏅 goal the farm has just reached."""
+    if farm["job"] < GOALS_FROM:
+        return []
+    reached = []
+    for goal in GOALS:
+        if goal["key"] not in farm["goals"] and stat(farm, goal["stat"]) >= goal["need"]:
+            farm["goals"].append(goal["key"])
+            farm["coins"] += goal["prize"]
+            farm["earned"] += goal["prize"]
+            reached.append({"icon": goal["icon"], "text": goal["text"], "prize": goal["prize"]})
+    return reached
+
+
+def open_crate(farm, why=None):
     """Something for the yard that can't be bought, or coins once they have them all."""
     left = [d for d in DECOR if d.get("crate") and d["key"] not in farm["decor"]]
     if not left:
@@ -616,7 +886,7 @@ def open_crate(farm):
         farm["coins"] += coins
         farm["earned"] += coins
         return {"coins": coins}
-    item = left[zlib.crc32(f"{farm['seed']}:crate:{farm['orders']}".encode()) % len(left)]
+    item = left[zlib.crc32(f"{farm['seed']}:crate:{why or farm['orders']}".encode()) % len(left)]
     farm["decor"].append(item["key"])
     return {"key": item["key"], "icon": item["icon"], "name": item["name"]}
 
@@ -671,6 +941,10 @@ def tips(field, error, memory_full, learning=False):
         n = field.missed
         out.append(f"⛏ drill() found no rock {n} time{'s' if n > 1 else ''}. Ask first:  "
                    f'if look("east") == "rock":')
+    if field.dry and len(out) < 2:
+        n = field.dry
+        out.append(f"💧 water() did nothing {n} time{'s' if n > 1 else ''}: the 💧 tank was empty, or the "
+                   f"square had nothing growing, or it was watered already. Ask first:  if not ripe():")
     if field.end == "flat" and len(out) < 2:
         out.append(f"🔋 The battery ran out on line {field.line}. Everything picked today still counts. "
                    f"A bigger battery is in the 🛒 Shop.")
@@ -747,8 +1021,63 @@ def job_note(farm, day, today):
     return line, stuck and f"🔁 Same code, same result: this job needs new code. {stuck}"
 
 
+def _attempt(run):
+    """Run a rover's program: (error, line), both None when it went fine."""
+    try:
+        run()
+    except _End:
+        pass
+    except _TooLong as e:
+        if e.in_loop == "while":
+            return ("Your program ran too long. A while loop needs something inside it that "
+                    "changes what it asks, like  east()  or  harvest()"), e.line
+        return str(e), e.line
+    except BotError as e:
+        return str(e), e.line or getattr(e, "syntax_line", None)
+    except RecursionError:
+        return "Your functions call each other too deeply.", None
+    return None, None
+
+
+def helper_tree(tree, line):
+    """The helper rover's program: the student's defs (and plain values),
+    then  helper() ."""
+    keep = [n for n in tree.body if isinstance(n, ast.FunctionDef) or isinstance(n, ast.Assign)
+            and not any(isinstance(m, ast.Call) for m in ast.walk(n.value))]
+    call = ast.parse("helper()").body[0]
+    ast.increment_lineno(call, line - 1)
+    tree.body = keep + [call]
+
+
+def run_rovers(field, farmer, helper):
+    """Your rover and the helper on one field, a tick each in turn. Your
+    rover's trouble is said first."""
+    field.turns = Turns(field, [(1, 1), (1, field.h)])
+    said = [(None, None), (None, None)]
+
+    def go(k, bot):
+        try:
+            field.turns.wait(k)
+            said[k] = _attempt(bot.run)
+        finally:
+            field.turns.done(k)
+
+    threads = [threading.Thread(target=go, args=(k, bot), daemon=True) for k, bot in enumerate((farmer, helper))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(30)
+    field.r = 0
+    if said[0][0]:
+        return said[0]
+    if said[1][0]:
+        return f"🤖 Your helper rover: {said[1][0]}", said[1][1]
+    return None, None
+
+
 def run_day(farm, code, stars=0, today="2000-01-01"):
     """Run a program as one farm day, and bank what it earns. Changes farm."""
+    fill(farm)
     code = str(code)[:MAX_CODE + 1]
     yesterday = farm["code"]
     lesson_rock(farm)
@@ -758,23 +1087,23 @@ def run_day(farm, code, stars=0, today="2000-01-01"):
     lines = code_lines(code)
     error = line = farmer = None
     full = lines > memory
-    try:
-        if full:
-            raise BotError(f"🧠 Your rover remembers {memory} lines, and your program is {lines}. "
-                           f"Put the part that repeats in a loop, or buy 🧠 More memory in the 🛒 Shop.")
-        farmer = Farmer(code, field)
-        farmer.run()
-    except _End:
-        pass
-    except _TooLong as e:
-        error, line = str(e), e.line
-        if e.in_loop == "while":
-            error = ("Your program ran too long. A while loop needs something inside it that "
-                     "changes what it asks, like  east()  or  harvest()")
-    except BotError as e:
-        error, line = str(e), e.line or getattr(e, "syntax_line", None)
-    except RecursionError:
-        error = "Your functions call each other too deeply."
+    helping = False
+    if full:
+        error = (f"🧠 Your rover remembers {memory} lines, and your program is {lines}. "
+                 f"Put the part that repeats in a loop, or buy 🧠 More memory in the 🛒 Shop.")
+    else:
+        try:
+            farmer = Farmer(code, field)
+        except BotError as e:
+            error, line = str(e), e.line or getattr(e, "syntax_line", None)
+    if farmer:
+        helping = ROVERS[farm["rover_level"]][0] > 1 and "helper" in farmer.defs
+        if helping:
+            helper = Farmer(code, field)
+            helper_tree(helper.tree, farmer.defs["helper"])
+            error, line = run_rovers(field, farmer, helper)
+        else:
+            error, line = _attempt(farmer.run)
     start = farm["field"]
     used = sorted(ideas(farmer.tree)) if farmer else []
     out = {"error": error, "line": line, "memory_full": full, "frames": field.frames,
@@ -784,7 +1113,11 @@ def run_day(farm, code, stars=0, today="2000-01-01"):
            "say": tips(field, error, full, farm["job"] < 2 and not _nothing_ripe(farm)),
            "jobs": [], "order": None, "counted": False, "stuck": None,
            "ideas": used, "best": False, "shaded": 0, "meteors": [],
-           "drilled": 0, "gems": 0, "perfect": 0, "wasted": field.wasted()}
+           "drilled": 0, "gems": 0, "perfect": 0, "wasted": field.wasted(),
+           "helper": helping, "giants": [], "quota": None, "goals": []}
+    if farmer and not error and ROVERS[farm["rover_level"]][0] > 1 and not helping and len(out["say"]) < 2:
+        out["say"].append("🤖 Your second rover is waiting. Write  def helper():  and it farms at the "
+                          "same time, starting in the bottom corner.")
     farm["code"] = code[:MAX_CODE]
     if farmer:
         farm["ideas"] = sorted(set(farm["ideas"]) | set(used))
@@ -802,6 +1135,8 @@ def run_day(farm, code, stars=0, today="2000-01-01"):
     farm["earned"] += field.income + bonus + extra
     farm["day"] += 1
     farm["golden"] += field.golden
+    farm["drills"] += field.drilled
+    farm["perfects"] += perfect
     for crop, n in field.picked.items():
         farm["picked"][crop] = farm["picked"].get(crop, 0) + n
     total = field.income + bonus + extra
@@ -843,13 +1178,36 @@ def run_day(farm, code, stars=0, today="2000-01-01"):
                                 f"for the order. Plant them with  plant(\"{order['crop']}\") , or press 🔄 Different order.")
         else:
             farm["same_days"] = 0
+    out["quota"] = check_quota(farm, field.picked, today)
     out["shaded"] = grow(farm)
+    out["giants"] = join_giants(farm)
     out["meteors"] = meteors(farm)
+    out["goals"] = check_goals(farm)
     if out["shaded"] and len(out["say"]) < 2:
         n = out["shaded"]
         out["say"].append(f"🌻 {n} sun bloom{'s' if n > 1 else ''} didn't grow: one of its own kind is "
                           f"on the square beside it. Leave a gap, like a chess board.")
     return out
+
+
+def plural(crop):
+    name = CROPS[crop]["name"].lower()
+    return name[:-1] + "ies" if name.endswith("y") else name + "s"
+
+
+def needs(kind, key, farm):
+    """The crops something needs picked before it can be bought:
+    [{"crop", "icon", "have", "need"}], with the ones already done left in."""
+    if kind == "upgrade" and key in UPGRADES:
+        want = UPGRADES[key].get("needs", {}).get(farm[f"{key}_level"] + 1, {})
+    elif kind == "crop":
+        want = CROP_NEEDS.get(key, {})
+    elif kind == "level" and key in CROPS and farm["crop_levels"].get(key, 0) < len(LEVEL_NEEDS):
+        want = {key: LEVEL_NEEDS[farm["crop_levels"].get(key, 0)]}
+    else:
+        want = {}
+    return [{"crop": c, "icon": CROPS[c]["icon"], "have": min(n, farm["picked"].get(c, 0)), "need": n}
+            for c, n in want.items()]
 
 
 def price(kind, key, farm, today):
@@ -859,6 +1217,13 @@ def price(kind, key, farm, today):
         return (levels[at + 1][-1], None) if at + 1 < len(levels) else (None, "That's as big as it gets!")
     if kind == "crop" and key in CROPS:
         return (None, "You already have those seeds.") if key in farm["crops"] else (CROPS[key]["cost"], None)
+    if kind == "level" and key in CROPS:
+        at = farm["crop_levels"].get(key, 0)
+        if key not in farm["crops"]:
+            return None, "Buy the seeds first."
+        if at >= len(LEVEL_PRICE):
+            return None, "That crop is as good as it gets!"
+        return LEVEL_PRICE[at] * CROPS[key]["pay"], None
     if kind == "decor" and key in DECOR_BY_KEY:
         item = DECOR_BY_KEY[key]
         if key in farm["decor"]:
@@ -873,13 +1238,21 @@ def price(kind, key, farm, today):
 
 def buy(farm, kind, key, today="2000-01-01"):
     """Spend coins. Returns {"error"} or what was bought and the jobs it finished."""
+    fill(farm)
     cost, why = price(kind, key, farm, today)
     if cost is None:
         return {"error": why}
+    short = [n for n in needs(kind, key, farm) if n["have"] < n["need"]]
+    if short:
+        return {"error": "First pick " + " and ".join(
+            f"{n['need'] - n['have']} more {n['icon']} {plural(n['crop'])}" for n in short) + "."}
     if farm["coins"] < cost:
         return {"error": f"That costs {cost} coins, and you have {farm['coins']}. "
                          f"Run a few more days!"}
     farm["coins"] -= cost
+    if kind == "level":
+        farm["crop_levels"][key] = farm["crop_levels"].get(key, 0) + 1
+        return {"bought": f"⭐ {CROPS[key]['name']} level {farm['crop_levels'][key] + 1}", "jobs": []}
     if kind == "upgrade":
         farm[f"{key}_level"] += 1
         if key == "field":
@@ -902,29 +1275,45 @@ def shop(farm, today):
     """Everything in the shop, with what this farm has and can afford."""
     coins = farm["coins"]
     upgrades = []
+    sizes = {"field": lambda lv: f"{lv[0]} by {lv[1]}", "battery": lambda lv: f"{lv[0]} ticks",
+             "memory": lambda lv: f"{lv[0]} lines", "tank": lambda lv: f"waters {lv[0]} a day",
+             "rover": lambda lv: f"{lv[0]} rover{'s' if lv[0] > 1 else ''}"}
+    ready = lambda kind, key: all(n["have"] >= n["need"] for n in needs(kind, key, farm))
     for key, up in UPGRADES.items():
         levels, at = up["levels"], farm[f"{key}_level"]
         nxt = levels[at + 1] if at + 1 < len(levels) else None
-        size = (lambda lv: f"{lv[0]} by {lv[1]}") if key == "field" else \
-            (lambda lv: f"{lv[0]} ticks") if key == "battery" else (lambda lv: f"{lv[0]} lines")
+        size = sizes[key]
         upgrades.append({"key": key, "icon": up["icon"], "name": up["name"], "now": size(levels[at]),
-                         "next": nxt and size(nxt), "cost": nxt and nxt[-1],
-                         "can": bool(nxt) and coins >= nxt[-1]})
-    crops = [{"key": key, "icon": c["icon"], "name": c["name"], "days": c["days"], "pay": c["pay"],
-              "about": c["about"], "cost": c["cost"], "have": key in farm["crops"],
-              "can": key not in farm["crops"] and coins >= c["cost"]} for key, c in CROPS.items()]
+                         "next": nxt and size(nxt), "cost": nxt and nxt[-1], "needs": needs("upgrade", key, farm),
+                         "can": bool(nxt) and coins >= nxt[-1] and ready("upgrade", key)})
+    crops = [{"key": key, "icon": c["icon"], "name": c["name"], "days": c["days"],
+              "pay": crop_pay(farm["crop_levels"], key), "about": c["about"], "cost": c["cost"],
+              "have": key in farm["crops"], "needs": [] if key in farm["crops"] else needs("crop", key, farm),
+              "can": key not in farm["crops"] and coins >= c["cost"] and ready("crop", key)}
+             for key, c in CROPS.items()]
+    levels = []
+    for key in farm["crops"]:
+        at = farm["crop_levels"].get(key, 0)
+        top = at >= len(LEVEL_PRICE)
+        cost = None if top else LEVEL_PRICE[at] * CROPS[key]["pay"]
+        levels.append({"key": key, "icon": CROPS[key]["icon"], "name": CROPS[key]["name"], "level": at + 1,
+                       "pay": crop_pay(farm["crop_levels"], key),
+                       "next": None if top else crop_pay({key: at + 1}, key), "cost": cost,
+                       "needs": needs("level", key, farm),
+                       "can": not top and coins >= cost and ready("level", key)})
     decor = [{"key": d["key"], "icon": d["icon"], "name": d["name"], "cost": d.get("cost"),
               "have": d["key"] in farm["decor"], "crate": bool(d.get("crate")),
               "until": d.get("until") if "cost" in d else None,
               "can": d["key"] not in farm["decor"] and "cost" in d and coins >= d["cost"]}
              for d in DECOR if d["key"] in farm["decor"] or d.get("crate") or in_season(d, today)]
-    return {"upgrades": upgrades, "crops": crops, "decor": decor}
+    return {"upgrades": upgrades, "crops": crops, "levels": levels, "decor": decor}
 
 
 def yard(farm):
     """What anyone may see of a farm: the field and the things round it."""
     w, h = FIELDS[farm["field_level"]][:2]
     return {"w": w, "h": h, "field": farm["field"], "title": title(farm), "day": farm["day"],
+            "rovers": ROVERS[farm.get("rover_level", 0)][0],
             "decor": [{"key": k, "icon": DECOR_BY_KEY[k]["icon"], "name": DECOR_BY_KEY[k]["name"],
                        "say": DECOR_BY_KEY[k]["say"], "big": bool(DECOR_BY_KEY[k].get("big"))}
                       for k in farm["decor"] if k in DECOR_BY_KEY]}
@@ -932,7 +1321,10 @@ def yard(farm):
 
 def view(farm, stars=0, today="2000-01-01"):
     """Everything the student's page shows."""
+    fill(farm)
     lesson_rock(farm)
+    if farm["job"] >= len(JOBS) and (not farm["quota"] or farm["quota"]["week"] != week_of(today)):
+        farm["quota"] = new_quota(farm, today)
     job = JOBS[farm["job"]] if farm["job"] < len(JOBS) else None
     order = farm["order"]
     hot = hot_crop(today)
@@ -951,5 +1343,11 @@ def view(farm, stars=0, today="2000-01-01"):
                           "code": job.get("code"), "pay": job["pay"], "auto": farm["job"] >= AUTO_FROM,
                           "give": bool(job.get("code")) and farm["job_tries"] >= 2}
     out["order"] = order and dict(order, icon=CROPS[order["crop"]]["icon"],
-                                  name=CROPS[order["crop"]]["name"])
+                                  name=CROPS[order["crop"]]["name"], swap=farm["skipped_on"] != today)
+    quota = farm["quota"]
+    out["quota"] = quota and dict(quota, icon=CROPS[quota["crop"]]["icon"], name=CROPS[quota["crop"]]["name"])
+    out["goals"] = None if farm["job"] < GOALS_FROM else [
+        dict(goal, have=min(goal["need"], stat(farm, goal["stat"])), done=goal["key"] in farm["goals"])
+        for goal in GOALS]
+    out["tank"] = TANKS[farm["tank_level"]][0]
     return out

@@ -128,6 +128,14 @@ let farmSerial = 0;       // bumped by take(): a buy during a day makes its snap
 let scene = null;         // what the yard shows: the farm, changed square by square as a day plays
 let visiting = null;      // a classmate's farm, while the Visit window shows one
 const rover = {x: 1, y: 1, px: 1, py: 1, angle: 0};   // on the field, in squares
+// The 🤖 second rover, once bought: it starts in the bottom corner (the yard draws it when on).
+const helperBot = {x: 1, y: 1, px: 1, py: 1, angle: 0, on: false};
+let actor = rover;        // the rover the frame being played belongs to
+function homeRovers(view) {
+  Object.assign(rover, {x: 1, y: 1, px: 1, py: 1, angle: 0});
+  Object.assign(helperBot, {x: 1, y: view.h, px: 1, py: view.h, angle: 0, on: view.rovers > 1});
+  actor = rover;
+}
 let play = null;          // the day being played back
 let night = null;         // the night passing after it
 let busy = false, idleDays = 0, lastInput = performance.now();
@@ -152,7 +160,7 @@ const VEC = {east: [1, 0], south: [0, 1], west: [-1, 0], north: [0, -1]};
 function stepMs(n) { return Math.max(34, Math.min(250, 2800 / Math.max(n, 1))) / speed; }
 function float(text, color, big, at) {
   if (play && play.skip) return;
-  floaters.push({x: at ? at[0] : rover.x, y: at ? at[1] : rover.y, text, color, big, t0: performance.now(), life: big ? 1100 : 800});
+  floaters.push({x: at ? at[0] : actor.x, y: at ? at[1] : actor.y, text, color, big, t0: performance.now(), life: big ? 1100 : 800});
 }
 // A tick that did nothing ends the 🔥 streak of picks.
 function wasted(text, color, sound) {
@@ -163,26 +171,26 @@ function wasted(text, color, sound) {
 function playDay(out) {
   return new Promise(done => {
     scene.field = clone(out.start);
-    Object.assign(rover, {x: 1, y: 1, px: 1, py: 1, angle: 0});
+    homeRovers(scene);
     play = {out, i: 0, t0: performance.now(), step: stepMs(out.frames.length), from: {x: 1, y: 1},
-            begun: false, picks: 0, streak: 0, skip: false, done};
+            begun: false, picks: 0, streak: 0, skip: false, ticks: 0, done};
     $("runButton").textContent = "⏩ Skip to the end";
   });
 }
 function stepPlay(now) {
   const frames = play.out.frames;
   while (play.i < frames.length) {
-    const f = frames[play.i];
+    const f = frames[play.i], bot = f.r ? helperBot : rover;
     if (!play.begun) {
-      play.begun = true; play.from = {x: rover.x, y: rover.y};
-      showLine(f.line);
-      if (f.do === "move") rover.angle = f.x > rover.x ? 0 : f.x < rover.x ? Math.PI : f.y > rover.y ? Math.PI / 2 : -Math.PI / 2;
-      if (f.do === "bump" || f.do === "drill" || f.do === "nodrill") rover.angle = WAYS[f.way];
+      play.begun = true; play.from = {x: bot.x, y: bot.y};
+      if (!f.r) showLine(f.line);
+      if (f.do === "move") bot.angle = f.x > bot.x ? 0 : f.x < bot.x ? Math.PI : f.y > bot.y ? Math.PI / 2 : -Math.PI / 2;
+      if (f.do === "bump" || f.do === "drill" || f.do === "nodrill") bot.angle = WAYS[f.way];
     }
     const u = play.skip ? 1 : (now - play.t0) / play.step;
     if (u < 1) {
-      if (f.do === "move") { const e = ease(u); rover.px = play.from.x + (f.x - play.from.x) * e; rover.py = play.from.y + (f.y - play.from.y) * e; }
-      if ((f.do === "bump" || f.do === "drill") && !CALM) { const k = Math.sin(u * Math.PI) * .2; rover.px = f.x + VEC[f.way][0] * k; rover.py = f.y + VEC[f.way][1] * k; }
+      if (f.do === "move") { const e = ease(u); bot.px = play.from.x + (f.x - play.from.x) * e; bot.py = play.from.y + (f.y - play.from.y) * e; }
+      if ((f.do === "bump" || f.do === "drill") && !CALM) { const k = Math.sin(u * Math.PI) * .2; bot.px = f.x + VEC[f.way][0] * k; bot.py = f.y + VEC[f.way][1] * k; }
       return;
     }
     applyFrame(f);
@@ -196,12 +204,17 @@ function stepPlay(now) {
   done();
 }
 function applyFrame(f) {
-  Object.assign(rover, {x: f.x, y: f.y, px: f.x, py: f.y});
+  actor = f.r ? helperBot : rover;
+  Object.assign(actor, {x: f.x, y: f.y, px: f.x, py: f.y});
   const row = scene.field[f.y - 1], quiet = play.skip;
   if (f.do === "pick") {
-    row[f.x - 1] = null; play.picks++; play.streak++;
+    if (f.giant) {   // a giant pumpkin is picked all at once
+      const [gx, gy, n] = f.giant;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) scene.field[gy - 1 + j][gx - 1 + i] = null;
+    } else row[f.x - 1] = null;
+    play.picks++; play.streak++;
     coinsGoal += f.pay;
-    float(`+${f.pay}`, "#ffd36b", f.gold);
+    float(f.giant ? `🎃 GIANT! +${f.pay}` : `+${f.pay}`, "#ffd36b", f.gold || !!f.giant);
     if (!quiet) SFX.play(f.gold ? "gold" : "pick", play.picks);
     if (play.streak % 5 === 0) {
       const n = play.streak;
@@ -219,12 +232,20 @@ function applyFrame(f) {
     if (!quiet) SFX.play("plant");
   } else if (f.do === "dig") {
     row[f.x - 1] = null; float("dug up", "#cfc6ea");
-  } else if (f.do === "early") wasted("not ripe yet", "#ffb547", "nope");
+  } else if (f.do === "rotten") {
+    row[f.x - 1] = null; float("🗑 bad pumpkin gone", "#cfc6ea");
+  } else if (f.do === "water") {
+    const cell = row[f.x - 1]; if (cell) cell[3] = 1;
+    float("💧", "#8fd3ff", true);
+    if (!quiet) SFX.play("plant");
+  } else if (f.do === "dry") wasted(f.empty ? "💧 tank empty" : "no need to water", "#ffb547", "nope");
+  else if (f.do === "early") wasted("not ripe yet", "#ffb547", "nope");
   else if (f.do === "nothing") wasted("nothing here", "#cfc6ea", "nope");
   else if (f.do === "full") wasted("already planted", "#ffb547", "nope");
   else if (f.do === "bump") wasted(f.rock ? "🪨 rock!" : "fence!", "#ff9d8f", "bump");
   else if (f.do === "wait") float("💤", "#cfc6ea");
-  showBattery(play.out.battery - play.i - 1, play.out.battery);
+  if (!f.r) play.ticks++;
+  showBattery(play.out.battery - play.ticks, play.out.battery);
 }
 // The night after a day: the yard goes dark, and the morning shows what grew.
 function nightfall(swap, quick) {
@@ -354,7 +375,7 @@ function codeKey(e) {
 // defs and variables. Inside plant(" it offers their seeds, inside look(" and
 // drill(" the four ways, and after look(...) == " what look() can say.
 // Up and down choose, Enter or Tab use one, Escape closes it.
-const SAYS = ["ripe", "growing", "empty", "rock", "fence"];
+const SAYS = ["ripe", "growing", "empty", "rock", "rotten", "fence"];
 const WAY_HELP = {north: "↑ north", south: "↓ south", east: "→ east", west: "← west"};
 // Python words that come with a farm word: [word, help, the farm word they come with]
 const PY_EXTRA = [
@@ -416,7 +437,8 @@ function complete(open) {
   let items;
   if (ctx.mode === "seed") {
     items = farm.crops.map(c => ({name: c, kind: "text", help: `${(farm.shop && (farm.shop.crops.find(g => g.key === c) || {}).icon) || "🌱"} Your ${c} seeds.`}));
-    if (ctx.said) items.push({name: "none", kind: "text", help: "crop() says \"none\" when nothing is planted there."});
+    if (ctx.said) items.push({name: "none", kind: "text", help: "crop() says \"none\" when nothing is planted there."},
+                             {name: "rotten", kind: "text", help: "crop() says \"rotten\" for a pumpkin gone bad."});
   } else if (ctx.mode === "way") items = Object.keys(WAY_HELP).map(n => ({name: n, kind: "text", help: WAY_HELP[n]}));
   else if (ctx.mode === "says") items = SAYS.map(n => ({name: n, kind: "text", help: `look() says "${n}"`}));
   else {
@@ -522,11 +544,12 @@ const WORDS = [
   ["empty()", "True when nothing is planted under the rover. Use it like  if empty():", 9, "ask"],
   ["if", "if ripe():  does the lines under it only when that's true.", 9, "shape"],
   ["def", "def care():  names the lines under it. After that,  care()  runs them.", 11, "shape"],
-  ['look("east")', 'Says what\'s on the next square: "ripe", "growing", "empty", "rock" or "fence".', 12, "ask"],
+  ['look("east")', 'Says what\'s on the next square: "ripe", "growing", "empty", "rock", "rotten" or "fence".', 12, "ask"],
   ["while", 'while look("east") != "fence":  repeats the lines under it while that\'s true.', 12, "shape"],
   ['drill("east")', 'Breaks the rock on the next square east and sells it. Use it like  if look("east") == "rock":', 13, "do"],
   ["dig()", "Clears the square under the rover, so you can plant something else.", 15, "do"],
   ["wait()", "Stays still for one tick.", 15, "do"],
+  ["water()", "Waters the plant under the rover, so it grows 2 days tonight. Needs a 💧 Water tank from the shop.", 15, "do"],
   ["crop()", 'The name of the plant under the rover, like "berry". An empty square is "none".', 15, "ask"],
   ["x()", "How far east the rover is. The first square is 1.", 15, "ask"],
   ["y()", "How far south the rover is. The top row is 1.", 15, "ask"],
@@ -571,7 +594,16 @@ function renderJob() {
       `<span class="pay">🪙 +${coinText(o.pay)}${o.crate ? " and a 🎁" : ""}</span></div>` +
       `<p>The space station wants ${o.need}. Pick them on any days: <code>plant("${esc(o.crop)}")</code></p>` +
       `<div class="row"><div class="meter"><b style="width:${100 * o.have / o.need}%"></b></div><span>${o.have} of ${o.need}</span>` +
-      `<button class="quiet small" id="orderSkip" title="Get a different order. It's free.">🔄 Different order</button></div>`;
+      (o.swap ? `<button class="quiet small" id="orderSkip" title="Get a different order. It's free, once a day.">🔄 Different order</button>`
+        : `<button class="quiet small" disabled title="You can swap the order again tomorrow">🔄 Tomorrow</button>`) + `</div>`;
+  }
+  const q = farm.quota;
+  if (!j && q) {
+    html += `<div class="quota ${q.done ? "done" : ""}" title="The station needs this crop this week. It can't be swapped. A new one comes on Monday.">` +
+      (q.done ? `<span>🗓 This week's quota is filled: ${q.need} × ${q.icon} ✓. A new one comes on Monday.</span>`
+        : `<span>🗓 <b>Weekly quota:</b> ${q.need} × ${q.icon} ${esc(q.name)}</span>` +
+          `<div class="meter"><b style="width:${100 * q.have / q.need}%"></b></div><span>${q.have} of ${q.need}</span>` +
+          `<span class="pay">🪙 +${coinText(q.pay)} and a 🎁</span>`) + `</div>`;
   }
   $("job").innerHTML = html;
   $("job").hidden = !html;
@@ -581,7 +613,8 @@ function renderJob() {
   if ($("sampleShow")) $("sampleShow").onclick = () => { sampleHidden = null; renderJob(); };
   if ($("orderSkip")) $("orderSkip").onclick = async () => {
     const out = await post("/planet/farm/buy", {id: me, kind: "order"}).catch(() => null);
-    if (out && out.farm) take(out.farm);
+    if (out && out.error) toast("🔄", "Not today", out.error);
+    if (out && out.farm) take(out.farm, !!play);
   };
   renderSample();
 }
@@ -630,7 +663,9 @@ function renderTop() {
   $("record").hidden = !rec;
   if (rec) $("record").innerHTML = `🏆 <span>Class record </span><b>🪙 ${coinText(rec.coins)}</b> ${esc(rec.name)}`;
   showBattery(farm.battery, farm.battery);
-  const goods = [...farm.shop.upgrades, ...farm.shop.crops, ...farm.shop.decor].filter(g => g.can).length;
+  const goods = [...farm.shop.upgrades, ...farm.shop.crops, ...farm.shop.levels, ...farm.shop.decor].filter(g => g.can).length;
+  $("goalsButton").hidden = !farm.goals;
+  if (farm.goals) $("goalsButton").textContent = `🏅 Goals ${farm.goals.filter(g => g.done).length}/${farm.goals.length}`;
   $("shopPip").hidden = !goods; $("shopPip").textContent = goods;
   $("shopButton").classList.toggle("can", goods > 0);
   $("muteButton").textContent = SFX.muted ? "🔇" : "🔊";
@@ -640,9 +675,10 @@ function take(view, keepScene) {
   farmSerial++;
   farm = view;
   coinsGoal = farm.coins;
-  if (!keepScene) scene = {...farm, own: true};
+  if (!keepScene) { scene = {...farm, own: true}; if (!play) homeRovers(farm); }
   renderTop(); renderJob(); renderChips(); updateEditor();
   if (!$("shop").hidden) renderShop();
+  if (!$("goals").hidden) renderGoals();
 }
 
 // ---- Running a day ------------------------------------------------------------------------
@@ -697,14 +733,18 @@ async function runDay() {
   showLine(null);
   const quick = !out.frames.length;
   const landed = [];
+  let rotted = 0;
   await nightfall(() => {
     const was = scene.field;
     // A shop buy during the day has a newer farm than the day's reply.
     const latest = farmSerial === serial ? out.farm : farm;
-    take(latest); Object.assign(rover, {x: 1, y: 1, px: 1, py: 1, angle: 0}); pops = {};
-    // A rock that wasn't there at the end of the day came down in the night.
+    take(latest); pops = {};
+    // A rock that wasn't there at the end of the day came down in the night,
+    // and a pumpkin that wasn't bad went bad.
     latest.field.forEach((row, y) => row.forEach((cell, x) => {
-      if (cell && cell[0] === "rock" && !(was[y] && was[y][x] && was[y][x][0] === "rock")) landed.push({x: x + 1, y: y + 1});
+      const old = was[y] && was[y][x];
+      if (cell && cell[0] === "rock" && !(old && old[0] === "rock")) landed.push({x: x + 1, y: y + 1});
+      if (cell && cell[0] === "rotten" && !(old && old[0] === "rotten")) rotted++;
     }));
     if (!CALM) landed.forEach((f, i) => {
       falls.push({...f, t0: performance.now() + i * 220});
@@ -722,6 +762,8 @@ async function runDay() {
   if (out.gems) lines.push(`<span class="gold">💎 A space gem was inside a rock!</span>`);
   if (out.golden) lines.push(`<span class="gold">✨ ${out.golden} golden! Each one pays 5 times over.</span>`);
   if (out.best) lines.push(`<span class="gold">🏆 Your best day yet!</span>`);
+  if (out.giants.length) lines.push(`<span class="gold">🎃 ${out.giants.length > 1 ? `${out.giants.length} giant pumpkins` : "A giant pumpkin"} grew overnight! One  harvest()  picks all of it.</span>`);
+  if (rotted) lines.push(codeSpans(`🎃 ${rotted} pumpkin${rotted > 1 ? "s" : ""} went bad overnight.  harvest()  or  dig()  clears ${rotted > 1 ? "them" : "it"}, then plant again.`));
   if (out.error) { errorLine = out.line || null; editor.scrollLeft = 0; updateEditor(); lines.push(`🛠 ${codeSpans(out.error)}`); }
   for (const line of out.stuck ? out.say.slice(0, 1) : out.say) lines.push(codeSpans(line));   // stuck: just the job line
   if (out.stuck) {   // the same code keeps missing the job: stop Auto and point at the code to type
@@ -748,10 +790,17 @@ async function runDay() {
     $("job").classList.remove("done"); void $("job").offsetWidth; $("job").classList.add("done");
   }
   for (const badge of out.badges || []) toast(badge.icon, `New badge: ${badge.name}`, badge.how);
+  for (const goal of out.goals || []) { SFX.play("job"); toast("🏅", `Goal: ${goal.text}`, `+${coinText(goal.prize)} coins`); }
+  if (out.giants.length) toast("🎃", "A giant pumpkin!", "It pays far more than the pumpkins it's made of.");
   if (out.order) {
     SFX.play("job");
     toast("📦", "Order filled!", `+${coinText(out.order.pay)} coins`);
     if (out.order.crate) await openCrate(out.order.crate);
+  }
+  if (out.quota) {
+    SFX.play("job");
+    toast("🗓", "Weekly quota filled!", `+${coinText(out.quota.pay)} coins`);
+    if (out.quota.crate) await openCrate(out.quota.crate, "You filled this week's quota. Press the crate to open it.");
   }
   busy = false;
   if ($("auto").checked) {
@@ -764,12 +813,12 @@ async function runDay() {
     if ($("auto").checked && !busy) runDay();
   }
 }
-function openCrate(crate) {
+function openCrate(crate, why) {
   return new Promise(done => {
     const box = $("crateBox"), button = $("crateOpen");
     box.textContent = "🎁"; box.className = "box shake";
     $("crateTitle").textContent = "A crate from the space station!";
-    $("crateSay").textContent = "You filled the order. Press the crate to open it.";
+    $("crateSay").textContent = why || "You filled the order. Press the crate to open it.";
     button.textContent = "Open it";
     $("crate").hidden = false;
     let opened = false;
@@ -793,19 +842,31 @@ function openCrate(crate) {
 
 // ---- The shop -------------------------------------------------------------------------------
 function buyButton(kind, g) {
+  const short = (g.needs || []).some(n => n.have < n.need);
   return `<button class="buy" data-kind="${kind}" data-key="${esc(g.key)}" ${g.can ? "" : "disabled"} ` +
-    `title="${g.can ? "Buy it" : `You need ${coinText(g.cost - farm.coins)} more coins`}">🪙 ${coinText(g.cost)}</button>`;
+    `title="${g.can ? "Buy it" : short ? "Pick the crops it needs first" : `You need ${coinText(g.cost - farm.coins)} more coins`}">🪙 ${coinText(g.cost)}</button>`;
+}
+// Crops a thing needs picked before it can be bought, each with how far along.
+function needsHtml(g) {
+  return (g.needs || []).map(n => n.have >= n.need ? `<div class="needs ok">✓ ${n.icon} ${n.need} picked</div>`
+    : `<div class="needs" title="Pick ${n.need - n.have} more first"><span>Pick ${n.icon} ${n.have} of ${n.need}</span>` +
+      `<div class="meter"><b style="width:${100 * n.have / n.need}%"></b></div></div>`).join("");
 }
 function renderShop() {
   const s = farm.shop;
   $("shopCoins").textContent = coinText(coinsShown);
   const ups = s.upgrades.map(g => `<div class="good"><span class="ico">${g.icon}</span><div><b>${esc(g.name)}</b>` +
-    `<small>${g.next ? `${esc(g.now)} → <b style="display:inline;color:var(--bone)">${esc(g.next)}</b>` : esc(g.now)}</small></div>` +
+    `<small>${g.next ? `${esc(g.now)} → <b style="display:inline;color:var(--bone)">${esc(g.next)}</b>` : esc(g.now)}</small>` +
+    (g.next ? needsHtml(g) : "") + `</div>` +
     (g.next ? buyButton("upgrade", g) : `<span class="tag">✓ As big as it gets</span>`) + `</div>`).join("");
   const crops = s.crops.map(g => `<div class="good ${g.have ? "" : "locked"}"><span class="ico">${g.icon}</span><div><b>${esc(g.name)}</b>` +
     `<small>${g.days} ${g.days > 1 ? "days" : "day"} to grow · pays 🪙 ${g.pay}</small><small>${codeSpans(g.about)}</small>` +
-    (g.have ? `<small><code>plant("${esc(g.key)}")</code></small>` : "") + `</div>` +
+    (g.have ? `<small><code>plant("${esc(g.key)}")</code></small>` : needsHtml(g)) + `</div>` +
     (g.have ? `<span class="tag">✓ Yours</span>` : buyButton("crop", g)) + `</div>`).join("");
+  const levels = s.levels.map(g => `<div class="good"><span class="ico">${g.icon}</span><div><b>${esc(g.name)}</b>` +
+    `<small>⭐ ${g.level} · ${g.next ? `pays 🪙 ${g.pay} → <b style="display:inline;color:var(--bone)">🪙 ${g.next}</b>` : `pays 🪙 ${g.pay}`}</small>` +
+    (g.next ? needsHtml(g) : "") + `</div>` +
+    (g.next ? buyButton("level", g) : `<span class="tag">✓ The best it gets</span>`) + `</div>`).join("");
   const order = g => g.cost == null ? 1e12 : g.cost;
   const decor = [...s.decor].sort((a, b) => order(a) - order(b)).map(g =>
     `<div class="good ${g.have ? "have" : g.crate ? "locked" : ""}"><span class="ico">${g.icon}</span><div><b>${esc(g.name)}</b>` +
@@ -814,6 +875,7 @@ function renderShop() {
     `</div>`).join("");
   $("shopBody").innerHTML = `<h3>Make the farm bigger</h3><div class="goods">${ups}</div>` +
     `<h3>Seeds</h3><div class="goods">${crops}</div>` +
+    `<h3>⭐ Better crops: each one pays more (pick lots of it first)</h3><div class="goods">${levels}</div>` +
     `<h3>For your yard (click one in the yard and it says hello). 🎁 ones only come in crates, from orders.</h3><div class="goods decor-grid">${decor}</div>`;
 }
 async function buy(kind, key) {
@@ -823,10 +885,26 @@ async function buy(kind, key) {
   if (out.error) { toast("🛒", "Not yet", out.error); if (out.farm) take(out.farm, !!play); return; }
   SFX.play("buy");
   const news = {field: "The new squares are empty. Plant them!", battery: "Your rover can do more in a day.",
-                memory: "Your rover remembers more lines of code."};
-  toast("🛒", `You bought: ${out.bought}`, kind === "upgrade" ? news[key] : kind === "crop" ? `Plant them with  plant("${key}")` : "Look for it in your yard.");
+                memory: "Your rover remembers more lines of code.", tank: "water()  makes a plant grow 2 days tonight.",
+                rover: "Write  def helper():  and your second rover does it, from the bottom corner."};
+  toast("🛒", `You bought: ${out.bought}`, kind === "upgrade" ? news[key] : kind === "crop" ? `Plant them with  plant("${key}")`
+    : kind === "level" ? "It pays more every time you pick it." : "Look for it in your yard.");
   for (const job of out.jobs || []) { SFX.play("job"); toast("✅", `Job done: ${job.title}`, `+${job.pay} coins`); }
   take(out.farm, !!play);
+}
+
+// ---- 🏅 Goals ----------------------------------------------------------------------------------
+function renderGoals() {
+  const goals = farm.goals || [];
+  $("goalsCount").textContent = `${goals.filter(g => g.done).length} of ${goals.length} done`;
+  // The ones still to do first, closest first; the done ones after.
+  const left = goals.filter(g => !g.done).sort((a, b) => b.have / b.need - a.have / a.need);
+  $("goalsBody").innerHTML = [...left, ...goals.filter(g => g.done)].map(g =>
+    `<div class="goal ${g.done ? "done" : ""}"><span class="ico">${g.icon}</span><div><b>${esc(g.text)}</b>` +
+    (g.done ? "" : `<div class="row" style="display:flex;gap:8px;align-items:center"><div class="meter"><b style="width:${100 * g.have / g.need}%"></b></div>` +
+      `<small>${coinText(g.have)} of ${coinText(g.need)}</small></div>`) + `</div>` +
+    `<span class="prize">${g.done ? "✓ Done" : `🪙 ${coinText(g.prize)}`}</span>` +
+    (!g.done && g.have >= g.need ? `<small style="grid-column:2/4;color:var(--leaf)">🎉 Reached! Run a day to collect it.</small>` : "") + `</div>`).join("");
 }
 
 // ---- Visiting a classmate's farm --------------------------------------------------------------
@@ -849,7 +927,7 @@ async function visitFarm(who, button) {
 
 // ---- Wiring it up -------------------------------------------------------------------------------
 function closeDialogs() {
-  for (const id of ["shop", "visit", "help"]) $(id).hidden = true;
+  for (const id of ["shop", "visit", "help", "goals"]) $(id).hidden = true;
   visiting = null;
 }
 editor.addEventListener("keydown", codeKey);
@@ -891,7 +969,9 @@ $("calmBox").addEventListener("change", e => {
 $("bigBox").addEventListener("change", e => { document.body.classList.toggle("big", e.target.checked); store("planetBig", e.target.checked ? "1" : "0"); updateEditor(); });
 $("sampleClose").addEventListener("click", () => { sampleHidden = farm.job && farm.job.n; renderJob(); });
 $("sampleGive").addEventListener("click", () => { if (farm.job && farm.job.code) replaceAll(farm.job.code); });
-for (const id of ["shop", "visit", "help"]) $(id).addEventListener("click", e => { if (e.target === $(id)) closeDialogs(); });
+for (const id of ["shop", "visit", "help", "goals"]) $(id).addEventListener("click", e => { if (e.target === $(id)) closeDialogs(); });
+$("goalsButton").addEventListener("click", () => { renderGoals(); $("goals").hidden = false; });
+$("goalsClose").addEventListener("click", closeDialogs);
 document.addEventListener("keydown", e => { lastInput = performance.now(); idleDays = 0; if (e.key === "Escape") closeDialogs(); });
 document.addEventListener("pointerdown", () => { lastInput = performance.now(); idleDays = 0; });
 // Clicking the yard: a thing in it says hello, and the dotted outline opens the shop.

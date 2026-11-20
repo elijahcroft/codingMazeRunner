@@ -1150,9 +1150,13 @@ appears. Buying jobs are always affordable by then (a test checks).
 | 13 | a loop that looks | `while look("east") != "fence":` |
 | 14 | a meteor lands east of the rover: drill it (this one has a 💎) | `if look("east") == "rock":` and `drill("east")` |
 | 15 | a perfect day: 3 or more picked with no tick wasted | `def care():` with `if ripe():` and `if empty():` |
+| 16 | buy 🌻 sun blooms (1,200 coins: a few days on 🔁 Auto) | |
+| 17 | pick 2 sun blooms in one day, planting every other square | `if empty() and x() % 2 == 1:` |
 
-A student who had already finished the first 13 jobs picks up at job 14 the next time they open
-their farm. Their 📦 order waits, kept as it was, until job 15 is done.
+A student who had already finished the first jobs picks up at the first one they haven't done
+the next time they open their farm. Their 📦 order waits, kept as it was, until the last job is
+done. Jobs 16 and 17 are there because students were swapping away every sun bloom order
+rather than learn the gap.
 
 **🌠 Meteors.** After job 14, on about one night in three, a space rock lands on a random
 square of the field (never the rover's start or a golden plant; one night in eight of those
@@ -1175,7 +1179,36 @@ is. Beating it brings a toast, and when the record changes hands the class scree
 After the jobs, the card shows **📦 orders** from the space station ("12 × 🍓 Glowberry"),
 one after another, for ever. Every third order brings a **🎁 crate** with something for the
 yard that can't be bought (a frog, a dinosaur, a parked UFO, a dragon...). A student who
-doesn't like an order presses **🔄 Different order**: it's free.
+doesn't like an order presses **🔄 Different order**: it's free, **once a day** (by the
+date on your laptop), so a hard order gets a real try. A sun bloom order asks for half as
+many as other crops, since only half the field can grow them.
+
+**🗓 Weekly quota.** Under the order sits one quota for the week: the crop that student has
+picked least of, enough for a few good days. It can't be swapped. It pays 10 times the crops'
+own pay and a 🎁 crate. A new one comes each Monday; one that wasn't filled is just gone.
+
+**🏅 Goals.** From job 6, a **🏅 Goals** button lists 23 goals (pick 50 sun blooms, 15
+perfect days, a giant pumpkin, 20 orders, 500 days...), each with a progress bar and a
+coin prize paid the day it's reached. They never block anything.
+
+**Upgrades that change the code, not just the numbers:**
+
+- **🎃 Space pumpkins** (3,000 coins, after 10 🌻 picked). Ripe pumpkins filling a 2×2 or
+  3×3 square join overnight into a giant that pays 8 or 27 pumpkins' worth. One pumpkin in
+  five goes bad as it ripens: `crop()` says `"rotten"`, `look()` says `"rotten"`, and
+  `harvest()` or `dig()` clears it (that tick isn't wasted). So the program has to replant gaps.
+- **💧 Water tank** (5 levels). `water()` makes the plant under the rover grow 2 days that
+  night. The tank waters 6 to 60 a day; watering nothing, a ripe plant or twice is a wasted tick.
+- **🤖 Second rover** (6,000 coins, after 30 🌻 picked). It starts in the bottom-left corner
+  and runs the student's `def helper():`, a tick each in turn with their own rover, with
+  its own battery. Without a `def helper():` it waits, and the day says so. The class screen
+  shows only the student's own rover.
+- **⭐ Better crops.** Each crop can go up 4 levels, paying up to 3 times as much. Each level
+  needs that crop picked (20, 60, 150, 400 ever) as well as coins.
+
+Some things in the shop need crops picked first (the shop shows a bar): the water tank
+levels, the second rover, pumpkin seeds, crop levels and the biggest field. It's what
+gets a student growing a crop they'd rather skip.
 
 **It stays fresh without you doing anything:**
 
@@ -1195,10 +1228,10 @@ makes their farm earn 1% more (**⭐ Star bonus**, at the top of the farm). 40 s
 **Showing off:** **👀 Visit** lists classmates' farms. A visit shows their field, their
 yard and their rover in its garage look. It never shows their code or their coins. Clicking
 a thing in a yard makes it say something. A title grows with the coins a farm has ever
-earned: Sprout, Farm Hand, Farmer, Rancher, Tycoon, Farm Legend. Six badges are earned on
+earned: Sprout, Farm Hand, Farmer, Rancher, Tycoon, Farm Legend. Eight badges are earned on
 the farm and show in the garage with the rest: 🌱 Green Wheels, 🚜 Automator (6 picked in a
-day with a loop), ✨ Golden Touch, 💰 Money Bags, 🪨 Rock Breaker (drill a meteor) and 💯
-Perfect Day.
+day with a loop), ✨ Golden Touch, 💰 Money Bags, 🪨 Rock Breaker (drill a meteor), 💯
+Perfect Day, 🎃 Giant Grower and 🤖 Teamwork (a day with two rovers).
 
 **Keeping an eye on it:** under the switch, your page lists every farm: its day, the size
 of its field, its best day, which job it's on, how many lines its program is and **which
@@ -1223,6 +1256,9 @@ after a change.
 - **A bigger field, battery or memory**: one more entry at the end of `FIELDS`, `BATTERIES`
   or `MEMORIES`. Fields over 8 by 7 get small on a class laptop.
 - **A job**: an entry in `JOBS` with what the card says, code to show (if any) and a check.
+- **A goal**: a row in `GOALS` with the count it watches (`"picked:melon"`, `"perfects"`,
+  `"drills"`, `"giants"`, `"orders"`, `"quotas"`, `"day"` or `"golden"`), how many, and a prize.
+- **Crops before a buy**: `"needs"` on an `UPGRADES` row (by level), or `CROP_NEEDS` for seeds.
 
 `test_farm.py` checks the tables (prices rise, every row is whole), that every job can be
 done by typing what its card shows, and the rules above.
