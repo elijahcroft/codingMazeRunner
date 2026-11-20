@@ -9708,7 +9708,7 @@ def market_items():
 
 def market_public(t):
     return {"id": t["sale"]["id"], "name": t["name"], "kind": t.get("kind") or t.get("slot"), "art": t["art"],
-            "price": t["sale"]["price"], "drew": t.get("by", "")}
+            "price": t["sale"]["price"], "drew": t.get("by", ""), "coded": bool(t.get("code"))}
 
 
 def market_stalls(p=None):
@@ -9790,7 +9790,7 @@ def market_buy(p, spot, data):
     pixel_pay(owner, price, play=False)      # all of it goes to the seller, and it isn't play coins
     owner_spot = pixel_room["here"].get(owner["id"])
     made_take(owner, owner_spot, t["key"])
-    got = made_new(entry, kind, t["name"], t["art"], t.get("by") or hang_name(owner))
+    got = made_new(entry, kind, t["name"], t["art"], t.get("by") or hang_name(owner), t.get("code"))     # its code comes too, like a gift
     got["shop"] = hang_name(owner)
     theirs = pixel_entry(owner)
     theirs["market_news"] = (theirs["market_news"] + [{"who": hang_name(p), "name": t["name"], "coins": price}])[-pixel.MARKET_NEWS_MAX:]
@@ -11467,6 +11467,15 @@ def pixel_post(path, data):
         if not drawing or not isinstance(clicks, int) or isinstance(clicks, bool):
             return {"error": "bad"}
         return pixel.run_thing(code, drawing, clicks, seed=clicks)
+    if path == "/pixel/market/try":           # 🛒 try a coded thing at a stall before buying it
+        with lock:
+            t = next((x for _, x in market_items() if x["sale"]["id"] == data.get("sale")), None)
+            code = t and (t.get("kind") == "home") and t.get("code")
+            art = t and t["art"]
+        clicks = data.get("clicks")
+        if not code or not isinstance(clicks, int) or isinstance(clicks, bool):
+            return {"error": "bad"}
+        return pixel.run_thing(code, made_pal(art), max(1, min(clicks, 99)), seed=clicks)
     if path == "/pixel/poke":                 # a click on your pal after a show: nothing is kept or paid
         key, events = str(data.get("level", "")), data.get("events")
         if isinstance(data.get("clicks"), int) and not isinstance(data.get("clicks"), bool):

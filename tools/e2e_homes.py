@@ -391,13 +391,6 @@ def home(d):
         return None
 
 
-def home_tab(d, tab):
-    """Your own home's 🏠 Home pane has small tabs: things, rooms, look and prizes."""
-    if d.js("return !!document.querySelector('#roomButtons [data-hometab]')"):
-        click_room(d, f'[data-hometab="{tab}"]')
-        wait(d, f"return homeTab === {json.dumps(tab)}", 3, f"the {tab} home tab")
-
-
 def go_home(d, where="mine"):
     pane(d, "home")
     click_room(d, f'[data-home="{where}"]')
@@ -408,7 +401,6 @@ def go_home(d, where="mine"):
 
 def go_room(d, n):
     pane(d, "home")
-    home_tab(d, "rooms")
     click_room(d, f'[data-goroom="{n}"]')
     return wait(d, f"return roomNow() === {n}", 8, f"room {n}")
 
@@ -420,7 +412,6 @@ def items(d):
 
 def place(d, key, x, depth, expect_add=1):
     before = len(items(d))
-    home_tab(d, "things")
     if not click_room(d, f'[data-furn="{key}"]'):
         report.problem("could not find your thing to put out", key)
         return False
@@ -450,7 +441,6 @@ def select_item(d, piece):
     pane(d, "home")
     on = d.js("return moving === true")
     if not on:
-        home_tab(d, "things")
         click_room(d, "[data-moving]")
         wait(d, "return moving === true", 3, "moving mode")
     p = piece_point(d, piece)
@@ -521,14 +511,13 @@ def home_shop_and_place(a, b, cy, report):
 
     # Buy cheap furniture twice, and watch the coins.
     # The "Build a room" button should land on the Rooms shelf, not Furniture.
-    home_tab(a, "rooms")
     click_room(a, '[data-roomshop]')
     opened = wait(a, "return roomPane === 'shop'", 4, "the shop from Build a room")
-    report.check("Build a room opens the Rooms shelf", opened and a.js("return shopTab === 'room'"),
-                 [opened, a.js("return shopTab")])
+    near = wait(a, """return (() => { const b = document.getElementById('roomButtons'),
+        h = b.querySelector('[data-shopsec="room"]'); if (!h) return false;
+        const t = h.getBoundingClientRect().top - b.getBoundingClientRect().top; return t >= -2 && t < 60; })()""", 4, "the rooms part of the shop")
+    report.check("Build a room opens the shop at its rooms", opened and near, opened)
     # Buying while inside your home goes straight to putting it out.
-    click_room(a, '[data-shoptab="furniture"]')
-    wait(a, "return shopTab === 'furniture'", 3, "the furniture tab")
     buy_tile(a, "duck")
     report.check("buying at home takes you straight to putting it out",
                  wait(a, "return roomPane === 'home' && furnArmed && furnArmed.key === 'duck'", 6, "the duck to be ready"),
@@ -538,11 +527,9 @@ def home_shop_and_place(a, b, cy, report):
     # Shop from outside, so each purchase stays in the shop for the next one.
     go_home(a, "out")
     pane(a, "shop")
-    click_room(a, '[data-shoptab="furniture"]')
-    wait(a, "return shopTab === 'furniture'", 3, "the furniture tab")
     before_coins, before_balloons = coins(a), stuff(a).count("balloons")
-    report.check("the shop groups things by what a child can afford",
-                 "You can buy these now" in text_of(a, "#roomButtons"),
+    report.check("the shop lists what a child can afford, by kind",
+                 a.js("return !!document.querySelector('#roomButtons [data-shopsec=\"furniture\"]')"),
                  text_of(a, "#roomButtons")[:400])
     buy_tile(a, "balloons")
     ok = wait(a, f"return S.hang.stuff.filter(k => k === 'balloons').length === {before_balloons + 1}", 6, "the first balloons")
@@ -556,12 +543,11 @@ def home_shop_and_place(a, b, cy, report):
     # The other pieces for the toy check, and two rooms.
     for key in ("globe", "easel", "bathtub", "puppy", "kitty"):
         buy_tile(a, key)
-    click_room(a, '[data-shoptab="room"]')
-    wait(a, "return shopTab === 'room'", 3, "the rooms tab")
     for key in ("r_bed", "r_bath"):
         buy_tile(a, key)
     wait(a, "return S.hang.stuff.includes('r_bed') && S.hang.stuff.includes('r_bath')", 10, "the two rooms")
-    report.check("a room is yours once built", "Built" in text_of(a, "#roomButtons"), text_of(a, "#roomButtons")[:500])
+    report.check("a built room leaves the shop",
+                 not a.js("return !!document.querySelector('#roomButtons [data-buy=\"r_bed\"]')"), text_of(a, "#roomButtons")[:500])
     pics = a.js("""return [...document.querySelectorAll('#roomButtons canvas.roompic')].map(cv => {
         const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
         let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++;
@@ -570,10 +556,8 @@ def home_shop_and_place(a, b, cy, report):
     section_layout(a, "the shop at the bottom of a home")
 
     # A room's own wall and floor are in the walls and floors tab.
-    click_room(a, '[data-shoptab="look"]')
-    wait(a, "return shopTab === 'look'", 3, "the walls tab")
-    report.check("walls and floors from a bought room are yours", "Blue walls" in text_of(a, "#roomButtons") and
-                 "Purple carpet" in text_of(a, "#roomButtons"), text_of(a, "#roomButtons")[:400])
+    report.check("walls and floors from a bought room aren't for sale again", "Blue walls" not in text_of(a, "#roomButtons") and
+                 "Purple carpet" not in text_of(a, "#roomButtons"), text_of(a, "#roomButtons")[:400])
     buy_tile(a, "w_pink")
     buy_tile(a, "f_check")
     wait(a, "return S.hang.stuff.includes('w_pink') && S.hang.stuff.includes('f_check')", 8, "Ana's new wall and floor")
@@ -584,6 +568,8 @@ def home_shop_and_place(a, b, cy, report):
         return
     wait(a, "return roomInfo.home.rooms.length === 3", 8, "the bought rooms to join the home")
     report.check("bought rooms join the home", len((home(a) or {}).get("rooms", [])) == 3, (home(a) or {}).get("rooms"))
+    report.check("walls and floors from a bought room are yours at home", "Blue walls" in text_of(a, "#roomButtons") and
+                 "Purple carpet" in text_of(a, "#roomButtons"), text_of(a, "#roomButtons")[:400])
     placed_ok = True
     for key, x, y in (("balloons", 150, .55), ("balloons", 210, .55), ("globe", 270, .4),
                       ("easel", 110, .75), ("bathtub", 40, .85), ("puppy", 190, .85), ("kitty", 300, .85)):
@@ -668,7 +654,6 @@ def wall_floor(a, report):
         return
     go_room(a, 1)
     pane(a, "home")
-    home_tab(a, "look")
     before_scroll = a.js("const b=document.getElementById('roomButtons'); b.scrollTop=b.scrollHeight; return b.scrollTop")
     a.js("document.querySelector('#roomButtons [data-look=\"w_pink\"]').click()")
     ok_wall = wait(a, "return roomInfo.home.rooms[1].wall === 'w_pink'", 8, "the pink walls")
@@ -745,8 +730,6 @@ def level_and_prize(cy, report, base, ids):
 
 def wish_and_buy(cy, report, base, ids):
     pane(cy, "shop")
-    click_room(cy, '[data-shoptab="furniture"]')
-    wait(cy, "return shopTab === 'furniture'", 3, "the furniture tab")
     report.check("a student who cannot afford everything gets a Save up group",
                  "Save up" in text_of(cy, "#roomButtons"), text_of(cy, "#roomButtons")[:500])
     before = coins(cy)
@@ -785,16 +768,12 @@ def visit_and_heart(a, b, report):
         return
     go_home(b, "out")
     pane(b, "shop")
-    click_room(b, '[data-shoptab="furniture"]')
     buy_tile(b, "balloons")
     wait(b, "return S.hang.stuff.includes('balloons')", 6, "Ben's balloons")
-    click_room(b, '[data-shoptab="look"]')
-    wait(b, "return shopTab === 'look'", 3, "Ben's walls tab")
     buy_tile(b, "w_pink")
     wait(b, "return S.hang.stuff.includes('w_pink')", 6, "Ben's pink wall")
     go_home(b, "mine")
     pane(b, "home")
-    home_tab(b, "look")
     click_room(b, '[data-look="w_pink"]')
     wait(b, "return roomInfo.home && roomInfo.home.rooms[0].wall === 'w_pink'", 6, "Ben's pink wall at home")
     place(b, "balloons", 220, .5)
