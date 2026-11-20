@@ -1201,11 +1201,17 @@ coin prize paid the day it's reached. They never block anything.
   night. The tank waters 6 to 60 a day; watering nothing, a ripe plant or twice is a wasted tick.
 - **🤖 More rovers**: a 2nd (6,000 coins, after 30 🌻 picked), a 3rd (50,000, after 100 🎃)
   and a 4th (250,000, after 30 💎). Helpers start in the other corners (bottom left, top
-  right, bottom right) and run the student's `def helper():`, a tick each in turn with their
-  own rover, each with its own battery. `rover()` says which one is running the code (1 is
-  theirs, 2 to 4 helpers), so `if rover() == 3:` can send one rover to its own part of the
-  field. Without a `def helper():` they wait, and the day says so. The class screen shows
-  only the student's own rover.
+  right, bottom right). Once there's a second rover, the code box gets two tabs: **🚜 Your
+  rover** and **🤖 Helpers**, a box of its own with a terminal look, so it's plainly a
+  separate program. Every helper runs that program, a tick each in turn with the student's
+  own rover, each with its own battery and the same number of lines of memory. `rover()`
+  says which one is running it (1 is theirs, 2 to 4 helpers, and each rover on the field
+  wears its number), so `if rover() == 3:` can send one rover to its own part of the field.
+  An empty helper box offers **✍️ Start with this**: a short program where each helper farms
+  its own row. A mistake in the helper code opens the Helpers tab and marks the line there.
+  (A `def helper():` in the rover's own code still works, for farms that used that before.)
+  With nothing for them to do, the helpers wait and the day says so. The class screen
+  shows only the student's own rover.
 - **⭐ Better crops.** Crop levels never run out: each level pays half the crop's pay more
   again. Each needs that crop picked (20, 60, 150, 400, 1,000, 2,500 ever, then 2.5 times
   more each time) as well as coins (4 times more each level after the 7th).
@@ -1216,6 +1222,9 @@ coin prize paid the day it's reached. They never block anything.
   (2,500, after 30 🍉: 4 days, but 2 days a night with another grape beside it, the opposite
   of sun blooms), 🥥 Nebula coconut (1,500,000, after 50 🍍) and 🌟 Star fruit (8,000,000,
   after 40 🥥).
+
+**The shop** has a row of buttons at the top (🌾 Farm, 🧰 Tools, 🌱 Seeds, ⭐ Better crops,
+🏡 Yard) that jump to each part, each with a count of what can be bought there now.
 
 **🎯 Always a next thing.** From job 6, the bar under the field shows the cheapest thing in
 the shop the student can't buy yet (coins, or crops still to pick), with a bar for how close

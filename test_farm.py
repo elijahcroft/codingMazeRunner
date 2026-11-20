@@ -530,7 +530,8 @@ class Helper(unittest.TestCase):
 
     def test_a_helper_mistake_says_it_was_the_helper(self):
         out = day(self.farm(), 'def helper():\n    jump("east")\nharvest()\n')
-        self.assertTrue(out["error"].startswith("🤖 Your helper rover"))
+        self.assertTrue(out["error"].startswith("🤖 Helper rover 2"), out["error"])
+        self.assertEqual(out["error_in"], "main")   # its lines are in the rover's own code
         self.assertEqual(out["line"], 2)
 
     def test_up_to_four_rovers_start_in_the_corners_and_know_which_they_are(self):
@@ -542,7 +543,7 @@ class Helper(unittest.TestCase):
         self.assertEqual([(fr.get("r", 0), fr["x"], fr["y"]) for fr in out["frames"]],
                          [(0, 1, 1), (1, 1, 4), (2, 5, 1), (3, 5, 4)])
         out = day(f, 'def helper():\n    if rover() == 4:\n        jump("east")\nwait()\n')
-        self.assertTrue(out["error"].startswith("🤖 Your helper rover 4:"), out["error"])
+        self.assertTrue(out["error"].startswith("🤖 Helper rover 4:"), out["error"])
         self.assertEqual(out["line"], 3)
 
     def test_the_last_rovers_wait_for_rare_crops(self):
@@ -556,7 +557,42 @@ class Helper(unittest.TestCase):
     def test_without_def_helper_it_waits_and_says_so(self):
         out = day(self.farm(), "harvest()\n")
         self.assertFalse(out["helper"])
-        self.assertIn("def helper():", out["say"][-1])
+        self.assertIn("🤖 Helpers tab", out["say"][-1])
+
+    def test_helpers_can_have_a_code_box_of_their_own(self):
+        f = fresh(rover_level=3, field_level=3, battery_level=3, memory_level=2)
+        f["field"] = [[["berry", 1, 0] for _ in range(5)] for _ in range(4)]
+        out = farm_rules.run_day(f, "for i in range(4):\n    harvest()\n    east()\n", 0, DAY,
+                                 farm_rules.HELPER_START)
+        self.assertIsNone(out["error"])
+        self.assertTrue(out["helper_box"])
+        # Yours picks 4 along the top, helper 2 the bottom row, helper 3 what's left of the top.
+        self.assertEqual(out["picked"], {"berry": 4 + 5 + 1})
+        self.assertIn("for", out["ideas"])
+        self.assertEqual(f["helper_code"], farm_rules.HELPER_START)
+        self.assertEqual(farm_rules.view(f, 0, DAY)["helper_code"], farm_rules.HELPER_START)
+        day(f, "wait()")   # no helper code sent: the saved one is kept and used
+        self.assertEqual(f["helper_code"], farm_rules.HELPER_START)
+
+    def test_a_mistake_in_the_helper_box_says_so_and_where(self):
+        f = fresh(rover_level=2, field_level=3)
+        f["field"] = [[None] * 5 for _ in range(4)]
+        out = farm_rules.run_day(f, "harvest()", 0, DAY, "east(\n")
+        self.assertEqual((out["error_in"], out["line"], out["counted"]), ("helper", 1, False))
+        self.assertTrue(out["error"].startswith("🤖 Helper code"))
+        out = farm_rules.run_day(f, "harvest()", 0, DAY, 'if rover() == 3:\n    jump("east")\nwait()\n')
+        self.assertEqual((out["error_in"], out["line"]), ("helper", 2))
+        self.assertTrue(out["error"].startswith("🤖 Helper rover 3"))
+        out = farm_rules.run_day(f, 'jump("east")', 0, DAY, "wait()")
+        self.assertEqual(out["error_in"], "main")
+        out = farm_rules.run_day(f, "harvest()", 0, DAY, "wait()\n" * 11)
+        self.assertEqual((out["error_in"], out["memory_full"]), ("helper", True))
+
+    def test_one_rover_ignores_the_helper_box(self):
+        f = fresh()
+        out = farm_rules.run_day(f, "harvest()", 0, DAY, 'jump("east")')
+        self.assertIsNone(out["error"])
+        self.assertFalse(out["helper"])
         self.assertFalse(any(fr.get("r") for fr in out["frames"]))
 
 

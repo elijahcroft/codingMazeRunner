@@ -112,7 +112,7 @@ MEMORIES = [   # (lines of code the rover remembers, coins)
     (10, 0), (12, 30), (16, 160), (24, 700), (40, 3000), (60, 40000)]
 TANKS = [   # (plants water() can water in a day, coins)
     (0, 0), (6, 500), (15, 2500), (30, 9000), (60, 30000), (100, 120000)]
-ROVERS = [   # (rovers on the farm, coins): every one after the first runs  def helper():
+ROVERS = [   # (rovers on the farm, coins): every one after the first runs the 🤖 Helpers code
     (1, 0), (2, 6000), (3, 50000), (4, 250000)]
 # Tools: they change the farm's rules a little, each level more.
 LUCKS = [   # (one plant in this many grows golden, coins)
@@ -123,6 +123,10 @@ MAGNETS = [   # (a meteor lands about one night in this many, coins)
     (3, 0), (2, 15000), (1, 200000)]
 DRILLS = [   # (a rock pays this many times the best crop, coins)
     (3, 0), (5, 10000), (8, 120000), (12, 1000000), (20, 6000000)]
+# What the 🤖 Helpers code box offers to start with: each helper farms its own row.
+HELPER_START = ('# Every helper rover runs this code.\n# rover() says which one: 2, 3 or 4.\n'
+                'for i in range(width()):\n    if ripe():\n        harvest()\n    if empty():\n'
+                '        plant("berry")\n    if rover() == 2:\n        east()\n    else:\n        west()\n')
 # Where each rover starts: yours top left, then bottom left, top right, bottom right.
 ROVER_STARTS = (("top", "left"), ("bottom", "left"), ("top", "right"), ("bottom", "right"))
 # "needs": the level (counting from 0) -> crops that must have been picked,
@@ -752,7 +756,7 @@ def fill(farm):
     for key, value in (("tank_level", 0), ("rover_level", 0), ("luck_level", 0), ("market_level", 0),
                        ("magnet_level", 0), ("drill_level", 0), ("crop_levels", {}), ("perfects", 0),
                        ("drills", 0), ("giants", 0), ("quotas", 0), ("goals", []), ("quota", None),
-                       ("skipped_on", None)):
+                       ("skipped_on", None), ("helper_code", "")):
         farm.setdefault(key, copy.deepcopy(value))
     return farm
 
@@ -1155,10 +1159,14 @@ def run_rovers(field, bots):
     field.turns = Turns(field, rover_starts(field.w, field.h, len(bots)))
     said = [(None, None)] * len(bots)
 
+    crashed = []   # a bug in the game itself, not the student's code: raised again below
+
     def go(k, bot):
         try:
             field.turns.wait(k)
             said[k] = _attempt(bot.run)
+        except Exception as e:
+            crashed.append(e)
         finally:
             field.turns.done(k)
 
@@ -1168,18 +1176,27 @@ def run_rovers(field, bots):
     for t in threads:
         t.join(30)
     field.r = 0
+    if crashed:
+        raise crashed[0]
     if said[0][0]:
-        return said[0]
+        return said[0] + ("main",)
     for k, (error, line) in enumerate(said[1:], 2):
         if error:
-            return f"🤖 Your helper rover{'' if len(bots) == 2 else f' {k}'}: {error}", line
-    return None, None
+            return f"🤖 Helper rover {k}: {error}", line, "helper"
+    return None, None, None
 
 
-def run_day(farm, code, stars=0, today="2000-01-01"):
-    """Run a program as one farm day, and bank what it earns. Changes farm."""
+def run_day(farm, code, stars=0, today="2000-01-01", helper_code=None):
+    """Run a program as one farm day, and bank what it earns. Changes farm.
+
+    helper_code is the 🤖 helpers' own program, from their own code box (None
+    keeps the one saved). Without one, a  def helper():  in the rover's own
+    program is what they run, as it was before they had a box of their own."""
     fill(farm)
     code = str(code)[:MAX_CODE + 1]
+    if helper_code is not None:
+        farm["helper_code"] = str(helper_code)[:MAX_CODE]
+    helper_code = farm["helper_code"] if ROVERS[farm["rover_level"]][0] > 1 else ""
     yesterday = farm["code"]
     lesson_rock(farm)
     hot = hot_crop(today)
@@ -1187,27 +1204,46 @@ def run_day(farm, code, stars=0, today="2000-01-01"):
     memory = MEMORIES[farm["memory_level"]][0]
     lines = code_lines(code)
     error = line = farmer = None
+    where = "main"           # which code box a mistake is in: "main" or "helper"
     full = lines > memory
     helping = False
+    own = bool(helper_code.strip())   # the helpers have code of their own
     if full:
         error = (f"🧠 Your rover remembers {memory} lines, and your program is {lines}. "
                  f"Put the part that repeats in a loop, or buy 🧠 More memory in the 🛒 Shop.")
+    elif own and code_lines(helper_code) > memory:
+        full, where = True, "helper"
+        error = (f"🧠 Your helper rovers remember {memory} lines too, and their program is "
+                 f"{code_lines(helper_code)}. Put the part that repeats in a loop.")
     else:
         try:
             farmer = Farmer(code, field)
         except BotError as e:
             error, line = str(e), e.line or getattr(e, "syntax_line", None)
+        if farmer and own:
+            try:
+                Farmer(helper_code, field)
+            except BotError as e:
+                farmer, where = None, "helper"
+                error, line = f"🤖 Helper code: {e}", e.line or getattr(e, "syntax_line", None)
     if farmer:
-        helping = ROVERS[farm["rover_level"]][0] > 1 and "helper" in farmer.defs
-        if helping:
-            helpers = [Farmer(code, field) for _ in range(ROVERS[farm["rover_level"]][0] - 1)]
+        many = ROVERS[farm["rover_level"]][0] - 1
+        helping = many > 0 and (own or "helper" in farmer.defs)
+        if helping and own:
+            helpers = [Farmer(helper_code, field) for _ in range(many)]
+            error, line, where = run_rovers(field, [farmer] + helpers)
+        elif helping:
+            helpers = [Farmer(code, field) for _ in range(many)]
             for helper in helpers:
                 helper_tree(helper.tree, farmer.defs["helper"])
-            error, line = run_rovers(field, [farmer] + helpers)
+            error, line, where = run_rovers(field, [farmer] + helpers)
+            where = "main" if where else None   # their lines are in the rover's own code
         else:
             error, line = _attempt(farmer.run)
+        where = where or "main"
     start = farm["field"]
-    used = sorted(ideas(farmer.tree)) if farmer else []
+    used = sorted(ideas(farmer.tree) | (ideas(ast.parse(helper_code)) if farmer and own else set())) \
+        if farmer else []
     out = {"error": error, "line": line, "memory_full": full, "frames": field.frames,
            "start": start, "prints": field.prints, "end": "error" if error else field.end or "done",
            "ticks": field.t, "battery": BATTERIES[farm["battery_level"]][0],
@@ -1216,10 +1252,11 @@ def run_day(farm, code, stars=0, today="2000-01-01"):
            "jobs": [], "order": None, "counted": False, "stuck": None,
            "ideas": used, "best": False, "shaded": 0, "meteors": [],
            "drilled": 0, "gems": 0, "perfect": 0, "wasted": field.wasted(),
-           "helper": helping, "giants": [], "quota": None, "goals": []}
+           "helper": helping, "helper_box": helping and own, "error_in": where if error else None,
+           "giants": [], "quota": None, "goals": []}
     if farmer and not error and ROVERS[farm["rover_level"]][0] > 1 and not helping and len(out["say"]) < 2:
-        out["say"].append("🤖 Your helper rovers are waiting. Write  def helper():  and they farm at the "
-                          "same time, from the other corners. rover() says which one is running.")
+        out["say"].append("🤖 Your helper rovers are waiting. Open the 🤖 Helpers tab over your code "
+                          "and give them a program.")
     farm["code"] = code[:MAX_CODE]
     if farmer:
         farm["ideas"] = sorted(set(farm["ideas"]) | set(used))
@@ -1432,7 +1469,8 @@ def view(farm, stars=0, today="2000-01-01"):
     hot = hot_crop(today)
     nxt = FIELDS[farm["field_level"] + 1] if farm["field_level"] + 1 < len(FIELDS) else None
     out = dict(yard(farm), coins=farm["coins"], earned=farm["earned"], best=farm["best"],
-               code=farm["code"], battery=BATTERIES[farm["battery_level"]][0],
+               code=farm["code"], helper_code=farm["helper_code"], helper_start=HELPER_START,
+               battery=BATTERIES[farm["battery_level"]][0],
                memory=MEMORIES[farm["memory_level"]][0], crops=farm["crops"],
                stars=stars, golden=farm["golden"], orders=farm["orders"],
                hot={"key": hot, "icon": CROPS[hot]["icon"], "name": CROPS[hot]["name"],

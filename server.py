@@ -4580,7 +4580,9 @@ def farm_run(p, data):
         return {"wait": True}
     farm["last"] = entry["active"] = now
     record = farm_record() or {"coins": 0, "name": ""}
-    out = planet_farm.run_day(farm, code_in(data), star_count(entry), time.strftime("%Y-%m-%d"))
+    helper = data.get("helper")
+    out = planet_farm.run_day(farm, code_in(data), star_count(entry), time.strftime("%Y-%m-%d"),
+                              helper if isinstance(helper, str) else None)
     out["badges"] = farm_badges(p, out)
     # A new class record. The class screen hears when it changes hands.
     out["record"] = bool(record["coins"]) and farm["best"] > record["coins"]

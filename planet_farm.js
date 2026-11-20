@@ -150,6 +150,40 @@ let errorLine = null, activeLine = null, sampleHidden = null;
 const SPEEDS = [1, 2, 4];
 let speed = SPEEDS.includes(Number(recall("farmSpeed"))) ? Number(recall("farmSpeed")) : 1;
 const editor = $("code");
+// Two code boxes share the one editor: "main" is your rover's, "helper" is the
+// 🤖 helper rovers' own program (a tab of its own once a second rover is bought).
+let box = "main";
+const codes = {main: "", helper: ""};
+const codeKeys = {main: "farmCode", helper: "farmHelper"};
+function codeOf(which) { return which === box ? editor.value : codes[which]; }
+function switchBox(which, quiet) {
+  if (which === box) return;
+  codes[box] = editor.value;
+  box = which;
+  editor.value = codes[which];
+  editor.scrollTop = 0; editor.scrollLeft = 0;
+  errorLine = null; activeLine = null;
+  closeComplete();
+  renderBox();
+  updateEditor();
+  if (!quiet) editor.focus();
+}
+// The code pane's tabs and its look: the helpers' box is a terminal of its own.
+function renderBox() {
+  const many = farm && farm.rovers > 1, helper = box === "helper";
+  $("codeTabs").hidden = !many;
+  $("codePane").classList.toggle("tabbed", !!many);
+  for (const t of $("codeTabs").children) t.classList.toggle("on", t.dataset.box === box);
+  if (many) $("helperCount").textContent = farm.rovers === 2 ? "rover 2" : `rovers 2–${farm.rovers}`;
+  $("codePane").classList.toggle("helper", helper);
+  $("paneTitle").textContent = helper ? "🤖 Helper rovers' code" : many ? "🚜 Your rover's code" : "Your farm day";
+  $("paneSub").textContent = helper ? "every helper runs this" : "the rover does this every day";
+  $("helperStart").hidden = !(helper && !editor.value.trim());
+  editor.placeholder = helper ? "Your helper rovers run the code\nyou write here, at the same time\nas your rover.\n\n" +
+    "Each one starts in its own corner.\nrover() says which one: 2, 3 or 4.\n\n" +
+    "Not sure where to start?\nPress ✍️ Start with this." : "";
+  editor.setAttribute("aria-label", helper ? "Your helper rovers' program" : "Your farm program");
+}
 
 function leave() { location.href = "/planet"; }
 function showClosed() {
@@ -186,7 +220,8 @@ function stepPlay(now) {
     const f = frames[play.i], bot = botOf(f);
     if (!play.begun) {
       play.begun = true; play.from = {x: bot.x, y: bot.y};
-      if (!f.r) showLine(f.line);
+      // A line lights up in the box it's in: helpers' lines are in theirs.
+      if ((f.r && play.out.helper_box ? "helper" : "main") === box) showLine(f.line);
       if (f.do === "move") bot.angle = f.x > bot.x ? 0 : f.x < bot.x ? Math.PI : f.y > bot.y ? Math.PI / 2 : -Math.PI / 2;
       if (f.do === "bump" || f.do === "drill" || f.do === "nodrill") bot.angle = WAYS[f.way];
     }
@@ -333,7 +368,9 @@ function replaceAll(text) {
 }
 function typed() {
   if (errorLine) errorLine = null;
-  store(`farmCode:${me}`, editor.value);
+  codes[box] = editor.value;
+  store(`${codeKeys[box]}:${me}`, editor.value);
+  $("helperStart").hidden = !(box === "helper" && !editor.value.trim());
   updateEditor();
 }
 // Typing: Tab pushes a line in, Enter keeps the push (and adds one after a
@@ -633,7 +670,7 @@ function fitSample() {
   pre.classList.remove("measure");
 }
 function renderSample() {
-  const j = farm && farm.job, on = !!(j && j.code && sampleHidden !== j.n);
+  const j = farm && farm.job, on = !!(j && j.code && sampleHidden !== j.n && box === "main");
   $("sample").hidden = !on;
   $("work").classList.toggle("with-sample", on);
   if (!on) return;
@@ -692,7 +729,8 @@ function take(view, keepScene) {
   farm = view;
   coinsGoal = farm.coins;
   if (!keepScene) { scene = {...farm, own: true}; if (!play) homeRovers(farm); }
-  renderTop(); renderJob(); renderChips(); updateEditor();
+  if (box === "helper" && !(farm.rovers > 1)) switchBox("main", true);
+  renderTop(); renderJob(); renderChips(); renderBox(); updateEditor();
   if (!$("shop").hidden) renderShop();
   if (!$("goals").hidden) renderGoals();
 }
@@ -721,7 +759,8 @@ async function runDay() {
   let out = null;
   for (let tries = 0; tries < 4 && (!out || out.wait); tries++) {
     if (out) await sleep(350);
-    out = await post("/planet/farm/run", {id: me, code: editor.value}).catch(() => null);
+    out = await post("/planet/farm/run", {id: me, code: codeOf("main"),
+                                          ...(farm.rovers > 1 ? {helper: codeOf("helper")} : {})}).catch(() => null);
   }
   if (!out || out.wait) {
     busy = false; stopAuto();
@@ -732,6 +771,7 @@ async function runDay() {
   if (out.open === false) { showClosed(); return; }
   if (!out.counted) {   // the code couldn't be read, so the day never started
     busy = false; stopAuto();
+    if (out.error_in) switchBox(out.error_in, true);
     errorLine = out.line || null; showLine(null);
     if (errorLine) { const h = lineHeight(); editor.scrollTop = Math.max(0, (errorLine - 3) * h);
       editor.scrollLeft = 0; updateEditor(); }
@@ -780,7 +820,10 @@ async function runDay() {
   if (out.best) lines.push(`<span class="gold">🏆 Your best day yet!</span>`);
   if (out.giants.length) lines.push(`<span class="gold">🎃 ${out.giants.length > 1 ? `${out.giants.length} giant pumpkins` : "A giant pumpkin"} grew overnight! One  harvest()  picks all of it.</span>`);
   if (rotted) lines.push(codeSpans(`🎃 ${rotted} pumpkin${rotted > 1 ? "s" : ""} went bad overnight.  harvest()  or  dig()  clears ${rotted > 1 ? "them" : "it"}, then plant again.`));
-  if (out.error) { errorLine = out.line || null; editor.scrollLeft = 0; updateEditor(); lines.push(`🛠 ${codeSpans(out.error)}`); }
+  if (out.error) {
+    if (out.error_in) switchBox(out.error_in, true);
+    errorLine = out.line || null; editor.scrollLeft = 0; updateEditor(); lines.push(`🛠 ${codeSpans(out.error)}`);
+  }
   for (const line of out.stuck ? out.say.slice(0, 1) : out.say) lines.push(codeSpans(line));   // stuck: just the job line
   if (out.stuck) {   // the same code keeps missing the job: stop Auto and point at the code to type
     lines.unshift(`<span class="gold">${codeSpans(out.stuck)}</span>`);
@@ -890,11 +933,18 @@ function renderShop() {
     (g.until && !g.have ? `<small>Only here for a while</small>` : "") + `</div>` +
     (g.have ? `<span class="tag">✓ Yours</span>` : g.crate ? `<span class="tag" style="color:var(--haze)">🎁 Crate</span>` : buyButton("decor", g)) +
     `</div>`).join("");
-  $("shopBody").innerHTML = `<h3>Make the farm bigger</h3><div class="goods">${ups}</div>` +
-    `<h3>🧰 Tools: each level makes your farm a little luckier or richer</h3><div class="goods">${tools}</div>` +
-    `<h3>Seeds</h3><div class="goods">${crops}</div>` +
-    `<h3>⭐ Better crops: each one pays more (pick lots of it first)</h3><div class="goods">${levels}</div>` +
-    `<h3>For your yard (click one in the yard and it says hello). 🎁 ones only come in crates, from orders.</h3><div class="goods decor-grid">${decor}</div>`;
+  // A row of jumps to each part of a long shop, each saying how many things in it can be bought now.
+  const parts = [["shopFarm", "🌾 Farm", s.upgrades.filter(g => !g.tool)], ["shopTools", "🧰 Tools", s.upgrades.filter(g => g.tool)],
+                 ["shopSeeds", "🌱 Seeds", s.crops], ["shopLevels", "⭐ Better crops", s.levels], ["shopYard", "🏡 Yard", s.decor]];
+  const nav = `<nav class="shop-nav">` + parts.map(([id, name, goods]) => {
+    const n = goods.filter(g => g.can).length;
+    return `<button data-jump="${id}">${name}${n ? `<i>${n}</i>` : ""}</button>`;
+  }).join("") + `</nav>`;
+  $("shopBody").innerHTML = nav + `<h3 id="shopFarm">Make the farm bigger</h3><div class="goods">${ups}</div>` +
+    `<h3 id="shopTools">🧰 Tools: each level makes your farm a little luckier or richer</h3><div class="goods">${tools}</div>` +
+    `<h3 id="shopSeeds">🌱 Seeds</h3><div class="goods">${crops}</div>` +
+    `<h3 id="shopLevels">⭐ Better crops: each one pays more (pick lots of it first)</h3><div class="goods">${levels}</div>` +
+    `<h3 id="shopYard">🏡 For your yard (click one in the yard and it says hello). 🎁 ones only come in crates, from orders.</h3><div class="goods decor-grid">${decor}</div>`;
 }
 async function buy(kind, key) {
   const out = await post("/planet/farm/buy", {id: me, kind, key}).catch(() => null);
@@ -904,7 +954,7 @@ async function buy(kind, key) {
   SFX.play("buy");
   const news = {field: "The new squares are empty. Plant them!", battery: "Your rover can do more in a day.",
                 memory: "Your rover remembers more lines of code.", tank: "water()  makes a plant grow 2 days tonight.",
-                rover: "Write  def helper():  and your helper rovers do it, from the other corners.",
+                rover: "Open the 🤖 Helpers tab over your code and give your helpers a program.",
                 luck: "More of your plants will grow golden.", market: "Today's wanted crop pays even more.",
                 magnet: "Meteors will land more often. Drill them!", drill: "Every rock you drill pays more."};
   toast("🛒", `You bought: ${out.bought}`, kind === "upgrade" ? news[key] : kind === "crop" ? `Plant them with  plant("${key}")`
@@ -975,7 +1025,11 @@ $("speedButton").addEventListener("click", () => {
 $("muteButton").addEventListener("click", () => { $("muteButton").textContent = SFX.toggle() ? "🔇" : "🔊"; });
 $("shopButton").addEventListener("click", () => { renderShop(); $("shop").hidden = false; });
 $("nextUp").addEventListener("click", () => { renderShop(); $("shop").hidden = false; });
-$("shopBody").addEventListener("click", e => { const b = e.target.closest(".buy"); if (b && !b.disabled) buy(b.dataset.kind, b.dataset.key); });
+$("shopBody").addEventListener("click", e => {
+  const jump = e.target.closest("[data-jump]");
+  if (jump) { $(jump.dataset.jump).scrollIntoView({behavior: CALM ? "auto" : "smooth", block: "start"}); return; }
+  const b = e.target.closest(".buy"); if (b && !b.disabled) buy(b.dataset.kind, b.dataset.key);
+});
 $("shopClose").addEventListener("click", closeDialogs);
 $("visitButton").addEventListener("click", openVisit);
 $("friends").addEventListener("click", e => { if (e.target.dataset.who) visitFarm(e.target.dataset.who, e.target); });
@@ -989,7 +1043,9 @@ $("calmBox").addEventListener("change", e => {
 });
 $("bigBox").addEventListener("change", e => { document.body.classList.toggle("big", e.target.checked); store("planetBig", e.target.checked ? "1" : "0"); updateEditor(); });
 $("sampleClose").addEventListener("click", () => { sampleHidden = farm.job && farm.job.n; renderJob(); });
-$("sampleGive").addEventListener("click", () => { if (farm.job && farm.job.code) replaceAll(farm.job.code); });
+$("sampleGive").addEventListener("click", () => { if (farm.job && farm.job.code) { switchBox("main", true); replaceAll(farm.job.code); } });
+$("codeTabs").addEventListener("click", e => { const t = e.target.closest(".tab"); if (t) switchBox(t.dataset.box); });
+$("helperStart").addEventListener("click", () => { replaceAll(farm.helper_start); renderBox(); });
 for (const id of ["shop", "visit", "help", "goals"]) $(id).addEventListener("click", e => { if (e.target === $(id)) closeDialogs(); });
 $("goalsButton").addEventListener("click", () => { renderGoals(); $("goals").hidden = false; });
 $("goalsClose").addEventListener("click", closeDialogs);
@@ -1038,7 +1094,9 @@ async function start() {
   SFX.classDefault(!!view.sound);
   $("app").hidden = false;
   const kept = recall(`farmCode:${me}`);
-  editor.value = kept != null && kept.trim() ? kept : view.code;
+  editor.value = codes.main = kept != null && kept.trim() ? kept : view.code;
+  const keptHelper = recall(`farmHelper:${me}`);
+  codes.helper = keptHelper != null && keptHelper.trim() ? keptHelper : view.helper_code || "";
   coinsShown = view.coins;
   take(view);
   $("coins").textContent = coinText(view.coins);

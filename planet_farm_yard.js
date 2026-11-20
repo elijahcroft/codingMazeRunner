@@ -150,17 +150,19 @@ function drawYard(cv, view, now, mine) {
     hits.push({d, cx, cy, r: size * .55});
     if (w && now - w < 1800) speech(ctx, d.say, cx, cy - size * .62, c, L.W);
   }
-  // The rover, and the 🤖 second one (same paint, a little smaller, with a badge).
+  // The rover, and the 🤖 helpers (same paint, a little smaller). With more than
+  // one, each wears its number, the one rover() gives back: yours is 1.
   const r = mine ? rover : {px: 1, py: 1, angle: 0};
   const rx = sx(L, r.px), ry = sy(L, r.py), gear = view.look || {};
   const corners = [[1, view.h], [view.w, 1], [view.w, view.h]].slice(0, Math.max(0, (view.rovers || 1) - 1));
   const mates = mine && typeof helperBots !== "undefined" ? helperBots : corners.map(([x, y]) => ({px: x, py: y, angle: 0}));
-  for (const mate of mates) {
+  mates.forEach((mate, k) => {
     const hx = sx(L, mate.px), hy = sy(L, mate.py);
     drawRover(ctx, hx, hy, c * .86, mate.angle, 1, gear, now);
-    emoji(ctx, "🤖", hx - c * .32, hy - c * .34, c * .24);
-  }
+    roverBadge(ctx, hx - c * .34, hy - c * .34, `🤖${k + 2}`, "#0e2a33", "#8ff0ff", c);
+  });
   drawRover(ctx, rx, ry, c * 1.02, r.angle, 1, gear, now);
+  if (mates.length) roverBadge(ctx, rx - c * .36, ry - c * .36, "1", "#f2eadb", "#231d3f", c);
   if (gear.pet && PETS[gear.pet]) drawPet(ctx, rx + c * .46, ry - c * .5, c * 1.15, gear.pet, now);
   // What's under the rover would be hidden by it, so it shows in the corner.
   const ux = Math.round(r.px), uy = Math.round(r.py), under = view.field[uy - 1] && view.field[uy - 1][ux - 1];
@@ -199,6 +201,13 @@ function drawYard(cv, view, now, mine) {
     }
   }
   return {L, hits};
+}
+function roverBadge(ctx, x, y, text, fill, ink, c) {
+  ctx.font = `800 ${Math.max(11, c * .19)}px system-ui, ${EMOJI}`;
+  const w = Math.max(c * .26, ctx.measureText(text).width + c * .14), h = c * .26;
+  ctx.fillStyle = fill; roundRect(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+  ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.5, c * .025); ctx.stroke();
+  ctx.fillStyle = ink; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, x, y + 1);
 }
 function speech(ctx, text, x, y, c, W) {
   text = String(text); if (text.length > 30) text = text.slice(0, 29) + "…";
