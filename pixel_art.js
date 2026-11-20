@@ -126,6 +126,10 @@ const PixelArt = (() => {
     "Wings": ["kk.......kk", "kxk.....kxk", "kxxk...kxxk", "kxxxk.kxxxk", ".kxxk.kxxk.", "..kk...kk.."],
     "Flower crown": [".x.x.x.x.", "xyxyxyxyx", "xxxxxxxxx", ".x.x.x.x.", "..ggggg.."],
     "Cupcake": ["...r...", "..xxx..", ".xxxxx.", "xxyxyxx", ".kkkkk.", ".kyyyk.", "..kkk.."],
+    // 🐾 for drawing pets
+    "Paw print": [".x.x.", "x...x", ".xxx.", "xxxxx", ".xxx."],
+    "Puppy ears": ["kkk...kkk", "kxxk.kxxk", "kxxk.kxxk", "kxk...kxk", ".k.....k."],
+    "Bone": [".kk...kk.", "kwwkkkwwk", ".kwwwwwk.", "kwwkkkwwk", ".kk...kk."],
   };
   const STAMP_INK = {k: "#1b1530", w: "#ffffff", p: "#ff8fc7", r: "#e8294f", y: "#ffd93b", b: "#2f6fe4", g: "#2fa84f"};
 

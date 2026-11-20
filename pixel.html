@@ -111,7 +111,8 @@
   .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; min-height: 0; min-width: 0; }
   #tip { margin: 0; padding: 6px 12px; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; font-size: 16px; height: 37px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .board-row { display: flex; gap: 8px; min-height: 0; min-width: 0; }
-  .stamp-bar { flex: none; display: grid; grid-template-columns: 33px 33px 33px; grid-auto-rows: 33px; gap: 3px; align-content: start; }
+  .stamp-bar { flex: none; display: grid; grid-template-columns: 33px 33px 33px; grid-auto-rows: 33px; gap: 3px; align-content: start;
+               overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }     /* more stamps than a short screen has room for: it scrolls */
   .stamp-bar button { width: 33px; height: 33px; display: grid; place-items: center; padding: 0; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); }
   .stamp-bar button:hover { background: var(--plum-soft); }
   .stamp-bar button[aria-pressed="true"] { background: var(--sun); }
