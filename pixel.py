@@ -2652,7 +2652,7 @@ PET_WARM = 5               # taps to hatch an egg
 PET_MAX = 30               # pets one student can keep
 EGG_MAX = 6                # eggs waiting at once
 PAT_GAP = 1                # seconds between pats
-PET_TRICKS = ("hop", "spin", "love", "nap")
+PET_TRICKS = ("hop", "spin", "love", "nap", "fetch")
 # 🎁 A surprise to open once a day in the Hang out. Every DAILY_EVERY-th day it's a golden egg.
 # Missing a day loses nothing: it counts days you came, not days in a row.
 DAILY_EVERY = 5

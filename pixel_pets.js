@@ -7,7 +7,7 @@ let petNaming = -1;           // which pet's name list is open
 let petShopOpen = false;      // the egg shelf
 let petBusy = false;          // a tap on its way, so a fast double tap doesn't count twice
 let petCardTimer = 0;
-const PET_TRICKS = [["hop", "🦘", "Hop"], ["spin", "🌀", "Spin"], ["love", "💕", "Hug"], ["nap", "💤", "Nap"]];
+const PET_TRICKS = [["fetch", "🎾", "Fetch"], ["hop", "🦘", "Hop"], ["spin", "🌀", "Spin"], ["love", "💕", "Hug"], ["nap", "💤", "Nap"]];
 
 const petKinds = () => S.hang.pet_kinds || {};
 const eggKinds = () => S.hang.egg_kinds || {};

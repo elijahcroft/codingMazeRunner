@@ -8092,7 +8092,8 @@ DAY_JOBS = {"five": ("🙌", "High-five 2 friends", 2, "Click a friend's pal."),
             "star": ("⭐", "Earn a star in a coding mission", 1, ""),
             "party": ("🪩", "Dance at the same time as 2 friends", 1, "Ask 2 friends to press 💃 Dance with you."),
             "chest": ("🧰", "Code a chest open", 1, "Walk to a 🧰 chest in the world and code it open."),
-            "mural": ("🖼️", "Paint 10 class mural squares", 10, "Open 🖼️ Art, then tap 🖼️ Class mural. Tap a square to paint it.")}
+            "mural": ("🖼️", "Paint 10 class mural squares", 10, "Open 🖼️ Art, then tap 🖼️ Class mural. Tap a square to paint it."),
+            "pat": ("🐾", "Pat 2 friends' pets", 2, "Click a friend's pet. No pet yet? Hatch one in 🐾 Pets!")}
 CODING_JOBS = ("star", "code", "chest")      # every day has one of these, so the Hang out leads back to coding
 DAY_JOBS_EACH = 3
 DAY_JOB_COINS = 5
@@ -9340,6 +9341,8 @@ def room_pet(p, spot, data):
         owner = next((players.get(pid) for pid, s in pixel_room["here"].items() if s is other), None)
         if owner:
             pet_love(owner, other, pixel_entry(owner)["pet_out"], 1)
+            if owner is not p:
+                day_job(p, "pat", who=owner["id"])
         return {"ok": True}
     if do == "snack":
         item = made_item(entry, data.get("item"))

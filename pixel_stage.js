@@ -889,18 +889,33 @@ const PalStage = (() => {
     function paintPet(p, now) {
       const m = p.petOf || {}, art = petPicture(p.kind, 2);
       if (!art) return;
-      const x = Math.round(p.x), base = Math.round(roomBase(p));
+      const base = Math.round(roomBase(p));
       const party = ["dance", "cheer", "jump"].includes(m.move) && now < m.until;
-      const trick = p.trick && now - p.trick.from < 1300 ? p.trick : null, tt = trick ? (now - trick.from) / 1300 : 0;
+      const long = p.trick && p.trick.name === "fetch" ? 2200 : 1300;
+      const trick = p.trick && now - p.trick.from < long ? p.trick : null, tt = trick ? (now - trick.from) / long : 0;
+      // 🎾 Fetch: the ball flies off in front, the pet runs after it and brings it back.
+      const fetching = trick && trick.name === "fetch";
+      if (fetching && !trick.dir) trick.dir = p.petOf ? (p.x >= p.petOf.x ? 1 : -1) : (p.flip ? -1 : 1);     // away from its pal
+      const dir = fetching ? trick.dir : 1;
+      const run = fetching ? Math.sin(Math.min(1, Math.max(0, (tt - .15) / .85)) * Math.PI) * 70 * dir : 0;
       const hop = calm ? 0 : trick && trick.name === "hop" ? Math.abs(Math.sin(tt * Math.PI * 2)) * 16
                 : p.walking ? Math.abs(Math.sin(now / 95 + p.seed)) * 3
                 : party ? Math.abs(Math.sin(now / 150)) * 6
                 : now - p.hopFrom < 420 ? Math.sin((now - p.hopFrom) / 420 * Math.PI) * 7 : 0;
+      const x = Math.round(p.x + run);
       const sleepy = m.move === "nap" && now < m.until || m.rest === "sit" || trick && trick.name === "nap";
       const turned = trick && trick.name === "spin" && !calm ? Math.floor(tt * 8) % 2 === 1 : false;
       g.fillStyle = "#234a3526";
       g.beginPath(); g.ellipse(x, base + 1, Math.max(4, 10 - hop / 2), 2.5, 0, 0, Math.PI * 2); g.fill();
-      g.save(); g.translate(x, base - Math.round(hop)); g.scale(p.flip !== turned ? -1 : 1, sleepy ? .88 : 1);
+      const back = fetching && tt > .55;     // running home, it faces its pal
+      if (fetching) {      // the ball: thrown in an arc, then carried back in the pet's mouth
+        const out = tt < .5, bx = out ? p.x + dir * 80 * Math.min(1, tt / .35) : x + (back ? -dir : dir) * 9;
+        const by = out ? base - 6 - Math.sin(Math.min(1, tt / .35) * Math.PI) * 30 : base - 12 - hop;
+        g.fillStyle = "#1b1530"; g.fillRect(Math.round(bx) - 3, Math.round(by) - 3, 6, 6);
+        g.fillStyle = "#c8f03c"; g.fillRect(Math.round(bx) - 2, Math.round(by) - 2, 4, 4);
+      }
+      const facing = fetching ? (dir < 0) !== back : p.flip !== turned;
+      g.save(); g.translate(x, base - Math.round(hop)); g.scale(facing ? -1 : 1, sleepy ? .88 : 1);
       g.drawImage(art, -art.width / 2, -art.height + 2);
       for (const key of p.dress || []) {
         const d = PET_DRESS[key];
@@ -1396,7 +1411,7 @@ const PalStage = (() => {
         if (e.name === "love") { m.pet.loveUntil = now + 1600; floatUp("💕", m.pet.x, top); }
         else if (e.name === "nap") floatUp("💤", m.pet.x, top);
         else if (e.name === "spin") floatUp("🌀", m.pet.x, top);
-        if (sound) SFX.play(e.name === "hop" ? "jump" : e.name === "nap" ? "ding" : e.name === "spin" ? "whoosh" : "pop");
+        if (sound) SFX.play(e.name === "hop" ? "jump" : e.name === "nap" ? "ding" : e.name === "spin" || e.name === "fetch" ? "whoosh" : "pop");
       } else if (e.kind === "hatched" && m) {
         pop(m.x, roomBase(m) - 20, ["#fff3dc", "#ffd93b", "#ff8fc7", "#7ab8ff"], 30);
         floatUp("🐣", m.x, roomBase(m) - 74, "combo");
