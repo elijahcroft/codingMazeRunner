@@ -8144,7 +8144,8 @@ DAY_JOBS = {"five": ("🙌", "High-five 2 friends", 2, "Click a friend's pal."),
             "party": ("🪩", "Dance at the same time as 2 friends", 1, "Ask 2 friends to press 💃 Dance with you."),
             "chest": ("🧰", "Code a chest open", 1, "Walk to a 🧰 chest in the world and code it open."),
             "mural": ("🖼️", "Paint 10 class mural squares", 10, "Open 🖼️ Art, then tap 🖼️ Class mural. Tap a square to paint it."),
-            "pat": ("🐾", "Pat 2 friends' pets", 2, "Click a friend's pet. No pet yet? Hatch one in 🐾 Pets!")}
+            "pat": ("🐾", "Pat 2 friends' pets", 2, "Click a friend's pet. No pet yet? Hatch one in 🐾 Pets!"),
+            "hoop": ("⭕", "Jump your pet through the hoop", 1, "Go to 🐾 Pet Park and click the hoop. No pet yet? Hatch one in 🐾 Pets!")}
 CODING_JOBS = ("star", "code", "chest")      # every day has one of these, so the Hang out leads back to coding
 DAY_JOBS_EACH = 3
 DAY_JOB_COINS = 5
@@ -8173,7 +8174,8 @@ def day_jobs(entry):
     if not jobs or jobs.get("day") != today:
         gems = any(k[:-1] in hang_places() and k not in entry["found"] for k in pixel.HANG_FINDS)
         stars = pixel_stars(entry) < 3 * len(pixel.LEVELS)
-        keys = day_pick(order, lambda k: (k != "gem" or gems) and (k != "star" or stars))
+        park = "petpark" in hang_places()
+        keys = day_pick(order, lambda k: (k != "gem" or gems) and (k != "star" or stars) and (k != "hoop" or park))
         jobs = entry["day_jobs"] = {"day": today, "keys": keys, "have": {}, "with": [], "paid": False}
     return jobs
 
@@ -9441,6 +9443,7 @@ def room_pet(p, spot, data):
         if isinstance(at, (int, float)) and not isinstance(at, bool) and name == "hop" and 0 <= at <= room_width(spot):
             deep = deep if isinstance(deep, (int, float)) and not isinstance(deep, bool) and 0 <= deep <= 1 else None
             room_event("pettrick", seat=seat, name=name, at=round(at), deep=deep)
+            day_job(p, "hoop")
         else:
             room_event("pettrick", seat=seat, name=name)
         pet_love(p, spot, entry["pet_out"], 1)

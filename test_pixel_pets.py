@@ -211,6 +211,13 @@ class Pets(Room):
         self.pet(self.mia, do="trick", name="hop", at=10 ** 9, deep=5)       # off the world: just a hop
         self.assertNotIn("at", self.events("pettrick")[-1])
 
+    def test_the_hoop_is_a_job_on_days_it_comes_up(self):
+        jobs = server.day_jobs(server.pixel_entry(self.mia))
+        jobs["keys"] = ["hoop", "clap", "visit"]
+        self.hatch(self.mia)
+        self.pet(self.mia, do="trick", name="hop", at=500, deep=.18)
+        self.assertEqual(jobs["have"].get("hoop"), 1)
+
     def test_forged_requests_are_turned_away_not_crashing(self):
         self.hatch(self.mia)
         for data in ({"do": "buy", "egg": ["egg"]}, {"do": "buy", "egg": {"a": 1}}, {"do": "hat", "pet": 0, "hat": ["tophat"]},

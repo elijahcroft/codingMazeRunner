@@ -933,7 +933,10 @@ const PalStage = (() => {
         p.x += gx * go; p.y += gy * go;
         if (Math.abs(gx) > 1) p.flip = gx < 0;
       } else if (Math.abs(m.x - p.x) > 2) p.flip = m.x < p.x;      // waiting, it looks at its pal
-      if (!calm && !p.walking && now > p.hopAt) { p.hopFrom = now; p.hopAt = now + 3000 + Math.random() * 5000; }
+      if (!calm && !p.walking && now > p.hopAt) {
+        const park = (state.places || [])[Math.floor(p.x / W)] === "petpark" && !state.home;     // 🐾 happier in the Pet Park
+        p.hopFrom = now; p.hopAt = now + (park ? 1200 + Math.random() * 1800 : 3000 + Math.random() * 5000);
+      }
     }
     function paintPet(p, now) {
       const m = p.petOf || {}, art = petPicture(p.kind, 2, p.shiny);
