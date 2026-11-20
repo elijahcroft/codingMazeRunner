@@ -336,7 +336,7 @@ class ChapterEgg(Room):
 class PartyEggs(Room):
     def test_after_the_last_reward_each_party_is_an_egg_for_everyone(self):
         meter = server.hang_meter()
-        meter.update(level=len(pixel.HANG_REWARDS), points=0)
+        meter.update(level=len(pixel.HANG_REWARDS), points=0, museum=True)     # 🏛️ the Museum is the party after the last reward
         self.assertEqual(server.hang_view()["next"], "🥚 A spotty egg for everyone")
         mia, ben = server.pixel_entry(self.mia), server.pixel_entry(self.ben)
         server.hang_fill(pixel.party_goal(meter["level"]))
@@ -404,6 +404,8 @@ class PetPark(unittest.TestCase):
         self.addCleanup(lambda: setattr(server, "pixel_class", saved))
         server.pixel_class = {"hang": {"points": 6, "level": 11}}       # your class
         self.assertIn("petpark", server.hang_places())
+        self.assertEqual(server.hang_view()["next"], "🏛️ Museum")       # the Museum first, then eggs again
+        server.pixel_class["hang"]["museum"] = True
         self.assertEqual(server.hang_view()["next"], "🥚 A spotty egg for everyone")
 
 

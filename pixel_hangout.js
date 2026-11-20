@@ -434,6 +434,112 @@ const PalHang = (() => {
   lamp = inked(lamp); bench = inked(bench); trampoline = inked(trampoline); sandcastle = inked(sandcastle); beachball = inked(beachball);
   cakeTable = inked(cakeTable); telescope = inked(telescope); snowballs = inked(snowballs); fountain = inked(fountain); coral = inked(coral);
 
+  // ---- 🎨 Paintings, and 🏛️ the Museum they hang in ------------------------------------------
+  // A painting is PAINT_W x PAINT_H squares, one letter each: "." is the bare canvas, the rest
+  // are PAINT_COLOURS (pixel.py PAINT_COLOURS and PAINT_INKS). In the world one square is one
+  // pixel, so a painting sits on a wall at the same size as everything else.
+  const PAINT_W = 32, PAINT_H = 24, FRAME_W = 3;
+  const PAINT_COLOURS = ["#1b1530", "#5a5470", "#a9a3bd", "#ffffff", "#6b3f2a", "#a8693f", "#e0a878", "#ffd9bd",
+                         "#b3123a", "#e8294f", "#ff8f3f", "#ffd23f", "#fff3a8", "#ff8fc7", "#ffc9e0", "#a05ce8",
+                         "#1f8a4c", "#4cc35a", "#b6ec7a", "#1fb5a8", "#2f6fe4", "#7ab8ff", "#c6e6ff", "#2a2f7a"];
+  const PAINT_INKS = "0123456789abcdefghijklmn", PAINT_PAPER = "#fffdf6";
+  // Each frame (pixel.py PAINT_FRAMES) is three rings of squares: its edge, its face and its inner lip.
+  const FRAME_INK = [["#3b2212", "#8a5a33", "#c48a55"], ["#6b4a0c", "#e0a62a", "#fff0a0"], ["#a59d8c", "#fffdf6", "#e2dbcb"],
+                     ["#000000", "#2a2440", "#5a5474"], ["#2a2440", null, "#fffdf6"]];
+  const RAINBOW = ["#e8294f", "#ff8f3f", "#ffd23f", "#4cc35a", "#2f6fe4", "#a05ce8"];
+  const paintPics = new Map();
+  /** A painting in its frame, `cell` screen pixels a square, as a canvas. */
+  function paintingPicture(pic, cell = 1) {
+    const art = (pic && pic.art) || "", frame = (pic && pic.frame) || 0, key = cell + ":" + frame + ":" + art;
+    if (paintPics.has(key)) return paintPics.get(key);
+    const w = PAINT_W + FRAME_W * 2, h = PAINT_H + FRAME_W * 2, cv = document.createElement("canvas");
+    cv.width = w * cell; cv.height = h * cell;
+    const g = cv.getContext("2d"), dot = (x, y, c) => { g.fillStyle = c; g.fillRect(x * cell, y * cell, cell, cell); };
+    const [edge, face, lip] = FRAME_INK[frame] || FRAME_INK[0];
+    g.fillStyle = edge; g.fillRect(0, 0, w * cell, h * cell);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const ring = Math.min(x, y, w - 1 - x, h - 1 - y);
+      if (ring === 1) {
+        // the face of the frame: a rainbow goes round, gold shines at the corners, wood has grain
+        const corner = (x <= 2 || x >= w - 3) && (y <= 2 || y >= h - 3);
+        dot(x, y, face === null ? RAINBOW[Math.floor((x + y) / 3) % RAINBOW.length]
+          : frame === 1 && corner ? "#fff6c8" : frame === 0 && (x * 7 + y * 3) % 11 === 0 ? "#74472a" : face);
+      } else if (ring === 2) dot(x, y, y === 2 || x === 2 ? lip : edge + "");
+    }
+    for (let i = 0; i < PAINT_W * PAINT_H; i++) {
+      const ink = art[i], at = ink ? PAINT_INKS.indexOf(ink) : -1;
+      dot(FRAME_W + i % PAINT_W, FRAME_W + Math.floor(i / PAINT_W), at >= 0 ? PAINT_COLOURS[at] || PAINT_PAPER : PAINT_PAPER);
+    }
+    if (paintPics.size > 300) paintPics.clear();
+    paintPics.set(key, cv);
+    return cv;
+  }
+  // The six frames on the Museum's wall (pixel.py MUSEUM_WALL), by the middle of each, with a
+  // column between each two. A frame is 38 x 30 with its top at MUSEUM_FRAME_TOP.
+  const MUSEUM_SPOTS = [42, 89, 136, 184, 231, 278], MUSEUM_PILLARS = [18, 66, 113, 160, 207, 254, 302], MUSEUM_FRAME_TOP = 34;     // clear of the signposts at the seams (SIGN_TOP)
+  const EASEL_X = 296, EASEL_DEEP = .7, MUSEUM_SEAT_DEEP = .55;
+  const MUSEUM_SEAT_FEET = PalStage.groundOf({y: MUSEUM_SEAT_DEEP}), EASEL_FEET = PalStage.groundOf({y: EASEL_DEEP});
+  function museumHall(g) {
+    // the roof: a long low gable, with the name across it
+    shape(g, [[0, 27], [160, 3], [320, 27]], "#e9dcc3");
+    shape(g, [[12, 25], [160, 7], [308, 25]], "#f6eedd");
+    box(g, 0, 24, W, 5, 1, "#fbf4e6"); box(g, 0, 28, W, 2, 0, "#d2c09e");
+    // the wall, a darker strip along the bottom, and its skirting
+    box(g, 4, 30, 312, 74, 0, "#fbf3e3");
+    box(g, 4, 84, 312, 20, 0, "#ecdfc8");
+    line(g, [[4, 84], [316, 84]], "#cdb994", 1);
+    box(g, 4, 100, 312, 4, 0, "#b9a27c");
+    // spotlights over each frame, with their warm light on the wall, and a gold plaque below
+    for (const x of MUSEUM_SPOTS) {
+      glow(g, x, MUSEUM_FRAME_TOP + 15, 28, "#fff1c466");
+      box(g, x - 3, 30, 6, 3, 1, "#3a3450"); box(g, x - 1.5, 32.5, 3, 1.6, .5, "#ffe9a8");
+      box(g, x - 6, MUSEUM_FRAME_TOP + 32, 12, 3, .6, "#c9962c"); box(g, x - 5, MUSEUM_FRAME_TOP + 32.5, 10, 1, .3, "#f2c14e");
+    }
+    for (const x of MUSEUM_PILLARS) {
+      box(g, x - 3, 30, 6, 72, 0, "#f6ecda"); box(g, x + 1.2, 30, 1.8, 72, 0, "#e3d4b8");
+      box(g, x - 4.5, 29, 9, 3, .6, "#efe2c9"); box(g, x - 4.5, 98, 9, 4, .6, "#e3d4b8");
+    }
+    sign(g, 160, "🏛️ MUSEUM", 13, 7);
+  }
+  function ottoman(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 17, 2.4, "#5a463026");
+      [-12, 12].forEach(dx => box(g, x + dx - 1, y - 4, 2, 4, .5, "#6b4426"));
+      box(g, x - 16, y - 6, 32, 2.4, .8, "#c9962c");
+      box(g, x - 16, y - 12, 32, 7, 3, "#7c3a8f");
+      box(g, x - 15, y - 12, 30, 2.4, 1.2, "#9b5cb0");
+      [-8, 0, 8].forEach(dx => oval(g, x + dx, y - 8.6, .9, .7, "#5a2a6a"));
+    });
+  }
+  function paintEasel(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 15, 2.6, "#5a463026");
+      line(g, [[x, y - 3], [x, y - 40]], "#6b4426", 1.6);
+      line(g, [[x - 10, y], [x - 2, y - 44]], "#a8723f", 2);
+      line(g, [[x + 10, y], [x + 2, y - 44]], "#a8723f", 2);
+      // the canvas, with a picture started on it
+      box(g, x - 14, y - 47, 28, 21, 1, "#fffdf6");
+      box(g, x - 14, y - 34, 28, 8, 0, "#8fd08a");
+      oval(g, x + 6, y - 41, 3.4, 3.4, "#ffd23f");
+      shape(g, [[x - 13, y - 33], [x - 6, y - 41], [x + 1, y - 33]], "#7ab8ff");
+      box(g, x - 15, y - 26, 30, 2.6, .8, "#8a5a33");
+      // a palette leaning on a leg, and pots of paint
+      oval(g, x + 14, y - 8, 6, 4.4, "#e0b27a"); oval(g, x + 16, y - 7, 1.4, 1.2, "#fffdf6");
+      [["#e8294f", -2], ["#2f6fe4", 2], ["#ffd23f", 5]].forEach(([c, dx]) => oval(g, x + 11 + dx, y - 10 + Math.abs(dx) * .4, 1.2, 1, c));
+      [["#e8294f", -20], ["#4cc35a", -14]].forEach(([c, dx]) => { box(g, x + dx - 2.6, y - 5, 5.2, 5, 1, "#fffdf6"); box(g, x + dx - 2.6, y - 5, 5.2, 2, 1, c); });
+    });
+  }
+  function potPlant(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 7, 1.6, "#5a463026");
+      [[-4, -14, -20], [0, -19, -22], [4, -14, -18], [-2, -10, -16], [3, -9, -12]].forEach(([dx, top, dy]) => {
+        line(g, [[x, y - 8], [x + dx, y + top]], "#3f8f63", 1.2);
+        oval(g, x + dx, y + top, 2.6, 4, dy % 2 ? "#4f9f6c" : "#6fb583");
+      });
+      box(g, x - 5, y - 9, 10, 9, 1.5, "#c96f4a"); box(g, x - 6, y - 10, 12, 2.6, 1, "#e08a62");
+    });
+  }
+
   // ---- The places ---------------------------------------------------------------------
   // Each place is a little stage set, in layers:
   //   back:  the sky and everything far away. It is painted wider than the screen and slides
@@ -1061,6 +1167,61 @@ const PalHang = (() => {
       ],
       front: {grass: ["#5fa25a", "#79b86e"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
     },
+    // 🏛️ The Museum: a long gallery hall with columns, on a stone square. The class's paintings
+    // hang in the six frames on its wall, drawn on top as they change (museumWall). A red carpet
+    // runs up to a statue of a pal; there are velvet seats, and an easel to paint at.
+    museum: {
+      back(g) {
+        sky(g, "#a9d8f2", "#fdf0dc");
+        sun(g, 40, 14, 9);
+        [[118, 12, .8], [236, 8, .7], [330, 16, .9], [-30, 10, .7]].forEach(([x, y, s]) => cloud(g, x, y, s));
+        hills(g, 96, "#c6e2c4", [[-20, 70, 90], [130, 74, 200], [270, 68, 360]]);
+        soft(() => [[-40, 92, .34], [-6, 94, .3], [326, 92, .34], [360, 94, .3]].forEach(([x, y, s]) => tree(g, x, y, s, ["#8cc59a", "#9cd0a6", "#b0dab4"], null, "#7ab88a")));
+      },
+      floor(g) {
+        ground(g, 104, "#efe5d2", "#dccdb2");
+        // big stone slabs, their seams running back towards the hall
+        [3, 8, 15, 24, 36, 52].forEach(dy => line(g, [[SPAN[0], 104 + dy], [SPAN[1], 104 + dy]], "#d6c6a8", .7));
+        for (let x = -200; x <= 520; x += 34) line(g, [[160 + (x - 160) * .55, 104], [x, H]], "#d6c6a8", .7);
+        // the red carpet up to the statue, with gold edges
+        shape(g, [[147, 124], [173, 124], [192, H], [128, H]], "#a81d38");
+        shape(g, [[149, 124], [171, 124], [188, H], [132, H]], "#d0334f");
+        line(g, [[148, 124], [130, H]], "#f2c14e", 1.1);
+        line(g, [[172, 124], [190, H]], "#f2c14e", 1.1);
+      },
+      props: [
+        prop(104, g => museumHall(g)),
+        prop(110, g => ink(g, g => {     // velvet ropes in front of the paintings, open where the carpet is
+          const posts = [26, 74, 122, 198, 246, 294];
+          posts.forEach((x, i) => {
+            const next = posts[i + 1];
+            if (next && x !== 122) {
+              g.strokeStyle = "#a01f3d"; g.lineWidth = 1.6;
+              g.beginPath(); g.moveTo(x, 99); g.quadraticCurveTo((x + next) / 2, 107, next, 99); g.stroke();
+            }
+          });
+          posts.forEach(x => {
+            oval(g, x, 110, 3, 1, "#5a463033");
+            box(g, x - 1, 97, 2, 13, .6, "#c9962c"); oval(g, x, 97, 1.8, 1.8, "#ffd23f"); box(g, x - 2.4, 108.5, 4.8, 1.6, .6, "#c9962c");
+          });
+        })),
+        prop(114, g => { potPlant(g, 9, 114); potPlant(g, 311, 114); }),
+        prop(128, g => ink(g, g => {     // a statue of a pal on a plinth, arms up: ta-da!
+          oval(g, 160, 129, 17, 3, "#5a463026");
+          box(g, 147, 112, 26, 16, 1, "#e9e2d4"); box(g, 145, 110, 30, 4, 1, "#f7f3ea"); box(g, 145, 125, 30, 4, 1, "#d9d0bf");
+          box(g, 151, 116, 18, 6, 1, "#c9962c"); box(g, 153, 117.5, 14, 3, .5, "#f2c14e");
+          line(g, [[151, 99], [144, 87]], "#f4f1ea", 3); line(g, [[169, 99], [176, 87]], "#e2ddd2", 3);
+          shape(g, [[152, 91], [149, 80], [157, 87]], "#f4f1ea"); shape(g, [[168, 91], [171, 80], [163, 87]], "#e2ddd2");
+          oval(g, 160, 99, 10, 11, "#f4f1ea"); oval(g, 164, 100, 6, 9, "#e7e2d8");
+          oval(g, 156.5, 96, 1, 1.4, "#b9b1a2"); oval(g, 163.5, 96, 1, 1.4, "#b9b1a2");
+          line(g, [[157, 101], [160, 103], [163, 101]], "#b9b1a2", .8);
+          box(g, 152, 106, 7, 4, 1.5, "#e2ddd2"); box(g, 161, 106, 7, 4, 1.5, "#d6d0c3");
+        })),
+        prop(MUSEUM_SEAT_FEET, g => { ottoman(g, 86, MUSEUM_SEAT_FEET); ottoman(g, 234, MUSEUM_SEAT_FEET); }),
+        prop(EASEL_FEET, g => paintEasel(g, EASEL_X, EASEL_FEET)),
+      ],
+      front: {grass: ["#6aa863", "#83bd77"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
+    },
     // 🌊 Under the sea: the last place the class party meter opens. Sunlight comes down
     // through the water onto a sandy floor with coral, a sunken chest and a reef. The
     // seaweed, fish and bubbles are painted moving in seaLife(), and hold still in 🌿 Calm.
@@ -1269,6 +1430,7 @@ const PalHang = (() => {
     space: [[118, .59], [278, .72]],
     sea: [[112, .59], [232, .72]],
     petpark: [[70, .39]],
+    museum: [[86, MUSEUM_SEAT_DEEP], [234, MUSEUM_SEAT_DEEP]],
     village: [],
     home: [],
   };
@@ -1283,6 +1445,7 @@ const PalHang = (() => {
     space: [[40, .27, 70, "rocket"], [204, .37, 30, "bounce"], [160, .82, 40, "stars"]],
     sea: [[160, .32, 34, "bubbles"], [92, .64, 36, "bubbles"], [300, .59, 34, "bubbles"]],
     petpark: [[122, .18, 40, "hoop"], [233, .65, 22, "fetch"], [160, .68, 16, "splash"]],
+    museum: [],
     village: [],
     home: [],
   };
@@ -1291,7 +1454,7 @@ const PalHang = (() => {
     park: [[70, .72], [168, .85], [304, .56]], wedding: [[22, .62], [160, .82], [300, .75]], beach: [[130, .82], [230, .59], [20, .75]],
     night: [[50, .69], [150, .82], [300, .62]], snowy: [[60, .78], [190, .62], [305, .82]], candy: [[90, .69], [240, .82], [20, .56]],
     space: [[80, .75], [240, .56], [310, .82]], sea: [[70, .74], [196, .59], [304, .83]],
-    petpark: [[112, .9], [196, .92], [312, .62]], village: [], home: [],
+    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], village: [], home: [],
   };
   // ❄️ The same spots as TREE_X, SNOWMAN_X and SNOWMAN_DEEP in pixel.py.
   const VILLAGE_TREE_X = 92, SNOWMAN_X = 238, SNOWMAN_DEEP = .49, SNOWMAN_REACH = 46;
@@ -1302,7 +1465,7 @@ const PalHang = (() => {
   const ORNAMENT_SLOTS = [[52, [-5, 5]], [64, [-10, 0, 10]], [76, [-15, -5, 5, 15]], [88, [-20, -10, 0, 10, 20]],
                           [100, [-20, -12, -4, 4, 12, 20]], [112, [-28, -20, -12, -4, 4, 12, 20, 28]]].flatMap(([y, xs]) => xs.map(dx => [dx, y]));
   const ORNAMENT_ORDER = ORNAMENT_SLOTS.map((_, i) => i * 11 % ORNAMENT_SLOTS.length);
-  const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", village: "Snow Village"};
+  const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", museum: "Museum", village: "Snow Village"};
   const seatFeet = deep => PalStage.groundOf({y: deep});
   const placeAt = (places, x) => { const i = Math.floor(x / W); return places[i] ? {scene: places[i], left: i * W} : null; };
   /** The seat at a spot in the world (the furniture counts as well as the ground in front of it). */
@@ -1343,6 +1506,35 @@ const PalHang = (() => {
     const at = placeAt(places, x);
     return (at && (chests || []).find(c => c.place === at.scene && !c.open && Math.abs(x - at.left - c.x) < 28 && Math.abs(deep - c.deep) < .2)) || null;     // 28: a pal stops beside it, not on it
   }
+  /** 🏛️ What a click in the Museum landed on: {slot} for a frame on the wall, {easel: true}, or null. */
+  function museumAt(places, x, y) {
+    const at = placeAt(places, x);
+    if (!at || at.scene !== "museum") return null;
+    const dx = x - at.left, slot = MUSEUM_SPOTS.findIndex(c => Math.abs(dx - c) <= 20);
+    if (slot >= 0 && y >= MUSEUM_FRAME_TOP - 2 && y <= MUSEUM_FRAME_TOP + 38) return {slot};
+    if (Math.abs(dx - EASEL_X) < 17 && y > EASEL_FEET - 50 && y < EASEL_FEET + 6) return {easel: true, x: at.left + EASEL_X - 22, y: EASEL_DEEP};
+    return null;
+  }
+  // The frames on the Museum's wall, as one picture: made again only when a painting changes.
+  const museumArt = {key: null, cv: null};
+  function museumWall(wall) {
+    const key = JSON.stringify((wall || []).map(w => [w.key, w.frame, w.art]));
+    if (museumArt.key === key) return museumArt.cv;
+    const cv = document.createElement("canvas");
+    cv.width = W; cv.height = 80;
+    const g = cv.getContext("2d");
+    MUSEUM_SPOTS.forEach((x, i) => {
+      const w = (wall || [])[i], left = x - 19, top = MUSEUM_FRAME_TOP;
+      g.fillStyle = "#5a463040"; g.fillRect(left + 1, top + 2, 38, 30);      // its shadow on the wall
+      if (w) { g.drawImage(paintingPicture(w, 1), left, top); return; }
+      // an empty frame, waiting for a painting
+      g.fillStyle = "#c9b48e"; g.fillRect(left, top, 38, 30);
+      g.fillStyle = "#f3ead8"; g.fillRect(left + 2, top + 2, 34, 26);
+      g.fillStyle = "#d8c8a8"; g.fillRect(x - 4, top + 14, 8, 2); g.fillRect(x - 1, top + 11, 2, 8);
+    });
+    museumArt.key = key; museumArt.cv = cv;
+    return cv;
+  }
   /** Whether a click landed on the class mural board in the Park. */
   function muralAt(places, x, y) {
     const at = placeAt(places, x);
@@ -1369,6 +1561,10 @@ const PalHang = (() => {
   // so the floor really starts at ROOM_FLOOR: the ground is deeper than it once was, and the
   // back of it (PalStage.GROUND_TOP) has to be on the floor, not up the wall.
   const FLOOR_TOP = 112, ROOM_FLOOR = 96, WALL_K = ROOM_FLOOR / FLOOR_TOP, FISH_X = 140;
+  // 🎨 Where a painting hangs at home: the top of its frame, from how far down the wall it is (0 to 1),
+  // and the other way round, from a click at the middle of where it should go.
+  const wallTop = level => 6 + Math.max(0, Math.min(1, level || 0)) * 54;
+  const wallLevel = y => Math.round(Math.max(0, Math.min(1, (y - 15 - 6) / 54)) * 100) / 100;
   const HOUSE_W = 6, STAIRS_X = [272, 48];     // pixel.py HOUSE_W and STAIRS_X
   const FURNITURE_ART = {
     rug(g, x, y) { oval(g, x, y, 30, 9, "#ff9fb5"); oval(g, x, y, 24, 6.6, "#ffd9e3"); oval(g, x, y, 14, 3.6, "#ff9fb5"); },
@@ -2049,13 +2245,22 @@ const PalHang = (() => {
       box(g, 20, 49, 24, 22, 2, "#d6a473"); box(g, 20, 76, 24, 28, 2, "#d6a473"); oval(g, 43, 80, 2, 2, "#ffd93b");
     }
     g.restore();
+    // 🎨 Paintings hang on the wall: a painting's y is how far down the wall it is (wallTop).
+    g.imageSmoothingEnabled = false;
+    for (const item of roomItems(home, slot)) if (item.pic) {
+      const top = Math.round(wallTop(item.y)), left = Math.round(item.x - 19);
+      g.fillStyle = "#3b2a1a33"; g.fillRect(left + 1, top + 2, 38, 30);
+      g.drawImage(paintingPicture(item.pic, 1), left, top);
+    }
     box(g, 0, ROOM_FLOOR - 4, W, 5, 0, "#fffdf6");
     if (below >= 0) stairsDown(g, STAIRS_X[(floor - 1) % 2], ladderRoom(room) && ladderRoom(rooms[below]));
     // Normal size sits beside a pal, and like a pal it's smaller at the back.
     for (const item of roomItems(home, slot).sort((a, b) => a.y - b.y)) drawPiece(g, item, item.x, seatFeet(item.y), PalStage.scaleAt(item.y));
   }
-  /** The piece of furniture at a spot in a home, frontmost first. */
+  /** The piece of furniture at a spot in a home, frontmost first. A painting on the wall counts. */
   function furnitureAt(home, x, y) {
+    const hung = ((home && home.items) || []).find(item => item.pic && Math.abs(x - item.x) <= 20 && y >= wallTop(item.y) - 2 && y <= wallTop(item.y) + 32);
+    if (hung) return hung;
     return ((home && home.items) || []).filter(item => FURNITURE_ART[item.key] || item.art).sort((a, b) => b.y - a.y).find(item => {
       const pic = madeArt(item) || furniturePicture(item.key), s = sizeOf(item) * PalStage.scaleAt(item.y), wide = pic.width * s / 2 + 4, tall = pic.height * s;
       return Math.abs(x - item.x) < wide && y > seatFeet(item.y) - tall && y < seatFeet(item.y) + 9;
@@ -3001,6 +3206,9 @@ const PalHang = (() => {
           ink.restore();
         }
       });
+      // 🏛️ The paintings in the Museum's frames.
+      const museumPlace = places.indexOf("museum");
+      if (!inside && museumPlace >= 0 && Math.abs(museumPlace * W - cam) < W) lo.drawImage(museumWall(state.museum), museumPlace * W - cam, 0);
       // The 🖼️ class mural, already in fine pixels: straight on, a third of the size.
       const muralPlace = places.indexOf("park");
       if (!inside && muralPlace >= 0 && Math.abs(muralPlace * W - cam) < W) {
@@ -3104,5 +3312,5 @@ const PalHang = (() => {
   /** Hides the part of a pal (already drawn on the stage, at world x) that stands behind a
       piece of scenery. */
   const cutScenery = (g, piece) => g.drawImage(piece.mask, piece.x, piece.top);
-  return {start, cutScenery, placePicture, seatAt, toyAt, gemAt, chestAt, presentAt, villageAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, PLACES: Object.keys(PLACES)};
+  return {start, cutScenery, placePicture, seatAt, toyAt, gemAt, chestAt, presentAt, villageAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
 })();

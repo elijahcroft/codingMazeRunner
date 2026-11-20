@@ -909,6 +909,92 @@
   body.coaching #job { font-size: 18px; }
   body.building #chips .chip { padding: 5px 10px; font-size: 16px; line-height: 20px; background: #d9f5e4; }
   body.building #chips { max-height: 140px; }
+
+  /* ---- 🎨 The Art studio: paint, my paintings, and the 🏛️ Museum ---------------------- */
+  #artStudio { position: fixed; inset: 0; z-index: 44; display: grid; place-items: center; padding: 8px; background: #1b153066; }
+  #artStudio[hidden] { display: none; }
+  .studio-card { width: min(98vw, 1080px); height: min(calc(100vh - 16px), 740px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    border-radius: 22px; background: #fffdf6; color: #2c3a52; box-shadow: 0 14px 44px #1b153066; overflow: hidden; }
+  .studio-top { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: linear-gradient(#fff3d6, #ffe7b6); border-bottom: 3px solid #f0d49a; }
+  .studio-top h2 { margin: 0; font-size: 20px; font-weight: 900; color: #b4472f; white-space: nowrap; }
+  .studio-tabs { display: flex; gap: 6px; flex: 1; min-width: 0; }
+  #artStudio button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 38px; padding: 5px 10px; border: 0; border-radius: 11px;
+    background: #f3eef8; color: #2c3a52; font: inherit; font-size: 14px; font-weight: 900; line-height: 1.15; box-shadow: 0 3px 0 #d9d0e6; cursor: pointer; }
+  #artStudio button:hover:not(:disabled) { filter: brightness(1.04); }
+  #artStudio button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+  #artStudio button:disabled { opacity: .5; cursor: default; }
+  #artStudio button[aria-pressed="true"], #artStudio .studio-tabs button[aria-selected="true"] { background: #ffd27a; color: #4a3a10; box-shadow: 0 3px 0 #e0a93f; }
+  #artStudio button.armed { background: #ffd0d8; box-shadow: 0 3px 0 #f09aa8; }
+  #artStudio .studio-tabs button { min-height: 42px; padding: 6px 14px; font-size: 16px; background: #fff8e8; color: #5a4a2a; box-shadow: 0 3px 0 #e8cf95; }
+  #artStudio button > span { font-size: 1.15em; line-height: 1; }
+  .studio-coins { padding: 5px 11px; border-radius: 11px; background: #fffdf6; font-size: 17px; font-weight: 900; white-space: nowrap; }
+  .studio-body { min-height: 0; overflow: auto; padding: 12px 14px; }
+  .studio-body h4 { margin: 4px 0 8px; font-size: 16px; color: #6a3de8; }
+  #studioSay { margin: 0; min-height: 20px; padding: 4px 14px 9px; font-size: 15px; font-weight: 900; color: #b4472f; }
+  #studioSay.good { color: #1f7a45; }
+  #artStudio .studio-go { min-height: 46px; font-size: 17px; background: #8fe3c0; color: #12402c; box-shadow: 0 3px 0 #4fb98d; }
+  #artStudio .studio-soft { background: #fff; box-shadow: 0 3px 0 #e6dccb; }
+  #artStudio button.link { min-height: 0; padding: 0 2px; background: none; box-shadow: none; text-decoration: underline; color: #6a3de8; }
+  /* the easel: the painting in its frame on the left, the tools on the right */
+  .studio-body.studio-paint { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 14px; overflow: hidden; }
+  .easel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 0; }
+  .paint-frame { --edge: #3b2212; --face: #8a5a33; --lip: #c48a55; padding: 11px; border-radius: 4px; background: var(--face);
+    box-shadow: inset 0 0 0 3px var(--edge), 0 10px 22px #3b2a1a44; }
+  .paint-frame.frame-1 { --edge: #6b4a0c; --face: #e0a62a; --lip: #fff0a0; }
+  .paint-frame.frame-2 { --edge: #a59d8c; --face: #fffdf6; --lip: #e2dbcb; }
+  .paint-frame.frame-3 { --edge: #000000; --face: #2a2440; --lip: #5a5474; }
+  .paint-frame.frame-4 { --edge: #2a2440; --lip: #fffdf6; background: conic-gradient(#e8294f, #ff8f3f, #ffd23f, #4cc35a, #2f6fe4, #a05ce8, #e8294f); }
+  .paint-hold { position: relative; border: 3px solid var(--lip);
+    width: min(calc(100vw - 460px), calc((min(100vh - 16px, 740px) - 226px) * 4 / 3), 680px); aspect-ratio: 4 / 3; }
+  .paint-hold canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; cursor: crosshair; touch-action: none; }
+  .paint-hold.grid::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(to right, #1b15301c 1px, transparent 1px), linear-gradient(to bottom, #1b15301c 1px, transparent 1px);
+    background-size: calc(100% / var(--pw)) calc(100% / var(--ph)); }
+  .easel-foot { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 720px; }
+  .paint-tip { flex: 1; margin: 0; font-size: 15px; font-weight: 900; color: #4d5a6e; }
+  #artStudio .easel-foot .studio-go { flex: none; padding: 5px 18px; }
+  .paint-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; padding: 2px 2px 6px; }
+  .paint-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .paint-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .paint-label { font-size: 13px; font-weight: 900; color: #6a5a7a; }
+  #artStudio [data-psize] { width: 40px; padding: 0; }
+  [data-psize] i { display: block; background: #1b1530; border-radius: 1px; }
+  #artStudio .paint-flip { flex: 1; }
+  .paint-swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+  #artStudio .paint-swatches button { aspect-ratio: 1; min-height: 0; padding: 0; border-radius: 8px; background: var(--sw); box-shadow: inset 0 0 0 2px #1b153026; }
+  #artStudio .paint-swatches button[aria-pressed="true"] { background: var(--sw); box-shadow: 0 0 0 3px #fffdf6, 0 0 0 5px #1b1530; }
+  .paint-name { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 900; }
+  .paint-name select { flex: 1; min-width: 0; min-height: 38px; padding: 4px 8px; border: 2px solid #d9d0e6; border-radius: 10px; background: #fff; font: inherit; font-weight: 800; }
+  #artStudio [data-pdice] { width: 40px; padding: 0; font-size: 18px; }
+  .paint-frames { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  #artStudio .paint-frames button { flex-direction: column; gap: 2px; min-height: 40px; padding: 3px 2px; font-size: 12px; }
+  .frame-chip { display: inline-block; width: 16px; height: 12px; border: 3px solid #8a5a33; outline: 1px solid #3b2212; background: #fffdf6; }
+  .frame-chip.frame-1 { border-color: #e0a62a; outline-color: #6b4a0c; }
+  .frame-chip.frame-2 { border-color: #fffdf6; outline-color: #a59d8c; background: #e2dbcb; }
+  .frame-chip.frame-3 { border-color: #2a2440; outline-color: #000; }
+  .frame-chip.frame-4 { border-image: linear-gradient(90deg, #e8294f, #ffd23f, #4cc35a, #2f6fe4, #a05ce8) 1; }
+  .paint-count { margin: 0; font-size: 13px; font-weight: 800; color: #6a5a7a; }
+  /* my paintings, and the Museum */
+  .art-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  #artStudio .art-tile { flex-direction: column; gap: 4px; padding: 10px 6px 8px; background: #fff; box-shadow: 0 3px 0 #e6dccb, inset 0 0 0 2px #efe6d4; border-radius: 14px; text-align: center; }
+  .art-tile canvas { width: 114px; height: 90px; image-rendering: pixelated; }
+  .art-tile b { font-size: 14px; }
+  .art-tile small { font-size: 12px; font-weight: 800; color: #6a5a7a; }
+  .art-detail { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; margin-bottom: 14px; padding: 14px; border-radius: 18px; background: #fff4dc; box-shadow: 0 3px 0 #ecd6a6; }
+  .art-detail > canvas { flex: none; width: 228px; height: 180px; image-rendering: pixelated; filter: drop-shadow(0 6px 8px #3b2a1a44); }
+  .art-acts { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 7px; }
+  .art-acts h3 { margin: 0; font-size: 22px; color: #b4472f; }
+  .art-by { margin: 0; font-weight: 900; }
+  .art-note { margin: 0; font-size: 14px; font-weight: 800; color: #4d5a6e; }
+  .art-note.good { color: #1f7a45; }
+  .price-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mus-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .mus-head p { margin: 0 8px 0 0; }
+  .studio-empty { max-width: 520px; margin: 24px auto; text-align: center; font-weight: 800; }
+  .studio-empty .big-emoji { margin: 0; font-size: 54px; }
+  .room-buttons canvas[data-homepaint] { width: 57px; height: 45px; image-rendering: pixelated; }
+  @media (max-width: 900px) { .studio-body.studio-paint { grid-template-columns: 1fr; overflow: auto; } .paint-hold { width: min(92vw, 560px); } .studio-top h2 { display: none; } }
+  @media (max-height: 640px) { .studio-top { padding: 5px 10px; } #artStudio .studio-tabs button { min-height: 36px; font-size: 15px; } .paint-side { gap: 6px; } #artStudio button { min-height: 34px; } #artStudio .studio-go { min-height: 40px; } }
 </style>
 </head>
 <body>
@@ -1304,6 +1390,23 @@
   </div>
 </section>
 
+<div id="artStudio" role="dialog" aria-modal="true" aria-labelledby="studioTitle" hidden>
+  <div class="studio-card">
+    <div class="studio-top">
+      <h2 id="studioTitle">🎨 Art studio</h2>
+      <div class="studio-tabs" role="tablist">
+        <button role="tab" data-studio-tab="paint">🎨 Paint</button>
+        <button role="tab" data-studio-tab="mine">🖼️ My paintings<span id="studioMineCount"></span></button>
+        <button role="tab" data-studio-tab="museum">🏛️ Museum<span id="studioMuseumLock"></span></button>
+      </div>
+      <span class="studio-coins">🪙 <b id="studioCoins">0</b></span>
+      <button data-studio-close="1"><span>✖</span>Close</button>
+    </div>
+    <div id="studioBody" class="studio-body"></div>
+    <p id="studioSay" aria-live="polite"></p>
+  </div>
+</div>
+
 <script src="/pixel/art.js"></script>
 <script src="/pixel/rig.js"></script>
 <script src="/pixel/stage.js"></script>
@@ -1313,6 +1416,7 @@
 <script src="/pixel/hangout.js"></script>
 <script src="/pixel/room.js"></script>
 <script src="/pixel/make.js"></script>
+<script src="/pixel/paint.js"></script>
 <script src="/pixel/pets.js"></script>
 <script src="/pixel/games.js"></script>
 <script src="/pixel/page.js"></script>

@@ -47,6 +47,7 @@ Each student sees a one-time **✨ New in the Hang out!** card with Show me butt
 | 👗 Fashion show | 🎯 Games → Fashion show | Nothing; ⏹ End this game works as for other games |
 | 💒 Hold a wedding | Go to the Wedding garden → 🎉 Party → Hold a wedding | Nothing; a 📸 Class photo waits until it's over |
 | 🖼️ Class mural | 🖼️ Art → Class mural (the board on the Park wall) | Teacher page mural card: 🧽 Clear, remove one student's squares, 💾 Download PNG |
+| 🎨 Paint a picture, 🏛️ Museum | 🖼️ Art → 🎨 Paint a picture; the Museum opens at the class party after the 🐾 Pet Park | Teacher page 🏛️ Museum card: 👀 Look at the paintings, 🗑 Take one down (every copy goes too) |
 | 🏠 Open house | Their own home → 🏠 Home → 🎉 Open house (3 things out first) | Nothing; Close the Hang out ends it |
 | 👗 Dress Up chapter | 💻 Code, right after My Move: `wear("crown")` | Shows as its own tile in 📊 Where the class is |
 | 🎂 Birthday party | (teacher only) | Teacher page → 🎂 Birthday! for a student who is in the Hang out |
@@ -372,6 +373,22 @@ later visit.
   `/pixel/teacher` the Class mural card has **🧽 Clear**, **↶ Remove <student>'s squares** and
   **💾 Download PNG**. The mural is kept with
   the class state, so it survives a server restart.
+- **🎨 Paintings and the 🏛️ Museum:** **🖼️ Art → 🎨 Paint a picture** opens the Art studio: a
+  32 x 24 canvas with 24 colours, a brush in three sizes, eraser, fill, line and box (both
+  click-then-click), a colour picker, 🦋 Mirror, ✍️ Easy pen (click, slide, click to stop),
+  undo and redo. A painting gets a frame (wood, gold, white, black or rainbow) and a name picked
+  from a list, so nothing typed shows. Painting is free; a student keeps up to 8, and the one on
+  the easel is kept in the browser if they close the studio. **🏠 Hang it in my home** puts it on
+  a wall wherever they click (✋ Move moves it). The **🏛️ Museum** is a new place that opens at the
+  class party after the 🐾 Pet Park (the meter says "Next: 🏛️ Museum"). There a student puts up to
+  3 paintings in, each with a price of 5 to 30 coins; anyone else can buy one copy of it for their
+  home, and all the coins go to the painter, who keeps the painting. The painter gets a banner
+  ("Ben bought a copy of your “Sunset”!"), even if they were away, and a Gallery Star trophy.
+  Coins from sales aren't capped like play coins, but they only move between students, so no new
+  coins are made. The Museum's wall in the world shows the newest painting of six painters;
+  clicking one opens it, and the easel there opens 🎨 Paint. On `/pixel/teacher` the 🏛️ Museum card
+  lists every painting in it with real names, and **🗑 Take it down** removes it and every copy of
+  it from everyone's homes.
 - **💎 Gems:** three in each place. Each student finds their own. All of them earns
   Treasure Hunter.
 - **🧰 Code chests:** one treasure chest in each place, opened only with code. A shut chest

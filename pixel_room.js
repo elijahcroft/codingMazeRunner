@@ -31,7 +31,7 @@ function tapCode(what, name) {
 }
 const PLACE_NAMES = {park: ["🌳", "Park"], wedding: ["💒", "Wedding"], beach: ["🏖️", "Beach"], night: ["🌙", "Night"],
                      snowy: ["⛄", "Snowy hill"], candy: ["🍭", "Candy land"], space: ["🚀", "Space"], sea: ["🌊", "Under the sea"],
-                     petpark: ["🐾", "Pet Park"], village: ["❄️", "Snow Village"]};
+                     petpark: ["🐾", "Pet Park"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"]};
 const SLOT_NAMES = {hat: "Hats", face: "Faces", sparkle: "Sparkles"};
 const ROOM_TIP = "👆 Click the ground to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
 const HOME_TIP = "Click the floor to walk. Walk through doorways, and click the stairs to go up or down! 🏗️ My house plan shows every room. The brown door goes outside.";
@@ -70,7 +70,7 @@ function petParkTip() {
   if (!me || atHome() || !places || places[Math.floor(me.x / PalStage.W)] !== "petpark") return "";
   return me.pet ? `🐾 Click the hoop and ${me.pet.name} jumps through! Click the balls to play fetch.` : "🐾 This is the Pet Park! Hatch a pet in 🐾 Pets, then bring it here to play.";
 }
-const roomTipNow = () => (atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || ROOM_TIP);
+const roomTipNow = () => (atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || museumTip() || ROOM_TIP);
 
 function fitRoomScreen() {
   const host = $("roomHost"), wrap = host.parentElement, main = wrap.parentElement;
@@ -474,13 +474,18 @@ function buildHomePane(box) {
   const kindOf = key => (key in furniture ? furniture : key in walls ? walls : floors)[key];
   const have = key => homeFree(kindOf(key)) || stuff.includes(key);
   const copies = key => stuff.filter(k => k === key).length || 1, outOf = key => home.items.filter(i => i.key === key).length;
-  const n = roomNow(), room = home.rooms[n], armed = furnArmed && (furniture[furnArmed.key] || madeThing(furnArmed.key));
+  const n = roomNow(), room = home.rooms[n];
   const held = furnArmed && furnArmed.piece && home.items.find(i => i.id === furnArmed.piece);
-  const note = held ? `✋ You picked up the ${armed.name}! Click the floor to put it down, or change it here.`
+  const onWall = furnArmed && isPaintingKey(furnArmed.key);
+  const paintName = onWall && ((paintingOf(furnArmed.key) || {}).title || (held || {}).name || "painting");
+  const armed = furnArmed && (furniture[furnArmed.key] || madeThing(furnArmed.key) || (onWall && {name: `“${paintName}”`}));
+  const note = held && onWall ? `✋ You picked up ${armed.name}! Click the wall to hang it somewhere else.`
+    : held ? `✋ You picked up the ${armed.name}! Click the floor to put it down, or change it here.`
+    : onWall ? `👉 Click the wall where you want ${armed.name}!`
     : armed ? `👉 Click the floor to put it there: ${armed.name}!`
     : moving ? "✋ Click one of your things in the picture to pick it up." : "Pick one of 🛋️ Your things below. Then click the floor to put it there.";
   // A thing that's picked up can be painted, flipped and sized. It's free.
-  const style = held ? `<h4>🎨 Paint it</h4><div class="paint-row">` + Array.from({length: S.hang.paints}, (_, i) =>
+  const style = held && !onWall ? `<h4>🎨 Paint it</h4><div class="paint-row">` + Array.from({length: S.hang.paints}, (_, i) =>
       `<button data-paint="${i}" aria-pressed="${(held.paint || 0) === i}" title="${i ? "Paint it" : "How it came"}"><canvas data-furnpic="${held.key}" data-paint="${i}"></canvas></button>`).join("") + `</div>` +
     `<h4>📏 Make it</h4>` + ["Small", "Normal", "Big"].map((word, i) =>
       `<button data-size="${i}" aria-pressed="${(held.size === undefined ? 1 : held.size) === i}"><span>${["🐭", "🙂", "🐘"][i]}</span>${word}</button>`).join("") +
@@ -493,7 +498,7 @@ function buildHomePane(box) {
     style + (held ? `<button class="wide" data-away="${furnArmed.piece}"><span>📦</span>Put it away</button>` : "") +
     `<h4>🛋️ Your things</h4>` + Object.keys(furniture).filter(have).map(key =>
       `<button data-furn="${key}" aria-pressed="${!!furnArmed && !furnArmed.piece && furnArmed.key === key}"><canvas data-furnpic="${key}"></canvas>${esc(furniture[key].name)}<small>${outOf(key)} of ${copies(key)} out</small></button>`).join("") +
-    madeHomeTiles(home) +
+    madeHomeTiles(home) + paintingHomeTiles(home) +
     `<p class="me-note">Want more? You can buy things more than once in the 🛍️ Shop.</p>` + rooms +
     `<h4>🎨 Walls and floors for the ${esc(room.name.toLowerCase())}</h4>` + [...Object.keys(walls), ...Object.keys(floors)].filter(have).map(key =>
       `<button data-look="${key}" aria-pressed="${room.wall === key || room.floor === key}"><i class="swatch" style="background:${PalHang.lookColour(key)}"></i>${esc(kindOf(key).name)}</button>`).join("") +
@@ -505,6 +510,7 @@ function buildHomePane(box) {
      <button class="wide" data-pane="art"><span>🖼️</span>Put a drawing in my home</button>` + thingTiles() +
     `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` + visit;
   paintPanePictures(box);
+  paintHomePictures(box);
   box.querySelectorAll("[data-artpic]").forEach(cv => drawingInto(cv, shelfList.find(p => p.key === cv.dataset.artpic)));
 }
 async function goHome(where) {
@@ -519,6 +525,7 @@ async function furnish(data) {
   PalStage.SFX.play("pop");
   const out = await tap("furnish", data);
   if (out && out.error && out.error.length > 8) tipFor(out.error, 5000);
+  else if (out && out.ok && isPaintingKey(data.key)) tipFor("🖼️ It's up on your wall! To move it, press ✋ Move or paint my things.", 5000);
   homeGrew(out && out.grew);
 }
 // 🎉 Open house: invite the class in, or come in when a friend invites you.
@@ -630,8 +637,12 @@ function buildArtPane(box) {
     : !pics.length ? "Draw something first, then come back and put it up!"
     : artArmed ? `👉 Now click the ${where} where you want it!`
     : `Pick a drawing, then click the ${where} to put it there. Click one you put out to take it back. (${out} of ${max} out${out >= max ? ": a new one replaces your oldest" : ""})`;
-  box.innerHTML = `<p class="me-note">${note}</p>` +
-    `<button class="wide" data-pane="mural"><span>🖼️</span>Class mural<small>Paint one square with the whole class!</small></button>` +
+  const paintings = (S.hang.paintings || []).length, open = museumIsOpen();
+  box.innerHTML = `<button class="wide studio-open" data-studio="paint"><span>🎨</span>Paint a picture<small>Hang it at home${open ? ", or sell it at the Museum" : ""}</small></button>` +
+    `<button data-studio="mine"><span>🖼️</span>My paintings<small>${paintings || "None yet"}</small></button>` +
+    `<button data-studio="museum"><span>🏛️</span>Museum<small>${open ? "See and buy" : "🔒 Next party"}</small></button>` +
+    `<button class="wide" data-pane="mural"><span>🧱</span>Class mural<small>Paint one square with the whole class!</small></button>` +
+    `<h4>🧸 Put a drawing out</h4><p class="me-note">${note}</p>` +
     pics.map(d =>
     `<button data-art="${esc(d.key)}" aria-pressed="${artArmed === d.key}"><canvas data-artpic="${esc(d.key)}"></canvas>${esc(d.title || "Drawing")}<small>${S.hang.things[d.key] ? "✨ Coded" : ""}</small></button>`).join("") + thingTiles();
   box.querySelectorAll("[data-artpic]").forEach(cv => drawingInto(cv, pics.find(p => p.key === cv.dataset.artpic)));
@@ -1020,6 +1031,7 @@ function roomEvent(e, you) {
     return;
   }
   if ((e.kind === "place" || e.kind === "unplace") && roomPane === "art") buildRoomButtons();
+  if (e.kind === "museum") paintMuseumChanged();
   if (e.kind === "game" && e.message) {
     // "The seeker is counting!" is said to everyone, but the seeker is the one who
     // has to count, so their tip comes from the game itself ("You're counting...").
@@ -1177,6 +1189,7 @@ function roomState(data) {
   if (places !== placesSeen) { placesSeen = places; if (roomPane === "place") buildRoomButtons(); }
   for (const e of data.events) roomEvent(e, data.you);
   if (data.mural && roomPane === "mural") muralRefresh();
+  paintAfterState(data);
   paintNewsCard();
   paintShopNudge();
 }
@@ -1762,6 +1775,15 @@ $("roomCanvas").addEventListener("click", async e => {
     tipFor("🖼️ The class mural! Pick a colour, then tap a square.", 5000);
     return;
   }
+  const museum = !atHome() && !artArmed && PalHang.museumAt(roomStage.state.places, x, y), inFront = museum && palAt(x, y);
+  if (museum && !(inFront && !inFront.me)) {      // 🏛️ a frame on the wall, or the easel (a friend in front of it gets the high five)
+    PalStage.SFX.wake();
+    const wall = roomStage.state.museum || [], w = museum.slot !== undefined ? wall[museum.slot] : null;
+    if (museum.easel) walkTo(museum.x, museum.y);
+    if (w) openStudio("museum", w.key);
+    else openStudio("paint");
+    return;
+  }
   const depth = Math.round(PalStage.depthAt(y) * 100) / 100;
   if (artArmed) {
     const key = artArmed;
@@ -1775,7 +1797,8 @@ $("roomCanvas").addEventListener("click", async e => {
     if (PalHang.roomAtSlot(roomInfo.home, Math.floor(x / PalStage.W)) < 0) return;
     furnArmed = null;
     buildRoomButtons();
-    furnish(Object.assign(piece ? {piece} : {key}, {x: Math.round(Math.max(16, Math.min(worldEnd() - 8, x))), y: depth}));
+    // 🎨 a painting goes up on the wall, where the click was; everything else stands on the floor
+    furnish(Object.assign(piece ? {piece} : {key}, {x: Math.round(Math.max(16, Math.min(worldEnd() - 8, x))), y: isPaintingKey(key) ? PalHang.wallLevel(y) : depth}));
     return;
   }
   if (moving && myHome()) {     // ✋ picks a thing up, to put it down somewhere else
@@ -1783,7 +1806,7 @@ $("roomCanvas").addEventListener("click", async e => {
     if (thing) {
       furnArmed = {key: thing.key, piece: thing.id};
       PalStage.SFX.play("click");
-      tipFor(`Got it: ${(S.hang.furniture[thing.key] || thing).name}! Click the floor to put it down. For another room, press that room in 🚪 Your rooms first.`, 6000);
+      tipFor(`Got it: ${(S.hang.furniture[thing.key] || thing).name}! Click the ${thing.pic ? "wall to hang it" : "floor to put it down"}. For another room, press that room in 🚪 Your rooms first.`, 6000);
       buildRoomButtons();
       $("roomButtons").scrollTop = 0;     // 🎨 paint, size and flip are at the top
       return;
@@ -1818,8 +1841,9 @@ $("roomCanvas").addEventListener("click", async e => {
     if (own) { tap("unplace", {piece: own.id}); return; }
   }
   const places = roomStage.state.places, seat = PalHang.seatAt(places, x, y);
-  const piece = atHome() && PalHang.furnitureAt(roomInfo.home, x, y), pieceToy = piece && (piece.art ? "admire" : (S.hang.furniture[piece.key] || {}).toy);
-  const toy = PalHang.toyAt(places, x, y) || (pieceToy ? {x: piece.x, y: piece.y, fx: pieceToy} : null);     // at home, the things are toys
+  const piece = atHome() && PalHang.furnitureAt(roomInfo.home, x, y), pieceToy = piece && (piece.art || piece.pic ? "admire" : (S.hang.furniture[piece.key] || {}).toy);
+  if (piece && piece.pic) tipFor(`🖼️ “${piece.name}”`, 3000);       // a painting: the pal walks up to the wall and looks
+  const toy = PalHang.toyAt(places, x, y) || (pieceToy ? {x: piece.x, y: piece.pic ? .04 : piece.y, fx: pieceToy} : null);     // at home, the things are toys
   if (hit && hit.me && !seat && !toy && !chestHere) { tap("move", {name: "jump"}); return; }     // a chest under the click wins over your own pal
   if (hit && !hit.me && mkGiveArmed()) { mkClickPal(hit.seat); return; }     // ✏️ giving something: a click on a friend gives it
   if (hit && !hit.me) {
