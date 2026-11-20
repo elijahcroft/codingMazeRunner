@@ -5759,6 +5759,10 @@ PIXEL_BADGES = {
     "show": ("🎬", "Show Maker", "Make a show of your own on the Free stage, 5 steps or more"),
     "showtime": ("🎤", "Showtime", "Perform your Free stage show in the Hang out"),
     "mural": ("🖼️", "Mural Maker", "Paint 10 squares on the class mural"),
+    "hatch": ("🐣", "Pet Pal", "Hatch your first pet"),
+    "shiny": ("✨", "Lucky Shine", "Hatch a shiny pet"),
+    "petcrown": ("👑", "Best Friends", "Give one pet so much love it wins a tiny crown"),
+    "petbook": ("📖", "Pet Collector", "Hatch all 18 kinds of pet"),
 }
 
 
@@ -9271,6 +9275,8 @@ def pet_love(owner_p, spot, i, amount):
     before = pet_dress(pet)
     pet["love"], pet["love_day"] = pet.get("love", 0) + amount, [today, day[1] + amount]
     won = [k for k in pet_dress(pet) if k not in before]
+    if "crown" in won:
+        pixel_badge(owner_p, "petcrown")
     if won and spot:
         spot["pet"] = pet_row(entry)
         room_event("pet", seat=spot["seat"], pet=spot["pet"])
@@ -9339,6 +9345,13 @@ def room_pet(p, spot, data):
             elif new:
                 pixel_feed_add(f"🐣 {hang_name(p)} hatched a {pixel.PETS[kind]['name'].lower()}!")
             hatched["new"], hatched["shiny"] = new, shiny
+            earned = []
+            pixel_badge(p, "hatch", earned)
+            if shiny:
+                pixel_badge(p, "shiny", earned)
+            if len({pet["kind"] for pet in entry["pets"]}) == len(pixel.PETS):
+                pixel_badge(p, "petbook", earned)
+            hatched["badges"] = earned
         pixel_save_soon()
         return dict(pets_view(entry), ok=True, hatched=hatched, warm=egg["warm"])
     if do == "out":

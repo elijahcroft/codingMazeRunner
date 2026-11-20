@@ -40,12 +40,19 @@ class Pets(Room):
         self.assertEqual(self.events("hatched")[-1]["pet"], kind)
         self.assertEqual(server.room_row(self.spot(self.mia))["pet"]["kind"], kind)
 
+    def test_hatching_earns_trophies(self):
+        out = self.hatch(self.mia)
+        self.assertEqual([b["name"] for b in out["hatched"]["badges"]], ["Pet Pal"])
+        self.assertIn("hatch", server.pixel_entry(self.mia)["badges"])
+        server.pixel_entry(self.mia)["eggs"].append({"egg": "egg", "warm": 0})
+        self.assertEqual(self.hatch(self.mia)["hatched"]["badges"], [])      # once
+
     def test_a_rare_hatch_is_shiny(self):
         with patch.object(server.random, "randrange", return_value=0):
             out = self.hatch(self.mia)
         self.assertTrue(out["hatched"]["shiny"])
         self.assertTrue(self.spot(self.mia)["pet"]["shiny"])
-        self.assertIn("SHINY", server.pixel_feed[-1]["text"])
+        self.assertTrue(any("SHINY" in f["text"] for f in server.pixel_feed))
         self.assertTrue(self.events("hatched")[-1]["shiny"])
         server.pixel_entry(self.ben)["eggs"] = [{"egg": "egg", "warm": 0}]
         with patch.object(server.random, "randrange", return_value=1):

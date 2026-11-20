@@ -143,7 +143,11 @@ async function petWarm(i, el) {
   petBusy = false;
   if (!out || out.error) { if (out && out.error && out.error.length > 8) tipFor(out.error); return; }
   petTake(out);
-  if (out.hatched) { petNaming = -1; showHatched(out.hatched); }
+  if (out.hatched) {
+    petNaming = -1;
+    showHatched(out.hatched);
+    if (out.hatched.badges && out.hatched.badges.length) setTimeout(() => showRewards({badges: out.hatched.badges}), 1200);
+  }
   buildRoomButtons();
 }
 function showHatched(h) {
