@@ -5825,7 +5825,7 @@ def pixel_entry(p):
                        ("wedding_day", ""), ("birthday_day", ""), ("birthday_crown_day", ""),
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
-                       ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}])):     # 🐾 everyone starts with one free egg
+                       ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0])):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "coins" not in entry:        # coins came later: pay for the stars and gems already earned
         firsts = sum(1 for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY and stars[0])
@@ -6493,7 +6493,7 @@ def pixel_state(p):
                      "made_max": pixel.MADE_MAX, "made_grid": pixel.MADE_GRID, "made_colours": pixel.DRAW_COLOURS, "give_near": pixel.GIVE_NEAR,
                      "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry),
                      "pets": entry["pets"], "pet_out": entry["pet_out"], "eggs": entry["eggs"], "pet_kinds": pixel.PETS,
-                     "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM, "wish": entry.get("wish"),
+                     "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM, "daily": daily_view(entry), "wish": entry.get("wish"),
                      "shop_nudge": pixel_shop_nudge(entry),
                      "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES}}
 
@@ -9317,6 +9317,39 @@ def room_pet(p, spot, data):
     return {"error": "bad"}
 
 
+def daily_view(entry):
+    day, count = entry["daily"]
+    return {"ready": day != pixel_day_name(), "count": count, "every": pixel.DAILY_EVERY}
+
+
+def room_daily(p):
+    """🎁 Opens today's surprise: coins, an egg or something to wear, and a golden egg every few days."""
+    entry = pixel_entry(p)
+    if not daily_view(entry)["ready"]:
+        return {"error": "Come back tomorrow for another surprise!"}
+    entry["daily"] = [pixel_day_name(), entry["daily"][1] + 1]
+    count, room_for_egg = entry["daily"][1], len(entry["eggs"]) < pixel.EGG_MAX and len(entry["pets"]) + len(entry["eggs"]) < pixel.PET_MAX
+    owned = set(pixel_owned(entry))
+    wear = [k for k in pixel.BOX_GIFTS if k not in owned]
+    roll = random.random()
+    if count % pixel.DAILY_EVERY == 0 and room_for_egg:
+        prize = {"kind": "egg", "egg": "golden"}
+    elif roll < .25 and room_for_egg:
+        prize = {"kind": "egg", "egg": "egg"}
+    elif roll < .5 and wear:
+        prize = {"kind": "wear", "key": random.choice(wear)}
+    else:
+        prize = {"kind": "coins", "coins": pixel_pay(p, random.randint(*pixel.DAILY_COINS), play=False)}
+    if prize["kind"] == "egg":
+        entry["eggs"].append({"egg": prize["egg"], "warm": 0})
+        prize["name"] = pixel.EGGS[prize["egg"]]["name"]
+    elif prize["kind"] == "wear":
+        entry["gifts"].append(prize["key"])
+        prize["name"] = pixel.GIFTS[prize["key"]]["name"]
+    pixel_save_soon()
+    return dict(pets_view(entry), ok=True, prize=prize, daily=daily_view(entry), gifts=pixel_owned(entry))
+
+
 def room_unmake(p, spot, key):
     """🗑 Throws a thing away."""
     if not made_take(p, spot, key):
@@ -10149,6 +10182,8 @@ def room_do(p, data):
         return room_unmake(p, spot, data.get("item"))
     elif what == "pet":
         return room_pet(p, spot, data)
+    elif what == "daily":
+        return room_daily(p)
     elif what == "bag":
         return dict(made_out(pixel_entry(p)), ok=True)
     elif what == "toss":         # 🧸 plays with the toy in its hands

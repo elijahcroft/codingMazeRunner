@@ -171,3 +171,55 @@ function petAt(x, y) {
     return Math.abs(x - p.x) < 15 * k && y > base - 30 * k && y < base + 4;
   });
 }
+
+// ---- 🎁 Today's surprise -------------------------------------------------------------------------
+let dailyBusy = false;
+function paintDaily() {
+  const el = $("dailyGift");
+  if (!el || !S || !S.hang) return;
+  const d = S.hang.daily;
+  el.hidden = !(d && d.ready && roomInfo && roomInfo.open && roomInfo.you !== null && roomInfo.you !== undefined &&
+                !$("hangView").hidden && $("hangNews").hidden && $("giftCard").hidden);
+}
+setInterval(paintDaily, 1000);
+$("dailyGift").addEventListener("click", async () => {
+  if (dailyBusy) return;
+  dailyBusy = true;
+  PalStage.SFX.wake();
+  const out = await tap("daily");
+  dailyBusy = false;
+  if (!out || out.error) { if (out && out.error) tipFor(out.error); S.hang.daily = Object.assign({}, S.hang.daily, {ready: false}); paintDaily(); return; }
+  S.hang.daily = out.daily;
+  if (out.gifts) S.hang.gifts = out.gifts;
+  petTake(out);
+  $("dailyGift").hidden = true;
+  showDailyPrize(out.prize, out.daily);
+  if (roomPane === "pets" || roomPane === "me") buildRoomButtons();
+});
+function showDailyPrize(prize, daily) {
+  const el = $("giftCard"), left = daily.every - daily.count % daily.every;
+  const next = left === daily.every ? "" : left === 1 ? "Tomorrow's surprise is a 🥚 golden egg!" : `${left} more days and a surprise is a 🥚 golden egg!`;
+  let title = "", text = "", go = "";
+  if (prize.kind === "coins") { title = `🪙 ${prize.coins} coins!`; text = "Spend them in 🛍️ Shop, or on an egg in 🐾 Pets."; }
+  else if (prize.kind === "egg") { title = `🥚 A ${esc(prize.name.toLowerCase())}!`; text = "Tap it in 🐾 Pets to hatch it."; go = "pets"; }
+  else { title = `🎉 ${esc(prize.name)}!`; text = "Something new to wear. Put it on in 🧢 Me."; go = "me"; }
+  el.innerHTML = `<h3>🎁 Today's surprise</h3><canvas id="dailyPic"></canvas><p style="font-size:20px;color:#d9477e">${title}</p>
+    <p>${text}${next ? `<br><small>${next}</small>` : ""}</p>
+    <div class="gift-row">${go ? `<button class="gift-use" data-daily-go="${go}"><span>👉</span> Show me</button>` : ""}<button data-daily-go="">Yay! 🎉</button></div>`;
+  const cv = $("dailyPic");
+  if (prize.kind === "egg") eggPictureInto(cv, prize.egg, 0, 5);
+  else if (prize.kind === "wear") {
+    const img = PalStage.wearPicture(prize.key);
+    if (img) { cv.width = img.width * 4; cv.height = img.height * 4; const g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, cv.width, cv.height); }
+  } else cv.hidden = true;
+  el.hidden = false;
+  PalStage.SFX.play("gift");
+}
+$("giftCard").addEventListener("click", e => {
+  const b = e.target.closest("[data-daily-go]");
+  if (!b) return;
+  e.stopPropagation();
+  $("giftCard").hidden = true;
+  PalStage.SFX.play("click");
+  if (b.dataset.dailyGo) { roomPane = b.dataset.dailyGo; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
+});

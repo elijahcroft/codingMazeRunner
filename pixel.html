@@ -517,6 +517,17 @@
   #giftCard button.gift-use { grid-column: 1 / -1; background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; font-size: 17px; }
   #giftCard button:active { transform: translateY(2px); box-shadow: none; }
   #giftCard button[disabled] { opacity: .55; cursor: default; }
+  #giftCard .gift-row button:nth-child(2):last-child { grid-column: 1 / -1; }     /* a second, last button: full width too */
+  /* 🎁 Today's surprise: a present in the corner of the Hang out, once a day. */
+  #dailyGift { position: absolute; right: 10px; top: 10px; z-index: 26; display: grid; justify-items: center; gap: 0; padding: 7px 12px;
+               border: 3px solid #fff; border-radius: 16px; background: #ff8fc7; color: #fff; font: inherit; font-size: 26px; line-height: 1.05;
+               box-shadow: 0 4px 0 #d9477e, 0 6px 18px #2c535233; cursor: pointer; animation: daily-bob 1.6s ease-in-out infinite; }
+  #dailyGift b { font-size: 15px; font-weight: 900; }
+  #dailyGift small { font-size: 12px; font-weight: 800; opacity: .9; }
+  #dailyGift[hidden] { display: none; }
+  #dailyGift:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9477e; }
+  body.calm #dailyGift { animation: none; }
+  @keyframes daily-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
   /* 🐾 Pets: eggs to tap, pets to take out, and the pet book. */
   .room-buttons canvas[data-petpic], .room-buttons canvas[data-eggpic], .room-buttons canvas[data-eggshop] { image-rendering: pixelated; }
   .room-buttons .pet-egg { background: #fff3c4; box-shadow: 0 3px 0 #e8cf7a; }
@@ -1117,6 +1128,7 @@
         <div id="hangBanner" role="status" hidden></div>
         <div id="weddingCard" role="dialog" aria-modal="false" aria-label="Wedding" hidden></div>
         <div id="giftCard" role="dialog" aria-modal="false" aria-label="A present" hidden></div>
+        <button id="dailyGift" type="button" hidden>🎁 <b>A surprise for you!</b><small>Tap to open</small></button>
         <div id="housePlan" role="dialog" aria-modal="false" aria-label="House plan" hidden>
           <div class="plan-bar"><b id="planTitle">🏗️ My house</b><span id="planTip"></span>
             <button id="planMove" type="button" aria-pressed="false">✋ Move rooms</button><button id="planClose" type="button">✖ Close</button></div>

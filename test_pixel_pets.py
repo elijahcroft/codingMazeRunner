@@ -145,5 +145,54 @@ class Pets(Room):
             self.assertIn(egg + ":", panel.split("EGG_INK")[1].split(";")[0])
 
 
+
+class Daily(Room):
+    def daily(self, p):
+        return server.room_do(p, {"what": "daily"})
+
+    def test_once_a_day(self):
+        self.assertTrue(server.pixel_state(self.mia)["hang"]["daily"]["ready"])
+        out = self.daily(self.mia)
+        self.assertIn(out["prize"]["kind"], ("coins", "egg", "wear"))
+        self.assertFalse(out["daily"]["ready"])
+        self.assertIn("tomorrow", self.daily(self.mia)["error"])
+        self.day = "2026-11-17"
+        self.assertTrue(self.daily(self.mia)["ok"])
+
+    def test_every_fifth_day_is_a_golden_egg_and_days_off_lose_nothing(self):
+        entry = server.pixel_entry(self.mia)
+        prizes = []
+        for day in ("2026-11-16", "2026-11-17", "2026-11-20", "2026-11-24", "2026-11-30"):
+            self.day = day
+            entry["eggs"] = []
+            prizes.append(self.daily(self.mia)["prize"])
+        self.assertEqual(prizes[-1], {"kind": "egg", "egg": "golden", "name": "Golden egg"})
+        self.assertEqual(entry["eggs"], [{"egg": "golden", "warm": 0}])
+
+    def test_each_kind_of_prize_lands(self):
+        entry = server.pixel_entry(self.mia)
+        seen = set()
+        for n in range(60):
+            self.day = f"2026-12-{n % 28 + 1:02d}-{n}"
+            coins, gifts, eggs = entry["coins"], list(entry["gifts"]), len(entry["eggs"])
+            prize = self.daily(self.mia)["prize"]
+            seen.add(prize["kind"])
+            if prize["kind"] == "coins":
+                self.assertTrue(pixel.DAILY_COINS[0] <= entry["coins"] - coins <= pixel.DAILY_COINS[1])
+            elif prize["kind"] == "wear":
+                self.assertNotIn(prize["key"], gifts)
+                self.assertIn(prize["key"], server.pixel_owned(entry))
+            else:
+                self.assertEqual(len(entry["eggs"]), eggs + 1)
+            entry["eggs"] = []
+        self.assertEqual(seen, {"coins", "egg", "wear"})
+
+    def test_a_full_nest_gets_coins_instead_of_an_egg(self):
+        entry = server.pixel_entry(self.mia)
+        entry["eggs"] = [{"egg": "egg", "warm": 0}] * pixel.EGG_MAX
+        entry["daily"] = ["", pixel.DAILY_EVERY - 1]
+        self.assertNotEqual(self.daily(self.mia)["prize"]["kind"], "egg")
+
+
 if __name__ == "__main__":
     unittest.main()

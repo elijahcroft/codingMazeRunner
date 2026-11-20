@@ -2653,6 +2653,10 @@ PET_MAX = 30               # pets one student can keep
 EGG_MAX = 6                # eggs waiting at once
 PAT_GAP = 1                # seconds between pats
 PET_TRICKS = ("hop", "spin", "love", "nap")
+# 🎁 A surprise to open once a day in the Hang out. Every DAILY_EVERY-th day it's a golden egg.
+# Missing a day loses nothing: it counts days you came, not days in a row.
+DAILY_EVERY = 5
+DAILY_COINS = (10, 25)
 HOME_PETS = 8              # pets wandering about a home (the one out with you is with you)
 PET_NAMES = ("Buttons", "Pickle", "Mochi", "Biscuit", "Peanut", "Sprinkles", "Noodle", "Pebble", "Muffin",
              "Bubbles", "Ziggy", "Coco", "Jelly", "Taco", "Pip", "Snowy", "Sunny", "Waffles", "Nugget",
