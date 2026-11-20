@@ -6493,7 +6493,8 @@ def pixel_state(p):
                      "made_max": pixel.MADE_MAX, "made_grid": pixel.MADE_GRID, "made_colours": pixel.DRAW_COLOURS, "give_near": pixel.GIVE_NEAR,
                      "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry),
                      "pets": entry["pets"], "pet_out": entry["pet_out"], "eggs": entry["eggs"], "pet_kinds": pixel.PETS,
-                     "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM, "daily": daily_view(entry), "wish": entry.get("wish"),
+                     "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM,
+                     "pet_steps": pixel.PET_LOVE_STEPS, "pet_love_day": pixel.PET_LOVE_DAY, "today": pixel_day_name(), "daily": daily_view(entry), "wish": entry.get("wish"),
                      "shop_nudge": pixel_shop_nudge(entry),
                      "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES}}
 
@@ -8289,7 +8290,7 @@ def home_pets(owner, entry, rooms):
     """🐾 The pets at home, each in a room. The one out with its owner in the Hang out is with them."""
     out = entry["pet_out"] if owner["id"] in pixel_room["here"] else -1
     pets = [pet for i, pet in enumerate(entry["pets"]) if i != out][:pixel.HOME_PETS]
-    return [dict(pet, room=i % max(1, rooms)) for i, pet in enumerate(pets)]
+    return [dict(pet_public(pet), room=i % max(1, rooms)) for i, pet in enumerate(pets)]
 
 
 def room_name(room):
@@ -9213,11 +9214,45 @@ def room_hold(p, spot, key):
 def pet_row(entry):
     """The pet out with a student in the Hang out, as every screen draws it, or None."""
     i = entry["pet_out"]
-    return dict(entry["pets"][i]) if 0 <= i < len(entry["pets"]) else None
+    return pet_public(entry["pets"][i]) if 0 <= i < len(entry["pets"]) else None
+
+
+def pet_public(pet):
+    return {"kind": pet["kind"], "name": pet["name"], "dress": pet_dress(pet)}
+
+
+def pet_dress(pet):
+    """What a pet's love has won it: [] up to ["bow", "sparkle", "crown"]."""
+    return [key for need, key, _ in pixel.PET_LOVE_STEPS if pet.get("love", 0) >= need]
+
+
+def pet_love(owner_p, spot, i, amount):
+    """Adds love to a student's pet, up to the day's limit. A new step is news for everyone there."""
+    entry = pixel_entry(owner_p)
+    if not 0 <= i < len(entry["pets"]):
+        return 0
+    pet, today = entry["pets"][i], pixel_day_name()
+    day = pet.get("love_day") or ["", 0]
+    if day[0] != today:
+        day = [today, 0]
+    amount = max(0, min(amount, pixel.PET_LOVE_DAY - day[1]))
+    if not amount:
+        return 0
+    before = pet_dress(pet)
+    pet["love"], pet["love_day"] = pet.get("love", 0) + amount, [today, day[1] + amount]
+    won = [k for k in pet_dress(pet) if k not in before]
+    if won and spot:
+        spot["pet"] = pet_row(entry)
+        room_event("pet", seat=spot["seat"], pet=spot["pet"])
+        words = next(w for _, k, w in pixel.PET_LOVE_STEPS if k == won[-1])
+        room_event("float", seat=spot["seat"], text=f"💕 {pet['name']} won {words}!", combo=True)
+        pixel_feed_add(f"💕 {hang_name(owner_p)}'s {pet['name']} won {words}!")
+    pixel_save_soon()
+    return amount
 
 
 def pets_view(entry):
-    return {"pets": entry["pets"], "out": entry["pet_out"], "eggs": entry["eggs"], "coins": entry["coins"]}
+    return {"pets": entry["pets"], "out": entry["pet_out"], "eggs": entry["eggs"], "coins": entry["coins"], "today": pixel_day_name()}
 
 
 def pet_hatch(entry, egg):
@@ -9302,7 +9337,19 @@ def room_pet(p, spot, data):
             return {"error": "wait"}
         spot["patted"] = now
         room_event("patted", loc=spot["loc"], seat=other["seat"], by=seat)
+        owner = next((players.get(pid) for pid, s in pixel_room["here"].items() if s is other), None)
+        if owner:
+            pet_love(owner, other, pixel_entry(owner)["pet_out"], 1)
         return {"ok": True}
+    if do == "snack":
+        item = made_item(entry, data.get("item"))
+        if not spot.get("pet") or not item or item["kind"] != "snack":
+            return {"error": "bad"}
+        made_take(p, spot, item["key"])
+        room_event("pettrick", seat=seat, name="love")
+        room_event("float", seat=seat, text=f"😋 {random.choice(pixel.SNACK_WORDS)}")
+        pet_love(p, spot, entry["pet_out"], pixel.PET_SNACK_LOVE)
+        return dict(pets_view(entry), **made_out(entry), ok=True)
     if do == "trick":
         name, now = data.get("name"), time.time()
         if name not in pixel.PET_TRICKS or not spot.get("pet"):
@@ -9311,7 +9358,8 @@ def room_pet(p, spot, data):
             return {"error": "wait"}
         spot["tricked"] = now
         room_event("pettrick", seat=seat, name=name)
-        return {"ok": True}
+        pet_love(p, spot, entry["pet_out"], 1)
+        return dict(pets_view(entry), ok=True)
     if do == "list":
         return dict(pets_view(entry), ok=True)
     return {"error": "bad"}

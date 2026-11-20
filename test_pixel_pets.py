@@ -120,6 +120,42 @@ class Pets(Room):
         server.room_do(self.mia, {"what": "leave"})
         self.assertEqual(len(server.home_view(self.mia, self.ben)["pets"]), 3)     # Mia went home: all three are there
 
+    def test_pats_and_tricks_give_love_up_to_a_daily_limit_and_win_a_bow(self):
+        self.hatch(self.mia)
+        seat = self.spot(self.mia)["seat"]
+        for _ in range(9):
+            self.clock += pixel.PAT_GAP
+            self.pet(self.ben, do="pat", seat=seat)
+        self.assertEqual(server.pixel_entry(self.mia)["pets"][0]["love"], 9)
+        self.assertEqual(self.spot(self.mia)["pet"]["dress"], [])
+        self.clock += pixel.PAT_GAP
+        self.pet(self.mia, do="trick", name="love")
+        self.assertEqual(self.spot(self.mia)["pet"]["dress"], ["bow"])
+        self.assertIn("won a bow", self.events("float")[-1]["text"])
+        self.assertIn("won a bow", server.pixel_feed[-1]["text"])
+        for _ in range(20):
+            self.clock += pixel.PAT_GAP
+            self.spot(self.mia)["seen"] = self.clock        # Mia is still here (quiet pals leave after a while)
+            self.pet(self.zoe, do="pat", seat=seat)
+        self.assertEqual(server.pixel_entry(self.mia)["pets"][0]["love"], pixel.PET_LOVE_DAY)     # full for today
+        self.day = "2026-11-17"
+        self.clock += pixel.PAT_GAP
+        self.spot(self.mia)["seen"] = self.clock
+        self.pet(self.zoe, do="pat", seat=seat)
+        self.assertEqual(server.pixel_entry(self.mia)["pets"][0]["love"], pixel.PET_LOVE_DAY + 1)
+
+    def test_a_snack_from_the_bag_feeds_the_pet(self):
+        entry = server.pixel_entry(self.mia)
+        entry["coins"] = 100
+        rows = ["." * pixel.MADE_GRID] + [".1111" + "." * (pixel.MADE_GRID - 5)] * 2 + ["." * pixel.MADE_GRID] * (pixel.MADE_GRID - 3)
+        item = server.room_do(self.mia, {"what": "make", "kind": "snack", "name": "Cake", "rows": rows})["item"]
+        self.assertEqual(self.pet(self.mia, do="snack", item=item["key"])["error"], "bad")      # no pet out yet
+        self.hatch(self.mia)
+        out = self.pet(self.mia, do="snack", item=item["key"])
+        self.assertEqual(out["made"], [])
+        self.assertEqual(entry["pets"][0]["love"], pixel.PET_SNACK_LOVE)
+        self.assertEqual(self.pet(self.mia, do="snack", item=item["key"])["error"], "bad")      # it's eaten
+
     def test_bad_requests(self):
         for data in ({"do": "warm", "egg": 3}, {"do": "warm", "egg": "0"}, {"do": "warm"}, {"do": "fly"}, {},
                      {"do": "name", "pet": 0, "name": "Mochi"}):

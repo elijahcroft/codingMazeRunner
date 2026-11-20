@@ -535,6 +535,10 @@
   .room-buttons .pet-buy[aria-disabled="true"] { opacity: .6; }
   .room-buttons .wobble canvas { animation: egg-wobble .45s ease-in-out; }
   @keyframes egg-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 60% { transform: rotate(11deg); } 80% { transform: rotate(-5deg); } }
+  .pet-love { grid-column: 1 / -1; display: grid; gap: 3px; padding: 7px 9px; border-radius: 13px; background: #ffe6f1; color: #7a2350; font-size: 14px; }
+  .pet-love small { font-size: 12px; font-weight: 700; line-height: 1.2; }
+  .pet-love .goal-bar { display: block; height: 8px; border-radius: 5px; background: #fff; overflow: hidden; }
+  .pet-love .goal-bar i { display: block; height: 100%; background: #ff5fa2; border-radius: 5px; }
   .pet-book { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
   .pet-slot { display: grid; justify-items: center; padding: 3px 1px; border-radius: 10px; background: #f3f0f7; font-size: 10px; font-weight: 800; color: #6d6680; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
   .pet-slot.got { background: #e4f6dd; color: #2c5352; }

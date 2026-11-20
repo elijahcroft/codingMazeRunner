@@ -19,6 +19,7 @@ function petTake(out) {
   if (out.pets) S.hang.pets = out.pets;
   if (out.eggs) S.hang.eggs = out.eggs;
   if (out.out !== undefined) S.hang.pet_out = out.out;
+  if (out.today) S.hang.today = out.today;
   if (out.coins !== undefined) { S.hang.coins = out.coins; coinsSeen = out.coins; paintCoins(); }
 }
 /** Draws a pet (or its dark shape, for one not found yet) into a canvas. */
@@ -72,9 +73,10 @@ function buildPetPane(box) {
   else {
     html += `<p class="me-note">Your pet follows you around. Friends can click it to pat it! 💕</p>`;
     html += pets.map((pet, i) => `<button class="pet-card" data-pet-out="${i}" aria-pressed="${i === outI}"><canvas data-petpic="${esc(pet.kind)}"></canvas>` +
-      `${esc(pet.name)}<small>${i === outI ? "✅ With you" : "Take it out"}</small></button>`).join("");
-    if (outI >= 0 && pets[outI]) html += `<h4>🎾 Play with ${esc(pets[outI].name)}</h4>` +
+      `${esc(pet.name)}<small>${i === outI ? "✅ With you" : "Take it out"}${pet.love ? ` · 💕${pet.love}` : ""}</small></button>`).join("");
+    if (outI >= 0 && pets[outI]) html += petLoveHtml(pets[outI]) + `<h4>🎾 Play with ${esc(pets[outI].name)}</h4>` +
       PET_TRICKS.map(([name, icon, word]) => `<button data-pet-trick="${name}"><span>${icon}</span>${word}</button>`).join("") +
+      petSnacksHtml() +
       `<button data-pet-naming="${outI}"><span>✏️</span>Give it a name</button>` +
       `<button data-pet-out="${outI}"><span>🏠</span>Leave it at home</button>`;
   }
@@ -92,7 +94,24 @@ function buildPetPane(box) {
   box.innerHTML = html;
   paintPetPictures(box);
 }
+// 💕 How much love the pet out has, and what it wins next.
+function petLoveHtml(pet) {
+  const love = pet.love || 0, steps = S.hang.pet_steps || [], next = steps.find(([need]) => love < need);
+  const icons = {bow: "🎀", sparkle: "✨", crown: "👑"};
+  const won = steps.filter(([need]) => love >= need).map(([, key]) => icons[key] || "").join(" ");
+  const today = pet.love_day && pet.love_day[0] === S.hang.today ? pet.love_day[1] : 0;
+  const full = today >= (S.hang.pet_love_day || 15);
+  return `<div class="pet-love"><b>💕 ${esc(pet.name)}: ${love} love</b>${won ? ` <span>${won}</span>` : ""}` +
+    (next ? `<i class="goal-bar"><i style="width:${Math.round(100 * love / next[0])}%"></i></i><small>${icons[next[1]]} ${esc(pet.name)} wins ${esc(next[2])} at ${next[0]} 💕. Pats from friends count too!</small>`
+          : `<small>👑 ${esc(pet.name)} has won everything! So loved!</small>`) +
+    (full ? `<small>😴 ${esc(pet.name)} is full of love for today. More tomorrow!</small>` : "") + `</div>`;
+}
+function petSnacksHtml() {
+  const snacks = (S.hang.made || []).filter(t => t.kind === "snack");
+  return snacks.slice(0, 3).map(t => `<button data-pet-snack="${esc(t.key)}"><canvas data-mkpic="${esc(t.key)}"></canvas>Feed it the ${esc(t.name.toLowerCase())}<small>+${3} 💕</small></button>`).join("");
+}
 function paintPetPictures(box) {
+  if (typeof mkPictureInto === "function") box.querySelectorAll("[data-mkpic]").forEach(cv => { const t = madeThing(cv.dataset.mkpic); if (t) mkPictureInto(cv, t.art, 30); });
   box.querySelectorAll("[data-petpic]").forEach(cv => petPictureInto(cv, cv.dataset.petpic, +(cv.dataset.zoom || 3), !!cv.dataset.shadow));
   box.querySelectorAll("[data-eggpic]").forEach(cv => { const e = myEggs()[+cv.dataset.eggpic]; if (e) eggPictureInto(cv, e.egg, e.warm); });
   box.querySelectorAll("[data-eggshop]").forEach(cv => eggPictureInto(cv, cv.dataset.eggshop, 0, 3));
@@ -146,6 +165,10 @@ $("roomButtons").addEventListener("click", async e => {
   else if (d.petTrick !== undefined) {
     const out = await tap("pet", {do: "trick", name: d.petTrick});
     if (out && out.error === "wait") PalStage.SFX.play("click");
+    else if (out && out.ok) { petTake(out); buildRoomButtons(); }
+  } else if (d.petSnack !== undefined) {
+    const out = await tap("pet", {do: "snack", item: d.petSnack});
+    if (out && out.ok) { petTake(out); mkTakeBag(out); buildRoomButtons(); }
   } else if (d.petName !== undefined) {
     const out = await tap("pet", {do: "name", pet: petNaming, name: d.petName});
     petTake(out);

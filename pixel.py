@@ -2657,6 +2657,11 @@ PET_TRICKS = ("hop", "spin", "love", "nap")
 # Missing a day loses nothing: it counts days you came, not days in a row.
 DAILY_EVERY = 5
 DAILY_COINS = (10, 25)
+# 💕 Love: pats (from anyone), tricks and snacks. Each pet takes in PET_LOVE_DAY a day, and
+# wins something to wear at each step. The pictures are pixel_stage.js PET_DRESS.
+PET_LOVE_DAY = 15
+PET_SNACK_LOVE = 3
+PET_LOVE_STEPS = ((10, "bow", "a bow"), (30, "sparkle", "sparkles"), (60, "crown", "a tiny crown"))
 HOME_PETS = 8              # pets wandering about a home (the one out with you is with you)
 PET_NAMES = ("Buttons", "Pickle", "Mochi", "Biscuit", "Peanut", "Sprinkles", "Noodle", "Pebble", "Muffin",
              "Bubbles", "Ziggy", "Coco", "Jelly", "Taco", "Pip", "Snowy", "Sunny", "Waffles", "Nugget",

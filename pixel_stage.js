@@ -234,6 +234,11 @@ const PalStage = (() => {
   // 🐾 Pets (pixel.py PETS): one chibi template, drawn by ~/pixel-night5/pets_art.py. 14 wide, 16 tall.
   const PET_ART = {"puppy":{"rows":["..............","..............","..............","..............","kkkkkkkkkkkkkk","kEkHHHHHHHHkEk","kEHHHHHHHHHHEk","kEHHeHHHHeHHEk",".kHcHHmmHHcHk.","..kHHHHHHHHkk.","...kBBBBBBk.H.","..kBBBBBBBBkk.","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#d9a066","E":"#8a5a3c","H":"#d9a066","b":"#fff3dc","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#1b1530"}},"kitten":{"rows":["..............","..............","..k........k..","..kpk....kpk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHHmmHHcHk.","..kHHHHHHHHkk.","...kBBBBBBk.Bk","..kBBBBBBBBkBk","..kBBbbbbBBkBk","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#9aa3b5","H":"#9aa3b5","b":"#ffffff","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ff8fc7","p":"#ff8fc7"}},"bunny":{"rows":["...kk....kk...","..kHpk..kpHk..","..kHpk..kpHk..","..kHpk..kpHk..","...kkkkkkkk...","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHHmmHHcHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBkbk","..kBBbbbbBBkk.","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#ffffff","H":"#ffffff","b":"#ffe6ef","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ff8fc7","p":"#ff8fc7"}},"hamster":{"rows":["..............","..............","..............","..kk......kk..",".kpkkkkkkkkpk.","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kbcbbmmbbcbk.","..kbbbbbbbbk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#f0a95a","H":"#f0a95a","b":"#fff3dc","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#1b1530","p":"#ff8fc7"}},"chick":{"rows":["..............","..............","......k.......",".....kHk......","...kkkkkkkk...","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHmmmmHcHk.","..kHHHHHHHHk..","...kBBBBBBk...",".kBBBBBBBBBBk.",".kBBBbbbbBBBk.","..kBBbbbbBBk..","...kBBBBBBk...","....oo..oo...."],"ink":{"B":"#ffd93b","H":"#ffd93b","b":"#fff7c2","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ff9a3b","o":"#ff9a3b"}},"frog":{"rows":["..............","..............","..............","..kkk....kkk..",".kwwwkkkkwwwk.",".kwekHHHHkwek.",".kHHHHHHHHHHk.",".kHHHHHHHHHHk.",".kHcmmmmmmcHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#5bc84b","H":"#5bc84b","b":"#c8f0a0","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#e8294f","w":"#ffffff"}},"turtle":{"rows":["..............","..............","..............","..............","...kkkkkkkk...","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHHmmHHcHk.","..kHHHHHHHHk..","..kkkkkkkkkk..",".kBbBbBbBbBbk.","kHkbBbBbBbBkHk","kHkBbBbBbBbkHk",".kkkkkkkkkkkk.","..kHk....kHk.."],"ink":{"B":"#3e9a4a","H":"#8ed06b","b":"#7ccf63","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#2a6a30"}},"piggy":{"rows":["..............","..............","..............","..kk......kk..","..kpkkkkkkpk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHrrrrHcHk.","..kHHrrrkHHk..","...kBBBBBBk...","..kBBBBBBBBkBk","..kBBbbbbBBkk.","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#ffb3c8","H":"#ffb3c8","b":"#ffd6e2","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","p":"#ff7fa5","r":"#ff7fa5"}},"fox":{"rows":["..............","..............","..k........k..","..kpk....kpk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kwcwwmmwwcwk.","..kwwwwwwwwk..","...kBBBBBBk.k.","..kBBBBBBBBkBk","..kBBbbbbBBkBk","..kBBbbbbBBkBw","...kBkkkkBk.kk","...kk....kk..."],"ink":{"B":"#f07a2a","H":"#f07a2a","b":"#ffffff","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#1b1530","p":"#1b1530","w":"#ffffff"}},"panda":{"rows":["..............","..............","..kkk....kkk..",".kEEEk..kEEEk.",".kEEkkkkkkEEk.","..kHHHHHHHHk..",".kHddHHHHddHk.",".kHdeHHHHedHk.",".kHcHHmmHHcHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#1b1530","E":"#1b1530","H":"#ffffff","b":"#ffffff","c":"#ff8fc7","d":"#1b1530","e":"#ffffff","k":"#1b1530","m":"#1b1530"}},"penguin":{"rows":["..............","..............","..............","..............","...kkkkkkkk...","..kHHHHHHHHk..",".kHHwwHHwwHHk.",".kHwewwwwewHk.",".kHcwwmmwwcHk.","..kHwwwwwwHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...oo....oo..."],"ink":{"B":"#2a3a5c","H":"#2a3a5c","b":"#ffffff","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ff9a3b","o":"#ff9a3b","w":"#ffffff"}},"owl":{"rows":["..............","..............","..............","..kk......kk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHwwwHHwwwHk.",".kHwewHHwewHk.",".kHwwwmmwwwHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...oo....oo..."],"ink":{"B":"#a0723e","H":"#a0723e","b":"#e8d2a8","e":"#1b1530","k":"#1b1530","m":"#ffb02e","o":"#ffb02e","w":"#ffffff"}},"axolotl":{"rows":["..............","..............","..............","..............","g..kkkkkkkk..g",".gkHHHHHHHHkg.","gkHHHHHHHHHHkg",".kHHeHHHHeHHk.","gkHcHHmmHHcHkg","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#ffa8c8","H":"#ffa8c8","b":"#ffd6e4","c":"#ff8fc7","e":"#1b1530","g":"#ff5f9a","k":"#1b1530","m":"#c2457a"}},"koala":{"rows":["..............","..............",".kkk......kkk.","kEEEk....kEEEk","kEEEkkkkkkEEEk",".kkHHHHHHHHkk.",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHmmmmHcHk.","..kHHHmmHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#a8a8b8","E":"#e8e8f0","H":"#a8a8b8","b":"#e8e8f0","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#3a3358"}},"unicorn":{"rows":["......kk......","......ky......","..k..kyyk..k..","..kpk.kk.kuk..","..kHkkkkkkHk..",".pkHHHHHHHHku.","ukHHHHHHHHHHkp","pkHHeHHHHeHHk.","ukHcHHmmHHcHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBku.","..kBBbbbbBBkp.","..kBBbbbbBBku.","...kBkkkkBk.p.","...kk....kk..."],"ink":{"B":"#ffffff","H":"#ffffff","b":"#fff0f7","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ff8fc7","p":"#ff8fc7","u":"#9ad2ff","y":"#ffd93b"}},"dragon":{"rows":["..............","..............","..kk......kk..","..kyk....kyk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHHmmHHcHk.","..kHHHHHHHHk..","k..kBBBBBBk..k","okkBBBBBBBBkko","ookBBbbbbBBkoo","k.kBBbbbbBBkBk","...kBkkkkBk.k.","...kk....kk.k."],"ink":{"B":"#5bc84b","H":"#5bc84b","b":"#ffe08a","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#2a6a30","o":"#ff7fa5","y":"#ffd93b"}},"starcat":{"rows":["............y.","...........yyy","..k........ky.","..kpk....kpk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHHmmHHcHk.","..kHHHyHHHHk..","...kBBBBBBk.yk","..kBBBBByBBkBk","..kBybbbbBBkBk","..kBBbbbbBBkk.","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#8f7bff","H":"#8f7bff","b":"#c9beff","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ffd93b","p":"#ffd93b","y":"#ffd93b"}},"slime":{"rows":["..............","..............","..............","..............","..............","......kkk.....","....kkrrrkk...","...krwrrrrrk..","..koooooooook.","..kyyeyyyeyyk.",".kgcggmmgggcgk",".kgggggggggggk",".kuuuuuuuuuuuk",".kvvvvvvvvvvvk","..kkkkkkkkkkk.",".............."],"ink":{"c":"#ff8fc7","e":"#1b1530","g":"#5bd08b","k":"#1b1530","m":"#1b1530","o":"#ffa040","r":"#ff5f7a","u":"#7ab8ff","v":"#c5a3ff","w":"#ffffff","y":"#ffd93b"}}};
   const PET_SPRITES = {};
+  // 💕 What a pet's love wins it, drawn over the pet's picture at [column, row] of its 14 by 16 art.
+  const PET_DRESS = {
+    bow: {at: [0, 2], sprite: rowsSprite(["pp.pp", "pprpp", "pp.pp"], {p: "#ff5fa2", r: "#c2258c"})},
+    crown: {at: [4, 1], sprite: rowsSprite(["y.yy.y", "yyyyyy", "yryyry"], {y: "#ffd93b", r: "#e8294f"})},
+  };
   function petPicture(kind, scale = 1) {
     const key = kind + "@" + scale, art = PET_ART[kind];
     if (!art) return null;
@@ -676,7 +681,7 @@ const PalStage = (() => {
     function petOf(member, pet) {
       if (!pet || !PET_ART[pet.kind]) return null;
       const x = clampX(member.x - 42), y = clampY(member.y - .03);
-      return {petOf: member, kind: pet.kind, name: pet.name, x, y, tx: x, ty: y, flip: false, walking: false,
+      return {petOf: member, kind: pet.kind, name: pet.name, dress: pet.dress || [], x, y, tx: x, ty: y, flip: false, walking: false,
               hopAt: performance.now() + 1500 + Math.random() * 4000, hopFrom: 0, loveUntil: 0, seed: member.seat * 7};
     }
     const buddiesOf = (member, pals) => pals.map((pal, i) => Object.assign(roomBuddy(member, pal, i), {host: member}));
@@ -866,8 +871,12 @@ const PalStage = (() => {
       });
     }
     function stepPet(m, p, dt, now) {
-      const side = m.flip ? 1 : -1;     // behind the pal: to its left when it faces right
-      p.tx = clampX(m.tx + side * 42); p.ty = clampY(m.ty - .03);
+      // Behind the pal: to its left when it faces right. At the edge of the world, or of a room
+      // at home, it goes on the other side.
+      const lo = state.home ? Math.floor(m.tx / W) * W + 14 : 8, hi = state.home ? lo + W - 28 : worldW() - 8;
+      let side = m.flip ? 1 : -1;
+      if (m.tx + side * 42 < lo || m.tx + side * 42 > hi) side = -side;
+      p.tx = Math.max(lo, Math.min(hi, m.tx + side * 42)); p.ty = clampY(m.ty - .03);
       const gx = p.tx - p.x, gy = p.ty - p.y, far = Math.hypot(gx, gy * GROUND_DEEP);
       p.walking = far > 2;
       if (p.walking) {
@@ -893,7 +902,13 @@ const PalStage = (() => {
       g.beginPath(); g.ellipse(x, base + 1, Math.max(4, 10 - hop / 2), 2.5, 0, 0, Math.PI * 2); g.fill();
       g.save(); g.translate(x, base - Math.round(hop)); g.scale(p.flip !== turned ? -1 : 1, sleepy ? .88 : 1);
       g.drawImage(art, -art.width / 2, -art.height + 2);
+      for (const key of p.dress || []) {
+        const d = PET_DRESS[key];
+        if (d) g.drawImage(d.sprite, 0, 0, d.sprite.width, d.sprite.height, -art.width / 2 + d.at[0] * 2, -art.height + 2 + d.at[1] * 2, d.sprite.width * 2, d.sprite.height * 2);
+      }
       g.restore();
+      if ((p.dress || []).includes("sparkle") && !calm && Math.random() < .05)
+        sparks.push({x: x - 12 + Math.random() * 24, y: base - 4 - Math.random() * 26, vy: -.15, vx: 0, colour: Math.random() < .5 ? "#ffd93b" : "#ffffff", w: 2, h: 2, life: 600});
       if (now < p.loveUntil && !calm && Math.random() < .08)
         sparks.push({x: x - 6 + Math.random() * 12, y: base - 30, vy: -.4, vx: (Math.random() - .5) * .3, colour: "#ff5fa2", w: 2, h: 2, life: 700});
     }
@@ -901,13 +916,13 @@ const PalStage = (() => {
     let homePets = [], homePetKey = "";
     function syncHomePets() {
       const h = state.home, list = (h && h.pets) || [];
-      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
+      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room + (p.dress || []).join("")).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
       if (key === homePetKey) return;
       homePetKey = key;
       homePets = list.map((p, i) => {
         const room = h.rooms[p.room] || h.rooms[0], left = (room && room.at ? room.at[1] * 6 + room.at[0] : 0) * W;
         const x = left + 70 + (i * 97) % 190, y = .25 + (i * .37) % .65;
-        return {homePet: true, kind: p.kind, name: p.name, left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
+        return {homePet: true, kind: p.kind, name: p.name, dress: p.dress || [], left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
                 hopAt: performance.now() + 2000 + i * 900, hopFrom: 0, loveUntil: 0, seed: i * 3, wanderAt: 0};
       });
     }
