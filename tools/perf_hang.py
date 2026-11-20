@@ -150,6 +150,10 @@ def setup_class(base, tag):
         if out.get("error"):
             raise RuntimeError(f"join failed: {out}")
         room_do(base, pid, "go", name="park")
+        # 🐾 Everyone hatches their free egg, so the Park is measured with a pet beside every pal.
+        # (Older servers answer "bad", which is fine.)
+        for _ in range(5):
+            room_do(base, pid, "pet", do="warm", egg=0)
     return names, ids
 
 
