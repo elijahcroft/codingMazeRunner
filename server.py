@@ -96,10 +96,13 @@ import threading
 import time
 import gzip
 import hashlib
+import hmac
+import secrets
 import unicodedata
 import zlib
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import cake
 import cycles
@@ -1448,6 +1451,10 @@ def fog_maze(maze, seen):
 lock = threading.Lock()
 players = {}          # player_id -> dict
 next_player_num = [0]
+# Each player's secret. /join puts it in a cookie in that browser, and a request
+# that names a player only counts if it comes with their cookie. Player ids are
+# just p1, p2, p3..., so without this anyone could send requests as anyone.
+player_keys = {}
 
 
 def save_state():
@@ -1459,7 +1466,8 @@ def save_state():
                        "admin_key": ADMIN_KEY, "cycles_round": cycles_round,
                        "cake_class": cake_class,
                        "pixel_class": pixel_class,
-                       "planet_class": planet_class_settings, "planet_levels": planet_levels}, f)
+                       "planet_class": planet_class_settings, "planet_levels": planet_levels,
+                       "player_keys": player_keys}, f)
         os.replace(tmp, STATE_FILE)  # atomic: never leaves a half-written file
     except Exception:
         pass
@@ -1521,6 +1529,7 @@ def load_state():
         p["name"] = clean_player_name(p.get("name", ""))[:20] or f"Player {pid[1:]}"
         players[pid] = p
     next_player_num[0] = data.get("next", len(players))
+    player_keys.update(data.get("player_keys") or {})
     # The Light Cycles round number and last replay arrived after some saves.
     saved_round = data.get("cycles_round") or {}
     cycles_round["number"] = int(saved_round.get("number", 0) or 0)
@@ -10820,7 +10829,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass  # keep the console quiet
 
-    def _send(self, code, body, ctype="application/json", squeezed=None, tag=None):
+    def _send(self, code, body, ctype="application/json", squeezed=None, tag=None, cookie=None):
         if isinstance(body, (dict, list)):
             body = json.dumps(body, separators=(",", ":")).encode()
         elif isinstance(body, str):
@@ -10835,6 +10844,8 @@ class Handler(BaseHTTPRequestHandler):
         if gz and squeezed is not None:
             self.send_header("Content-Encoding", "gzip")
         self.send_header("Vary", "Accept-Encoding")
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
         if tag:
             self.send_header("ETag", tag)
             self.send_header("Cache-Control", "no-cache")     # check each time; a restarted server with new code sends the new code
@@ -10855,7 +10866,23 @@ class Handler(BaseHTTPRequestHandler):
             return {}
         return data if isinstance(data, dict) else {}   # every route reads an object
 
+    def _owns(self, pid):
+        """Did this browser join as player pid? It holds their cookie if so."""
+        try:
+            jar = SimpleCookie(self.headers.get("Cookie", ""))
+        except CookieError:
+            return False
+        held, key = jar.get("pk_" + pid), player_keys.get(pid)
+        return bool(held and key) and hmac.compare_digest(held.value, key)
+
     def do_GET(self):
+        # A ?id= this browser didn't join as is dropped, as if no one asked.
+        split = urlsplit(self.path)
+        query = parse_qs(split.query, keep_blank_values=True)
+        pid = query.get("id", [""])[0]
+        if pid in players and not self._owns(pid) and query.get("key", [""])[0] != ADMIN_KEY:
+            query.pop("id")
+            self.path = split._replace(query=urlencode(query, doseq=True)).geturl()
         path = self.path.split("?")[0]
         if path in PAGES:
             if self.headers.get("If-None-Match") == STATIC_TAG[path]:
@@ -11029,12 +11056,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         data = self._body()
+        # An id this browser didn't join as is blanked, so the route answers "join".
+        # The teacher's pages send a student's id with the admin key, and still work.
+        pid = data.get("id")
+        if isinstance(pid, str) and pid in players and not self._owns(pid) \
+                and str(data.get("key", "")) != ADMIN_KEY:
+            data["id"] = ""
         if self.path == "/join":
             with lock:
                 name = clean_player_name(data.get("name", ""))[:20]
                 p = find_player_by_name(name) or new_player(name)
+                key = player_keys.setdefault(p["id"], secrets.token_urlsafe(18))
                 save_state()
-                self._send(200, {"id": p["id"], "name": p["name"], "color": p["color"]})
+                self._send(200, {"id": p["id"], "name": p["name"], "color": p["color"]},
+                           cookie=f"pk_{p['id']}={key}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax")
             return
         if self.path == "/run":
             with lock:
