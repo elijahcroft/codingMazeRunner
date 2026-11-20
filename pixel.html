@@ -543,6 +543,10 @@
   .pet-love small { font-size: 12px; font-weight: 700; line-height: 1.2; }
   .pet-love .goal-bar { display: block; height: 8px; border-radius: 5px; background: #fff; overflow: hidden; }
   .pet-love .goal-bar i { display: block; height: 100%; background: #ff5fa2; border-radius: 5px; }
+  #roomTabs [data-pane="pets"].has-egg { position: relative; }
+  #roomTabs [data-pane="pets"].has-egg::after { content: "🥚"; position: absolute; top: -7px; right: -4px; font-size: 15px; animation: egg-wiggle 1.8s ease-in-out infinite; }
+  body.calm #roomTabs [data-pane="pets"].has-egg::after { animation: none; }
+  @keyframes egg-wiggle { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-16deg); } 86% { transform: rotate(13deg); } 94% { transform: rotate(-6deg); } }
   .pet-book { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
   .pet-slot { display: grid; justify-items: center; padding: 3px 1px; border-radius: 10px; background: #f3f0f7; font-size: 10px; font-weight: 800; color: #6d6680; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
   .pet-slot.got { background: #e4f6dd; color: #2c5352; }
