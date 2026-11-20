@@ -9429,7 +9429,8 @@ def room_pet(p, spot, data):
             entry["pets"].append(dict(hatched, shiny=True) if shiny else dict(hatched))
             entry["pet_out"] = len(entry["pets"]) - 1        # a new pet comes straight out with you
             show_pet()
-            room_event("hatched", seat=seat, pet=kind, shiny=shiny)
+            more = {"moment": "shiny"} if shiny else {}       # a shiny reaches the class screen even from a home
+            room_event("hatched", seat=seat, pet=kind, shiny=shiny, pet_name=pixel.PETS[kind]["name"], **more)
             day = pixel_day()
             day["hatched"] = day.get("hatched", 0) + 1
             if shiny and not day.get("first_shiny"):

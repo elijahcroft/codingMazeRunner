@@ -482,6 +482,10 @@ watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(
     else if (e.kind === "recap") playRecap(e);
     else if (e.kind === "party") banner(`🎉 CLASS PARTY! 🎉${e.reward ? `<small>New for everyone: ${esc(e.reward.name)}</small>` : ""}`, 6000, true);
     else if (e.kind === "shower") banner("🌠 Star shower!", 3500);
+    else if (e.kind === "hatched" && e.shiny) {      // ✨ rare enough to show the whole class
+      const who = crew().find(m => m.seat === e.seat);
+      banner(`✨ ${esc(who ? who.name : "Someone")} hatched a SHINY ${esc((e.pet_name || "pet").toLowerCase())}!`, 4500, true);
+    }
     else if (e.kind === "tree") stage.state.tree = e.tree;
     else if (e.kind === "snowman" && e.done) {
       stage.state.snowmanDone = performance.now();
