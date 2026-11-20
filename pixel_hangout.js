@@ -985,6 +985,82 @@ const PalHang = (() => {
       ],
       front: {rocks: ["#5f4f96", "#a798dc"]},
     },
+    // 🐾 Pet Park: a fenced lawn with an agility track. Click the hoop and your pet hops through it,
+    // the ball pile for fetch, the water bowl for a splash. The class party meter opens it.
+    petpark: {
+      back(g) {
+        sky(g, "#a8dcf0", "#ecf8ef");
+        sun(g, 60, 26, 12);
+        [[200, 34, 1.1], [272, 22, .8], [118, 18, .7]].forEach(([x, y, s]) => cloud(g, x, y, s));
+        hills(g, 98, "#bfe2b4", [[40, 70, 120], [180, 64, 260], [300, 72, 340]]);
+        soft(() => [[20, 90, .34], [96, 88, .3], [236, 89, .36], [318, 90, .32]].forEach(([x, y, s]) => tree(g, x, y, s, ["#7fbf8c", "#8fca98", "#a4d6a8"], null, "#6fb080")));
+        hills(g, 104, "#a8d79c", [[90, 90, 190], [260, 88, 340]]);
+        // a white picket fence along the back, with a gate and the park's sign
+        for (let x = 2; x < W; x += 8) {
+          if (x > 150 && x < 172) continue;
+          box(g, x, 92, 5, 13, 1, "#fffdf6");
+          shape(g, [[x, 92], [x + 2.5, 89], [x + 5, 92]], "#fffdf6");
+          box(g, x + 4, 93, 1, 12, .3, "#d8d2c4");
+        }
+        box(g, 0, 96, W, 2, .5, "#efe9db"); box(g, 0, 101, W, 2, .5, "#efe9db");
+        [150, 172].forEach(x => box(g, x - 2, 84, 5, 21, 1, "#e8ad6c"));
+        sign(g, 161, "🐾 PET PARK", 72, 8);
+      },
+      floor(g) {
+        ground(g, 104, "#a8d890", "#8cc77c");
+        patches(g, "#b9e0a2", 108);
+        tufts(g, 108, "#6fb06a", 18);
+        // the agility track: a sandy loop round the middle of the lawn
+        oval(g, 168, 138, 132, 26, "#d9c594");
+        oval(g, 168, 137, 130, 24, "#f2e2bd");
+        oval(g, 168, 137, 104, 13, "#a8d890");
+        oval(g, 168, 138, 100, 11, "#b6df9f");
+        [[44, 140], [62, 152], [88, 158], [250, 158], [276, 150], [292, 138], [120, 121], [218, 120]].forEach(([x, y], i) => paw(g, x, y, i % 2 ? "#d6bf8e" : "#e3cfa0"));
+        // the water bowl and the ball pile
+        oval(g, 160, 150, 9, 3, "#2f6b5026"); oval(g, 160, 147, 9, 4, "#5a8fd0"); oval(g, 160, 146, 7, 2.6, "#9fd6f2"); oval(g, 158, 145.6, 3, .8, "#ffffffaa");
+        oval(g, 232, 147, 12, 3, "#2f6b5026");
+        [[226, 144, "#ff8fa8"], [234, 145, "#7ab8ff"], [240, 143, "#ffd27a"], [230, 139, "#8ee06b"], [237, 138, "#ff8fa8"]].forEach(([x, y, c]) => {
+          oval(g, x, y, 3.6, 3.6, c); oval(g, x - 1, y - 1.2, 1.2, 1, "#ffffffaa");
+        });
+        flowers(g, 112, ["#ff9fb5", "#fff0a8", "#c7b4f0", "#fff"], 20);
+      },
+      props: [
+        prop(106, g => {        // a little red dog house
+          oval(g, 40, 107, 19, 3, "#2f6b5026");
+          box(g, 25, 84, 30, 22, 1, "#ffe1b8");
+          box(g, 25, 84, 30, 2, .5, "#f0c690");
+          shape(g, [[21, 86], [40, 70], [59, 86]], "#e8556b");
+          shape(g, [[23, 86], [40, 72], [40, 75], [25, 86]], "#ff7f8f");
+          oval(g, 40, 101, 7, 9, "#5a4030"); box(g, 33, 101, 14, 5, 0, "#5a4030");
+          box(g, 34, 77, 12, 5, 1, "#fffdf6"); paw(g, 40, 81.5, "#e8556b");
+        }),
+        prop(107, g => tree(g, 300, 107, .95)),
+        prop(115, g => {        // the agility hoop
+          oval(g, 122, 116, 14, 2.4, "#2f6b5026");
+          [-12, 12].forEach(dx => { line(g, [[122 + dx, 116], [122 + dx, 92]], "#3f6a68", 2); oval(g, 122 + dx, 116, 2.4, 1, "#3f6a68"); });
+          for (let a = 0; a < 16; a++) {
+            const t = a / 16 * Math.PI * 2, n = (a + 1) / 16 * Math.PI * 2;
+            line(g, [[122 + Math.cos(t) * 11, 96 + Math.sin(t) * 11], [122 + Math.cos(n) * 11, 96 + Math.sin(n) * 11]], a % 2 ? "#ffd27a" : "#ff5fa2", 2.4);
+          }
+        }),
+        prop(117, g => {        // weave poles
+          for (let i = 0; i < 6; i++) {
+            const x = 192 + i * 9;
+            line(g, [[x, 117], [x, 96]], i % 2 ? "#7ab8ff" : "#fffdf6", 2);
+            oval(g, x, 117, 1.6, .7, "#3f6a6855");
+          }
+        }),
+        prop(122, g => {        // an A-frame ramp
+          oval(g, 286, 123, 20, 3, "#2f6b5026");
+          shape(g, [[268, 122], [286, 100], [304, 122], [300, 122], [286, 106], [272, 122]], "#3f6a68");
+          shape(g, [[268, 122], [286, 100], [290, 104], [273, 123]], "#ffd27a");
+          shape(g, [[286, 100], [304, 122], [299, 123], [283, 104]], "#ff8fa8");
+          [[272, 117], [277, 111], [295, 111], [300, 117]].forEach(([x, y]) => box(g, x - 1.5, y, 3, 1, .3, "#fffdf6"));
+        }),
+        prop(130, g => bench(g, 70, 130)),
+      ],
+      front: {grass: ["#5fa25a", "#79b86e"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
+    },
     // 🌊 Under the sea: the last place the class party meter opens. Sunlight comes down
     // through the water onto a sandy floor with coral, a sunken chest and a reef. The
     // seaweed, fish and bubbles are painted moving in seaLife(), and hold still in 🌿 Calm.
@@ -1192,6 +1268,7 @@ const PalHang = (() => {
     candy: [[126, .27], [196, .27]],
     space: [[118, .59], [278, .72]],
     sea: [[112, .59], [232, .72]],
+    petpark: [[70, .39]],
     village: [],
     home: [],
   };
@@ -1205,6 +1282,7 @@ const PalHang = (() => {
     candy: [[160, .27, 40, "bounce"], [34, .27, 70, "candy"], [286, .27, 70, "candy"]],
     space: [[40, .27, 70, "rocket"], [204, .37, 30, "bounce"], [160, .82, 40, "stars"]],
     sea: [[160, .32, 34, "bubbles"], [92, .64, 36, "bubbles"], [300, .59, 34, "bubbles"]],
+    petpark: [[122, .18, 40, "hoop"], [233, .65, 22, "fetch"], [160, .68, 16, "splash"]],
     village: [],
     home: [],
   };
@@ -1212,7 +1290,8 @@ const PalHang = (() => {
   const GEMS = {
     park: [[70, .72], [168, .85], [304, .56]], wedding: [[22, .62], [160, .82], [300, .75]], beach: [[130, .82], [230, .59], [20, .75]],
     night: [[50, .69], [150, .82], [300, .62]], snowy: [[60, .78], [190, .62], [305, .82]], candy: [[90, .69], [240, .82], [20, .56]],
-    space: [[80, .75], [240, .56], [310, .82]], sea: [[70, .74], [196, .59], [304, .83]], village: [], home: [],
+    space: [[80, .75], [240, .56], [310, .82]], sea: [[70, .74], [196, .59], [304, .83]],
+    petpark: [[112, .9], [196, .92], [312, .62]], village: [], home: [],
   };
   // ❄️ The same spots as TREE_X, SNOWMAN_X and SNOWMAN_DEEP in pixel.py.
   const VILLAGE_TREE_X = 92, SNOWMAN_X = 238, SNOWMAN_DEEP = .49, SNOWMAN_REACH = 46;
@@ -1223,7 +1302,7 @@ const PalHang = (() => {
   const ORNAMENT_SLOTS = [[52, [-5, 5]], [64, [-10, 0, 10]], [76, [-15, -5, 5, 15]], [88, [-20, -10, 0, 10, 20]],
                           [100, [-20, -12, -4, 4, 12, 20]], [112, [-28, -20, -12, -4, 4, 12, 20, 28]]].flatMap(([y, xs]) => xs.map(dx => [dx, y]));
   const ORNAMENT_ORDER = ORNAMENT_SLOTS.map((_, i) => i * 11 % ORNAMENT_SLOTS.length);
-  const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", village: "Snow Village"};
+  const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", village: "Snow Village"};
   const seatFeet = deep => PalStage.groundOf({y: deep});
   const placeAt = (places, x) => { const i = Math.floor(x / W); return places[i] ? {scene: places[i], left: i * W} : null; };
   /** The seat at a spot in the world (the furniture counts as well as the ground in front of it). */

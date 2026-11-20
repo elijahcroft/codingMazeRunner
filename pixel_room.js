@@ -31,7 +31,7 @@ function tapCode(what, name) {
 }
 const PLACE_NAMES = {park: ["🌳", "Park"], wedding: ["💒", "Wedding"], beach: ["🏖️", "Beach"], night: ["🌙", "Night"],
                      snowy: ["⛄", "Snowy hill"], candy: ["🍭", "Candy land"], space: ["🚀", "Space"], sea: ["🌊", "Under the sea"],
-                     village: ["❄️", "Snow Village"]};
+                     petpark: ["🐾", "Pet Park"], village: ["❄️", "Snow Village"]};
 const SLOT_NAMES = {hat: "Hats", face: "Faces", sparkle: "Sparkles"};
 const ROOM_TIP = "👆 Click the ground to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
 const HOME_TIP = "Click the floor to walk. Walk through doorways, and click the stairs to go up or down! 🏗️ My house plan shows every room. The brown door goes outside.";
@@ -1822,6 +1822,7 @@ $("roomCanvas").addEventListener("click", async e => {
     tap("rest", {name: "sit", x: Math.max(8, Math.min(worldEnd(), seat.x + (mine.seat % 5 - 2) * 9)), y: seat.y});
     return;
   }
+  if (toy && (toy.fx === "hoop" || toy.fx === "fetch")) { petParkToy(toy, mine); return; }     // 🐾 Pet Park: your pet plays
   if (toy) { tap("toy", {name: toy.fx, x: toy.x, y: toy.y}); return; }
   walkTo(Math.max(8, Math.min(worldEnd(), x)), y < PalStage.GROUND_TOP - 8 ? mine.ty : PalStage.depthAt(y));
 });
@@ -1961,6 +1962,17 @@ function thingAt(x, y) {
     const big = ([1, 1.35, 1.7][p.size - 1] || 1) * PalStage.scaleAt(p.y), base = PalStage.groundOf(p);
     return p.coded && Math.abs(x - p.x) < 22 * big && y > base - 46 * big && y < base + 6;
   });
+}
+// 🐾 In the Pet Park, the hoop and the ball pile are for pets: walk over, and your pet hops through or fetches.
+function petParkToy(toy, mine) {
+  if (!mine.pet) {
+    tipFor(myPets().length ? "🐾 Take a pet out in 🐾 Pets, then come and play!" : myEggs().length ? "🥚 Hatch your egg in 🐾 Pets, then bring your pet to play!" : "🐾 Get an egg in 🐾 Pets, then bring your pet to play!", 6000);
+    return;
+  }
+  // At the hoop, the pal waits in front of it and off to the side, so everyone sees the pet go through.
+  walkTo(toy.x + (toy.fx === "hoop" ? -46 : -26), Math.min(1, toy.y + (toy.fx === "hoop" ? .45 : .12)));
+  setTimeout(() => tap("pet", toy.fx === "hoop" ? {do: "trick", name: "hop", at: toy.x, deep: toy.y} : {do: "trick", name: "fetch"}), 900);
+  tipFor(toy.fx === "hoop" ? `🐾 Hup! ${mine.pet.name} jumps through the hoop!` : `🎾 ${mine.pet.name} fetches a ball!`, 3500);
 }
 async function pokeThing(th) {
   const out = await tap("poke", {piece: th.id});

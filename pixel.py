@@ -2807,7 +2807,8 @@ HANG_REWARDS = [{"kind": "place", "key": "snowy", "name": "Snowy hill"}, {"kind"
                 {"kind": "place", "key": "candy", "name": "Candy land"}, {"kind": "gift", "key": "rainbow", "name": "Rainbow sparkles"},
                 {"kind": "place", "key": "space", "name": "Outer space"},
                 {"kind": "gift", "key": "bubblehelmet", "name": "Bubble helmet"},
-                {"kind": "place", "key": "sea", "name": "Under the sea"}]
+                {"kind": "place", "key": "sea", "name": "Under the sea"},
+                {"kind": "place", "key": "petpark", "name": "🐾 Pet Park"}]
 # The Hang out is one long world: each place sits beside the last, and a new place
 # from the party meter makes it longer.
 PLACE_W = 320
@@ -3163,8 +3164,9 @@ def race_check(job, code, wants="The job wants"):
 # so friends can help each other, and gets harder further along the world. Each student
 # opens each chest once a day.
 CHEST_SPOTS = {"park": (240, .62), "wedding": (90, .59), "beach": (282, .53), "night": (92, .56),
-               "snowy": (240, .72), "candy": (252, .59), "space": (62, .53), "sea": (64, .56)}     # x in the place, and how deep
-CHEST_TIER = {"park": 0, "wedding": 1, "beach": 1, "night": 2, "snowy": 2, "candy": 3, "space": 3, "sea": 3}
+               "snowy": (240, .72), "candy": (252, .59), "space": (62, .53), "sea": (64, .56),
+               "petpark": (36, .72)}     # x in the place, and how deep
+CHEST_TIER = {"park": 0, "wedding": 1, "beach": 1, "night": 2, "snowy": 2, "candy": 3, "space": 3, "sea": 3, "petpark": 1}
 CHEST_JOBS = RACE_JOBS + ((
     {"job": "Count 1 to 5 with say(). Use a loop!", "want": ["say"] * 5, "said": ["1", "2", "3", "4", "5"], "loops": 1,
      "chips": ["say(i + 1)"], "answer": "for i in range(5):\n    say(i + 1)"},

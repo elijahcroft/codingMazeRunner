@@ -651,7 +651,7 @@ const PalStage = (() => {
 
     const BUDDY_SPOTS = [[-34, .12], [34, .12], [-58, -.1]];
     const DUST = {park: "#d9c594", wedding: "#fbd3e0", beach: "#e9d29a", night: "#5d8f88", snowy: "#ffffff", village: "#ffffff",
-                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", home: "#d9b98a"};
+                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", home: "#d9b98a"};
     const worldW = () => (state.places || ["park"]).length * W;
     const clampX = x => Math.max(8, Math.min(worldW() - 8, x)), clampY = y => Math.max(0, Math.min(1, y));
     function placedThing(p) {
@@ -917,6 +917,8 @@ const PalStage = (() => {
       });
     }
     function stepPet(m, p, dt, now) {
+      // Jumping through the Pet Park's hoop, it runs at the hoop's depth, so it goes through the ring.
+      if (p.trick && p.trick.at != null && p.trick.deep != null && now - p.trick.from < 2200) { p.y += (p.trick.deep + .02 - p.y) * Math.min(1, dt / 120); return; }
       // Behind the pal: to its left when it faces right. At the edge of the world, or of a room
       // at home, it goes on the other side.
       // It trails where its pal is now (not where it's going), so it never runs ahead.
@@ -938,18 +940,24 @@ const PalStage = (() => {
       if (!art) return;
       const base = Math.round(roomBase(p));
       const party = ["dance", "cheer", "jump"].includes(m.move) && now < m.until;
-      const long = p.trick && p.trick.name === "fetch" ? 2200 : 1300;
+      const long = p.trick && (p.trick.name === "fetch" || p.trick.at != null) ? 2200 : 1300;
       const trick = p.trick && now - p.trick.from < long ? p.trick : null, tt = trick ? (now - trick.from) / long : 0;
+      // 🐾 Through the hoop: run to it, leap through, land on the far side, then trot back.
+      const hoop = trick && trick.at != null;
+      if (hoop && !trick.dir) trick.dir = trick.at >= trick.x0 ? 1 : -1;
+      const hoopX = hoop ? (tt < .6 ? trick.x0 + (trick.at + trick.dir * 26 - trick.x0) * Math.min(1, tt / .6)
+                                    : trick.at + trick.dir * 26 + (p.x - trick.at - trick.dir * 26) * Math.min(1, (tt - .6) / .4)) : 0;
+      const leap = hoop && tt < .6 ? Math.max(0, 1 - Math.abs(hoopX - trick.at) / 24) : 0;
       // 🎾 Fetch: the ball flies off in front, the pet runs after it and brings it back.
       const fetching = trick && trick.name === "fetch";
       if (fetching && !trick.dir) trick.dir = p.petOf ? (p.x >= p.petOf.x ? 1 : -1) : (p.flip ? -1 : 1);     // away from its pal
       const dir = fetching ? trick.dir : 1;
       const run = fetching ? Math.sin(Math.min(1, Math.max(0, (tt - .15) / .85)) * Math.PI) * 70 * dir : 0;
-      const hop = calm ? 0 : trick && trick.name === "hop" ? Math.abs(Math.sin(tt * Math.PI * 2)) * 16
+      const hop = hoop ? Math.sin(leap * Math.PI / 2) * 15 : calm ? 0 : trick && trick.name === "hop" ? Math.abs(Math.sin(tt * Math.PI * 2)) * 16
                 : p.walking ? Math.abs(Math.sin(now / 95 + p.seed)) * 3
                 : party ? Math.abs(Math.sin(now / 150)) * 6
                 : now - p.hopFrom < 420 ? Math.sin((now - p.hopFrom) / 420 * Math.PI) * 7 : 0;
-      const x = Math.round(p.x + run);
+      const x = Math.round(hoop ? hoopX : p.x + run);
       const sleepy = m.move === "nap" && now < m.until || m.rest === "sit" || trick && trick.name === "nap" || now < (p.napUntil || 0);
       const turned = trick && trick.name === "spin" && !calm ? Math.floor(tt * 8) % 2 === 1 : false;
       g.fillStyle = "#234a3526";
@@ -961,7 +969,7 @@ const PalStage = (() => {
         g.fillStyle = "#1b1530"; g.fillRect(Math.round(bx) - 3, Math.round(by) - 3, 6, 6);
         g.fillStyle = "#c8f03c"; g.fillRect(Math.round(bx) - 2, Math.round(by) - 2, 4, 4);
       }
-      const facing = fetching ? (dir < 0) !== back : p.flip !== turned;
+      const facing = hoop ? (trick.dir < 0) !== (tt >= .6) : fetching ? (dir < 0) !== back : p.flip !== turned;
       g.save(); g.translate(x, base - Math.round(hop)); g.scale(facing ? -1 : 1, sleepy ? .88 : 1);
       g.drawImage(art, -art.width / 2, -art.height + 2);
       const hat = p.hat && WEAR_SPRITES[p.hat];
@@ -1478,7 +1486,7 @@ const PalStage = (() => {
         floatUp("💕 " + m.pet.name, m.pet.x, roomBase(m.pet) - 40);
         if (sound || e.by === state.you) SFX.play(PET_VOICE[m.pet.kind] || "pop");
       } else if (e.kind === "pettrick" && m && m.pet) {
-        m.pet.trick = {name: e.name, from: now};
+        m.pet.trick = {name: e.name, from: now, at: e.at, deep: e.deep, x0: m.pet.x};
         const top = roomBase(m.pet) - 40;
         if (e.name === "love") { m.pet.loveUntil = now + 1600; floatUp("💕", m.pet.x, top); }
         else if (e.name === "nap") floatUp("💤", m.pet.x, top);

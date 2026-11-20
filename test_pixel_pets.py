@@ -9,6 +9,12 @@ from test_pixel_more_fun import Room
 
 
 class Pets(Room):
+    def setUp(self):
+        super().setUp()
+        shiny = patch.object(server.random, "randrange", return_value=1)       # no surprise shiny pets, unless a test asks
+        shiny.start()
+        self.addCleanup(shiny.stop)
+
     def pet(self, p, **data):
         return server.room_do(p, dict(data, what="pet"))
 
@@ -196,6 +202,15 @@ class Pets(Room):
         texts = [s["text"] for s in server.pixel_recap_shoutouts(day, day["kids"])]
         self.assertTrue(any("Ben gave friends' pets 3 pats" in t for t in texts), texts)
 
+    def test_the_hoop_in_the_pet_park_sends_where_it_is(self):
+        self.hatch(self.mia)
+        self.assertTrue(self.pet(self.mia, do="trick", name="hop", at=500, deep=.18)["ok"])
+        e = self.events("pettrick")[-1]
+        self.assertEqual((e["at"], e["deep"]), (500, .18))
+        self.clock += pixel.PAT_GAP
+        self.pet(self.mia, do="trick", name="hop", at=10 ** 9, deep=5)       # off the world: just a hop
+        self.assertNotIn("at", self.events("pettrick")[-1])
+
     def test_forged_requests_are_turned_away_not_crashing(self):
         self.hatch(self.mia)
         for data in ({"do": "buy", "egg": ["egg"]}, {"do": "buy", "egg": {"a": 1}}, {"do": "hat", "pet": 0, "hat": ["tophat"]},
@@ -315,6 +330,27 @@ class PetChapterOrder(unittest.TestCase):
             entry = server.pixel_entry(server.players["kid"])
             self.assertEqual(pixel.LEVEL_ORDER[server.pixel_frontier(entry)], "l2")
             self.assertTrue(server.pixel_is_open(entry, "e1"))
+
+
+class PetPark(unittest.TestCase):
+    def test_the_pet_park_is_a_place_in_every_list(self):
+        self.assertEqual(pixel.HANG_REWARDS[-1], {"kind": "place", "key": "petpark", "name": "🐾 Pet Park"})
+        self.assertIn("petpark", pixel.HANG_WORLD)
+        self.assertIn("petpark", pixel.CHEST_SPOTS)
+        self.assertIn("petpark", pixel.CHEST_TIER)
+        self.assertIn("petpark", server.PLACE_WORDS)
+        self.assertEqual([k for k in pixel.HANG_FINDS if k.startswith("petpark")], ["petpark0", "petpark1", "petpark2"])
+        for page, needle in (("pixel_hangout.js", "    petpark: {"), ("pixel_room.js", "petpark: ["), ("pixel_show.html", "petpark:"),
+                             ("pixel_teacher.html", "petpark:"), ("pixel_stage.js", "petpark:")):
+            with open(page, encoding="utf-8") as f:
+                self.assertIn(needle, f.read(), page)
+
+    def test_a_class_past_every_reward_has_it_already_and_still_gets_eggs(self):
+        saved = server.pixel_class
+        self.addCleanup(lambda: setattr(server, "pixel_class", saved))
+        server.pixel_class = {"hang": {"points": 6, "level": 11}}       # your class
+        self.assertIn("petpark", server.hang_places())
+        self.assertEqual(server.hang_view()["next"], "🥚 A spotty egg for everyone")
 
 
 class Daily(Room):

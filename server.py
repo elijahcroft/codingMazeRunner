@@ -8718,7 +8718,7 @@ def room_find(p, spot, key):
 
 
 PLACE_WORDS = {"park": "Park", "wedding": "Wedding", "beach": "Beach", "night": "Night", "snowy": "Snowy hill", "candy": "Candy land", "space": "Outer space",
-               "sea": "Under the sea", "village": "Snow Village"}
+               "sea": "Under the sea", "petpark": "Pet Park", "village": "Snow Village"}
 
 
 def chests_today(entry):
@@ -9436,7 +9436,13 @@ def room_pet(p, spot, data):
         if now - spot.get("tricked", 0) < pixel.PAT_GAP:
             return {"error": "wait"}
         spot["tricked"] = now
-        room_event("pettrick", seat=seat, name=name)
+        at = data.get("at")          # 🐾 the Pet Park's hoop: the pet runs over and jumps through it
+        deep = data.get("deep")
+        if isinstance(at, (int, float)) and not isinstance(at, bool) and name == "hop" and 0 <= at <= room_width(spot):
+            deep = deep if isinstance(deep, (int, float)) and not isinstance(deep, bool) and 0 <= deep <= 1 else None
+            room_event("pettrick", seat=seat, name=name, at=round(at), deep=deep)
+        else:
+            room_event("pettrick", seat=seat, name=name)
         pet_love(p, spot, entry["pet_out"], 1)
         return dict(pets_view(entry), ok=True)
     if do == "list":

@@ -16,14 +16,14 @@ def source(name):
 
 class Rewards(unittest.TestCase):
     def test_the_last_two_rewards_are_a_class_gift_then_the_sea(self):
-        gift, place = pixel.HANG_REWARDS[-2:]
+        gift, place = pixel.HANG_REWARDS[-3:-1]        # 🐾 the Pet Park came after the sea (Nov 20)
         self.assertEqual(gift["kind"], "gift")
         self.assertEqual(gift["key"], "bubblehelmet")
         self.assertTrue(pixel.GIFTS[gift["key"]].get("class"))
         self.assertEqual(pixel.GIFTS[gift["key"]]["slot"], "hat")
         self.assertEqual(place, {"kind": "place", "key": "sea", "name": "Under the sea"})
-        self.assertEqual(pixel.HANG_WORLD[-1], "sea")
-        self.assertEqual(pixel.HANG_REWARDS[-1]["name"], "Under the sea")
+        self.assertEqual(pixel.HANG_WORLD[-2:], ("sea", "petpark"))
+        self.assertEqual(pixel.HANG_REWARDS[-2]["name"], "Under the sea")
 
     def test_the_bubble_helmet_has_hat_art_and_the_sea_has_a_bubbles_toy(self):
         self.assertIn("bubblehelmet:", source("pixel_stage.js"))
