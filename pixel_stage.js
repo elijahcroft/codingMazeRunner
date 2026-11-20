@@ -1583,6 +1583,7 @@ const PalStage = (() => {
         if (sound) SFX.climb(e.combo);
       } else if (e.kind === "party") {
         for (const pal of state.room) { pal.move = "dance"; pal.moveFrom = now; pal.until = now + 8000; }
+        for (const pet of [...homePets, ...state.room.map(m => m.pet).filter(Boolean)]) { pet.loveUntil = now + 4000; pet.hopFrom = now; }     // 🐾 the pets party too
         roomFx("confetti", state.camX + W / 2);
         setTimeout(() => { if (state.room) roomFx("confetti", state.camX + W / 2); }, 1400);
         if (state.you || hooks.everySound) SFX.play("party");
