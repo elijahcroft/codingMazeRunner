@@ -232,6 +232,27 @@ class ChapterEgg(Room):
         self.assertEqual(entry["eggs"][-1], {"egg": "egg", "warm": 0})
 
 
+class PartyEggs(Room):
+    def test_after_the_last_reward_each_party_is_an_egg_for_everyone(self):
+        meter = server.hang_meter()
+        meter.update(level=len(pixel.HANG_REWARDS), points=0)
+        self.assertEqual(server.hang_view()["next"], "🥚 A spotty egg for everyone")
+        mia, ben = server.pixel_entry(self.mia), server.pixel_entry(self.ben)
+        server.hang_fill(pixel.party_goal(meter["level"]))
+        self.assertEqual(meter["eggs"], 1)
+        self.assertEqual(self.events("party")[-1]["reward"]["kind"], "egg")
+        self.assertEqual(self.pet(self.mia, do="list")["eggs"][-1], {"egg": "spotty", "warm": 0})
+        self.assertEqual(len(self.pet(self.mia, do="list")["eggs"]), 2)        # only once
+        for _ in range(2):
+            server.hang_fill(pixel.party_goal(meter["level"]))
+        self.assertEqual(server.hang_view()["next"], "🥚 A spotty egg for everyone")
+        server.pixel_state(self.ben)              # Ben was away for all three: he gets the last two
+        self.assertEqual([e["egg"] for e in ben["eggs"]], ["egg", "spotty", "golden"])
+
+    def pet(self, p, **data):
+        return server.room_do(p, dict(data, what="pet"))
+
+
 class Daily(Room):
     def daily(self, p):
         return server.room_do(p, {"what": "daily"})

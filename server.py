@@ -6458,6 +6458,7 @@ def pixel_shop_nudge(entry):
 
 def pixel_state(p):
     entry = pixel_entry(p)
+    party_eggs_sync(entry)
     pixel_day_touch(p)
     frontier = pixel_frontier(entry)
     return {"you": {"name": p["name"]}, "news": int(entry.get("news", 0) >= pixel.NEWS),
@@ -6984,8 +6985,27 @@ def hang_width():
 
 def hang_view():
     meter = hang_meter()
-    coming = pixel.HANG_REWARDS[meter["level"]] if meter["level"] < len(pixel.HANG_REWARDS) else None
+    coming = pixel.HANG_REWARDS[meter["level"]] if meter["level"] < len(pixel.HANG_REWARDS) else party_egg_reward(meter.get("eggs", 0) + 1)
     return {"points": meter["points"], "goal": pixel.party_goal(meter["level"]), "next": coming["name"] if coming else None}
+
+
+def party_egg_reward(n):
+    egg = pixel.party_egg(n)
+    return {"kind": "egg", "key": egg, "name": f"🥚 A {pixel.EGGS[egg]['name'].lower()} for everyone"}
+
+
+def party_eggs_sync(entry):
+    """🥚 Hands a student the class's party eggs they haven't had yet. True if there were any."""
+    have, got = hang_meter().get("eggs", 0), entry.get("party_eggs", 0)
+    if got >= have:
+        return False
+    new = list(range(got + 1, have + 1))[-pixel.PARTY_EGGS_AT_ONCE:]
+    for n in new:
+        if len(entry["eggs"]) < pixel.EGG_MAX and len(entry["pets"]) + len(entry["eggs"]) < pixel.PET_MAX:
+            entry["eggs"].append({"egg": pixel.party_egg(n), "warm": 0})
+    entry["party_eggs"] = have
+    pixel_save_soon()
+    return True
 
 
 def hang_fill(points):
@@ -6995,6 +7015,9 @@ def hang_fill(points):
     while meter["points"] >= pixel.party_goal(meter["level"]):
         meter["points"] -= pixel.party_goal(meter["level"])
         reward = pixel.HANG_REWARDS[meter["level"]] if meter["level"] < len(pixel.HANG_REWARDS) else None
+        if not reward:          # every reward is in: an egg for everyone
+            meter["eggs"] = meter.get("eggs", 0) + 1
+            reward = party_egg_reward(meter["eggs"])
         meter["level"] += 1
         pixel_feed_add(f"🎉 Class party!{' New: ' + reward['name'] if reward else ''}")
         if reward:
@@ -9383,6 +9406,7 @@ def room_pet(p, spot, data):
         pet_love(p, spot, entry["pet_out"], 1)
         return dict(pets_view(entry), ok=True)
     if do == "list":
+        party_eggs_sync(entry)
         return dict(pets_view(entry), ok=True)
     return {"error": "bad"}
 

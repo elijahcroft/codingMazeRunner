@@ -1023,6 +1023,7 @@ function roomEvent(e, you) {
   } else if (e.kind === "party") {
     banner(`🎉 CLASS PARTY! 🎉${e.reward ? `<small>New for everyone: ${esc(e.reward.name)}</small>` : ""}`, 6000, true);
     if (e.reward && e.reward.kind === "gift" && !S.hang.gifts.includes(e.reward.key)) S.hang.gifts.push(e.reward.key);
+    if (e.reward && e.reward.kind === "egg") tap("pet", {do: "list"}).then(out => { if (out && out.ok) { petTake(out); if (roomPane === "pets") buildRoomButtons(); } });
     if (roomPane === "me") buildRoomButtons();
   } else if (e.kind === "photo") {             // a class photo, or a wedding/fashion keepsake for the projector
     if (!e.style) {

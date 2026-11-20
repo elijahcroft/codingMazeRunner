@@ -2681,7 +2681,11 @@ EGGS = {"egg": {"name": "Pet egg", "price": 40, "icon": "🥚"},
 PET_ALIASES = {"dog": "puppy", "cat": "kitten", "pig": "piggy", "piglet": "piggy", "rabbit": "bunny", "chicken": "chick",
                "duck": "chick", "bird": "owl", "star cat": "starcat", "baby dragon": "dragon", "rainbow slime": "slime"}
 PET_WARM = 5               # taps to hatch an egg
-CHAPTER_EGG_SPOTTY = 3     # finishing a whole chapter gives an egg: a spotty one from this chapter on
+CHAPTER_EGG_SPOTTY = 3
+# 🎉 Once the class party meter has brought every reward, each full meter is an egg for everyone:
+# spotty, and every third one golden. A child gets the ones they missed next time they come (up to 2).
+PARTY_EGG_GOLDEN = 3
+PARTY_EGGS_AT_ONCE = 2     # finishing a whole chapter gives an egg: a spotty one from this chapter on
 PET_MAX = 30               # pets one student can keep
 EGG_MAX = 6                # eggs waiting at once
 PAT_GAP = 1                # seconds between pats
@@ -3105,6 +3109,11 @@ def chest_chips(job):
 def chest_job(place, day):
     """Today's puzzle for the chest in this place."""
     return random.Random(f"chest {day} {place}").choice(CHEST_JOBS[CHEST_TIER[place]])
+
+
+def party_egg(n):
+    """The n-th party egg (from 1)."""
+    return "golden" if n % PARTY_EGG_GOLDEN == 0 else "spotty"
 
 
 def party_goal(level):
