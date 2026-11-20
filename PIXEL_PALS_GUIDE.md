@@ -48,6 +48,7 @@ Each student sees a one-time **✨ New in the Hang out!** card with Show me butt
 | 💒 Hold a wedding | Go to the Wedding garden → 🎉 Party → Hold a wedding | Nothing; a 📸 Class photo waits until it's over |
 | 🖼️ Class mural | 🖼️ Art → Class mural (the board on the Park wall) | Teacher page mural card: 🧽 Clear, remove one student's squares, 💾 Download PNG |
 | 🎨 Paint a picture, 🏛️ Museum | 🖼️ Art → 🎨 Paint a picture; the Museum opens at the class party after the 🐾 Pet Park | Teacher page 🏛️ Museum card: 👀 Look at the paintings, 🗑 Take one down (every copy goes too) |
+| 🛒 Market | ✏️ Make → a thing → 🛒 Sell it at my stall; ✏️ Make → 🛒 Market, or click a stall in the 🛒 Market place, to buy | Nothing yet |
 | 🏠 Open house | Their own home → 🏠 Home → 🎉 Open house (3 things out first) | Nothing; Close the Hang out ends it |
 | 👗 Dress Up chapter | 💻 Code, right after My Move: `wear("crown")` | Shows as its own tile in 📊 Where the class is |
 | 🎂 Birthday party | (teacher only) | Teacher page → 🎂 Birthday! for a student who is in the Hang out |
@@ -389,6 +390,17 @@ later visit.
   clicking one opens it, and the easel there opens 🎨 Paint. On `/pixel/teacher` the 🏛️ Museum card
   lists every painting in it with real names, and **🗑 Take it down** removes it and every copy of
   it from everyone's homes.
+- **🛒 The Market:** a place in the Hang out, open from the start, with four striped stalls. A
+  student clicks a thing in **✏️ Make → 🎒 My things** (one they drew, or one they were given or
+  bought), then **🛒 Sell it at my stall** and picks a price: 5, 10, 15, 20 or 30 coins. Up to 3
+  things go on a stall at once. While a thing is on the stall it's put away (not worn, held or
+  out at home) until they **📦 Take it back**. **✏️ Make → 🛒 Market** lists every stall; buying
+  needs the buyer to be in the Market (a **🏃 Go to the Market** button takes them). The buyer
+  gets the thing itself, not a copy: it leaves the seller's bag, and all the coins go to the
+  seller, who gets a banner ("Ben bought your cookie!") even if they were away. Like the Museum,
+  coins only move between students. The four stalls in the world show the sellers who put
+  something out most recently, with their name over the stall and their things on the counter;
+  clicking one walks the pal there and opens its list.
 - **💎 Gems:** three in each place. Each student finds their own. All of them earns
   Treasure Hunter.
 - **🧰 Code chests:** one treasure chest in each place, opened only with code. A shut chest

@@ -655,7 +655,7 @@ const PalStage = (() => {
 
     const BUDDY_SPOTS = [[-34, .12], [34, .12], [-58, -.1]];
     const DUST = {park: "#d9c594", wedding: "#fbd3e0", beach: "#e9d29a", night: "#5d8f88", snowy: "#ffffff", village: "#ffffff",
-                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", museum: "#e2d6c0", home: "#d9b98a"};
+                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", market: "#eadcc0", museum: "#e2d6c0", home: "#d9b98a"};
     const worldW = () => (state.places || ["park"]).length * W;
     const clampX = x => Math.max(8, Math.min(worldW() - 8, x)), clampY = y => Math.max(0, Math.min(1, y));
     function placedThing(p) {
@@ -1432,6 +1432,7 @@ const PalStage = (() => {
     function roomApply(e, sound) {
       if (e.kind === "mural") { applyMural(e); return; }
       if (e.kind === "museum") { state.museum = e.wall || []; return; }     // 🏛️ the frames on the Museum's wall
+      if (e.kind === "market") { state.market = e.stalls || []; return; }   // 🛒 who sells at the Market's stalls, and what
       if (!state.room) return;
       const m = state.room.find(x => x.seat === e.seat), now = performance.now();
       if (e.kind === "join") {
@@ -2134,6 +2135,7 @@ const PalStage = (() => {
         stage.state.home = data.home || null;
         if (data.mural) stage.state.mural = data.mural;     // the full picture comes with a snapshot; later events patch it
         if (data.museum) stage.state.museum = data.museum;
+        if (data.market) stage.state.market = data.market;
         if (data.members) stage.roomStart(data, data.you);
         for (const e of data.events) stage.roomApply(e, everySound || e.seat === data.you);
         const missing = data.game_members && stage.roomSync(data.game_members, data.you);

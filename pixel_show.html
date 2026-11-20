@@ -220,7 +220,7 @@ stage.state.scene = "park";
 stage.roomHooks({everySound: true});
 
 // ---- The camera: Auto goes to whoever's up to something, or you can drive -------------------
-const PLACE_W = PalStage.W, PLACE_WORD = {home: "🏠 Home", park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", museum: "🏛️ Museum", village: "❄️ Snow Village"};
+const PLACE_W = PalStage.W, PLACE_WORD = {home: "🏠 Home", park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", market: "🛒 Market", museum: "🏛️ Museum", village: "❄️ Snow Village"};
 const cam = {mode: "auto", seat: null, x: 0, moveOn: 0, loc: 0};
 let people = [], homeName = "", homeRooms = [], homeData = null, watcher = null, game = null;
 let muralChangedAt = 0, muralShowNext = 0, lastMuralKey = "";     // 🖼️ gentle Auto visits, at most every 45 s
