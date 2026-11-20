@@ -51,7 +51,7 @@ class News(unittest.TestCase):
         self.assertNotIn("news", server.room_view(None, -1))       # never on the projector
 
         self.assertTrue(server.pixel_post("/pixel/news", {"id": mia["id"]})["ok"])
-        self.assertEqual(server.pixel_entry(mia)["news"], 1)
+        self.assertEqual(server.pixel_entry(mia)["news"], pixel.NEWS)
         self.assertEqual(server.pixel_state(mia)["news"], 1)
         self.assertEqual(server.room_view(mia, -1)["news"], 1)
         self.assertTrue(server.pixel_post("/pixel/news", {"id": mia["id"]})["ok"])   # once only, no error
@@ -61,7 +61,7 @@ class News(unittest.TestCase):
         self.assertTrue(server.pixel_post("/pixel/news", {"id": mia["id"]})["ok"])
         server.players = {}                    # a server restart reads the save file
         server.load_state()
-        self.assertEqual(server.players[mia["id"]]["pixel"]["news"], 1)
+        self.assertEqual(server.players[mia["id"]]["pixel"]["news"], pixel.NEWS)
         self.assertEqual(server.pixel_state(server.players[mia["id"]])["news"], 1)
 
     def test_a_student_who_never_opened_it_stays_pending(self):

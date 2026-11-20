@@ -6,9 +6,19 @@
 const PalStage = (() => {
   const W = 320, H = 180, FLOOR = 158;
   const spotX = spot => 26 + spot * 26.8;
-  // In the Hang out, y runs from the back of the ground (0) to the front (1).
-  const GROUND_TOP = 128, GROUND_DEEP = 42;
+  // In the Hang out, y runs from the back of the ground (0) to the front (1). The ground is
+  // deep, like a little stage set: a pal at the back stands higher up the picture and is
+  // drawn smaller, and grows as it walks to the front. Everything that turns a depth into
+  // a spot on the screen (or a click back into a depth) goes through these.
+  const GROUND_TOP = 104, GROUND_DEEP = 66, FAR = .64;
   const groundOf = m => GROUND_TOP + m.y * GROUND_DEEP;
+  const depthAt = screenY => Math.max(0, Math.min(1, (screenY - GROUND_TOP) / GROUND_DEEP));
+  const scaleAt = y => FAR + (1 - FAR) * Math.max(0, Math.min(1, y));
+  // In the Hang out the stage is drawn at twice the picture's size (`sharp`), so a pal at the
+  // back keeps even pixels: its pixel size is rounded to a whole number of half pixels. A
+  // crowd is drawn at the picture's own size, which slow laptops need with that many pals,
+  // and so is everything outside the Hang out.
+  const snapScale = (y, px, sharp) => { const s = scaleAt(y), n = sharp * px; return n >= 4 ? Math.max(1, Math.round(n * s)) / n : s; };
   // Calm mode: fewer bits flying about, and nothing shakes or flashes.
   let calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   try { const saved = localStorage.getItem("pixelCalm"); if (saved !== null) calm = saved === "1"; } catch (_) {}
@@ -43,6 +53,15 @@ const PalStage = (() => {
       tada: () => notes([523, 659, 784, 1047], .09, .22),
       meow: () => { tone(620, 0, .14, "sawtooth", .03, 260); tone(880, .14, .24, "sawtooth", .03, -420); },
       drum: () => { tone(120, 0, .14, "sine", .14, -70); tone(120, .2, .14, "sine", .14, -70); },
+      // 🐾 pet voices, soft and short
+      woof: () => { tone(330, 0, .09, "square", .03, -120); tone(300, .13, .1, "square", .03, -120); },
+      peep: () => notes([1568, 1760], .08, .07, "triangle"),
+      oink: () => { tone(200, 0, .12, "sawtooth", .03, 60); tone(180, .15, .12, "sawtooth", .03, 60); },
+      ribbit: () => { tone(140, 0, .06, "square", .03, 40); tone(160, .08, .1, "square", .03, 60); },
+      hoot: () => { tone(420, 0, .18, "sine", .06, -40); tone(400, .26, .22, "sine", .06, -40); },
+      squeak: () => tone(1300, 0, .08, "triangle", .04, 500),
+      roar: () => tone(160, 0, .3, "sawtooth", .03, 260),
+      chime: () => notes([1047, 1319, 1568, 2093], .06, .25, "triangle"),
       whoosh: () => tone(220, 0, .3, "sawtooth", .025, 900),
       yay: () => notes([659, 784, 988, 1319, 988, 1319], .07, .1),
       bells: () => { notes([1319, 1047, 1319, 1047, 1319, 1047], .24, .55, "sine"); },
@@ -147,6 +166,10 @@ const PalStage = (() => {
     // from the shop
     beanie: {rows: ["...www...", "...www...", "..rrrrr..", ".yyyyyyy.", "ggggggggg", "bbbbbbbbb", "kkkkkkkkk"], ink: {w: "#ffffff", r: "#ff5fa2", y: "#ffd93b", g: "#35d0bd", b: "#7ab8ff", k: "#3a3358"}},
     bunny: {rows: [".kk...kk.", "kwwk.kwwk", "kwpk.kpwk", "kwpk.kpwk", "kwpk.kpwk", "kwpk.kpwk", "kwwk.kwwk", ".kk...kk."], ink: {k: "#3a3358", w: "#ffffff", p: "#ff8fc7"}},
+    kittyband: {rows: ["k.......k", "kk.....kk", "kpk...kpk", "kppk.kppk", "kkkkkkkkk", "rrrrrrrrr"], ink: {k: "#f2a33a", p: "#fff2a6", r: "#ff5fa2"}},
+    pawglasses: {rows: [".k.k...k.k.", "kkkkk.kkkkk", "kwwwkkkwwwk", "kwkwk.kwkwk", ".kkk...kkk."], ink: {k: "#c2258c", w: "#ffc9e3"}},
+    puppyears: {rows: [".kkk.....kkk.", "kdddk...kdddk", "kdddk...kdddk", "kddk.....kddk", "kddk.....kddk", ".kk.......kk."], ink: {k: "#3a2418", d: "#a0683e"}},
+    pawcrown: {rows: ["k...k...k", "ky.kyk.yk", "kyykyykyk", "kypypypyk", "kyypppyyk", "kyypppyyk", "kkkkkkkkk"], ink: {k: "#8a5a00", y: "#ffd93b", p: "#ff7fa5"}},
     catears: {rows: ["k.......k", "kk.....kk", "kpk...kpk", "kppk.kppk", "kkkkkkkkk"], ink: {k: "#3a3358", p: "#ff8fc7"}},
     pirate: {rows: ["...kkkkk...", "..kkkkkkk..", ".kkkwkwkkk.", ".kkkkwkkkk.", "kkkkwkwkkkk", "kkkkkkkkkkk", "yyyyyyyyyyy"], ink: {k: "#1b1530", w: "#ffffff", y: "#ffd93b"}},
     halo: {rows: [".yyyyyyy.", "yy.....yy", ".yyyyyyy.", ".........", "........."], ink: {y: "#ffd93b"}},
@@ -218,9 +241,31 @@ const PalStage = (() => {
                        notespark: ["#7a3fe4", "#ff5fa2", "#ffd93b", "#ffffff"],
                        letterspark: ["#ff5fa2", "#7ab8ff", "#ffd93b", "#8ee06b"],
                        givespark: ["#ff9a3c", "#ffd93b", "#7ab8ff", "#ffffff"],
-                       glamspark: ["#ff5fa2", "#ffd93b", "#c5a3ff", "#ffffff"]};
+                       glamspark: ["#ff5fa2", "#ffd93b", "#c5a3ff", "#ffffff"], pawspark: ["#8a5a3c", "#ffb3c8", "#ffffff", "#d9a066"],
+                       bonespark: ["#ffffff", "#f3ead2", "#d9a066"]};
   const FRIEND_INK = {cat: "#ffc266", bunny: "#c5a3ff", kid: "#7ab8ff", bean: "#8ee06b"};
   const FRIEND_ART = {cat: "Cat", bunny: "Bunny", kid: "Kid", bean: "Bean"};
+  // 🐾 Pets (pixel.py PETS): one chibi template, drawn by ~/pixel-night5/pets_art.py. 14 wide, 16 tall.
+  const PET_ART = {"puppy":{"rows":["..............","..............","..............","..............","kkkkkkkkkkkkkk","kEkHHHHHHHHkEk","kEHHHHHHHHHHEk","kEHHeHHHHeHHEk",".kHcHHmmHHcHk.","..kHHHHHHHHkk.","...kBBBBBBk.H.","..kBBBBBBBBkk.","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#d9a066","E":"#8a5a3c","H":"#d9a066","b":"#fff3dc","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#1b1530"}},"kitten":{"rows":["..............","..............","..k........k..","..kpk....kpk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHHmmHHcHk.","..kHHHHHHHHkk.","...kBBBBBBk.Bk","..kBBBBBBBBkBk","..kBBbbbbBBkBk","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#9aa3b5","H":"#9aa3b5","b":"#ffffff","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ff8fc7","p":"#ff8fc7"}},"bunny":{"rows":["...kk....kk...","..kHpk..kpHk..","..kHpk..kpHk..","..kHpk..kpHk..","...kkkkkkkk...","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHHmmHHcHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBkbk","..kBBbbbbBBkk.","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#ffffff","H":"#ffffff","b":"#ffe6ef","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ff8fc7","p":"#ff8fc7"}},"hamster":{"rows":["..............","..............","..............","..kk......kk..",".kpkkkkkkkkpk.","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kbcbbmmbbcbk.","..kbbbbbbbbk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#f0a95a","H":"#f0a95a","b":"#fff3dc","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#1b1530","p":"#ff8fc7"}},"chick":{"rows":["..............","..............","......k.......",".....kHk......","...kkkkkkkk...","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHmmmmHcHk.","..kHHHHHHHHk..","...kBBBBBBk...",".kBBBBBBBBBBk.",".kBBBbbbbBBBk.","..kBBbbbbBBk..","...kBBBBBBk...","....oo..oo...."],"ink":{"B":"#ffd93b","H":"#ffd93b","b":"#fff7c2","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ff9a3b","o":"#ff9a3b"}},"frog":{"rows":["..............","..............","..............","..kkk....kkk..",".kwwwkkkkwwwk.",".kwekHHHHkwek.",".kHHHHHHHHHHk.",".kHHHHHHHHHHk.",".kHcmmmmmmcHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#5bc84b","H":"#5bc84b","b":"#c8f0a0","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#e8294f","w":"#ffffff"}},"turtle":{"rows":["..............","..............","..............","..............","...kkkkkkkk...","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHHmmHHcHk.","..kHHHHHHHHk..","..kkkkkkkkkk..",".kBbBbBbBbBbk.","kHkbBbBbBbBkHk","kHkBbBbBbBbkHk",".kkkkkkkkkkkk.","..kHk....kHk.."],"ink":{"B":"#3e9a4a","H":"#8ed06b","b":"#7ccf63","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#2a6a30"}},"piggy":{"rows":["..............","..............","..............","..kk......kk..","..kpkkkkkkpk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHrrrrHcHk.","..kHHrrrkHHk..","...kBBBBBBk...","..kBBBBBBBBkBk","..kBBbbbbBBkk.","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#ffb3c8","H":"#ffb3c8","b":"#ffd6e2","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","p":"#ff7fa5","r":"#ff7fa5"}},"fox":{"rows":["..............","..............","..k........k..","..kpk....kpk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kwcwwmmwwcwk.","..kwwwwwwwwk..","...kBBBBBBk.k.","..kBBBBBBBBkBk","..kBBbbbbBBkBk","..kBBbbbbBBkBw","...kBkkkkBk.kk","...kk....kk..."],"ink":{"B":"#f07a2a","H":"#f07a2a","b":"#ffffff","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#1b1530","p":"#1b1530","w":"#ffffff"}},"panda":{"rows":["..............","..............","..kkk....kkk..",".kEEEk..kEEEk.",".kEEkkkkkkEEk.","..kHHHHHHHHk..",".kHddHHHHddHk.",".kHdeHHHHedHk.",".kHcHHmmHHcHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#1b1530","E":"#1b1530","H":"#ffffff","b":"#ffffff","c":"#ff8fc7","d":"#1b1530","e":"#ffffff","k":"#1b1530","m":"#1b1530"}},"penguin":{"rows":["..............","..............","..............","..............","...kkkkkkkk...","..kHHHHHHHHk..",".kHHwwHHwwHHk.",".kHwewwwwewHk.",".kHcwwmmwwcHk.","..kHwwwwwwHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...oo....oo..."],"ink":{"B":"#2a3a5c","H":"#2a3a5c","b":"#ffffff","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ff9a3b","o":"#ff9a3b","w":"#ffffff"}},"owl":{"rows":["..............","..............","..............","..kk......kk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHwwwHHwwwHk.",".kHwewHHwewHk.",".kHwwwmmwwwHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...oo....oo..."],"ink":{"B":"#a0723e","H":"#a0723e","b":"#e8d2a8","e":"#1b1530","k":"#1b1530","m":"#ffb02e","o":"#ffb02e","w":"#ffffff"}},"axolotl":{"rows":["..............","..............","..............","..............","g..kkkkkkkk..g",".gkHHHHHHHHkg.","gkHHHHHHHHHHkg",".kHHeHHHHeHHk.","gkHcHHmmHHcHkg","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#ffa8c8","H":"#ffa8c8","b":"#ffd6e4","c":"#ff8fc7","e":"#1b1530","g":"#ff5f9a","k":"#1b1530","m":"#c2457a"}},"koala":{"rows":["..............","..............",".kkk......kkk.","kEEEk....kEEEk","kEEEkkkkkkEEEk",".kkHHHHHHHHkk.",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHmmmmHcHk.","..kHHHmmHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#a8a8b8","E":"#e8e8f0","H":"#a8a8b8","b":"#e8e8f0","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#3a3358"}},"unicorn":{"rows":["......kk......","......ky......","..k..kyyk..k..","..kpk.kk.kuk..","..kHkkkkkkHk..",".pkHHHHHHHHku.","ukHHHHHHHHHHkp","pkHHeHHHHeHHk.","ukHcHHmmHHcHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBku.","..kBBbbbbBBkp.","..kBBbbbbBBku.","...kBkkkkBk.p.","...kk....kk..."],"ink":{"B":"#ffffff","H":"#ffffff","b":"#fff0f7","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ff8fc7","p":"#ff8fc7","u":"#9ad2ff","y":"#ffd93b"}},"dragon":{"rows":["..............","..............","..kk......kk..","..kyk....kyk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHHmmHHcHk.","..kHHHHHHHHk..","k..kBBBBBBk..k","okkBBBBBBBBkko","ookBBbbbbBBkoo","k.kBBbbbbBBkBk","...kBkkkkBk.k.","...kk....kk.k."],"ink":{"B":"#5bc84b","H":"#5bc84b","b":"#ffe08a","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#2a6a30","o":"#ff7fa5","y":"#ffd93b"}},"starcat":{"rows":["............y.","...........yyy","..k........ky.","..kpk....kpk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHHmmHHcHk.","..kHHHyHHHHk..","...kBBBBBBk.yk","..kBBBBByBBkBk","..kBybbbbBBkBk","..kBBbbbbBBkk.","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#8f7bff","H":"#8f7bff","b":"#c9beff","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#ffd93b","p":"#ffd93b","y":"#ffd93b"}},"slime":{"rows":["..............","..............","..............","..............","..............","......kkk.....","....kkrrrkk...","...krwrrrrrk..","..koooooooook.","..kyyeyyyeyyk.",".kgcggmmgggcgk",".kgggggggggggk",".kuuuuuuuuuuuk",".kvvvvvvvvvvvk","..kkkkkkkkkkk.",".............."],"ink":{"c":"#ff8fc7","e":"#1b1530","g":"#5bd08b","k":"#1b1530","m":"#1b1530","o":"#ffa040","r":"#ff5f7a","u":"#7ab8ff","v":"#c5a3ff","w":"#ffffff","y":"#ffd93b"}},"polarbear":{"rows":["..............","..............","..kkk....kkk..",".kEEEk..kEEEk.",".kEEkkkkkkEEk.","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHmmmmHcHk.","..kHHHmmHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#f6f8ff","E":"#dfe6f4","H":"#f6f8ff","b":"#e2e9f6","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#1b1530"}},"arcticfox":{"rows":["..............","..............","..k........k..","..kpk....kpk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kwcwwmmwwcwk.","..kwwwwwwwwk..","...kBBBBBBk.k.","..kBBBBBBBBkBk","..kBBbbbbBBkBk","..kBBbbbbBBkBp","...kBkkkkBk.kk","...kk....kk..."],"ink":{"B":"#ffffff","H":"#ffffff","b":"#e8f0fb","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","m":"#1b1530","p":"#bcd0ea","w":"#e8f0fb"}},"snowowl":{"rows":["..............","..............","..............","..kk......kk..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHwwwHHwwwHk.",".kHwewHHwewHk.",".kHwwwmmwwwHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBdBBBBdBk..","..kBBdbbdBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...oo....oo..."],"ink":{"B":"#ffffff","H":"#ffffff","b":"#eef3fb","d":"#9aa3b5","e":"#1b1530","k":"#1b1530","m":"#ffb02e","o":"#ffb02e","w":"#fff7c2"}},"reindeer":{"rows":[".ak........ka.","aak........kaa",".aak......kaa.","..kak....kak..","..kHkkkkkkHk..","..kHHHHHHHHk..",".kHHHHHHHHHHk.",".kHHeHHHHeHHk.",".kHcHHrrHHcHk.","..kHHHHHHHHk..","...kBBBBBBk...","..kBBBBBBBBk..","..kBBbbbbBBk..","..kBBbbbbBBk..","...kBkkkkBk...","...kk....kk..."],"ink":{"B":"#b07a4a","H":"#b07a4a","a":"#7a5230","b":"#f0dcc0","c":"#ff8fc7","e":"#1b1530","k":"#1b1530","r":"#e8294f"}}};
+  const PET_SPRITES = {};
+  const PET_VOICE = {puppy: "woof", kitten: "meow", bunny: "squeak", hamster: "squeak", chick: "peep", frog: "ribbit", turtle: "pop",
+                     piggy: "oink", fox: "woof", panda: "squeak", penguin: "peep", owl: "hoot", axolotl: "blip", koala: "squeak",
+                     unicorn: "chime", dragon: "roar", starcat: "chime", slime: "boing",
+                     polarbear: "squeak", arcticfox: "woof", snowowl: "hoot", reindeer: "ding"};
+  // 💕 What a pet's love wins it, drawn over the pet's picture at [column, row] of its 14 by 16 art.
+  // 🎀 A collar is a band across the neck (row 10 of the pet's art), and the bell collar has a bell.
+  const PET_COLLARS = {red: ["#e8294f"], blue: ["#2f6fe4"], pink: ["#ff5fa2"], bell: ["#e8294f", "#ffd93b"], gold: ["#ffd93b", "#fff2a6"],
+                       rainbow: ["#ff5fa2", "#ffd93b", "#35d0bd", "#7ab8ff", "#c5a3ff", "#ff9a3c"]};
+  const PET_DRESS = {
+    bow: {at: [0, 2], sprite: rowsSprite(["pp.pp", "pprpp", "pp.pp"], {p: "#ff5fa2", r: "#c2258c"})},
+    crown: {at: [4, 1], sprite: rowsSprite(["y.yy.y", "yyyyyy", "yryyry"], {y: "#ffd93b", r: "#e8294f"})},
+  };
+  function petPicture(kind, scale = 1, shiny = false) {
+    const key = kind + "@" + scale + (shiny ? "*" : ""), art = PET_ART[kind];
+    if (!art) return null;
+    // ✨ A shiny pet has a golden outline.
+    return PET_SPRITES[key] || (PET_SPRITES[key] = rowsSprite(art.rows, shiny ? Object.assign({}, art.ink, {k: "#c98a2e"}) : art.ink, scale));
+  }
 
   function sprite(w, h) {
     const cv = document.createElement("canvas");
@@ -487,9 +532,15 @@ const PalStage = (() => {
 
   // ---- One stage on the page -----------------------------------------------------------
   function create(canvas, host) {
+    let sharp = 1;
     canvas.width = W; canvas.height = H;
     const g = canvas.getContext("2d");
     g.imageSmoothingEnabled = false;
+    function sharpen(k) {
+      if (k === sharp) return;
+      sharp = k;
+      canvas.width = W * k; canvas.height = H * k;
+    }
     let names = [], palW = 64, palVoice = 420, pup = null, palScale = 4, friendPups = {}, started = performance.now();
     let crowd = 0;
     let state, sparks = [], bubbles = {}, run = 0, rate = 1, loop = 0, livePal = null, pace = 1;     // pace: .5 when the page asks for slow shows
@@ -499,10 +550,36 @@ const PalStage = (() => {
               size: 1, visible: true, shakeX: 0, napping: false,
               move: null, moveFrom: 0, jump: 0, mood: null, talk: false, aim: null,
               wear: {}, sparkAt: 0,
-              friend: null, crew: [],
+              friend: null, crew: [], pet: null,
               marks: [], props: {}, score: null, weather: null};
     }
 
+    // 🐾 pet("puppy") on the Code stage: it trots behind the pal and does pet_trick()s.
+    function paintShowPet(s, now) {
+      const p = s.pet, art = petPicture(p.kind, 2);
+      if (!art) return;
+      if (!p.walking) {
+        const side = s.flip ? 1 : -1, want = Math.max(18, Math.min(W - 18, s.x + side * 44));
+        p.x += (want - p.x) * .08;
+        if (Math.abs(want - p.x) > 1) p.flip = want < p.x; else p.flip = s.x < p.x;
+      }
+      const trick = p.trick && now - p.trick.from < 1300 ? p.trick.name : null, tt = trick ? (now - p.trick.from) / 1300 : 0;
+      const hop = calm ? 0 : trick === "hop" ? Math.abs(Math.sin(tt * Math.PI * 2)) * 18
+                : p.walking ? Math.abs(Math.sin(now / 95)) * 3 : 0;
+      const run = trick === "fetch" ? Math.sin(tt * Math.PI) * 60 * (p.x < s.x ? -1 : 1) : 0;
+      const x = Math.round(p.x + run), base = FLOOR + 4;
+      g.fillStyle = "#00000022";
+      g.beginPath(); g.ellipse(x, base, 11, 3, 0, 0, Math.PI * 2); g.fill();
+      if (trick === "fetch") {
+        const out = tt < .5, bx = out ? p.x + (p.x < s.x ? -1 : 1) * 70 * Math.min(1, tt / .35) : x, by = out ? base - 8 - Math.sin(Math.min(1, tt / .35) * Math.PI) * 34 : base - 14;
+        g.fillStyle = "#1b1530"; g.fillRect(Math.round(bx) - 3, Math.round(by) - 3, 6, 6);
+        g.fillStyle = "#c8f03c"; g.fillRect(Math.round(bx) - 2, Math.round(by) - 2, 4, 4);
+      }
+      const spun = trick === "spin" && !calm && Math.floor(tt * 8) % 2 === 1;
+      g.save(); g.translate(x, base - Math.round(hop)); g.scale(p.flip !== spun ? -1 : 1, trick === "nap" ? .86 : 1);
+      g.drawImage(art, -art.width / 2, -art.height + 2);
+      g.restore();
+    }
     function setPal(pal) {
       livePal = pal;
       palScale = Math.max(1, Math.floor(68 / pal.size));
@@ -523,6 +600,8 @@ const PalStage = (() => {
 
     function paint() {
       const s = state;
+      g.setTransform(sharp, 0, 0, sharp, 0, 0);
+      g.imageSmoothingEnabled = false;
       if (s.soft) g.clearRect(0, 0, W, H); else g.drawImage(sceneArt(s.scene), 0, 0);
       if (s.weather === "rain") { g.fillStyle = "rgba(20,30,70,.25)"; g.fillRect(0, 0, W, H); }
       if (s.weather === "sun") { g.fillStyle = "rgba(255,230,120,.16)"; g.fillRect(0, 0, W, H); }
@@ -542,6 +621,7 @@ const PalStage = (() => {
         const pose = livePose(rig, fp.lifeline, t + 3 + m.kind.length, {move: m.move, moveT: t + m.kind.length * .17, talk: m.talk});
         fp.draw(g, 0, pose, m.x, FLOOR + 4 - m.y, {flip: m.x > s.x});
       }
+      if (s.pet) paintShowPet(s, now);
       if (s.room) { g.save(); g.translate(-Math.round(s.camX), 0); paintRoom(now, t); }
       if (s.visible && pup) {
         const rig = pup.rigOf(s.frame);
@@ -574,6 +654,8 @@ const PalStage = (() => {
     let hooks = {}, stars = [];
 
     const BUDDY_SPOTS = [[-34, .12], [34, .12], [-58, -.1]];
+    const DUST = {park: "#d9c594", wedding: "#fbd3e0", beach: "#e9d29a", night: "#5d8f88", snowy: "#ffffff", village: "#ffffff",
+                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", home: "#d9b98a"};
     const worldW = () => (state.places || ["park"]).length * W;
     const clampX = x => Math.max(8, Math.min(worldW() - 8, x)), clampY = y => Math.max(0, Math.min(1, y));
     function placedThing(p) {
@@ -641,7 +723,15 @@ const PalStage = (() => {
     function roomMember(m, you) {
       const member = makeMember(m, you);
       member.buddies = buddiesOf(member, m.buddies || []);
+      member.pet = petOf(member, m.pet);
       return member;
+    }
+    // 🐾 A pet trots along just behind its pal, a little nearer the front.
+    function petOf(member, pet) {
+      if (!pet || !PET_ART[pet.kind]) return null;
+      const x = clampX(member.x - 42), y = clampY(member.y - .03);
+      return {petOf: member, kind: pet.kind, name: pet.name, dress: pet.dress || [], hat: pet.hat || null, shiny: !!pet.shiny, collar: pet.collar || null, x, y, tx: x, ty: y, flip: false, walking: false,
+              hopAt: performance.now() + 1500 + Math.random() * 4000, hopFrom: 0, loveUntil: 0, seed: member.seat * 7};
     }
     const buddiesOf = (member, pals) => pals.map((pal, i) => Object.assign(roomBuddy(member, pal, i), {host: member}));
     // More than 11 pals in one place and everyone is drawn smaller. It's decided from the whole list,
@@ -659,6 +749,7 @@ const PalStage = (() => {
       state.soft = true;
       state.scene = data.scene || state.scene;
       crowded = data.members.length > 11;
+      sharpen(crowded ? 1 : 2);
       state.room = data.members.map(m => roomMember(m, you));
       state.camX = 0;
       state.placed = (data.placed || []).map(placedThing);
@@ -669,6 +760,7 @@ const PalStage = (() => {
       if (!state.room) return;
       if ((rows.length > 11) !== crowded) {        // the crowd grew past 11 or shrank back: resize everyone
         crowded = rows.length > 11;
+        sharpen(crowded ? 1 : 2);
         for (const m of state.room) m.pup = memberPuppet(m.pal, m.seat);
       }
       const seats = new Set(rows.map(r => r.seat));
@@ -700,6 +792,7 @@ const PalStage = (() => {
       }
     }
     function roomStop() {
+      sharpen(1);
       if (state && state.room) for (const m of state.room) clearTag(m);
       if (state) state.room = null;
       stars = [];
@@ -778,6 +871,13 @@ const PalStage = (() => {
           if (!s) endMove(m, now);
           else { moveStep(m, s, now, m.qSound); m.queueAt = now + s.ms; }
         }
+        // A little puff of dust (or sand, or snow) from the feet now and then while walking.
+        if (m.move === "walk" && !calm && !m.concealed && !m.tucked && now > (m.dustAt || 0)) {
+          m.dustAt = now + 230;
+          const ground = DUST[(state.places || [])[Math.floor(m.x / W)]] || DUST.park, k = scaleAt(m.y);
+          for (let i = 0; i < 2; i++) sparks.push({x: m.x + (Math.random() - .5) * 10 * k, y: roomBase(m) - 1 - Math.random() * 2, vy: -.12 - Math.random() * .1,
+                                                   vx: (m.flip ? .25 : -.25) * (1 + Math.random()), colour: ground, w: 2, h: 1, life: 380});
+        }
         const sparkle = m.trail ? ["#ffd93b", "#ffffff", "#ff8fc7"] : SPARKLE_INK[m.wear.sparkle];
         if (!m.playing && sparkle && now > m.sparked && !calm && (m.trail || m.move)) {
           m.sparked = now + (m.trail ? 45 : 110);
@@ -785,14 +885,19 @@ const PalStage = (() => {
           sparks.push({x: m.x - 12 + Math.random() * 24, y: roomBase(m) - Math.random() * 44 - (m.hop || 0), vy: -.3 - Math.random() * .4, vx: 0, colour: sparkle[i], w: 2, h: 2, life: 650});
         }
       }
-      for (const m of state.room) stepBuddies(m, dt, now);
+      for (const m of state.room) { stepBuddies(m, dt, now); if (m.pet) stepPet(m, m.pet, dt, now); }
+      syncHomePets();
+      for (const p of homePets) stepHomePet(p, dt, now);
+      petsMeet(now);
       stepThings(now);
       const mine = state.room.find(m => m.me);
       if (mine && hooks.tick) hooks.tick(mine);
       // The camera follows your pal, unless the page has its own idea (the projector does).
       // A page can keep it to part of the world (a home's Treetop is only seen from in it).
       const span = !state.camera && mine && hooks.span && hooks.span(mine);
-      const aim = Math.max(span ? span[0] : 0, Math.min((span ? span[1] : worldW()) - W, state.camera ? state.camera() : mine ? mine.x - W / 2 : state.camX));
+      // 🐾 In a Pet race, your camera runs with your pet.
+      const racing = mine && mine.pet && state.game && state.game.kind === "petrace" && state.game.phase === "playing" && state.game.joined.includes(mine.seat);
+      const aim = Math.max(span ? span[0] : 0, Math.min((span ? span[1] : worldW()) - W, state.camera ? state.camera() : racing ? mine.pet.x - W / 3 : mine ? mine.x - W / 2 : state.camX));
       state.camX = Math.abs(aim - state.camX) > W * 1.5 || state.camSnap ? aim : state.camX + (aim - state.camX) * Math.min(1, dt * .006);
       state.camSnap = false;
       if (mine && !mine.playing && hooks.caught) for (const star of stars) {
@@ -816,6 +921,148 @@ const PalStage = (() => {
         b.x += gx * go; b.y += gy * go;
         if (Math.abs(gx) > 1) b.flip = gx < 0;
       });
+    }
+    function stepPet(m, p, dt, now) {
+      // 🐾 In a Pet race the pet runs its lane: from the start line to the flag, as far as the server says.
+      const g = state.game;
+      if (g && g.kind === "petrace" && (g.phase === "playing" || g.phase === "results") && g.joined.includes(m.seat)) {
+        const tx = 30 + ((g.pos || {})[m.seat] || 0) * 570, ty = m.y, far = Math.abs(tx - p.x);
+        p.walking = far > 1;
+        p.x += (tx - p.x) * Math.min(1, dt / 160); p.y += (ty - p.y) * Math.min(1, dt / 160);
+        p.flip = false;
+        return;
+      }
+      // Jumping through the Pet Park's hoop, it runs at the hoop's depth, so it goes through the ring.
+      if (p.trick && p.trick.at != null && p.trick.deep != null && now - p.trick.from < 2200) { p.y += (p.trick.deep + .02 - p.y) * Math.min(1, dt / 120); return; }
+      // Behind the pal: to its left when it faces right. At the edge of the world, or of a room
+      // at home, it goes on the other side.
+      // It trails where its pal is now (not where it's going), so it never runs ahead.
+      const lo = state.home ? Math.floor(m.x / W) * W + 14 : 8, hi = state.home ? lo + W - 28 : worldW() - 8;
+      let side = m.flip ? 1 : -1;
+      if (m.x + side * 42 < lo || m.x + side * 42 > hi) side = -side;
+      p.tx = Math.max(lo, Math.min(hi, m.x + side * 42)); p.ty = clampY(m.y - .03);
+      const gx = p.tx - p.x, gy = p.ty - p.y, far = Math.hypot(gx, gy * GROUND_DEEP);
+      p.walking = far > 2;
+      if (p.walking) {
+        const go = Math.min(1, dt * (far > 80 ? .16 : .1) / far);    // it hurries to catch up
+        p.x += gx * go; p.y += gy * go;
+        if (Math.abs(gx) > 1) p.flip = gx < 0;
+      } else if (Math.abs(m.x - p.x) > 2) p.flip = m.x < p.x;      // waiting, it looks at its pal
+      if (!calm && !p.walking && now > p.hopAt) {
+        const park = (state.places || [])[Math.floor(p.x / W)] === "petpark" && !state.home;     // 🐾 happier in the Pet Park
+        p.hopFrom = now; p.hopAt = now + (park ? 1200 + Math.random() * 1800 : 3000 + Math.random() * 5000);
+      }
+    }
+    function paintPet(p, now) {
+      const m = p.petOf || {}, art = petPicture(p.kind, 2, p.shiny);
+      if (!art) return;
+      const base = Math.round(roomBase(p));
+      const party = ["dance", "cheer", "jump"].includes(m.move) && now < m.until;
+      const long = p.trick && (p.trick.name === "fetch" || p.trick.at != null) ? 2200 : 1300;
+      const trick = p.trick && now - p.trick.from < long ? p.trick : null, tt = trick ? (now - trick.from) / long : 0;
+      // 🐾 Through the hoop: run to it, leap through, land on the far side, then trot back.
+      const hoop = trick && trick.at != null;
+      if (hoop && !trick.dir) trick.dir = trick.at >= trick.x0 ? 1 : -1;
+      const hoopX = hoop ? (tt < .6 ? trick.x0 + (trick.at + trick.dir * 26 - trick.x0) * Math.min(1, tt / .6)
+                                    : trick.at + trick.dir * 26 + (p.x - trick.at - trick.dir * 26) * Math.min(1, (tt - .6) / .4)) : 0;
+      const leap = hoop && tt < .6 ? Math.max(0, 1 - Math.abs(hoopX - trick.at) / 24) : 0;
+      // 🎾 Fetch: the ball flies off in front, the pet runs after it and brings it back.
+      const fetching = trick && trick.name === "fetch";
+      if (fetching && !trick.dir) trick.dir = p.petOf ? (p.x >= p.petOf.x ? 1 : -1) : (p.flip ? -1 : 1);     // away from its pal
+      const dir = fetching ? trick.dir : 1;
+      const run = fetching ? Math.sin(Math.min(1, Math.max(0, (tt - .15) / .85)) * Math.PI) * 70 * dir : 0;
+      const hop = hoop ? Math.sin(leap * Math.PI / 2) * 15 : calm ? 0 : trick && trick.name === "hop" ? Math.abs(Math.sin(tt * Math.PI * 2)) * 16
+                : p.walking ? Math.abs(Math.sin(now / 95 + p.seed)) * 3
+                : party ? Math.abs(Math.sin(now / 150)) * 6
+                : now - p.hopFrom < 420 ? Math.sin((now - p.hopFrom) / 420 * Math.PI) * 7 : 0;
+      const x = Math.round(hoop ? hoopX : p.x + run);
+      const sleepy = m.move === "nap" && now < m.until || m.rest === "sit" || trick && trick.name === "nap" || now < (p.napUntil || 0);
+      const turned = trick && trick.name === "spin" && !calm ? Math.floor(tt * 8) % 2 === 1 : false;
+      g.fillStyle = "#234a3526";
+      g.beginPath(); g.ellipse(x, base + 1, Math.max(4, 10 - hop / 2), 2.5, 0, 0, Math.PI * 2); g.fill();
+      const back = fetching && tt > .55;     // running home, it faces its pal
+      if (fetching) {      // the ball: thrown in an arc, then carried back in the pet's mouth
+        const out = tt < .5, bx = out ? p.x + dir * 80 * Math.min(1, tt / .35) : x + (back ? -dir : dir) * 9;
+        const by = out ? base - 6 - Math.sin(Math.min(1, tt / .35) * Math.PI) * 30 : base - 12 - hop;
+        g.fillStyle = "#1b1530"; g.fillRect(Math.round(bx) - 3, Math.round(by) - 3, 6, 6);
+        g.fillStyle = "#c8f03c"; g.fillRect(Math.round(bx) - 2, Math.round(by) - 2, 4, 4);
+      }
+      const facing = hoop ? (trick.dir < 0) !== (tt >= .6) : fetching ? (dir < 0) !== back : p.flip !== turned;
+      g.save(); g.translate(x, base - Math.round(hop)); g.scale(facing ? -1 : 1, sleepy ? .88 : 1);
+      g.drawImage(art, -art.width / 2, -art.height + 2);
+      const collar = p.collar && PET_COLLARS[p.collar];
+      if (collar) {
+        const left = -art.width / 2 + 4 * 2, top = -art.height + 2 + 10 * 2;
+        for (let c = 0; c < 6; c++) { g.fillStyle = collar[c % collar.length]; g.fillRect(left + c * 2, top, 2, 2); }
+        if (p.collar === "bell") { g.fillStyle = "#1b1530"; g.fillRect(-2, top + 1, 4, 4); g.fillStyle = "#ffd93b"; g.fillRect(-1, top + 2, 2, 2); }
+      }
+      const hat = p.hat && WEAR_SPRITES[p.hat];
+      if (hat) g.drawImage(hat, -hat.width, -art.height + 2 + 5 * 2 - hat.height * 2, hat.width * 2, hat.height * 2);
+      for (const key of p.dress || []) {
+        const d = PET_DRESS[key];
+        if (hat && key === "crown") continue;     // a hat on top hides the tiny crown
+        if (d) g.drawImage(d.sprite, 0, 0, d.sprite.width, d.sprite.height, -art.width / 2 + d.at[0] * 2, -art.height + 2 + d.at[1] * 2, d.sprite.width * 2, d.sprite.height * 2);
+      }
+      g.restore();
+      if (p.shiny && !calm && Math.random() < .07)
+        sparks.push({x: x - 13 + Math.random() * 26, y: base - 2 - Math.random() * 30, vy: -.12, vx: 0, colour: Math.random() < .5 ? "#ffd93b" : "#fff2a6", w: 2, h: 2, life: 650});
+      if ((p.dress || []).includes("sparkle") && !calm && Math.random() < .05)
+        sparks.push({x: x - 12 + Math.random() * 24, y: base - 4 - Math.random() * 26, vy: -.15, vx: 0, colour: Math.random() < .5 ? "#ffd93b" : "#ffffff", w: 2, h: 2, life: 600});
+      if (now < p.loveUntil && !calm && Math.random() < .08)
+        sparks.push({x: x - 6 + Math.random() * 12, y: base - 30, vy: -.4, vx: (Math.random() - .5) * .3, colour: "#ff5fa2", w: 2, h: 2, life: 700});
+    }
+    // 🐾 The pets at home wander about the room they live in. Each screen picks its own wandering.
+    let homePets = [], homePetKey = "";
+    function syncHomePets() {
+      const h = state.home, list = (h && h.pets) || [];
+      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room + (p.dress || []).join("") + (p.hat || "") + (p.shiny ? "*" : "") + (p.collar || "")).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
+      if (key === homePetKey) return;
+      homePetKey = key;
+      homePets = list.map((p, i) => {
+        const room = h.rooms[p.room] || h.rooms[0], left = (room && room.at ? room.at[1] * 6 + room.at[0] : 0) * W;
+        const x = left + 70 + (i * 97) % 190, y = .25 + (i * .37) % .65;
+        return {homePet: true, kind: p.kind, name: p.name, dress: p.dress || [], hat: p.hat || null, shiny: !!p.shiny, collar: p.collar || null, left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
+                hopAt: performance.now() + 2000 + i * 900, hopFrom: 0, loveUntil: 0, seed: i * 3, wanderAt: 0};
+      });
+    }
+    function stepHomePet(p, dt, now) {
+      if (now < p.napUntil) return;
+      if (now > p.wanderAt) {
+        p.wanderAt = now + 2500 + Math.random() * 5000;
+        // 🛏️ A pet bed in its room: now and then it goes for a nap in it.
+        const bed = ((state.home && state.home.items) || []).find(i => i.key === "petbed" && i.x >= p.left && i.x < p.left + W);
+        if (bed && Math.random() < .35) { p.tx = bed.x; p.ty = bed.y; p.toBed = true; }
+        else if (Math.random() < .6) { p.tx = p.left + 40 + Math.random() * (W - 80); p.ty = .15 + Math.random() * .8; p.toBed = false; }
+      }
+      const gx = p.tx - p.x, gy = p.ty - p.y, far = Math.hypot(gx, gy * GROUND_DEEP);
+      p.walking = far > 2;
+      if (!p.walking && p.toBed) { p.toBed = false; p.napUntil = now + 6000 + Math.random() * 6000; p.wanderAt = p.napUntil; if (!calm) floatUp("💤", p.x, roomBase(p) - 30); }
+      if (p.walking) {
+        const go = Math.min(1, dt * .045 / far);
+        p.x += gx * go; p.y += gy * go;
+        if (Math.abs(gx) > 1) p.flip = gx < 0;
+      } else if (!calm && now > p.hopAt) { p.hopFrom = now; p.hopAt = now + 3000 + Math.random() * 6000; }
+    }
+    // Two pets close together say hello: a hop and a heart, now and then.
+    const petMet = new Map();
+    function petsMeet(now) {
+      if (calm) return;
+      const pets = [...homePets, ...state.room.map(m => m.pet).filter(Boolean)];
+      for (let i = 0; i < pets.length; i++) for (let j = i + 1; j < pets.length; j++) {
+        const a = pets[i], b = pets[j];
+        if (a.walking || b.walking || Math.abs(a.x - b.x) > 34 || Math.abs(a.y - b.y) > .2) continue;
+        const key = (a.seed + ":" + a.kind) + "|" + (b.seed + ":" + b.kind);
+        if (now - (petMet.get(key) || 0) < 20000) continue;
+        petMet.set(key, now);
+        a.hopFrom = b.hopFrom = now;
+        floatUp("💕", (a.x + b.x) / 2, roomBase(a) - 38);
+      }
+    }
+    function patHomePet(p) {
+      const now = performance.now();
+      p.loveUntil = now + 1400; p.hopFrom = now;
+      floatUp("💕 " + p.name, p.x, roomBase(p) - 40);
+      SFX.play(PET_VOICE[p.kind] || "pop");
     }
     function highFive(a, b, now) {
       a.flip = a.x > b.x; b.flip = !a.flip;
@@ -959,8 +1206,18 @@ const PalStage = (() => {
       // Hiding places are painted on the soft canvas underneath. Going from the back to the
       // front, each one cuts its own shape out of the pals already drawn, so a pal standing
       // behind a hiding place is hidden by it and a pal in front of it is not.
+      // The trees, benches and the rest standing in the world do the same: the Hang out's
+      // painter says where they are, and each one hides the part of any pal behind it.
       const covers = typeof PalHang === "undefined" ? [] : (state.cover || []).map(c => ({cover: c, y: c.y}));
-      for (const m of [...covers, ...state.placed, ...state.room.flatMap(p => [p, ...p.buddies])].sort((a, b) => a.y - b.y)) {
+      const scenery = typeof PalHang === "undefined" ? [] : (state.scenery || []).map(p => ({scenery: p, y: p.y}));
+      let mine = null;
+      for (const m of [...scenery, ...covers, ...state.placed, ...homePets, ...state.room.flatMap(p => p.pet ? [p, p.pet, ...p.buddies] : [p, ...p.buddies])].sort((a, b) => a.y - b.y)) {
+        if (m.scenery) {
+          g.save(); g.globalCompositeOperation = "destination-out";
+          PalHang.cutScenery(g, m.scenery);
+          g.restore();
+          continue;
+        }
         if (m.cover) {
           // Your own hidden pal ducks down behind its hiding place, with just the top peeking over.
           // Nobody else is sent where you are, so only you see this.
@@ -977,19 +1234,27 @@ const PalStage = (() => {
           g.restore();
           continue;
         }
-        if (m.placed) { paintThing(m, now, t); continue; }
-        if (m.buddy) { if (!m.host.playing && !m.host.concealed && !m.host.prop) paintBuddy(m, now, t); continue; }
+        if (m.placed) { inDepth(m, m.pup.scale, () => paintThing(m, now, t)); continue; }
+        if (m.homePet) { inDepth(m, 2, () => paintPet(m, now)); continue; }
+        if (m.petOf) {
+          // Pets sit out games, except one: 👗 the pet walks the runway with its pal.
+          const o = m.petOf, g = state.game, runway = !!(g && (g.kind === "fashion" && g.phase === "runway" && g.walker === o.seat
+                                                              || g.kind === "petrace" && g.joined.includes(o.seat)));
+          if ((!o.playing || runway) && !o.concealed && !o.prop && !o.hidden) inDepth(m, 2, () => paintPet(m, now));
+          continue;
+        }
+        if (m.buddy) { if (!m.host.playing && !m.host.concealed && !m.host.prop) inDepth(m, m.pup.scale, () => paintBuddy(m, now, t)); continue; }
         if (m.concealed) { if (m.tag) m.tag.style.display = "none"; continue; }
         if (m.prop) {          // prop hunt: the drawing turned into a piece of the scenery, no face, no tag
           const art = propSprite(m);
-          if (art) {
+          if (art) inDepth(m, 1, () => {
             const x = Math.round(m.x), base = Math.round(roomBase(m));
             g.fillStyle = "#234a3526";     // the same soft shadow the hiding places have
             g.beginPath(); g.ellipse(x, base + 2, Math.max(6, art.feetWide / 2 + 3), Math.max(2, art.feetWide / 8), 0, 0, Math.PI * 2); g.fill();
             g.save(); g.translate(x, base); g.scale(m.flip ? -1 : 1, 1);
             g.drawImage(art.cv, -art.axis, -art.feet);
             g.restore();
-          }
+          });
           if (m.me && host) placeTag(m); else if (m.tag) m.tag.style.display = "none";
           continue;
         }
@@ -1003,6 +1268,8 @@ const PalStage = (() => {
                                                                        mood: m.mood, talk: now < m.talkUntil});
         const hop = m.move === "jump" ? Math.sin(Math.min(1, held) * Math.PI) * (m.bigHop ? 90 : 44) : 0;
         m.hop = hop;
+        m.k = snapScale(m.y, m.pup.scale, sharp);
+        const drawPal = () => inDepth(m, m.pup.scale, () => {
         const squeeze = m.move === "spin" ? Math.cos(held * Math.PI * 4) : 1;
         if (m.team) {          // ⚽ Pal ball: a small ring under each player's pal, Blue or Orange
           const ring = m.team === "blue" ? "#3f7ddc" : "#e8832f";
@@ -1017,7 +1284,22 @@ const PalStage = (() => {
         if (Math.abs(squeeze) > .4) { drawHold(m, roomBase(m) - hop, rig, now); drawEat(m, roomBase(m) - hop, rig, now); }
         if (m.crown) drawBirthdayHat(m, roomBase(m) - hop);
         if (m.rest === "read" && !m.move && !rig.empty) drawBook(m, rig);
+        });
+        // A soft shadow on the ground under the pal. It stays down when the pal jumps, and shrinks.
+        if (!rig.empty) inDepth(m, m.pup.scale, () => {
+          const wide = m.pup.scale * m.size * .44 * Math.max(.4, 1 - hop / 110);
+          g.fillStyle = "rgba(27, 21, 48, .2)";
+          g.beginPath(); g.ellipse(Math.round(m.x), roomBase(m) + 1, wide, Math.max(1.5, wide * .3), 0, 0, Math.PI * 2); g.fill();
+        });
+        drawPal();
+        if (m.me) mine = {m, drawPal};
         if (host) placeTag(m);
+      }
+      // Your own pal never gets lost: behind a tree or a bench, a see-through copy of it shows
+      // where it is. Only on your own screen, and only when something really stands in front.
+      if (mine && scenery.some(({scenery: p}) => p.y > mine.m.y && p.y <= 1 && p.x < mine.m.x + 20 && p.x + p.mask.width > mine.m.x - 20
+                                               && p.top < roomBase(mine.m) - 4 && p.top + p.mask.height > roomBase(mine.m) - 50)) {
+        g.save(); g.globalAlpha = .45; mine.drawPal(); g.restore();
       }
       for (const star of stars) {
         const y = starY(star, now);
@@ -1025,6 +1307,16 @@ const PalStage = (() => {
         const bob = calm ? 0 : Math.round(Math.sin(now / 220 + star.id) * 2);
         g.drawImage(PROPS.star, Math.round(star.x - PROPS.star.width / 2), Math.round(y) + bob);
       }
+    }
+    // Draws one pal (or a buddy, or a drawing someone put out) at the size its depth gives
+    // it, growing from its feet, so everything worked out for a full-size pal still fits.
+    function inDepth(m, px, draw) {
+      const k = snapScale(m.y, px, sharp);
+      if (k === 1) return draw();
+      const x = Math.round(m.x), base = Math.round(roomBase(m));
+      g.save();
+      g.translate(x, base); g.scale(k, k); g.translate(-x, -base);
+      try { draw(); } finally { g.restore(); }
     }
     function placeTag(m) {
       if (!m.tag) {
@@ -1157,6 +1449,7 @@ const PalStage = (() => {
         m.x = m.tx = e.x; m.y = m.ty = e.y; m.rest = m.restNext = m.toyNext = null;
         if (e.snap && m.me) state.camSnap = true;     // up or down a ladder: no sliding past the rooms between
         for (const b of m.buddies) { b.x = b.tx = clampX(e.x + (b.seat % 2 ? 30 : -30)); b.y = b.ty = e.y; }
+        if (m.pet) { m.pet.x = m.pet.tx = clampX(e.x - 42); m.pet.y = m.pet.ty = clampY(e.y - .03); }
         pop(m.x, roomBase(m) - 28, ["#ffffff", "#ffd93b", "#c5a3ff"]);
         if (sound) SFX.play("whoosh");
       } else if (e.kind === "place") {
@@ -1211,6 +1504,28 @@ const PalStage = (() => {
         m.buddies = buddiesOf(m, e.buddies);
         pop(m.x, roomBase(m) - 28, ["#ff8fc7", "#ffd93b", "#ffffff"]);
         if (sound) SFX.play("pop");
+      } else if (e.kind === "pet" && m) {
+        const was = m.pet;
+        m.pet = petOf(m, e.pet);
+        if (m.pet && was) { m.pet.x = was.x; m.pet.y = was.y; m.pet.flip = was.flip; }
+        if (m.pet) pop(m.pet.x, roomBase(m.pet) - 14, ["#ffd93b", "#ffffff", "#ff8fc7"], 12);
+        if (sound) SFX.play("pop");
+      } else if (e.kind === "patted" && m && m.pet) {
+        m.pet.loveUntil = now + 1400;
+        m.pet.hopFrom = now;
+        floatUp("💕 " + m.pet.name, m.pet.x, roomBase(m.pet) - 40);
+        if (sound || e.by === state.you) SFX.play(PET_VOICE[m.pet.kind] || "pop");
+      } else if (e.kind === "pettrick" && m && m.pet) {
+        m.pet.trick = {name: e.name, from: now, at: e.at, deep: e.deep, x0: m.pet.x};
+        const top = roomBase(m.pet) - 40;
+        if (e.name === "love") { m.pet.loveUntil = now + 1600; floatUp("💕", m.pet.x, top); }
+        else if (e.name === "nap") floatUp("💤", m.pet.x, top);
+        else if (e.name === "spin") floatUp("🌀", m.pet.x, top);
+        if (sound) SFX.play(e.name === "hop" ? "jump" : e.name === "nap" ? "ding" : e.name === "spin" || e.name === "fetch" ? "whoosh" : "pop");
+      } else if (e.kind === "hatched" && m) {
+        pop(m.x, roomBase(m) - 20, e.shiny ? ["#ffd93b", "#fff2a6", "#ffffff"] : ["#fff3dc", "#ffd93b", "#ff8fc7", "#7ab8ff"], e.shiny ? 50 : 30);
+        floatUp(e.shiny ? "✨ SHINY! ✨" : "🐣", m.x, roomBase(m) - 74, "combo");
+        if (sound) SFX.play("tada");
       } else if (e.kind === "prop" && m) {
         m.prop = !!e.on;
         if (m.tag) m.tag.style.display = m.prop && !m.me ? "none" : "";
@@ -1280,6 +1595,7 @@ const PalStage = (() => {
         if (sound) SFX.climb(e.combo);
       } else if (e.kind === "party") {
         for (const pal of state.room) { pal.move = "dance"; pal.moveFrom = now; pal.until = now + 8000; }
+        for (const pet of [...homePets, ...state.room.map(m => m.pet).filter(Boolean)]) { pet.loveUntil = now + 4000; pet.hopFrom = now; }     // 🐾 the pets party too
         roomFx("confetti", state.camX + W / 2);
         setTimeout(() => { if (state.room) roomFx("confetti", state.camX + W / 2); }, 1400);
         if (state.you || hooks.everySound) SFX.play("party");
@@ -1352,7 +1668,7 @@ const PalStage = (() => {
         const x = (m ? m.x : state.x) - (inRoom ? state.camX : 0);
         b.el.style.display = x < -30 || x > W + 30 ? "none" : "";
         const left = Math.max(16, Math.min(84, x / W * 100));
-        const tall = m ? 64 : palW * state.size;
+        const tall = m ? 64 * (inRoom ? scaleAt(m.y) : 1) : palW * state.size;
         const floor = inRoom ? roomBase(inRoom) + 6 : FLOOR;
         const top = Math.max(2, (floor - tall - 12 - (m ? m.hop || (inRoom ? 0 : m.y) : state.y)) / H * 100);
         b.el.style.left = left + "%";
@@ -1549,6 +1865,33 @@ const PalStage = (() => {
         await tween(430, t, u => { m.y = Math.sin(u * Math.PI) * 40; });
         m.y = 0;
       },
+      async pet(s, t) {
+        if (s.kind === "none") {
+          const p = state.pet;
+          if (!p) return;
+          const from = p.x, edge = from < W / 2 ? -30 : W + 30;
+          p.walking = true;
+          await tween(460, t, u => { p.x = from + (edge - from) * u; });
+          state.pet = null;
+          return;
+        }
+        const was = state.pet, edge = state.x < W / 2 ? -30 : W + 30;
+        const p = state.pet = {kind: s.kind, x: was ? was.x : edge, walking: true, flip: false, trick: null};
+        if (was) { pop(p.x, FLOOR - 14, ["#ffd93b", "#ffffff"], 10); SFX.play("pop"); p.walking = false; return; }
+        const home = Math.max(18, Math.min(W - 18, state.x + (state.flip ? 1 : -1) * 44));
+        p.flip = home < edge;
+        SFX.play("boing");
+        await tween(560, t, u => { p.x = edge + (home - edge) * u; });
+        p.walking = false;
+      },
+      async pet_trick(s, t) {
+        const p = state.pet;
+        if (!p) return;
+        p.trick = {name: s.name, from: performance.now()};
+        SFX.play(s.name === "hop" ? "jump" : s.name === "nap" ? "ding" : s.name === "love" ? "pop" : "whoosh");
+        if (s.name === "love") pictureRain(HEART, 6);
+        await sleep(1300, t);
+      },
       async bye(s, t) {
         const m = member(s.who);
         if (!m) return;
@@ -1663,6 +2006,7 @@ const PalStage = (() => {
 
     return {
       setPal,
+      homePets: () => homePets, patHomePet,
       fresh() {
         run++; rate = 1;
         roomStop();
@@ -1802,7 +2146,7 @@ const PalStage = (() => {
     return stop;
   }
 
-  return {create, puppet, livePose, follow, sceneArt, wearPicture, madePicture, groundOf, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP,
+  return {create, puppet, livePose, follow, sceneArt, wearPicture, madePicture, petPicture, PET_ART, groundOf, depthAt, scaleAt, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP,
           get calm() { return calm; },
           set calm(on) { calm = on; try { localStorage.setItem("pixelCalm", on ? "1" : "0"); } catch (_) {} }};
 })();

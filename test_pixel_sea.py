@@ -16,14 +16,14 @@ def source(name):
 
 class Rewards(unittest.TestCase):
     def test_the_last_two_rewards_are_a_class_gift_then_the_sea(self):
-        gift, place = pixel.HANG_REWARDS[-2:]
+        gift, place = pixel.HANG_REWARDS[-3:-1]        # 🐾 the Pet Park came after the sea (Nov 20)
         self.assertEqual(gift["kind"], "gift")
         self.assertEqual(gift["key"], "bubblehelmet")
         self.assertTrue(pixel.GIFTS[gift["key"]].get("class"))
         self.assertEqual(pixel.GIFTS[gift["key"]]["slot"], "hat")
         self.assertEqual(place, {"kind": "place", "key": "sea", "name": "Under the sea"})
-        self.assertEqual(pixel.HANG_WORLD[-1], "sea")
-        self.assertEqual(pixel.HANG_REWARDS[-1]["name"], "Under the sea")
+        self.assertEqual(pixel.HANG_WORLD[-2:], ("sea", "petpark"))
+        self.assertEqual(pixel.HANG_REWARDS[-2]["name"], "Under the sea")
 
     def test_the_bubble_helmet_has_hat_art_and_the_sea_has_a_bubbles_toy(self):
         self.assertIn("bubblehelmet:", source("pixel_stage.js"))
@@ -45,10 +45,10 @@ class SeaLists(unittest.TestCase):
     def test_every_place_label_and_scene_in_the_pages_has_the_sea(self):
         hangout = source("pixel_hangout.js")
         self.assertIn('sea: "Under the sea"', hangout)                 # PLACE_LABEL
-        self.assertIn("    sea(g) {", hangout)                          # the scene art
-        self.assertIn("sea: [[112, .55], [232, .75]]", hangout)         # SEATS
-        self.assertIn("sea: [[160, .12, 34, \"bubbles\"]", hangout)     # TOYS
-        self.assertIn("sea: [[70, .78], [196, .55], [304, .92]]", hangout)     # GEMS
+        self.assertIn("    sea: {", hangout)                           # the scene art, in layers
+        self.assertIn("sea: [[112, .59], [232, .72]]", hangout)         # SEATS
+        self.assertIn("sea: [[160, .32, 34, \"bubbles\"]", hangout)     # TOYS
+        self.assertIn("sea: [[70, .74], [196, .59], [304, .83]]", hangout)     # GEMS
         self.assertIn('sea: ["🌊", "Under the sea"]', source("pixel_room.js"))
         self.assertIn('sea: "🌊 Under the sea"', source("pixel_show.html"))
         self.assertIn('sea: "🌊 Under the sea"', source("pixel_teacher.html"))

@@ -5,7 +5,7 @@ let gameClock = {server: 0, local: 0};
 const gameNow = () => gameClock.server + (performance.now() - gameClock.local) / 1000;
 const currentGame = () => roomInfo && roomInfo.game;
 const inRound = () => { const g = currentGame(); return g && g.joined.includes(roomInfo.you) && ["hiding", "playing", "dressing", "runway"].includes(g.phase); };
-const GAME_NAMES = {hide: "Hide & seek", tag: "Tag", race: "Red light, green light", dance: "Copy the dance", code: "💻 Code race", draw: "🎨 Draw & guess", apples: "🍎 Apple grab", ball: "⚽ Pal ball", fashion: "👗 Fashion show"};
+const GAME_NAMES = {hide: "Hide & seek", tag: "Tag", race: "Red light, green light", dance: "Copy the dance", code: "💻 Code race", draw: "🎨 Draw & guess", apples: "🍎 Apple grab", ball: "⚽ Pal ball", fashion: "👗 Fashion show", petrace: "🐾 Pet race"};
 const gameName = g => GAME_NAMES[g.kind];
 const DANCE_ICONS = {wave: ["👋", "Wave"], jump: ["🦘", "Jump"], spin: ["🌀", "Spin"], cheer: ["🎉", "Cheer"]};
 let danceReady = false;
@@ -109,6 +109,7 @@ function buildGamePane(box) {
       <button data-game="create" data-kind="apples"><b>🍎 Apple grab</b><small>Walk onto apples · most apples in 60 seconds wins</small></button>
       <button data-game="create" data-kind="ball"><b>⚽ Pal ball</b><small>Two teams · walk into the ball to kick it into your goal</small></button>
       <button data-game="create" data-kind="fashion"><b>👗 Fashion show</b><small>Pick a theme · dress up · walk the runway and cheer</small></button>
+      <button data-game="create" data-kind="petrace"><b>🐾 Pet race</b><small>Your pets race to the flag · tap 📣 Cheer to help yours</small></button>
       <p class="me-note">Finish a game for 🪙 coins and class-party points. Winners get extra coins. Your first game of each kind gives a 🎁 gift, and so does every third one after that.</p>`;
     return;
   }
@@ -142,6 +143,12 @@ function buildGamePane(box) {
     body += `<p class="me-note">${done ? "🏁 You made it! Cheer for your friends." : g.light === "red" ? "🔴 <b>RED LIGHT!</b> Don't move!" : "🟢 <b>GREEN LIGHT!</b> Run to the flag!"}</p>`;
     if (!done) body += `<button class="wide" data-run="1" ${g.light === "red" ? "disabled" : ""}><span>🏃</span>Run!</button>
       <p class="me-note">Press Run, or the → key, again and again to run. Stop pressing when the light turns red, or you go back a bit.</p>`;
+  } else if (g.kind === "petrace") {
+    const done = g.done.includes(you), place = g.done.indexOf(you) + 1;
+    body += `<p class="me-note">${done ? (place === 1 ? "🏁 Your pet won! Cheer for the others." : "🐾 Your pet made it! Cheer for the others.") : "🐾 Your pet is running! Tap Cheer to help it."}</p>`;
+    if (!done) body += `<button class="wide race-run" data-game="cheer"><span>📣</span>Cheer!</button>
+      <p class="me-note">One cheer helps a little. Tapping super fast doesn't help more, so take turns cheering with your friends!</p>`;
+    body += g.joined.map(s => `<p class="me-note">${g.done.includes(s) ? `🏁 ${g.done.indexOf(s) + 1}.` : "🐾"} ${esc(gamePerson(s))}${s === you ? " (you)" : ""}</p>`).join("");
   } else if (g.kind === "dance") {
     const ready = gameNow() >= g.ready, finished = g.step >= g.seq.length;
     body += `<p class="me-note">Round ${g.round + 1} of 3. ${finished ? "⭐ You did the whole dance! Wait for the next round." : ready ? "Tap the lit-up move!" : "Get ready... look at the dance!"} Rounds won: ${g.score}</p>
@@ -234,6 +241,7 @@ function paintGameClock() {
   detail.textContent = g.phase === "lobby" ? `${g.joined.length} joined · starts in ${seconds}s · ${joined ? "You're in!" : "👉 Tap here to join!"}`
     : g.phase === "results" ? `Round over · next game in ${seconds}s`
     : g.kind === "race" ? `${seconds}s left · ${g.light === "red" ? "🔴 Red light: freeze!" : "🟢 Green light: run!"} · ${g.done.length} at the flag`
+    : g.kind === "petrace" ? `${seconds}s left · 📣 tap Cheer! · ${g.done.length} at the flag`
     : g.kind === "dance" ? `Round ${g.round + 1} of 3 · ${seconds}s left · ${g.step} of ${g.seq.length} moves`
     : g.kind === "apples" ? `${seconds}s left · 🍎 ${(g.apples || []).length} on the ground · You have ${g.score}`
     : g.kind === "ball" ? `${seconds}s left · 🔵 ${(g.team_scores || {}).blue || 0} — ${(g.team_scores || {}).orange || 0} 🟠`

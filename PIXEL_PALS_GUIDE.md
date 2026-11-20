@@ -4,7 +4,41 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
-## New this week (Nov 18)
+## New: pets and a daily surprise (Nov 19)
+
+Every student sees a new **✨ New in the Hang out!** card once (even those who saw last week's).
+
+| What | Where students find it | Your part |
+|---|---|---|
+| 🐾 Pets | 🐾 Pets in the Hang out (and 🛍️ Shop → 🥚 Pet eggs) | Nothing. Everyone starts with **one free egg** |
+| 🥚 Hatching | Tap an egg 5 times; it wobbles, cracks and hatches | Nothing. No waiting: it's 5 taps |
+| 💕 Patting and love | Click any pet in the world. Love wins the pet a 🎀 bow (10), ✨ sparkles (30), 👑 tiny crown (60) | Each pet takes at most 15 love a day, so spamming doesn't help |
+| 🎾 Tricks | 🐾 Pets → Fetch, Hop, Spin, Hug, Nap | Calm mode stops the hopping |
+| 🎩 Pet hats, 🍰 feeding | 🐾 Pets → Put a hat on it (any hat they own); a snack from ✏️ Make | Nothing |
+| 🏠 Pets at home | Pets not out with you wander about your home's rooms | Nothing |
+| 📖 Pet book | 🐾 Pets, at the bottom: 18 pets, grey shapes for the missing ones | Nothing |
+| 🎁 Today's surprise | A pink present in the corner of the Hang out, once a day | Coins (10-25), an egg, or a box wearable. Every 5th day they came: a golden egg. Missing days loses nothing |
+| 🐾 New job | 🎯 Today's jobs can now be "Pat 2 friends' pets" | Nothing |
+| 🐾 New goals | 🧢 Me → Next to unlock: Paw sparkles (3 kinds of pet), Puppy ears (8), Paw crown (18 kinds) | Nothing |
+
+| 🐾 Pet Tricks chapter | 💻 Code, right after Dress Up: Meet my pet, Fetch!, Pet show (`pet("puppy")`, `pet_trick("fetch")`, loops) | A new tile in 📊 Where the class is. Students already past Dress Up keep their mission; the pet missions just show as open behind them |
+| 🎬 `pet()` on the Free stage | 🎬 Free stage, and the "Walk the dog" idea | Nothing |
+| 🥚 Eggs for coding | Every third chapter finished gives an egg; the last chapter a golden one | Nothing |
+| 🎉 Party eggs | Once the class party meter has brought every reward (yours has), each full meter is an egg for everyone | 🥚 An egg for everyone button on this page too |
+| ✨ Shiny pets, 🛏️ pet bed, 🏆 4 pet trophies | 🐾 Pets / 🛍️ Shop / Missions → Trophies | Nothing |
+
+| 🎀 Collars, 🎩 pet hats | 🐾 Pets → Collars (🪙15-60, bought once) / Put a hat on it | Nothing |
+| ❄️ Snow egg | 🐾 Pets, only while the Snow Village is open (🪙120): polar bear cub, arctic fox, snowy owl, reindeer | Nothing; it disappears from the shop after winter, the pets stay |
+| 🐾 Pet Park chest | The chest in the Pet Park wants pet code: `pet("kitten")` and `pet_trick("fetch")` in a loop | Shows in Today's chests like the others |
+| 🐾 Pet race | 🎯 Games → Pet race (everyone in it needs a pet out). Pets run their lanes to the flag; 📣 Cheer gives a small push, capped so mashing doesn't help | ⏹ End this game works as for other games; it shows on the projector |
+| 🖨️ Poster pets | Teacher page → Print a class poster: each pal with its pet and both names | Print it |
+
+**Eggs:** Pet egg 🪙40 (puppy, kitten, bunny, hamster, chick, frog, turtle, piglet), Spotty egg 🪙90
+(fox, panda, penguin, owl, axolotl, koala), Golden egg 🪙200 (unicorn, baby dragon, star cat, rainbow
+slime). An egg never gives a pet the child already has until they have every pet in that egg, so nobody
+gets stuck with five puppies. Pet names are picked from a list, never typed.
+
+## New last week (Nov 18)
 
 Each student sees a one-time **✨ New in the Hang out!** card with Show me buttons for the first four.
 
@@ -20,6 +54,9 @@ Each student sees a one-time **✨ New in the Hang out!** card with Show me butt
 | 🏠 More rooms and furniture | 🛍️ Shop tabs, ⭐ wish; at home, ✋ Move or paint my things | Nothing |
 | ✚ Mirror 4 ways, ✨ sparkle pen, new stamps | 🎨 Draw | Nothing |
 | ✏️ Make a thing and give it to a friend | ✏️ Make tab in the Hang out | Nothing; it shows in the class feed |
+| 🌳 A world you walk into | The Hang out: walk up and down as well as along | Nothing |
+| 🗺️ Map | 🏞️ Go to: a picture of each place, who's there, 📍 where you are | Nothing |
+| 🏗️ House plan | Their home → 🏠 Home → 🏗️ My house plan | Nothing |
 
 ## The pages
 
@@ -300,7 +337,17 @@ the projector. A brand-new student sees the usual welcome first and gets the car
 later visit.
 
 - **One long world:** the places sit side by side, and the camera follows your pal. Walk
-  to the edge of the screen to reach the next place. A full party meter makes the world
+  to the edge of the screen to reach the next place; a wooden signpost marks where one place
+  meets the next, and the two fade into each other.
+- **Depth:** the ground is deep. A pal at the back is drawn smaller and grows as it walks to
+  the front, and the sky and hills slide past slower than the ground. Trees, benches, the
+  fountain, palms and so on stand on the ground: a pal behind one is hidden by it, and a pal
+  in front of it is not. A student's own pal shows as a see-through outline when something
+  hides it, so they never lose it. Grass, sand or snow along the bottom edge passes in front.
+  Little animals potter about (a bird in the Park, a crab at the Beach, a cat at Night, a
+  bunny on the Snowy hill) and birds cross the sky. All of it holds still in 🌿 Calm.
+- **🗺️ Map:** 🏞️ Go to shows a little picture of every place with 👫 how many friends are
+  there and a 📍 on the place you're in. Clicking one goes there. A full party meter makes the world
   longer. 🏞️ Go to jumps just that student somewhere, not the whole class. A student
   arriving, or jumping somewhere, lands on a free spot with room around it, so a whole
   class arriving at once fills the Park and then spills into the next place instead of
@@ -466,8 +513,21 @@ later visit.
 - **🏠 Home:** every student has a home that starts as one living room. Rooms bought in
   the Shop (Bedroom, Bathroom, Kitchen, Playroom, Art studio, Garden, Music room, Attic,
   Library, Pet room, Game room, Treehouse, Pool room, Space room, Secret room and Candy
-  room, 50 to 200 coins) join on in a row with open doorways, so the pal just walks from
-  room to room.
+  room, 50 to 200 coins) are laid out like a dollhouse, up to 6 rooms across and 4 floors
+  up. Rooms side by side join with open doorways, so the pal just walks from room to room,
+  and a room with a room on top of it has stairs (the Treehouse has a ladder): click the
+  stairs to go up, and click the top of the stairs in the room above to come back down.
+  The signs on the stairs say where they go. The Treehouse comes with a free Treetop that
+  starts on top of it.
+- **🏗️ House plan:** 🏠 Home → **🏗️ My house plan** shows the whole home with the front
+  off: every room with its things in it, little roofs, 📍 where you are. Clicking a room goes
+  there. **✋ Move rooms** picks a room up; then a ➕ spot (next to a room on the ground, or on
+  top of a room) puts it there, and clicking another room swaps the two. Rooms settle like
+  building blocks: nothing floats, and the ground floor closes up if a room leaves the
+  middle of it. The Living room has the front door, so it stays on the ground. Buying a room
+  opens the plan with the new room picked up, ready to place (it already has a spot, so
+  closing the plan is fine). Visitors can open the plan to look and to go to a room, but
+  can't move anything. Homes from before the plan start as their old row, on the ground.
   Each kind of room looks different and comes with its own walls and floor. In a room a
   student picks a thing and clicks the floor to put it there (up to 12 things a room),
   changes that room's walls and floor, and hangs up to 5 drawings in each room with
@@ -484,7 +544,7 @@ later visit.
   (75)), and the class feed
   says so. A level is kept once reached. A visitor can give each home one ❤️, which pays
   its owner 2 coins.
-- **Visiting:** friends visit from the Home tab, and the brown door in the living room
+- **Visiting:** friends visit from the Home tab, and the brown door in the Living room
   goes back outside. A student's screen shows only the pals in the same place. The
   projector can look into any home: **Look at** lists Outside and every home with
   someone in it, and clicking a name in **Who's here** goes to that pal, inside or out.

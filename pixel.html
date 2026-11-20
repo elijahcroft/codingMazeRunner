@@ -62,6 +62,9 @@
   .app { height: 100vh; min-height: 500px; min-width: 980px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   @media (max-width: 1440px) { .brand { display: none; } .bar { gap: 5px; padding: 8px 9px; } .bar .btn { padding: 6px 7px; font-size: 15px; } .tabs button { padding: 4px 5px; font-size: 15px; } #title { padding: 6px 7px; font-size: 15px; } #saved { display: none; } }
   @media (max-width: 1180px) { #mute .w { display: none; } }     /* 1024 wide: Sound keeps only its icon so the bar fits; Undo and Redo keep their words, kids look for them */
+  /* 1024 wide, Draw: the bar was 1093 wide once "Now code my pal" was in it. Tighter buttons fit it, with room for the drawing's name. */
+  @media (max-width: 1180px) { .bar { gap: 4px; padding: 7px 6px; } .bar .btn { padding: 6px 5px; font-size: 14px; } .tabs button { padding: 4px 3px; font-size: 14px; }
+                               #title { font-size: 14px; min-width: 76px; } }
   .view { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
   .bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--paper); border-bottom: 2px solid var(--ink); }
   .tabs { display: flex; gap: 4px; padding: 3px; background: var(--plum-soft); border: 2px solid var(--ink); border-radius: 10px; }
@@ -108,7 +111,8 @@
   .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; min-height: 0; min-width: 0; }
   #tip { margin: 0; padding: 6px 12px; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; font-size: 16px; height: 37px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .board-row { display: flex; gap: 8px; min-height: 0; min-width: 0; }
-  .stamp-bar { flex: none; display: grid; grid-template-columns: 33px 33px 33px; grid-auto-rows: 33px; gap: 3px; align-content: start; }
+  .stamp-bar { flex: none; display: grid; grid-template-columns: 33px 33px 33px; grid-auto-rows: 33px; gap: 3px; align-content: start;
+               overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }     /* more stamps than a short screen has room for: it scrolls */
   .stamp-bar button { width: 33px; height: 33px; display: grid; place-items: center; padding: 0; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); }
   .stamp-bar button:hover { background: var(--plum-soft); }
   .stamp-bar button[aria-pressed="true"] { background: var(--sun); }
@@ -457,6 +461,33 @@
   #openHouseBar b { color: #a8642c; }
   #openHouseBar button { min-height: 0; padding: 3px 10px; border: 0; border-radius: 999px; background: #fffdf6; color: #5a4208; font: inherit; font-size: .92em; font-weight: 900; cursor: pointer; box-shadow: 0 2px 0 #e0c27a; }
   #openHouseBar button:hover { background: #ffe58a; }
+  /* 🏗️ The house plan: the whole home as a dollhouse with the front off, over the picture. */
+  #housePlan { position: absolute; inset: 0; z-index: 24; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px 0;
+               background: linear-gradient(#a9dcf2, #e6f6ee 70%); border-radius: inherit; }
+  #housePlan[hidden] { display: none; }
+  #housePlan .plan-bar { display: flex; align-items: center; gap: 8px; flex: none; font-size: clamp(13px, 1.3vw, 17px); }
+  #housePlan .plan-bar b { white-space: nowrap; font-size: 1.15em; }
+  #housePlan .plan-bar span { flex: 1; min-width: 0; font-weight: 800; color: #27484a; line-height: 1.15; }
+  #housePlan .plan-bar button { flex: none; min-height: 0; padding: 5px 10px; border: 0; border-radius: 10px; background: #fffdf6; box-shadow: 0 2px 0 #2c535244;
+                                font: inherit; font-weight: 900; cursor: pointer; }
+  #housePlan .plan-bar button[aria-pressed="true"] { background: #ffd27a; box-shadow: 0 2px 0 #c99a3a; }
+  #housePlan .plan-bar button[hidden] { display: none; }
+  .plan-house { position: relative; flex: 1; min-height: 0; display: grid; justify-content: center; align-content: end; }     /* rows and columns: paintPlan() */
+  .plan-house::after { content: ""; grid-column: 1 / -1; grid-row: -2 / -1; margin: 0 -40px; background: linear-gradient(#7fc46b, #5fa25a); border-top: 3px solid #4f8f4a; }
+  .plan-room { position: relative; margin: 0; padding: 0; border: 3px solid #6d4a2c; border-top-width: 4px; border-radius: 0; background: #fdf1d8; cursor: pointer; overflow: hidden; min-height: 0; }
+  .plan-room + .plan-room { border-left-width: 3px; }
+  .plan-room canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .plan-room em { position: absolute; left: 3px; bottom: 3px; max-width: calc(100% - 6px); padding: 0 5px; border-radius: 7px; background: #fffdf6e8; font-style: normal;
+                  font-size: clamp(10px, 1vw, 13px); font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plan-room i { position: absolute; top: 3px; left: 3px; padding: 0 5px; border-radius: 7px; background: #fffdf6; font-style: normal; font-size: clamp(10px, 1vw, 13px); font-weight: 900; color: #b8323f; }
+  .plan-room:hover { filter: brightness(1.06); }
+  .plan-room.picked { outline: 4px solid #ff5fa2; outline-offset: -4px; animation: plan-wiggle .9s ease-in-out infinite; z-index: 2; }
+  .plan-room.target { outline: 3px dashed #ff8fa8; outline-offset: -5px; }
+  .plan-spot { position: relative; z-index: 3; margin: 6%; border: 3px dashed #ff8fa8; border-radius: 10px; background: #fffdf6aa; font: inherit; font-size: clamp(16px, 2vw, 26px); font-weight: 900; color: #d9477e; cursor: pointer; }
+  .plan-spot:hover { background: #fff0f5; }
+  .plan-roof { align-self: end; height: 92%; margin: 0 -4%; background: linear-gradient(#f08aa2, #d85f7c); clip-path: polygon(0 100%, 50% 0, 100% 100%); pointer-events: none; }
+  @keyframes plan-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.2deg); } 75% { transform: rotate(1.2deg); } }
+  body.calm .plan-room.picked { animation: none; }
   #hangBanner.big { top: 24%; padding: 14px 34px; text-align: center; font-size: clamp(22px, min(3.4vw, 5vh), 52px); font-weight: 900; color: #d9477e; animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
   #hangBanner small { display: block; font-size: max(.42em, 15px); color: #2c5352; font-weight: 800; }
   #hangBanner:not(.big) small { font-size: .75em; }     /* .42em is for the big banners; on a small one it was too tiny to read */
@@ -490,6 +521,43 @@
   #giftCard button.gift-use { grid-column: 1 / -1; background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; font-size: 17px; }
   #giftCard button:active { transform: translateY(2px); box-shadow: none; }
   #giftCard button[disabled] { opacity: .55; cursor: default; }
+  #giftCard .gift-row button:nth-child(2):last-child { grid-column: 1 / -1; }     /* a second, last button: full width too */
+  /* 🎁 Today's surprise: a present in the corner of the Hang out, once a day. */
+  #dailyGift { position: absolute; right: 10px; top: 10px; z-index: 26; display: grid; justify-items: center; gap: 0; padding: 7px 12px;
+               border: 3px solid #fff; border-radius: 16px; background: #ff8fc7; color: #fff; font: inherit; font-size: 26px; line-height: 1.05;
+               box-shadow: 0 4px 0 #d9477e, 0 6px 18px #2c535233; cursor: pointer; animation: daily-bob 1.6s ease-in-out infinite; }
+  #dailyGift b { font-size: 15px; font-weight: 900; }
+  #dailyGift small { font-size: 12px; font-weight: 800; opacity: .9; }
+  #dailyGift[hidden] { display: none; }
+  #dailyGift:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9477e; }
+  body.calm #dailyGift { animation: none; }
+  @media (max-height: 700px) { #dailyGift { right: 6px; top: 6px; padding: 3px 8px; font-size: 18px; border-width: 2px; } #dailyGift b { font-size: 12px; } #dailyGift small { display: none; } }
+  @keyframes daily-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+  /* 🐾 Pets: eggs to tap, pets to take out, and the pet book. */
+  .room-buttons canvas[data-petpic], .room-buttons canvas[data-eggpic], .room-buttons canvas[data-eggshop] { image-rendering: pixelated; }
+  .room-buttons .pet-egg { background: #fff3c4; box-shadow: 0 3px 0 #e8cf7a; }
+  .room-buttons .pet-egg small { letter-spacing: 1px; }
+  .room-buttons .pet-buy[aria-disabled="true"] { opacity: .6; }
+  .room-buttons .wobble canvas { animation: egg-wobble .45s ease-in-out; }
+  @keyframes egg-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 60% { transform: rotate(11deg); } 80% { transform: rotate(-5deg); } }
+  .pet-love { grid-column: 1 / -1; display: grid; gap: 3px; padding: 7px 9px; border-radius: 13px; background: #ffe6f1; color: #7a2350; font-size: 14px; }
+  .pet-love small { font-size: 12px; font-weight: 700; line-height: 1.2; }
+  .pet-love .goal-bar { display: block; height: 8px; border-radius: 5px; background: #fff; overflow: hidden; }
+  .pet-love .goal-bar i { display: block; height: 100%; background: #ff5fa2; border-radius: 5px; }
+  #roomTabs [data-pane="pets"].has-egg { position: relative; }
+  #roomTabs [data-pane="pets"].has-egg::after { content: "🥚"; position: absolute; top: 1px; right: 2px; font-size: 11px; line-height: 1; animation: egg-wiggle 1.8s ease-in-out infinite; }
+  body.calm #roomTabs [data-pane="pets"].has-egg::after { animation: none; }
+  @keyframes egg-wiggle { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-16deg); } 86% { transform: rotate(13deg); } 94% { transform: rotate(-6deg); } }
+  .collar-swatch { display: block; width: 34px; height: 9px; border-radius: 5px; border: 2px solid #1b1530; }
+  .collar-red { background: #e8294f; } .collar-blue { background: #2f6fe4; } .collar-pink { background: #ff5fa2; }
+  .collar-bell { background: radial-gradient(circle at 50% 70%, #ffd93b 3px, transparent 4px), #e8294f; } .collar-gold { background: #ffd93b; }
+  .collar-rainbow { background: linear-gradient(90deg, #ff5fa2, #ffd93b, #35d0bd, #7ab8ff, #c5a3ff); }
+  .pet-book { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .room-buttons .pet-slot { min-height: 0; gap: 0; box-shadow: none; padding: 3px 1px; font-size: 10px; border-radius: 10px; background: #f3f0f7; color: #6d6680; }
+  .room-buttons .pet-slot.got { background: #e4f6dd; color: #2c5352; }
+  .pet-slot { display: grid; justify-items: center; padding: 3px 1px; border-radius: 10px; background: #f3f0f7; font-size: 10px; font-weight: 800; color: #6d6680; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
+  .pet-slot.got { background: #e4f6dd; color: #2c5352; }
+  .pet-slot canvas { image-rendering: pixelated; }
   /* ✏️ Make: the thing that's picked, big, with who drew it. */
   .mk-card { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: #fff3c4; color: #4a3a10; }
   .mk-card canvas { flex: none; image-rendering: pixelated; }
@@ -568,6 +636,14 @@
   @keyframes coin-bump { 40% { transform: scale(1.5); color: #d9477e; } }
   body.calm #coinBar.bump b { animation: none; }
   .room-buttons button small { font-size: 13px; font-weight: 700; color: #5a4a10; }
+  /* 🗺️ The map in Go to: a little picture of each place, two across. */
+  .room-buttons .world-map { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .room-buttons .map-place { position: relative; display: grid; gap: 3px; padding: 5px 5px 6px; justify-items: stretch; text-align: left; }
+  .room-buttons .map-place canvas { width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: 8px; image-rendering: pixelated; }
+  .room-buttons .map-place b { font-size: 14px; line-height: 1.15; }
+  .room-buttons .map-place i { position: absolute; top: 8px; left: 8px; padding: 1px 6px; border-radius: 8px; background: #fffdf6; font-style: normal; font-size: 12px; font-weight: 900; color: #b8323f; box-shadow: 0 1px 0 #1b153033; }
+  .room-buttons .map-place small { position: absolute; top: 8px; right: 8px; padding: 1px 6px; border-radius: 8px; background: #fffdf6e8; font-size: 12px; }
+  .room-buttons .map-place.here { outline: 3px solid #ff8fa8; outline-offset: -1px; }
   .room-buttons button.dear { opacity: .6; }
   .room-buttons button.locked { background: #f1efe6; box-shadow: none; color: #6d6a58; }
   .room-buttons button.locked canvas { opacity: .5; filter: saturate(.5); }
@@ -732,6 +808,7 @@
   .room-buttons .shop-tabs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; position: sticky; top: 0; z-index: 1; padding-bottom: 3px; background: #fffdf6; }
   .room-buttons .shop-tabs button { min-height: 0; padding: 5px 2px; font-size: 12px; }
   .room-buttons .shop-tabs button span { font-size: 18px; }
+  .room-buttons .shop-tabs button[data-shoptab="eggs"] { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 6px; padding: 3px; font-size: 13px; }
   .room-buttons .paint-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .room-buttons .paint-row button { min-height: 0; padding: 4px; }
   .room-buttons .paint-row canvas { height: 34px; }
@@ -1071,6 +1148,12 @@
         <div id="hangBanner" role="status" hidden></div>
         <div id="weddingCard" role="dialog" aria-modal="false" aria-label="Wedding" hidden></div>
         <div id="giftCard" role="dialog" aria-modal="false" aria-label="A present" hidden></div>
+        <button id="dailyGift" type="button" hidden>🎁 <b>A surprise for you!</b><small>Tap to open</small></button>
+        <div id="housePlan" role="dialog" aria-modal="false" aria-label="House plan" hidden>
+          <div class="plan-bar"><b id="planTitle">🏗️ My house</b><span id="planTip"></span>
+            <button id="planMove" type="button" aria-pressed="false">✋ Move rooms</button><button id="planClose" type="button">✖ Close</button></div>
+          <div class="plan-house" id="planHouse"></div>
+        </div>
         <div id="seekerCurtain" hidden><b>You’re the seeker!</b><strong id="seekerCount">20</strong><span>Count while your friends hide…</span></div>
         <div class="life-empty" id="roomClosed" hidden><p>The Hang out is closed for now.</p></div>
       </div></div>
@@ -1093,6 +1176,7 @@
         <button data-pane="shop">🛍️ Shop</button>
         <button data-pane="art">🖼️ Art</button>
         <button data-pane="make">✏️ Make</button>
+        <button data-pane="pets">🐾 Pets</button>
       </div>
       <div class="room-buttons" id="roomButtons"></div>
       <form id="roomType" class="life-say" hidden>
@@ -1103,11 +1187,10 @@
     <div id="hangNews" role="dialog" aria-modal="true" aria-labelledby="hangNewsTitle" hidden>
       <div class="news-card">
         <h2 id="hangNewsTitle">✨ New in the Hang out!</h2>
-        <p class="news-sub">Four fun things to try. Pick one!</p>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">👗</span><b>Fashion show: dress up and walk!</b><button data-news-go="fashion">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">💒</span><b>Wedding garden: go say I do!</b><button data-news-go="wedding">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🖼️</span><b>Class mural: paint it together!</b><button data-news-go="mural">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🏠</span><b>Open house: invite the class in!</b><button data-news-go="home">Show me</button></div>
+        <p class="news-sub">You have a free egg! What's inside? 👀</p>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🐾</span><b>Pets! Tap your egg to hatch it</b><button data-news-go="pets">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">💕</span><b>Pat your friends' pets!</b><button data-news-go="pets">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🎁</span><b>A surprise for you every day!</b><button data-news-go="daily">Show me</button></div>
         <button class="news-got" id="newsGotIt">Got it!</button>
       </div>
     </div>
@@ -1230,6 +1313,7 @@
 <script src="/pixel/hangout.js"></script>
 <script src="/pixel/room.js"></script>
 <script src="/pixel/make.js"></script>
+<script src="/pixel/pets.js"></script>
 <script src="/pixel/games.js"></script>
 <script src="/pixel/page.js"></script>
 </body>

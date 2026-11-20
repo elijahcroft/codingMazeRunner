@@ -1232,6 +1232,26 @@ def game_tag_race_dance_apples_ball(a, b, p, report):
                  (game(a) or {}).get("ball", {}).get("x") != 320, game(a))
     report.check("the projector has a Pal ball card", "Pal ball" in " ".join(pstate(p)["race"]), pstate(p)["race"])
     clear_game(base_url, report)
+    # 🐾 Pet race: both hatch their free egg (the pets need to be out), then race and cheer
+    for d in (a, b):
+        d.js("(async () => { if (!myMember().pet) for (let k = 0; k < 5; k++) await tap('pet', {do: 'warm', egg: 0}); "
+             "document.getElementById('giftCard').hidden = true; })()")
+    pets = all(wait(d, "return !!(myMember() && myMember().pet)", 10, "a pet for the Pet race") for d in (a, b))
+    report.check("both students have a pet out for the Pet race", pets, [mine(a), mine(b)])
+    if pets:
+        make_game(a, "petrace", report)
+        join_game(b)
+        start_game(a)
+        pane(a, "games")
+        cheered = click_room(a, '[data-game="cheer"]')
+        time.sleep(3)
+        g = game(a) or {}
+        you = room(a).get("you")
+        report.check("Pet race: a Cheer button, and the pets run", cheered and ((g.get("pos") or {}).get(str(you), 0) or (g.get("pos") or {}).get(you, 0)) > 0, g)
+        report.check("Pet race: your pet is drawn on its lane, past the start line",
+                     a.js("const m = myMember(); return !!(m && m.pet && m.pet.x > 30)"), mine(a))
+        report.check("the projector has a Pet race card", "Pet race" in " ".join(pstate(p)["race"]), pstate(p)["race"])
+        clear_game(base_url, report)
 
 
 def game_close_tab(base, a, b, d, report):
@@ -1447,7 +1467,9 @@ def projector_moment_check(a, b, p, report):
     report.check("the teacher can look at a home by hand", picked, pstate(p))
     if picked and a.js("return !!S.hang.move"):
         a.click("#myMove")
-        time.sleep(1.2)
+        # The projector hears about the move on its next poll: give it up to 4 seconds (it was a fixed
+        # 1.2 s, which failed about 1 run in 2 on the old code too, while the banner did show).
+        wait(p, "return (document.getElementById('banner').innerText || '').includes('My Move')", 4, "")
         ps = pstate(p)
         report.check("a hand-picked camera stays in the home", ps["loc"] != 0 and ps["mode"] == "free", ps)
         report.check("a hand-picked camera still shows the My Move banner",

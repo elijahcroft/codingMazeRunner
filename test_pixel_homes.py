@@ -201,31 +201,87 @@ class Homes(Fun):
         for kind in list(pixel.HOME_ROOMS) + ["living"]:
             self.assertRegex(hang, rf"\n    {kind}\(g")
 
-    def test_the_treehouse_has_a_ladder_up_to_the_treetop(self):
+    def test_the_treetop_starts_on_top_of_the_treehouse_with_stairs_up(self):
         self.do(self.mia, "home")
-        self.assertIn("error", self.do(self.mia, "climb"))      # no Treehouse, no ladder
+        self.assertIn("error", self.do(self.mia, "climb"))      # one room: no stairs
         self.build(self.mia, "r_tree")
         self.build(self.mia, "r_bed")       # bought after, it still comes before the Treetop
         self.do(self.mia, "home")
-        names = [r["name"] for r in self.view(self.mia)["home"]["rooms"]]
-        self.assertEqual(names, [pixel.HOME_FIRST, "Treehouse", "Bedroom", "Treetop"])
-        top, spot = 3 * pixel.PLACE_W, self.spot(self.mia)
-        self.do(self.mia, "walk", x=top + 100, y=.5)        # no walking in: there's no doorway
-        self.assertEqual(spot["x"], top - 8)
-        self.assertEqual(self.do(self.mia, "climb"), {"ok": True, "up": True})
-        self.assertEqual(spot["x"], top + pixel.TREETOP_HATCH + 45)
-        self.do(self.mia, "walk", x=10, y=.5)               # and no walking out
-        self.assertEqual(spot["x"], top + 8)
-        self.assertTrue(self.do(self.mia, "furnish", key="rug", x=top + 200, y=.5)["ok"])
+        rooms = self.view(self.mia)["home"]["rooms"]
+        self.assertEqual([(r["name"], r["at"]) for r in rooms],
+                         [(pixel.HOME_FIRST, [0, 0]), ("Treehouse", [1, 0]), ("Bedroom", [2, 0]), ("Treetop", [1, 1])])
+        spot, W, up = self.spot(self.mia), pixel.PLACE_W, pixel.HOUSE_W * pixel.PLACE_W     # the Treetop's screen is a floor up
+        self.do(self.mia, "walk", x=5 * W, y=.5)            # along the ground floor, to the end of it
+        self.assertEqual(spot["x"], 3 * W - 8)
+        self.do(self.mia, "walk", x=W + 100, y=.5)
+        self.assertEqual(self.do(self.mia, "climb", way="up")["name"], "Treetop")
+        self.assertEqual(spot["x"], up + W + pixel.STAIRS_X[0] - 30)     # beside the top of the stairs
+        self.do(self.mia, "walk", x=10, y=.5)               # the Treetop is the only room up there
+        self.assertEqual(spot["x"], up + W + 8)
+        self.assertTrue(self.do(self.mia, "furnish", key="rug", x=up + W + 200, y=.5)["ok"])
         self.assertEqual(server.home_of(self.entry(self.mia))["top"]["items"][0]["x"], 200)
-        self.assertEqual(self.do(self.mia, "climb"), {"ok": True, "up": False})
-        self.assertEqual(spot["x"], pixel.PLACE_W + pixel.TREETOP_LADDER + 24)     # by the ladder in the Treehouse
-        self.do(self.mia, "climb", room=3)
-        self.assertEqual(spot["x"], top + pixel.PLACE_W // 2)
-        self.do(self.mia, "climb", room=2)                  # 🚪 Your rooms: down, and straight to the Bedroom
-        self.assertEqual(spot["x"], 2 * pixel.PLACE_W + pixel.PLACE_W // 2)
-        self.do(self.ben, "home", seat=self.spot(self.mia)["seat"])     # a visitor can climb up too
-        self.assertTrue(self.do(self.ben, "climb")["up"])
+        self.assertEqual(self.do(self.mia, "climb", way="down")["name"], "Treehouse")
+        self.assertEqual(spot["x"], W + pixel.STAIRS_X[0] - 30)
+        self.do(self.mia, "climb", room=2)                  # a room button: straight to the Bedroom
+        self.assertEqual(spot["x"], 2 * W + W // 2)
+        self.do(self.ben, "home", seat=self.spot(self.mia)["seat"])     # a visitor can go up too
+        self.do(self.ben, "walk", x=W + 100, y=.5)
+        self.assertTrue(self.do(self.ben, "climb", way="up")["up"])
+
+    def test_old_homes_in_a_row_go_into_the_house_plan(self):
+        home = server.home_of(self.entry(self.mia))
+        for key in ("r_bed", "r_bath", "r_kitchen", "r_play", "r_art", "r_garden", "r_music"):
+            home["rooms"].append({"key": key, "id": 900 + len(home["rooms"]), "wall": "w_cream", "floor": "f_wood", "items": [], "art": []})
+        server.home_plan_fill(home)
+        spots = [r["at"] for r in server.home_rooms(home)]
+        self.assertEqual(spots[:6], [[c, 0] for c in range(6)])      # the row, along the ground
+        self.assertEqual(spots[6:], [[0, 1], [1, 1]])               # and the rest upstairs, on top of the first rooms
+        self.assertIsNone(server.home_plan_problem(spots))
+
+    def test_rooms_settle_like_blocks(self):
+        settle = server.home_plan_settle
+        self.assertEqual(settle([[0, 0], [3, 2]]), [[0, 0], [1, 0]])                  # it drops, then slides over
+        self.assertEqual(settle([[0, 0], [1, 0], [0, 1], [3, 0], [3, 1]]),            # a gap on the ground closes,
+                         [[0, 0], [1, 0], [0, 1], [2, 0], [2, 1]])                    # and what's on top comes along
+        self.assertEqual(settle([[2, 0], [2, 3], [3, 0]]), [[2, 0], [2, 1], [3, 0]])
+        self.do(self.mia, "home")
+        for key in ("r_bed", "r_bath", "r_kitchen"):
+            self.build(self.mia, key)
+        self.do(self.mia, "home")
+        self.assertTrue(self.do(self.mia, "plan", room=2, at=[0, 3])["ok"])             # the Bathroom, from the middle, up top
+        self.assertEqual([r["at"] for r in self.view(self.mia)["home"]["rooms"]], [[0, 0], [1, 0], [0, 1], [2, 0]])
+
+    def test_the_house_plan_rules(self):
+        problem = server.home_plan_problem
+        self.assertIsNone(problem([[2, 0], [3, 0], [3, 1], [3, 2]]))
+        self.assertIn("ground", problem([[0, 0], [2, 0]]))                  # a gap on the ground
+        self.assertIn("under it", problem([[0, 0], [1, 1]]))                # nothing to stand on
+        self.assertIn("front door", problem([[0, 1], [0, 0]]))              # the Living room stays down
+        self.assertIn("same spot", problem([[0, 0], [0, 0]]))
+        self.assertIn("edge", problem([[0, 0], [pixel.HOUSE_W, 0]]))
+        self.assertEqual(problem([[0, 0], ["1", 0]]), "bad")
+
+    def test_rooms_move_and_swap_in_the_house_plan_and_pals_go_with_them(self):
+        self.build(self.mia, "r_bed")
+        self.build(self.mia, "r_bath")
+        self.do(self.mia, "home")
+        W = pixel.PLACE_W
+        self.entry(self.mia)["stuff"].append("lamp")
+        self.do(self.mia, "furnish", key="lamp", x=W + 100, y=.5)         # in the Bedroom
+        self.assertTrue(self.do(self.mia, "plan", room=2, at=[1, 1])["ok"])     # the Bathroom goes upstairs
+        self.assertEqual([r["at"] for r in self.view(self.mia)["home"]["rooms"]], [[0, 0], [1, 0], [1, 1]])
+        self.assertEqual(self.view(self.mia)["places"][pixel.HOUSE_W + 1], "home")     # its screen is a floor up
+        lamp = next(i for i in self.items(self.mia) if i["key"] == "lamp")
+        self.assertEqual(lamp["x"], W + 100)
+        self.do(self.mia, "walk", x=W + 150, y=.5)
+        spot = self.spot(self.mia)
+        self.assertTrue(self.do(self.mia, "plan", room=0, at=[1, 0])["ok"])     # swap the Living room and the Bedroom
+        self.assertEqual(spot["x"], 150)                                         # Mia was in the Bedroom, and went with it
+        lamp = next(i for i in self.items(self.mia) if i["key"] == "lamp")
+        self.assertEqual(lamp["x"], 100)                                         # and so did its lamp
+        self.assertIn("front door", self.do(self.mia, "plan", room=0, at=[0, 1])["error"])
+        self.do(self.ben, "home", seat=spot["seat"])
+        self.assertIn("error", self.do(self.ben, "plan", room=1, at=[2, 0]))      # only the owner moves rooms
 
     def test_a_home_shows_the_level_it_has_earned_and_keeps_it(self):
         self.do(self.mia, "home")

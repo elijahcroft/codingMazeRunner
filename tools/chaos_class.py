@@ -499,6 +499,11 @@ class Kid:
                     self.ctx.room_do(self.pid, "game", action="guess", word=key)
                     REPORT.count("draw_guess")
             return
+        if kind == "petrace":           # 🐾 cheer the pet on, sometimes faster than counts
+            if phase == "playing" and self.rng.random() < .8:
+                out = self.ctx.room_do(self.pid, "game", action="cheer")
+                REPORT.count("petrace_cheer", 1 if isinstance(out, dict) and out.get("ok") else 0)
+            return
         if kind == "dance":
             seq, step, ready = game.get("seq") or [], game.get("step") or 0, game.get("ready") or 0
             if time.time() >= ready and step < len(seq) and self.rng.random() < .7:
@@ -567,8 +572,23 @@ class Kid:
             self.ctx.room_do(self.pid, "walk", x=self.rng.randint(16, 620), y=round(self.rng.uniform(.05, .95), 2))
             REPORT.count("walk")
         elif r < .43:
-            what = self.rng.choice(["move", "feel", "fx", "rest", "say"])
-            if what == "move":
+            what = self.rng.choice(["move", "feel", "fx", "rest", "say", "pet"])
+            if what == "pet":        # 🐾 warm an egg, a trick, pat someone's pet, swap pets, open the daily surprise
+                job = self.rng.choice(["warm", "trick", "pat", "out", "daily"])
+                if job == "warm":
+                    self.ctx.room_do(self.pid, "pet", do="warm", egg=0)
+                elif job == "trick":
+                    self.ctx.room_do(self.pid, "pet", do="trick", name=self.rng.choice(list(pixel.PET_TRICKS)))
+                elif job == "pat":
+                    seats = [m.get("seat") for m in (view or {}).get("members", []) if m.get("pet")]
+                    if seats:
+                        self.ctx.room_do(self.pid, "pet", do="pat", seat=self.rng.choice(seats))
+                elif job == "out":
+                    self.ctx.room_do(self.pid, "pet", do="out", pet=0)
+                else:
+                    self.ctx.room_do(self.pid, "daily")
+                REPORT.count("pet_" + job)
+            elif what == "move":
                 self.ctx.room_do(self.pid, "move", name=self.rng.choice(list(pixel.ROOM_MOVES)))
             elif what == "feel":
                 self.ctx.room_do(self.pid, "feel", name=self.rng.choice(list(pixel.FEELINGS)))

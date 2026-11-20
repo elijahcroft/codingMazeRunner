@@ -402,7 +402,7 @@ def go_home(d, where="mine"):
 def go_room(d, n):
     pane(d, "home")
     click_room(d, f'[data-goroom="{n}"]')
-    return wait(d, f"return Math.min(roomInView, roomInfo.home.rooms.length - 1) === {n}", 8, f"room {n}")
+    return wait(d, f"return roomNow() === {n}", 8, f"room {n}")
 
 
 def items(d):

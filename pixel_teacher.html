@@ -48,6 +48,8 @@
     #posterGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
     #posterGrid div { break-inside: avoid; }
     #posterGrid canvas.pal { display: block; width: 150px; height: 150px; margin: 0 auto 6px; background: none; }
+    #posterGrid div { position: relative; }
+    #posterGrid canvas.pet { position: absolute; right: 4px; top: 96px; width: 56px; height: 64px; image-rendering: pixelated; }
     #posterGrid b { font-size: 20px; }
   }
   canvas.pal { width: 40px; height: 40px; margin-right: 8px; vertical-align: middle; image-rendering: pixelated; background: #f6f3fd; border-radius: 4px; }
@@ -123,6 +125,7 @@
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <button class="btn" id="roomOpen"></button>
       <button class="btn" id="party">🎉 Party now</button>
+      <button class="btn" id="eggs" title="Every student gets an egg to hatch in 🐾 Pets (they get it next time they come if they're away)">🥚 An egg for everyone</button>
       <button class="btn" id="shower">🌠 Star shower now</button>
       <button class="btn" id="codeRace">💻 Code race for everyone</button>
       <button class="btn" id="endGame" hidden>⏹ End this game</button>
@@ -164,6 +167,9 @@
 </div>
 
 <div id="poster-page"><h1>Our Pixel Pals</h1><div id="posterGrid"></div></div>
+<script src="/pixel/art.js"></script>
+<script src="/pixel/rig.js"></script>
+<script src="/pixel/stage.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -242,8 +248,8 @@ async function refresh() {
   $("feed").innerHTML = data.feed.slice().reverse().map(f => `<li>${esc(f.text)}</li>`).join("") || `<li style="color:var(--soft)">Nothing yet.</li>`;
   drawMural(data.mural);
 }
-const GAME_WORD = {hide: "Hide & seek", tag: "Tag", race: "Red light, green light", dance: "Copy the dance", code: "💻 Code race", draw: "🎨 Draw & guess", apples: "🍎 Apple grab", ball: "⚽ Pal ball", fashion: "👗 Fashion show"};
-const PLACE_WORD = {park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", village: "❄️ Snow Village"};
+const GAME_WORD = {hide: "Hide & seek", tag: "Tag", race: "Red light, green light", dance: "Copy the dance", code: "💻 Code race", draw: "🎨 Draw & guess", apples: "🍎 Apple grab", ball: "⚽ Pal ball", fashion: "👗 Fashion show", petrace: "🐾 Pet race"};
+const PLACE_WORD = {park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", village: "❄️ Snow Village"};
 // Where a student is in the Hang out right now, and what they're doing. Not there now: just whether they can go.
 function hangCell(here, move) {
   const can = move ? "Yes, with My Move" : "Yes";
@@ -340,6 +346,10 @@ $("muralDownload").addEventListener("click", () => {
 $("gate").addEventListener("submit", e => { e.preventDefault(); key = $("key").value.trim(); refresh(); });
 $("openGo").addEventListener("click", async () => { await call({action: "open", level: $("openTo").value}); refresh(); });
 $("party").addEventListener("click", () => call({action: "party"}));
+$("eggs").addEventListener("click", async () => {
+  const b = $("eggs"), out = await call({action: "eggs"}).catch(() => null);
+  if (out && out.ok) { b.textContent = `🥚 Sent a ${out.egg} egg!`; setTimeout(() => { b.textContent = "🥚 An egg for everyone"; }, 2500); }
+});
 $("shower").addEventListener("click", async () => {
   const out = await call({action: "shower"}).catch(() => null);
   if (out && !out.error && out.message) {
@@ -441,8 +451,16 @@ $("strip").addEventListener("click", e => {
 let classRows = [];
 $("poster").addEventListener("click", () => {
   const pals = classRows.filter(s => s.picture);
-  $("posterGrid").innerHTML = pals.map(s => `<div><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture))}"></canvas><b>${esc(s.name)}</b></div>`).join("");
-  $("posterGrid").querySelectorAll("canvas").forEach(paintPal);
+  // 🐾 Each pal with its pet beside it, and both names.
+  $("posterGrid").innerHTML = pals.map(s => `<div><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture))}"></canvas>` +
+    (s.pet ? `<canvas class="pet" data-pet="${esc(s.pet.kind)}"${s.pet.shiny ? ' data-shiny="1"' : ""}></canvas>` : "") +
+    `<b>${esc(s.name)}${s.pet ? ` &amp; ${esc(s.pet.name)}` : ""}</b></div>`).join("");
+  $("posterGrid").querySelectorAll("canvas.pal").forEach(paintPal);
+  $("posterGrid").querySelectorAll("canvas.pet").forEach(cv => {
+    const img = typeof PalStage !== "undefined" && PalStage.petPicture(cv.dataset.pet, 4, !!cv.dataset.shiny);
+    if (!img) { cv.remove(); return; }
+    cv.width = img.width; cv.height = img.height; cv.getContext("2d").drawImage(img, 0, 0);
+  });
   print();
 });
 refresh();
