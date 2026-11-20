@@ -46,6 +46,10 @@ class Pets(Room):
         self.assertEqual(self.events("hatched")[-1]["pet"], kind)
         self.assertEqual(server.room_row(self.spot(self.mia))["pet"]["kind"], kind)
 
+    def test_hatching_counts_for_the_recap(self):
+        self.hatch(self.mia)
+        self.assertEqual(server.pixel_recap_view()["hatched"], 1)
+
     def test_hatching_earns_trophies(self):
         out = self.hatch(self.mia)
         self.assertEqual([b["name"] for b in out["hatched"]["badges"]], ["Pet Pal"])

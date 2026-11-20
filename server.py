@@ -9360,6 +9360,8 @@ def room_pet(p, spot, data):
             entry["pet_out"] = len(entry["pets"]) - 1        # a new pet comes straight out with you
             show_pet()
             room_event("hatched", seat=seat, pet=kind, shiny=shiny)
+            day = pixel_day()
+            day["hatched"] = day.get("hatched", 0) + 1
             if shiny:
                 pixel_feed_add(f"✨ {hang_name(p)} hatched a SHINY {pixel.PETS[kind]['name'].lower()}!")
             elif new:
@@ -10499,7 +10501,7 @@ def pixel_recap_view():
             "missions": day.get("missions", 0), "stars": day.get("stars", 0),
             "chapters": chapters, "turns": day.get("turns", 0), "fixes": day.get("fixes", 0),
             "games": games, "shows": day.get("shows", 0), "fish": day.get("fish", 0),
-            "gems": day.get("gems", 0), "drawings": day.get("drawings", 0),
+            "gems": day.get("gems", 0), "drawings": day.get("drawings", 0), "hatched": day.get("hatched", 0),
             "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
             "shoutouts": pixel_recap_shoutouts(day, kids)}
 
