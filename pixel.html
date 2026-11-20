@@ -530,6 +530,7 @@
   #dailyGift[hidden] { display: none; }
   #dailyGift:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9477e; }
   body.calm #dailyGift { animation: none; }
+  @media (max-height: 700px) { #dailyGift { right: 6px; top: 6px; padding: 3px 8px; font-size: 18px; border-width: 2px; } #dailyGift b { font-size: 12px; } #dailyGift small { display: none; } }
   @keyframes daily-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
   /* 🐾 Pets: eggs to tap, pets to take out, and the pet book. */
   .room-buttons canvas[data-petpic], .room-buttons canvas[data-eggpic], .room-buttons canvas[data-eggshop] { image-rendering: pixelated; }
