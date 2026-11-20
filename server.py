@@ -10575,7 +10575,8 @@ def pixel_overview():
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
                      "jobs": sum(j["have"] >= j["need"] for j in day_jobs_view(entry)["list"]),
                      "chests": len(chests_today(entry)["open"]),
-                     "active": entry["active"], "picture": pixel_picture(entry)})
+                     "active": entry["active"], "picture": pixel_picture(entry),
+                     "pet": pet_row(entry) or (pet_public(entry["pets"][0]) if entry["pets"] else None)})
     rows.sort(key=lambda r: (r["at"], -r["misses"], r["name"].lower()))
     said = []
     for e in pixel_room["events"]:

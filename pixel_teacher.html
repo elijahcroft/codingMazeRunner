@@ -48,6 +48,8 @@
     #posterGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
     #posterGrid div { break-inside: avoid; }
     #posterGrid canvas.pal { display: block; width: 150px; height: 150px; margin: 0 auto 6px; background: none; }
+    #posterGrid div { position: relative; }
+    #posterGrid canvas.pet { position: absolute; right: 4px; top: 96px; width: 56px; height: 64px; image-rendering: pixelated; }
     #posterGrid b { font-size: 20px; }
   }
   canvas.pal { width: 40px; height: 40px; margin-right: 8px; vertical-align: middle; image-rendering: pixelated; background: #f6f3fd; border-radius: 4px; }
@@ -165,6 +167,9 @@
 </div>
 
 <div id="poster-page"><h1>Our Pixel Pals</h1><div id="posterGrid"></div></div>
+<script src="/pixel/art.js"></script>
+<script src="/pixel/rig.js"></script>
+<script src="/pixel/stage.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -446,8 +451,16 @@ $("strip").addEventListener("click", e => {
 let classRows = [];
 $("poster").addEventListener("click", () => {
   const pals = classRows.filter(s => s.picture);
-  $("posterGrid").innerHTML = pals.map(s => `<div><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture))}"></canvas><b>${esc(s.name)}</b></div>`).join("");
-  $("posterGrid").querySelectorAll("canvas").forEach(paintPal);
+  // 🐾 Each pal with its pet beside it, and both names.
+  $("posterGrid").innerHTML = pals.map(s => `<div><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture))}"></canvas>` +
+    (s.pet ? `<canvas class="pet" data-pet="${esc(s.pet.kind)}"${s.pet.shiny ? ' data-shiny="1"' : ""}></canvas>` : "") +
+    `<b>${esc(s.name)}${s.pet ? ` &amp; ${esc(s.pet.name)}` : ""}</b></div>`).join("");
+  $("posterGrid").querySelectorAll("canvas.pal").forEach(paintPal);
+  $("posterGrid").querySelectorAll("canvas.pet").forEach(cv => {
+    const img = typeof PalStage !== "undefined" && PalStage.petPicture(cv.dataset.pet, 4, !!cv.dataset.shiny);
+    if (!img) { cv.remove(); return; }
+    cv.width = img.width; cv.height = img.height; cv.getContext("2d").drawImage(img, 0, 0);
+  });
   print();
 });
 refresh();

@@ -55,6 +55,14 @@ class Pets(Room):
         self.assertEqual((top["owner"], top["love"]), ("Mia", 1))
         self.assertNotIn("pets", server.room_view(self.mia, -1))          # only on the class screen
 
+    def test_the_teacher_overview_has_each_pet_for_the_class_poster(self):
+        self.hatch(self.mia)
+        rows = {r["name"]: r for r in server.pixel_overview()["students"]}
+        self.assertEqual(rows["Mia"]["pet"]["kind"], server.pixel_entry(self.mia)["pets"][0]["kind"])
+        self.assertIsNone(rows["Ben"]["pet"])
+        with open("pixel_teacher.html", encoding="utf-8") as f:
+            self.assertIn('<script src="/pixel/stage.js">', f.read())
+
     def test_hatching_counts_for_the_recap(self):
         self.hatch(self.mia)
         self.assertEqual(server.pixel_recap_view()["hatched"], 1)
