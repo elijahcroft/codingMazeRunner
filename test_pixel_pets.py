@@ -196,6 +196,13 @@ class Pets(Room):
         texts = [s["text"] for s in server.pixel_recap_shoutouts(day, day["kids"])]
         self.assertTrue(any("Ben gave friends' pets 3 pats" in t for t in texts), texts)
 
+    def test_forged_requests_are_turned_away_not_crashing(self):
+        self.hatch(self.mia)
+        for data in ({"do": "buy", "egg": ["egg"]}, {"do": "buy", "egg": {"a": 1}}, {"do": "hat", "pet": 0, "hat": ["tophat"]},
+                     {"do": "trick", "name": ["hop"]}, {"do": "name", "pet": 0, "name": ["Mochi"]}, {"do": "pat", "seat": [1]},
+                     {"do": "snack", "item": ["x"]}, {"do": "out", "pet": [0]}, {"do": ["warm"]}):
+            self.assertIn("error", self.pet(self.mia, **data), data)
+
     def test_bad_requests(self):
         for data in ({"do": "warm", "egg": 3}, {"do": "warm", "egg": "0"}, {"do": "warm"}, {"do": "fly"}, {},
                      {"do": "name", "pet": 0, "name": "Mochi"}):

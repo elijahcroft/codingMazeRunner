@@ -9326,7 +9326,7 @@ def room_pet(p, spot, data):
 
     if do == "buy":
         egg = data.get("egg")
-        if egg not in pixel.EGGS:
+        if not isinstance(egg, str) or egg not in pixel.EGGS:
             return {"error": "bad"}
         if len(entry["eggs"]) >= pixel.EGG_MAX:
             return {"error": "Hatch an egg you have first!"}
@@ -9382,7 +9382,7 @@ def room_pet(p, spot, data):
         return dict(pets_view(entry), ok=True)
     if do == "name":
         i, name = data.get("pet"), data.get("name")
-        if not isinstance(i, int) or not 0 <= i < len(entry["pets"]):
+        if not isinstance(i, int) or not 0 <= i < len(entry["pets"]) or not isinstance(name, str):
             return {"error": "bad"}
         kind = entry["pets"][i]["kind"]
         if name not in pixel.PET_NAMES and name != pixel.PETS[kind]["name"]:
@@ -9422,7 +9422,7 @@ def room_pet(p, spot, data):
         i, hat = data.get("pet"), data.get("hat")
         if not isinstance(i, int) or not 0 <= i < len(entry["pets"]):
             return {"error": "bad"}
-        if hat is not None and not ((pixel.GIFTS.get(hat) or {}).get("slot") == "hat" and hat in pixel_owned(entry)):
+        if hat is not None and not (isinstance(hat, str) and (pixel.GIFTS.get(hat) or {}).get("slot") == "hat" and hat in pixel_owned(entry)):
             return {"error": "bad"}
         entry["pets"][i]["hat"] = hat
         if i == entry["pet_out"]:
@@ -9431,7 +9431,7 @@ def room_pet(p, spot, data):
         return dict(pets_view(entry), ok=True)
     if do == "trick":
         name, now = data.get("name"), time.time()
-        if name not in pixel.PET_TRICKS or not spot.get("pet"):
+        if not isinstance(name, str) or name not in pixel.PET_TRICKS or not spot.get("pet"):
             return {"error": "bad"}
         if now - spot.get("tricked", 0) < pixel.PAT_GAP:
             return {"error": "wait"}
