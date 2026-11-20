@@ -112,7 +112,7 @@ function buildPetPane(box) {
   html += `<h4>📖 Pet book: ${new Set(pets.map(p => p.kind)).size} of ${Object.keys(petKinds()).length}</h4>
     <div class="pet-book">` + Object.entries(petKinds()).map(([k, p]) => {
       const have = pets.some(x => x.kind === k), egg = eggKinds()[p.egg] || {name: ""};
-      return `<div class="pet-slot${have ? " got" : ""}" title="${have ? esc(p.name) : `A ${esc(egg.name.toLowerCase())} might have this one`}"><canvas data-petpic="${k}" data-zoom="2"${have ? "" : " data-shadow=\"1\""}></canvas><small>${have ? esc(p.name) : "?"}</small></div>`;
+      return `<button class="pet-slot${have ? " got" : ""}" data-pet-book="${k}" title="${have ? esc(p.name) : `A ${esc(egg.name.toLowerCase())} might have this one`}"><canvas data-petpic="${k}" data-zoom="2"${have ? "" : " data-shadow=\"1\""}></canvas><small>${have ? esc(p.name) : "?"}</small></button>`;
     }).join("") + `</div>`;
   box.innerHTML = html;
   paintPetPictures(box);
@@ -198,7 +198,12 @@ $("roomButtons").addEventListener("click", async e => {
   const el = e.target.closest("button");
   if (!el || el.disabled) return;
   const d = el.dataset;
-  if (d.petWarm !== undefined) petWarm(+d.petWarm, el);
+  if (d.petBook !== undefined) {        // 📖 a pet you have comes out; a grey one says which egg might have it
+    const i = myPets().findIndex(p => p.kind === d.petBook), kind = petKinds()[d.petBook] || {};
+    if (i < 0) { tipFor(`📖 A ${((eggKinds()[kind.egg] || {}).name || "egg").toLowerCase()} might have a ${(kind.name || "pet").toLowerCase()} inside!`, 5000); PalStage.SFX.play("click"); return; }
+    if (i !== S.hang.pet_out) petTake(await tap("pet", {do: "out", pet: i}));
+    PalStage.SFX.play("pop"); buildRoomButtons();
+  } else if (d.petWarm !== undefined) petWarm(+d.petWarm, el);
   else if (d.petOut !== undefined) {
     PalStage.SFX.play("click");
     petTake(await tap("pet", {do: "out", pet: +d.petOut}));
