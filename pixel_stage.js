@@ -157,6 +157,8 @@ const PalStage = (() => {
     // from the shop
     beanie: {rows: ["...www...", "...www...", "..rrrrr..", ".yyyyyyy.", "ggggggggg", "bbbbbbbbb", "kkkkkkkkk"], ink: {w: "#ffffff", r: "#ff5fa2", y: "#ffd93b", g: "#35d0bd", b: "#7ab8ff", k: "#3a3358"}},
     bunny: {rows: [".kk...kk.", "kwwk.kwwk", "kwpk.kpwk", "kwpk.kpwk", "kwpk.kpwk", "kwpk.kpwk", "kwwk.kwwk", ".kk...kk."], ink: {k: "#3a3358", w: "#ffffff", p: "#ff8fc7"}},
+    puppyears: {rows: [".kkk.....kkk.", "kdddk...kdddk", "kdddk...kdddk", "kddk.....kddk", "kddk.....kddk", ".kk.......kk."], ink: {k: "#3a2418", d: "#a0683e"}},
+    pawcrown: {rows: ["k...k...k", "ky.kyk.yk", "kyykyykyk", "kypypypyk", "kyypppyyk", "kyypppyyk", "kkkkkkkkk"], ink: {k: "#8a5a00", y: "#ffd93b", p: "#ff7fa5"}},
     catears: {rows: ["k.......k", "kk.....kk", "kpk...kpk", "kppk.kppk", "kkkkkkkkk"], ink: {k: "#3a3358", p: "#ff8fc7"}},
     pirate: {rows: ["...kkkkk...", "..kkkkkkk..", ".kkkwkwkkk.", ".kkkkwkkkk.", "kkkkwkwkkkk", "kkkkkkkkkkk", "yyyyyyyyyyy"], ink: {k: "#1b1530", w: "#ffffff", y: "#ffd93b"}},
     halo: {rows: [".yyyyyyy.", "yy.....yy", ".yyyyyyy.", ".........", "........."], ink: {y: "#ffd93b"}},
@@ -228,7 +230,7 @@ const PalStage = (() => {
                        notespark: ["#7a3fe4", "#ff5fa2", "#ffd93b", "#ffffff"],
                        letterspark: ["#ff5fa2", "#7ab8ff", "#ffd93b", "#8ee06b"],
                        givespark: ["#ff9a3c", "#ffd93b", "#7ab8ff", "#ffffff"],
-                       glamspark: ["#ff5fa2", "#ffd93b", "#c5a3ff", "#ffffff"]};
+                       glamspark: ["#ff5fa2", "#ffd93b", "#c5a3ff", "#ffffff"], pawspark: ["#8a5a3c", "#ffb3c8", "#ffffff", "#d9a066"]};
   const FRIEND_INK = {cat: "#ffc266", bunny: "#c5a3ff", kid: "#7ab8ff", bean: "#8ee06b"};
   const FRIEND_ART = {cat: "Cat", bunny: "Bunny", kid: "Kid", bean: "Bean"};
   // 🐾 Pets (pixel.py PETS): one chibi template, drawn by ~/pixel-night5/pets_art.py. 14 wide, 16 tall.

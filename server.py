@@ -6430,7 +6430,7 @@ def pixel_progress(entry):
     """The counts that goal gifts are waiting on."""
     return {"gems": len(entry["found"]), "fish": len(entry["fish"]), "friends": len(entry["friends"]),
             "stars": pixel_stars(entry), "rounds": sum(entry.get("play_rounds", {}).values()), "chests": entry["chest_count"],
-            "presents": entry["present_count"], "snowballs": entry["snowballs"]}
+            "presents": entry["present_count"], "snowballs": entry["snowballs"], "pets": len({pet["kind"] for pet in entry["pets"]})}
 
 
 def pixel_owned(entry):

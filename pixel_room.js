@@ -790,7 +790,7 @@ async function choosePal(key) {
 const GOAL_WORDS = {gems: ["💎", n => `Find ${n} gems`], fish: ["🎣", n => `Catch ${n} kinds of fish`], friends: ["🙌", n => `High-five ${n} friends`],
                     rounds: ["🎮", n => `Play ${n} game rounds`], stars: ["⭐", n => `Earn ${n} mission stars`],
                     chests: ["🧰", n => `Code ${n} chests open`], presents: ["🎁", n => `Find ${n} presents in winter`],
-                    snowballs: ["⛄", n => `Roll ${n} snowballs onto the class snowman`]};
+                    snowballs: ["⛄", n => `Roll ${n} snowballs onto the class snowman`], pets: ["🐾", n => `Hatch ${n} different pets`]};
 const goalLeft = key => { const [what, n] = S.hang.catalog[key].goal; return [Math.min(n, (S.hang.progress || {})[what] || 0), n, what]; };
 // How a locked thing is got, short enough for a button.
 function howToGet(key) {

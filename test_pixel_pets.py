@@ -181,6 +181,14 @@ class Pets(Room):
             self.assertIn(egg + ":", panel.split("EGG_INK")[1].split(";")[0])
 
 
+    def test_hatching_different_pets_unlocks_paw_sparkles(self):
+        entry = server.pixel_entry(self.mia)
+        entry["pets"] = [{"kind": "puppy", "name": "Puppy"}, {"kind": "puppy", "name": "Puppy"}, {"kind": "frog", "name": "Frog"}]
+        self.assertEqual(server.pixel_progress(entry)["pets"], 2)
+        self.assertNotIn("pawspark", server.pixel_owned(entry))
+        entry["pets"].append({"kind": "fox", "name": "Fox"})
+        self.assertIn("pawspark", server.pixel_owned(entry))
+
     def test_a_child_who_saw_last_weeks_new_card_sees_the_pets_one(self):
         entry = server.pixel_entry(self.mia)
         entry["news"] = 1

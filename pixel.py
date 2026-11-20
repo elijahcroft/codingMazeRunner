@@ -2583,6 +2583,10 @@ GIFTS = {
     "superspark": {"name": "Superstar sparkles", "slot": "sparkle", "goal": ["stars", 27]},
     "chestspark": {"name": "Treasure sparkles", "slot": "sparkle", "goal": ["chests", 5]},
     "captain": {"name": "Captain hat", "slot": "hat", "goal": ["chests", 20]},
+    # 🐾 For hatching different pets.
+    "pawspark": {"name": "Paw sparkles", "slot": "sparkle", "goal": ["pets", 3]},
+    "puppyears": {"name": "Puppy ears", "slot": "hat", "goal": ["pets", 8]},
+    "pawcrown": {"name": "Paw crown", "slot": "hat", "goal": ["pets", 18]},
     # ✨ Fancy: the big things to save up for. 100 coins or more puts them on the shop's Fancy shelf.
     "sunhat": {"name": "Sun hat", "slot": "hat", "price": 100}, "musicspark": {"name": "Music sparkles", "slot": "sparkle", "price": 120},
     "princess": {"name": "Princess hat", "slot": "hat", "price": 120}, "starmask": {"name": "Sparkly mask", "slot": "face", "price": 110},
