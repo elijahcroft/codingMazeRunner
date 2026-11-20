@@ -6538,6 +6538,7 @@ def pixel_state(p):
                      "made": entry["made"], "holding": entry["holding"], "made_kinds": pixel.MADE_KINDS, "made_names": pixel.MADE_NAMES,
                      "made_max": pixel.MADE_MAX, "made_grid": pixel.MADE_GRID, "made_name_max": pixel.MADE_NAME_MAX, "made_colours": pixel.DRAW_COLOURS, "give_near": pixel.GIVE_NEAR,
                      "market_prices": pixel.MARKET_PRICES, "market_each": pixel.MARKET_EACH,
+                     "market_min": pixel.MARKET_MIN, "market_max": pixel.MARKET_MAX,
                      "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry),
                      "pets": entry["pets"], "pet_out": entry["pet_out"], "eggs": entry["eggs"], "pet_kinds": pixel.PETS,
                      "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM,
@@ -9741,7 +9742,7 @@ def market_sell(p, spot, data):
     """Puts a thing on the stall, or changes its price."""
     entry, price = pixel_entry(p), data.get("price")
     item = made_any(entry, data.get("item"))
-    if not item or type(price) is not int or price not in pixel.MARKET_PRICES:
+    if not item or type(price) is not int or not pixel.MARKET_MIN <= price <= pixel.MARKET_MAX:
         return {"error": "bad"}
     if item.get("sale"):
         item["sale"]["price"] = price

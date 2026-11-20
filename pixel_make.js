@@ -62,6 +62,7 @@ function buildMakePane(box) {
   if (mkSel && !madeThing(mkSel)) mkSel = null;
   if (mkGive && !madeThing(mkGive)) mkGive = null;
   mkSheet(mkStep === "draw");
+  const pricing = document.activeElement && document.activeElement.id === "mkPriceBox";
   if (mkStep === "draw") box.innerHTML = `<p class="me-note">✏️ Drawing... <button class="mk-wipe" data-mk-cancel="1">✖ Stop</button></p>`;
   else if (mkStep === "market") box.innerHTML = mkMarketHtml();
   else if (mkGive) box.innerHTML = mkGiveHtml();
@@ -70,6 +71,8 @@ function buildMakePane(box) {
   box.querySelectorAll("[data-mkart]").forEach(cv => { const t = mkForSale(cv.dataset.mkart); if (t) mkPictureInto(cv, t.art, +(cv.dataset.big || 0) || 34); });
   mkPaintBoard();
   mkTryMount(box);
+  const priceBox = $("mkPriceBox");
+  if (pricing && priceBox) { priceBox.focus(); priceBox.setSelectionRange(priceBox.value.length, priceBox.value.length); }
 }
 
 // ---- 👀 What a thing is for, and a little stage to try a coded one -----------------------------
@@ -217,9 +220,16 @@ function mkGoHtml() {
 // A thing goes on my stall with a price picked from a few. Whoever buys it gets the thing
 // itself, and the coins come to me. Buying happens at the Market, at a friend's stall.
 const mkPrices = () => S.hang.market_prices || [5, 10, 15, 20, 30];
+// Quick picks, or a price of your own typed in the box (MARKET_MIN to MARKET_MAX, whole coins).
+let mkOwnPrice = "";
+const mkPriceRange = () => [S.hang.market_min || 1, S.hang.market_max || 100];
 function mkPriceChips(key, now) {
+  const [lo, hi] = mkPriceRange(), own = now && !mkPrices().includes(now);
   return `<div class="mk-chips">` + mkPrices().map(n =>
-    `<button data-mk-sell="${esc(key)}" data-mk-price="${n}" aria-pressed="${n === now}">🪙 ${n}</button>`).join("") + `</div>`;
+    `<button data-mk-sell="${esc(key)}" data-mk-price="${n}" aria-pressed="${n === now}">🪙 ${n}</button>`).join("") + `</div>` +
+    `<div class="mk-own-price"><label for="mkPriceBox">✏️ Or type your own:</label>` +
+    `<input id="mkPriceBox" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="${String(hi).length}" autocomplete="off" placeholder="${lo} to ${hi}" value="${esc(mkOwnPrice || (own ? String(now) : ""))}">` +
+    `<button data-mk-sell="${esc(key)}" data-mk-own="1" aria-pressed="${!!own}">🪙 Sell for this</button></div>`;
 }
 function mkSellCard(t) {
   const kind = mkKindOf(t);
@@ -460,13 +470,22 @@ function mkClick(e) {
     const mine = mkAll().find(t => t.sale && t.sale.id === d.mkMine);
     mkStep = null; mkSel = mine ? mine.key : null; buildRoomButtons(); $("roomButtons").scrollTop = 0;
   }
-  else if (d.mkSellpick !== undefined) { mkSellPick = d.mkSellpick || null; mkBin = null; buildRoomButtons(); }
+  else if (d.mkSellpick !== undefined) { mkSellPick = d.mkSellpick || null; mkBin = null; mkOwnPrice = ""; buildRoomButtons(); }
   else if (d.mkSell !== undefined) {
-    const was = madeThing(d.mkSell), first = !(was && was.sale);
-    mkDo("market", {action: "sell", item: d.mkSell, price: +d.mkPrice}, () => {
+    const was = madeThing(d.mkSell), first = !(was && was.sale), [lo, hi] = mkPriceRange();
+    const typed = String(mkOwnPrice).trim(), price = d.mkOwn ? Number(typed) : +d.mkPrice;
+    if (d.mkOwn && !(/^\d+$/.test(typed) && price >= lo && price <= hi)) {
+      tipFor(`🪙 Type a price from ${lo} to ${hi} coins, like 12.`, 5000);
+      PalStage.SFX.play("nope");
+      const box = $("mkPriceBox");
+      if (box) box.focus();
+      return;
+    }
+    mkDo("market", {action: "sell", item: d.mkSell, price}, () => {
       mkSellPick = null;
+      mkOwnPrice = "";
       PalStage.SFX.play("ding");
-      tipFor(first ? `🛒 It's on your stall for 🪙 ${d.mkPrice}! You get the coins when a friend buys it.` : `🛒 New price: 🪙 ${d.mkPrice}.`, 6000);
+      tipFor(first ? `🛒 It's on your stall for 🪙 ${price}! You get the coins when a friend buys it.` : `🛒 New price: 🪙 ${price}.`, 6000);
     });
   }
   else if (d.mkUnsell !== undefined) mkDo("market", {action: "unsell", item: d.mkUnsell}, () => tipFor("📦 You took it back. It's in 🎒 My things.", 4000));
@@ -494,6 +513,13 @@ function mkClick(e) {
   }
 }
 $("roomButtons").addEventListener("click", mkClick);
+$("roomButtons").addEventListener("input", e => { if (e.target.id === "mkPriceBox") mkOwnPrice = e.target.value; });
+$("roomButtons").addEventListener("keydown", e => {     // Enter in the price box sells it
+  if (e.target.id !== "mkPriceBox" || e.key !== "Enter") return;
+  e.preventDefault();
+  const b = e.target.parentElement.querySelector("[data-mk-own]");
+  if (b) b.click();
+});
 $("makeSheet").addEventListener("click", mkClick);
 
 // ---- Getting a present -------------------------------------------------------------------------

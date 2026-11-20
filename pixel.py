@@ -2805,7 +2805,8 @@ MUSEUM_REWARD = {"kind": "place", "key": MUSEUM, "name": "🏛️ Museum"}
 # leaves the seller's bag, and all the coins go to the seller. It's open from the start, and
 # like the Museum it's never in HANG_WORLD (no gems or chests wait on it).
 MARKET = "market"
-MARKET_PRICES = (5, 10, 15, 20, 30)
+MARKET_PRICES = (5, 10, 15, 20, 30)     # quick picks; a student can also type any price in MARKET_MIN..MARKET_MAX
+MARKET_MIN, MARKET_MAX = 1, 100
 MARKET_EACH = 3            # things on a stall at once
 MARKET_STALLS = 4          # stalls standing in the Market in the Hang out: the sellers who put something out last
 MARKET_NEWS_MAX = 10       # "Ben bought your cookie!" notes kept for a seller who isn't here

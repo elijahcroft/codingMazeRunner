@@ -574,6 +574,12 @@
   .room-buttons canvas[data-mkpic] { image-rendering: pixelated; }
   .mk-chips { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
   .mk-chips.mk-kinds { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* 🛒 A price of your own, under the quick picks */
+  .room-buttons .mk-own-price { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 6px; align-items: center; }
+  .room-buttons .mk-own-price label { grid-column: 1 / -1; font-size: 14px; font-weight: 800; color: #4d6f68; }
+  .room-buttons .mk-own-price input { min-width: 0; padding: 7px 10px; border: 2px solid #b9cfb4; border-radius: 10px; font: inherit; font-size: 17px; font-weight: 800; color: #1f3d3c; background: #fff; }
+  .room-buttons .mk-own-price input:focus { outline: 3px solid #ffd27a; outline-offset: 1px; }
+  .room-buttons .mk-own-price button { min-height: 0; grid-auto-flow: column; padding: 7px 10px; font-size: 14px; white-space: nowrap; }
   .room-buttons .mk-chips button { min-height: 0; padding: 5px 2px; gap: 0; font-size: 13px; line-height: 1.15; }
   .room-buttons .mk-chips button span { font-size: 20px; }
   .room-buttons .mk-chips button small { font-size: 11px; }

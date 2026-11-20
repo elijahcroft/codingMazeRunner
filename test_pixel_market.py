@@ -43,10 +43,17 @@ class Selling(Market):
         self.assertEqual(thing["id"], self.sale_id(self.mia, key))
         self.assertFalse(self.do(self.ben, "list")["stalls"][0]["mine"])
 
-    def test_only_a_price_from_the_list(self):
+    def test_only_a_whole_price_in_range(self):
         key = self.make(self.mia)["item"]["key"]
-        for price in (0, 7, 31, "10", 10.0, None):
+        for price in (0, -5, pixel.MARKET_MAX + 1, "10", 10.0, 7.5, True, None):
             self.assertEqual(self.do(self.mia, "sell", item=key, price=price)["error"], "bad", price)
+
+    def test_a_price_of_your_own(self):
+        """Besides the quick picks, a student can type any whole price from MARKET_MIN to MARKET_MAX."""
+        key = self.make(self.mia)["item"]["key"]
+        for price in (pixel.MARKET_MIN, 7, 42, pixel.MARKET_MAX):
+            self.assertTrue(self.do(self.mia, "sell", item=key, price=price).get("ok"), price)
+            self.assertEqual(self.do(self.ben, "list")["stalls"][0]["things"][0]["price"], price)
 
     def test_changing_the_price(self):
         key = self.selling(self.mia)
