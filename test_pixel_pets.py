@@ -100,6 +100,26 @@ class Pets(Room):
         self.clock += pixel.PAT_GAP
         self.assertEqual(self.pet(self.ben, do="pat", seat=self.spot(self.mia)["seat"])["error"], "bad")     # not in the same place
 
+    def test_tricks_need_a_pet_out_and_a_short_gap(self):
+        self.assertEqual(self.pet(self.mia, do="trick", name="hop")["error"], "bad")
+        self.hatch(self.mia)
+        self.assertTrue(self.pet(self.mia, do="trick", name="hop")["ok"])
+        self.assertEqual(self.events("pettrick")[-1]["name"], "hop")
+        self.assertEqual(self.pet(self.mia, do="trick", name="spin")["error"], "wait")
+        self.clock += pixel.PAT_GAP
+        self.assertEqual(self.pet(self.mia, do="trick", name="fly")["error"], "bad")
+
+    def test_pets_at_home_live_in_rooms_and_the_one_out_is_with_you(self):
+        entry = server.pixel_entry(self.mia)
+        entry["eggs"] += [{"egg": "egg", "warm": 0}, {"egg": "egg", "warm": 0}]
+        for _ in range(3):
+            self.hatch(self.mia)
+        view = server.home_view(self.mia, self.ben)
+        self.assertEqual(len(view["pets"]), 2)                 # the third is out with Mia
+        self.assertTrue(all(0 <= p["room"] < len(view["rooms"]) for p in view["pets"]))
+        server.room_do(self.mia, {"what": "leave"})
+        self.assertEqual(len(server.home_view(self.mia, self.ben)["pets"]), 3)     # Mia went home: all three are there
+
     def test_bad_requests(self):
         for data in ({"do": "warm", "egg": 3}, {"do": "warm", "egg": "0"}, {"do": "warm"}, {"do": "fly"}, {},
                      {"do": "name", "pet": 0, "name": "Mochi"}):

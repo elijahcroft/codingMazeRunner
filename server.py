@@ -8278,10 +8278,18 @@ def home_view(owner, p):
            "house": [pixel.HOUSE_W, pixel.HOUSE_H],
            "more": len(home["rooms"]) < len(pixel.HOME_ROOMS), "points": points, "level": level, "next": after and after[1],
            "things": home_things(home),
-           "hearts": len(home["hearts"]), "hearted": bool(p) and p["id"] in home["hearts"]}
+           "hearts": len(home["hearts"]), "hearted": bool(p) and p["id"] in home["hearts"],
+           "pets": home_pets(owner, entry, len(rooms))}
     if owner is p:
         out["house_cool"] = max(0, math.ceil(entry.get("openhouse_cool", 0) - time.time()))
     return out
+
+
+def home_pets(owner, entry, rooms):
+    """🐾 The pets at home, each in a room. The one out with its owner in the Hang out is with them."""
+    out = entry["pet_out"] if owner["id"] in pixel_room["here"] else -1
+    pets = [pet for i, pet in enumerate(entry["pets"]) if i != out][:pixel.HOME_PETS]
+    return [dict(pet, room=i % max(1, rooms)) for i, pet in enumerate(pets)]
 
 
 def room_name(room):
@@ -9294,6 +9302,15 @@ def room_pet(p, spot, data):
             return {"error": "wait"}
         spot["patted"] = now
         room_event("patted", loc=spot["loc"], seat=other["seat"], by=seat)
+        return {"ok": True}
+    if do == "trick":
+        name, now = data.get("name"), time.time()
+        if name not in pixel.PET_TRICKS or not spot.get("pet"):
+            return {"error": "bad"}
+        if now - spot.get("tricked", 0) < pixel.PAT_GAP:
+            return {"error": "wait"}
+        spot["tricked"] = now
+        room_event("pettrick", seat=seat, name=name)
         return {"ok": True}
     if do == "list":
         return dict(pets_view(entry), ok=True)

@@ -1779,7 +1779,10 @@ $("roomCanvas").addEventListener("click", async e => {
   }
   const hit = palAt(x, y);
   const pet = !mkGiveArmed() && petAt(x, y);     // 🐾 a click on a pet pats it, unless a pal stands in front of it
-  if (pet && (!hit || hit.y <= pet.y)) { tap("pet", {do: "pat", seat: pet.petOf.seat}); return; }
+  if (pet && (!hit || hit.y <= pet.y)) {
+    if (pet.homePet) roomStage.patHomePet(pet); else tap("pet", {do: "pat", seat: pet.petOf.seat});
+    return;
+  }
   const thing = roomPane !== "art" && thingAt(x, y);
   // A friend under the click is a high-five, even if a coded drawing is under them.
   if (thing && !(hit && !hit.me)) { pokeThing(thing); return; }

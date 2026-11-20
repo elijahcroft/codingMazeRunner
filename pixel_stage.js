@@ -675,7 +675,7 @@ const PalStage = (() => {
     // 🐾 A pet trots along just behind its pal, a little nearer the front.
     function petOf(member, pet) {
       if (!pet || !PET_ART[pet.kind]) return null;
-      const x = clampX(member.x - 36), y = clampY(member.y + .05);
+      const x = clampX(member.x - 42), y = clampY(member.y - .03);
       return {petOf: member, kind: pet.kind, name: pet.name, x, y, tx: x, ty: y, flip: false, walking: false,
               hopAt: performance.now() + 1500 + Math.random() * 4000, hopFrom: 0, loveUntil: 0, seed: member.seat * 7};
     }
@@ -832,6 +832,8 @@ const PalStage = (() => {
         }
       }
       for (const m of state.room) { stepBuddies(m, dt, now); if (m.pet) stepPet(m, m.pet, dt, now); }
+      syncHomePets();
+      for (const p of homePets) stepHomePet(p, dt, now);
       stepThings(now);
       const mine = state.room.find(m => m.me);
       if (mine && hooks.tick) hooks.tick(mine);
@@ -865,7 +867,7 @@ const PalStage = (() => {
     }
     function stepPet(m, p, dt, now) {
       const side = m.flip ? 1 : -1;     // behind the pal: to its left when it faces right
-      p.tx = clampX(m.tx + side * 36); p.ty = clampY(m.ty + .05);
+      p.tx = clampX(m.tx + side * 42); p.ty = clampY(m.ty - .03);
       const gx = p.tx - p.x, gy = p.ty - p.y, far = Math.hypot(gx, gy * GROUND_DEEP);
       p.walking = far > 2;
       if (p.walking) {
@@ -876,21 +878,57 @@ const PalStage = (() => {
       if (!calm && !p.walking && now > p.hopAt) { p.hopFrom = now; p.hopAt = now + 3000 + Math.random() * 5000; }
     }
     function paintPet(p, now) {
-      const m = p.petOf, art = petPicture(p.kind, 2);
+      const m = p.petOf || {}, art = petPicture(p.kind, 2);
       if (!art) return;
       const x = Math.round(p.x), base = Math.round(roomBase(p));
       const party = ["dance", "cheer", "jump"].includes(m.move) && now < m.until;
-      const hop = calm ? 0 : p.walking ? Math.abs(Math.sin(now / 95 + p.seed)) * 3
+      const trick = p.trick && now - p.trick.from < 1300 ? p.trick : null, tt = trick ? (now - trick.from) / 1300 : 0;
+      const hop = calm ? 0 : trick && trick.name === "hop" ? Math.abs(Math.sin(tt * Math.PI * 2)) * 16
+                : p.walking ? Math.abs(Math.sin(now / 95 + p.seed)) * 3
                 : party ? Math.abs(Math.sin(now / 150)) * 6
                 : now - p.hopFrom < 420 ? Math.sin((now - p.hopFrom) / 420 * Math.PI) * 7 : 0;
-      const sleepy = m.move === "nap" && now < m.until || m.rest === "sit";
+      const sleepy = m.move === "nap" && now < m.until || m.rest === "sit" || trick && trick.name === "nap";
+      const turned = trick && trick.name === "spin" && !calm ? Math.floor(tt * 8) % 2 === 1 : false;
       g.fillStyle = "#234a3526";
-      g.beginPath(); g.ellipse(x, base + 1, 10 - hop / 2, 2.5, 0, 0, Math.PI * 2); g.fill();
-      g.save(); g.translate(x, base - Math.round(hop)); g.scale(p.flip ? -1 : 1, sleepy ? .9 : 1);
+      g.beginPath(); g.ellipse(x, base + 1, Math.max(4, 10 - hop / 2), 2.5, 0, 0, Math.PI * 2); g.fill();
+      g.save(); g.translate(x, base - Math.round(hop)); g.scale(p.flip !== turned ? -1 : 1, sleepy ? .88 : 1);
       g.drawImage(art, -art.width / 2, -art.height + 2);
       g.restore();
       if (now < p.loveUntil && !calm && Math.random() < .08)
         sparks.push({x: x - 6 + Math.random() * 12, y: base - 30, vy: -.4, vx: (Math.random() - .5) * .3, colour: "#ff5fa2", w: 2, h: 2, life: 700});
+    }
+    // 🐾 The pets at home wander about the room they live in. Each screen picks its own wandering.
+    let homePets = [], homePetKey = "";
+    function syncHomePets() {
+      const h = state.home, list = (h && h.pets) || [];
+      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
+      if (key === homePetKey) return;
+      homePetKey = key;
+      homePets = list.map((p, i) => {
+        const room = h.rooms[p.room] || h.rooms[0], left = (room && room.at ? room.at[1] * 6 + room.at[0] : 0) * W;
+        const x = left + 70 + (i * 97) % 190, y = .25 + (i * .37) % .65;
+        return {homePet: true, kind: p.kind, name: p.name, left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
+                hopAt: performance.now() + 2000 + i * 900, hopFrom: 0, loveUntil: 0, seed: i * 3, wanderAt: 0};
+      });
+    }
+    function stepHomePet(p, dt, now) {
+      if (now > p.wanderAt) {
+        p.wanderAt = now + 2500 + Math.random() * 5000;
+        if (Math.random() < .6) { p.tx = p.left + 40 + Math.random() * (W - 80); p.ty = .15 + Math.random() * .8; }
+      }
+      const gx = p.tx - p.x, gy = p.ty - p.y, far = Math.hypot(gx, gy * GROUND_DEEP);
+      p.walking = far > 2;
+      if (p.walking) {
+        const go = Math.min(1, dt * .045 / far);
+        p.x += gx * go; p.y += gy * go;
+        if (Math.abs(gx) > 1) p.flip = gx < 0;
+      } else if (!calm && now > p.hopAt) { p.hopFrom = now; p.hopAt = now + 3000 + Math.random() * 6000; }
+    }
+    function patHomePet(p) {
+      const now = performance.now();
+      p.loveUntil = now + 1400; p.hopFrom = now;
+      floatUp("💕", p.x, roomBase(p) - 40);
+      SFX.play("pop");
     }
     function highFive(a, b, now) {
       a.flip = a.x > b.x; b.flip = !a.flip;
@@ -1039,7 +1077,7 @@ const PalStage = (() => {
       const covers = typeof PalHang === "undefined" ? [] : (state.cover || []).map(c => ({cover: c, y: c.y}));
       const scenery = typeof PalHang === "undefined" ? [] : (state.scenery || []).map(p => ({scenery: p, y: p.y}));
       let mine = null;
-      for (const m of [...scenery, ...covers, ...state.placed, ...state.room.flatMap(p => p.pet ? [p, p.pet, ...p.buddies] : [p, ...p.buddies])].sort((a, b) => a.y - b.y)) {
+      for (const m of [...scenery, ...covers, ...state.placed, ...homePets, ...state.room.flatMap(p => p.pet ? [p, p.pet, ...p.buddies] : [p, ...p.buddies])].sort((a, b) => a.y - b.y)) {
         if (m.scenery) {
           g.save(); g.globalCompositeOperation = "destination-out";
           PalHang.cutScenery(g, m.scenery);
@@ -1063,6 +1101,7 @@ const PalStage = (() => {
           continue;
         }
         if (m.placed) { inDepth(m, m.pup.scale, () => paintThing(m, now, t)); continue; }
+        if (m.homePet) { inDepth(m, 2, () => paintPet(m, now)); continue; }
         if (m.petOf) { const o = m.petOf; if (!o.playing && !o.concealed && !o.prop && !(o.hidden)) inDepth(m, 2, () => paintPet(m, now)); continue; }
         if (m.buddy) { if (!m.host.playing && !m.host.concealed && !m.host.prop) inDepth(m, m.pup.scale, () => paintBuddy(m, now, t)); continue; }
         if (m.concealed) { if (m.tag) m.tag.style.display = "none"; continue; }
@@ -1270,7 +1309,7 @@ const PalStage = (() => {
         m.x = m.tx = e.x; m.y = m.ty = e.y; m.rest = m.restNext = m.toyNext = null;
         if (e.snap && m.me) state.camSnap = true;     // up or down a ladder: no sliding past the rooms between
         for (const b of m.buddies) { b.x = b.tx = clampX(e.x + (b.seat % 2 ? 30 : -30)); b.y = b.ty = e.y; }
-        if (m.pet) { m.pet.x = m.pet.tx = clampX(e.x - 36); m.pet.y = m.pet.ty = clampY(e.y + .05); }
+        if (m.pet) { m.pet.x = m.pet.tx = clampX(e.x - 42); m.pet.y = m.pet.ty = clampY(e.y - .03); }
         pop(m.x, roomBase(m) - 28, ["#ffffff", "#ffd93b", "#c5a3ff"]);
         if (sound) SFX.play("whoosh");
       } else if (e.kind === "place") {
@@ -1336,6 +1375,13 @@ const PalStage = (() => {
         m.pet.hopFrom = now;
         floatUp("💕", m.pet.x, roomBase(m.pet) - 40);
         if (sound) SFX.play("pop");
+      } else if (e.kind === "pettrick" && m && m.pet) {
+        m.pet.trick = {name: e.name, from: now};
+        const top = roomBase(m.pet) - 40;
+        if (e.name === "love") { m.pet.loveUntil = now + 1600; floatUp("💕", m.pet.x, top); }
+        else if (e.name === "nap") floatUp("💤", m.pet.x, top);
+        else if (e.name === "spin") floatUp("🌀", m.pet.x, top);
+        if (sound) SFX.play(e.name === "hop" ? "jump" : e.name === "nap" ? "ding" : e.name === "spin" ? "whoosh" : "pop");
       } else if (e.kind === "hatched" && m) {
         pop(m.x, roomBase(m) - 20, ["#fff3dc", "#ffd93b", "#ff8fc7", "#7ab8ff"], 30);
         floatUp("🐣", m.x, roomBase(m) - 74, "combo");
@@ -1792,6 +1838,7 @@ const PalStage = (() => {
 
     return {
       setPal,
+      homePets: () => homePets, patHomePet,
       fresh() {
         run++; rate = 1;
         roomStop();

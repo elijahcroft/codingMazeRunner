@@ -2652,6 +2652,8 @@ PET_WARM = 5               # taps to hatch an egg
 PET_MAX = 30               # pets one student can keep
 EGG_MAX = 6                # eggs waiting at once
 PAT_GAP = 1                # seconds between pats
+PET_TRICKS = ("hop", "spin", "love", "nap")
+HOME_PETS = 8              # pets wandering about a home (the one out with you is with you)
 PET_NAMES = ("Buttons", "Pickle", "Mochi", "Biscuit", "Peanut", "Sprinkles", "Noodle", "Pebble", "Muffin",
              "Bubbles", "Ziggy", "Coco", "Jelly", "Taco", "Pip", "Snowy", "Sunny", "Waffles", "Nugget",
              "Bean", "Cupcake", "Rocket", "Twinkle", "Pudding", "Fluffy", "Toast", "Maple", "Star")

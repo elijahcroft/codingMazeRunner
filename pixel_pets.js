@@ -7,6 +7,7 @@ let petNaming = -1;           // which pet's name list is open
 let petShopOpen = false;      // the egg shelf
 let petBusy = false;          // a tap on its way, so a fast double tap doesn't count twice
 let petCardTimer = 0;
+const PET_TRICKS = [["hop", "🦘", "Hop"], ["spin", "🌀", "Spin"], ["love", "💕", "Hug"], ["nap", "💤", "Nap"]];
 
 const petKinds = () => S.hang.pet_kinds || {};
 const eggKinds = () => S.hang.egg_kinds || {};
@@ -72,7 +73,9 @@ function buildPetPane(box) {
     html += `<p class="me-note">Your pet follows you around. Friends can click it to pat it! 💕</p>`;
     html += pets.map((pet, i) => `<button class="pet-card" data-pet-out="${i}" aria-pressed="${i === outI}"><canvas data-petpic="${esc(pet.kind)}"></canvas>` +
       `${esc(pet.name)}<small>${i === outI ? "✅ With you" : "Take it out"}</small></button>`).join("");
-    if (outI >= 0 && pets[outI]) html += `<button data-pet-naming="${outI}"><span>✏️</span>Name ${esc(pets[outI].name)}</button>` +
+    if (outI >= 0 && pets[outI]) html += `<h4>🎾 Play with ${esc(pets[outI].name)}</h4>` +
+      PET_TRICKS.map(([name, icon, word]) => `<button data-pet-trick="${name}"><span>${icon}</span>${word}</button>`).join("") +
+      `<button data-pet-naming="${outI}"><span>✏️</span>Give it a name</button>` +
       `<button data-pet-out="${outI}"><span>🏠</span>Leave it at home</button>`;
   }
   html += `<h4>🛒 Get an egg</h4>` + Object.entries(eggKinds()).map(([key, egg]) => {
@@ -140,7 +143,10 @@ $("roomButtons").addEventListener("click", async e => {
     petTake(await tap("pet", {do: "out", pet: +d.petOut}));
     buildRoomButtons();
   } else if (d.petNaming !== undefined) { petNaming = +d.petNaming; PalStage.SFX.play("click"); buildRoomButtons(); $("roomButtons").scrollTop = 0; }
-  else if (d.petName !== undefined) {
+  else if (d.petTrick !== undefined) {
+    const out = await tap("pet", {do: "trick", name: d.petTrick});
+    if (out && out.error === "wait") PalStage.SFX.play("click");
+  } else if (d.petName !== undefined) {
     const out = await tap("pet", {do: "name", pet: petNaming, name: d.petName});
     petTake(out);
     PalStage.SFX.play("pop");
@@ -159,7 +165,8 @@ $("roomButtons").addEventListener("click", async e => {
 });
 /** The pet under a click in the Hang out, if there is one: a click pats it. */
 function petAt(x, y) {
-  return ((roomStage && roomStage.state.room) || []).map(m => m.pet).filter(Boolean).reverse().find(p => {
+  const home = roomStage && roomStage.homePets ? roomStage.homePets() : [];
+  return [...home, ...((roomStage && roomStage.state.room) || []).map(m => m.pet).filter(Boolean)].reverse().find(p => {
     const k = PalStage.scaleAt(p.y), base = PalStage.groundOf(p);
     return Math.abs(x - p.x) < 15 * k && y > base - 30 * k && y < base + 4;
   });
