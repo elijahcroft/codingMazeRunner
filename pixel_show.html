@@ -152,7 +152,7 @@
     <div class="card"><p class="label">Join in at</p><div class="address" id="address"></div></div>
     <div class="card" id="raceCard" hidden><p class="label" id="raceLabel">💻 Code race</p><div id="raceJob"></div><pre id="raceCode" hidden></pre><div id="raceWho"></div></div>
     <div class="card"><p class="label">Look at</p><div id="places"></div><p class="label">Who's here (click to follow)</p><div id="people"></div></div>
-    <div class="card" id="jobsCard" hidden><p class="label">🎯 Today's jobs (all 3 open a 🎁)<b id="jobsDone"></b></p><div id="jobs"></div><p class="label" id="chestLine" hidden></p><p class="label" id="snowLine" hidden></p><p class="label" id="muralLine" hidden></p></div>
+    <div class="card" id="jobsCard" hidden><p class="label">🎯 Today's jobs (all 3 open a 🎁)<b id="jobsDone"></b></p><div id="jobs"></div><p class="label" id="chestLine" hidden></p><p class="label" id="snowLine" hidden></p><p class="label" id="muralLine" hidden></p><p class="label" id="petLine" hidden></p></div>
     <div class="card" style="flex:1;min-height:0;display:flex;flex-direction:column"><p class="label">Just now</p><ul id="feed"></ul></div>
   </aside>
 </div>
@@ -462,6 +462,11 @@ watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(
   const muralTotal = mural ? [...mural.who].filter(ch => ch !== ".").length : 0;
   $("muralLine").hidden = !muralTotal;
   if (muralTotal) $("muralLine").textContent = `🖼️ Class mural: ${muralTotal} square${muralTotal === 1 ? "" : "s"} painted`;
+  // 🐾 The class's pets, and the most loved one (by its owner's Hang out name, so Hide names still hides it).
+  const pets = data.pets;
+  $("petLine").hidden = !pets;
+  if (pets) $("petLine").textContent = `🐾 ${pets.count} pet${pets.count === 1 ? "" : "s"} in class` +
+    (pets.top ? ` · most loved: ${pets.top.name} the ${pets.top.kind.toLowerCase()} (${pets.top.owner}) 💕${pets.top.love}` : "");
   if ($("jobs").innerHTML !== jobs) $("jobs").innerHTML = jobs;
   for (const e of data.events) {
     noteMoment(e);

@@ -8267,6 +8267,7 @@ def room_view(p, after, watch=0):
     if winter() and not loc:
         out["snowman"] = snowman_view()
     if not p:          # the class screen: how many have done all of today's jobs, and opened each chest
+        out["pets"] = class_pets_view()
         counts = chest_counts()
         out["chests"] = [{"place": place, "x": x, "deep": deep, "open": False, "count": counts[place],
                           "job": pixel.chest_job(place, day_order()[0])["job"]} for place, (x, deep) in pixel.CHEST_SPOTS.items()]
@@ -9265,6 +9266,17 @@ def room_hold(p, spot, key):
 
 
 # ---- 🐾 Pets ---------------------------------------------------------------------------------------
+def class_pets_view():
+    """For the class screen: how many pets the class has, and the most loved one."""
+    pets = [(q, pet) for q in players.values() if isinstance(q.get("pixel"), dict) for pet in q["pixel"].get("pets") or []]
+    if not pets:
+        return None
+    q, best = max(pets, key=lambda qp: qp[1].get("love", 0))
+    top = {"name": best["name"], "kind": pixel.PETS.get(best["kind"], {}).get("name", ""), "owner": hang_name(q),
+           "love": best.get("love", 0)} if best.get("love", 0) > 0 else None
+    return {"count": len(pets), "kinds": len({pet["kind"] for _, pet in pets}), "top": top}
+
+
 def pet_row(entry):
     """The pet out with a student in the Hang out, as every screen draws it, or None."""
     i = entry["pet_out"]

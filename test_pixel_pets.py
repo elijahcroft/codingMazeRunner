@@ -46,6 +46,15 @@ class Pets(Room):
         self.assertEqual(self.events("hatched")[-1]["pet"], kind)
         self.assertEqual(server.room_row(self.spot(self.mia))["pet"]["kind"], kind)
 
+    def test_the_class_screen_counts_pets_and_names_the_most_loved(self):
+        self.assertIsNone(server.room_view(None, -1)["pets"])
+        self.hatch(self.mia)
+        self.assertEqual(server.room_view(None, -1)["pets"], {"count": 1, "kinds": 1, "top": None})
+        self.pet(self.ben, do="pat", seat=self.spot(self.mia)["seat"])
+        top = server.room_view(None, -1)["pets"]["top"]
+        self.assertEqual((top["owner"], top["love"]), ("Mia", 1))
+        self.assertNotIn("pets", server.room_view(self.mia, -1))          # only on the class screen
+
     def test_hatching_counts_for_the_recap(self):
         self.hatch(self.mia)
         self.assertEqual(server.pixel_recap_view()["hatched"], 1)
