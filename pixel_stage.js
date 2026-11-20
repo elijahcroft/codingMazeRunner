@@ -253,10 +253,11 @@ const PalStage = (() => {
     bow: {at: [0, 2], sprite: rowsSprite(["pp.pp", "pprpp", "pp.pp"], {p: "#ff5fa2", r: "#c2258c"})},
     crown: {at: [4, 1], sprite: rowsSprite(["y.yy.y", "yyyyyy", "yryyry"], {y: "#ffd93b", r: "#e8294f"})},
   };
-  function petPicture(kind, scale = 1) {
-    const key = kind + "@" + scale, art = PET_ART[kind];
+  function petPicture(kind, scale = 1, shiny = false) {
+    const key = kind + "@" + scale + (shiny ? "*" : ""), art = PET_ART[kind];
     if (!art) return null;
-    return PET_SPRITES[key] || (PET_SPRITES[key] = rowsSprite(art.rows, art.ink, scale));
+    // ✨ A shiny pet has a golden outline.
+    return PET_SPRITES[key] || (PET_SPRITES[key] = rowsSprite(art.rows, shiny ? Object.assign({}, art.ink, {k: "#c98a2e"}) : art.ink, scale));
   }
 
   function sprite(w, h) {
@@ -722,7 +723,7 @@ const PalStage = (() => {
     function petOf(member, pet) {
       if (!pet || !PET_ART[pet.kind]) return null;
       const x = clampX(member.x - 42), y = clampY(member.y - .03);
-      return {petOf: member, kind: pet.kind, name: pet.name, dress: pet.dress || [], hat: pet.hat || null, x, y, tx: x, ty: y, flip: false, walking: false,
+      return {petOf: member, kind: pet.kind, name: pet.name, dress: pet.dress || [], hat: pet.hat || null, shiny: !!pet.shiny, x, y, tx: x, ty: y, flip: false, walking: false,
               hopAt: performance.now() + 1500 + Math.random() * 4000, hopFrom: 0, loveUntil: 0, seed: member.seat * 7};
     }
     const buddiesOf = (member, pals) => pals.map((pal, i) => Object.assign(roomBuddy(member, pal, i), {host: member}));
@@ -930,7 +931,7 @@ const PalStage = (() => {
       if (!calm && !p.walking && now > p.hopAt) { p.hopFrom = now; p.hopAt = now + 3000 + Math.random() * 5000; }
     }
     function paintPet(p, now) {
-      const m = p.petOf || {}, art = petPicture(p.kind, 2);
+      const m = p.petOf || {}, art = petPicture(p.kind, 2, p.shiny);
       if (!art) return;
       const base = Math.round(roomBase(p));
       const party = ["dance", "cheer", "jump"].includes(m.move) && now < m.until;
@@ -968,6 +969,8 @@ const PalStage = (() => {
         if (d) g.drawImage(d.sprite, 0, 0, d.sprite.width, d.sprite.height, -art.width / 2 + d.at[0] * 2, -art.height + 2 + d.at[1] * 2, d.sprite.width * 2, d.sprite.height * 2);
       }
       g.restore();
+      if (p.shiny && !calm && Math.random() < .07)
+        sparks.push({x: x - 13 + Math.random() * 26, y: base - 2 - Math.random() * 30, vy: -.12, vx: 0, colour: Math.random() < .5 ? "#ffd93b" : "#fff2a6", w: 2, h: 2, life: 650});
       if ((p.dress || []).includes("sparkle") && !calm && Math.random() < .05)
         sparks.push({x: x - 12 + Math.random() * 24, y: base - 4 - Math.random() * 26, vy: -.15, vx: 0, colour: Math.random() < .5 ? "#ffd93b" : "#ffffff", w: 2, h: 2, life: 600});
       if (now < p.loveUntil && !calm && Math.random() < .08)
@@ -977,13 +980,13 @@ const PalStage = (() => {
     let homePets = [], homePetKey = "";
     function syncHomePets() {
       const h = state.home, list = (h && h.pets) || [];
-      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room + (p.dress || []).join("") + (p.hat || "")).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
+      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room + (p.dress || []).join("") + (p.hat || "") + (p.shiny ? "*" : "")).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
       if (key === homePetKey) return;
       homePetKey = key;
       homePets = list.map((p, i) => {
         const room = h.rooms[p.room] || h.rooms[0], left = (room && room.at ? room.at[1] * 6 + room.at[0] : 0) * W;
         const x = left + 70 + (i * 97) % 190, y = .25 + (i * .37) % .65;
-        return {homePet: true, kind: p.kind, name: p.name, dress: p.dress || [], hat: p.hat || null, left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
+        return {homePet: true, kind: p.kind, name: p.name, dress: p.dress || [], hat: p.hat || null, shiny: !!p.shiny, left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
                 hopAt: performance.now() + 2000 + i * 900, hopFrom: 0, loveUntil: 0, seed: i * 3, wanderAt: 0};
       });
     }
@@ -1474,8 +1477,8 @@ const PalStage = (() => {
         else if (e.name === "spin") floatUp("🌀", m.pet.x, top);
         if (sound) SFX.play(e.name === "hop" ? "jump" : e.name === "nap" ? "ding" : e.name === "spin" || e.name === "fetch" ? "whoosh" : "pop");
       } else if (e.kind === "hatched" && m) {
-        pop(m.x, roomBase(m) - 20, ["#fff3dc", "#ffd93b", "#ff8fc7", "#7ab8ff"], 30);
-        floatUp("🐣", m.x, roomBase(m) - 74, "combo");
+        pop(m.x, roomBase(m) - 20, e.shiny ? ["#ffd93b", "#fff2a6", "#ffffff"] : ["#fff3dc", "#ffd93b", "#ff8fc7", "#7ab8ff"], e.shiny ? 50 : 30);
+        floatUp(e.shiny ? "✨ SHINY! ✨" : "🐣", m.x, roomBase(m) - 74, "combo");
         if (sound) SFX.play("tada");
       } else if (e.kind === "prop" && m) {
         m.prop = !!e.on;

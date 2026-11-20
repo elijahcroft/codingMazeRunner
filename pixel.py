@@ -2681,6 +2681,7 @@ EGGS = {"egg": {"name": "Pet egg", "price": 40, "icon": "🥚"},
 PET_ALIASES = {"dog": "puppy", "cat": "kitten", "pig": "piggy", "piglet": "piggy", "rabbit": "bunny", "chicken": "chick",
                "duck": "chick", "bird": "owl", "star cat": "starcat", "baby dragon": "dragon", "rainbow slime": "slime"}
 PET_WARM = 5               # taps to hatch an egg
+SHINY_ODDS = 15            # about one hatch in this many is ✨ shiny: a golden outline and sparkles
 CHAPTER_EGG_SPOTTY = 3
 # 🎉 Once the class party meter has brought every reward, each full meter is an egg for everyone:
 # spotty, and every third one golden. A child gets the ones they missed next time they come (up to 2).

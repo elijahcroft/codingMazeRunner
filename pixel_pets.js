@@ -24,8 +24,8 @@ function petTake(out) {
   if (out.coins !== undefined) { S.hang.coins = out.coins; coinsSeen = out.coins; paintCoins(); }
 }
 /** Draws a pet (or its dark shape, for one not found yet) into a canvas. */
-function petPictureInto(cv, kind, zoom = 3, shadow = false) {
-  const img = PalStage.petPicture(kind, 1);
+function petPictureInto(cv, kind, zoom = 3, shadow = false, shiny = false) {
+  const img = PalStage.petPicture(kind, 1, shiny);
   if (!img) return;
   cv.width = img.width * zoom; cv.height = img.height * zoom;
   const g = cv.getContext("2d");
@@ -85,8 +85,8 @@ function buildPetPane(box) {
   if (!pets.length) html += `<p class="me-note">${eggs.length ? "Tap your egg above! Something is inside… 👀" : "Get an egg below and hatch a pet!"}</p>`;
   else {
     html += `<p class="me-note">Your pet follows you around. Friends can click it to pat it! 💕</p>`;
-    html += pets.map((pet, i) => `<button class="pet-card" data-pet-out="${i}" aria-pressed="${i === outI}"><canvas data-petpic="${esc(pet.kind)}"></canvas>` +
-      `${esc(pet.name)}<small>${i === outI ? "✅ With you" : "Take it out"}${pet.love ? ` · 💕${pet.love}` : ""}</small></button>`).join("");
+    html += pets.map((pet, i) => `<button class="pet-card" data-pet-out="${i}" aria-pressed="${i === outI}"><canvas data-petpic="${esc(pet.kind)}"${pet.shiny ? ' data-shiny="1"' : ""}></canvas>` +
+      `${pet.shiny ? "✨ " : ""}${esc(pet.name)}<small>${i === outI ? "✅ With you" : "Take it out"}${pet.love ? ` · 💕${pet.love}` : ""}</small></button>`).join("");
     if (outI >= 0 && pets[outI]) html += petLoveHtml(pets[outI]) + `<h4>🎾 Play with ${esc(pets[outI].name)}</h4>` +
       PET_TRICKS.map(([name, icon, word]) => `<button data-pet-trick="${name}"><span>${icon}</span>${word}</button>`).join("") +
       petSnacksHtml() +
@@ -129,7 +129,7 @@ function eggShopHtml() {
 }
 function paintPetPictures(box) {
   if (typeof mkPictureInto === "function") box.querySelectorAll("[data-mkpic]").forEach(cv => { const t = madeThing(cv.dataset.mkpic); if (t) mkPictureInto(cv, t.art, 30); });
-  box.querySelectorAll("[data-petpic]").forEach(cv => petPictureInto(cv, cv.dataset.petpic, +(cv.dataset.zoom || 3), !!cv.dataset.shadow));
+  box.querySelectorAll("[data-petpic]").forEach(cv => petPictureInto(cv, cv.dataset.petpic, +(cv.dataset.zoom || 3), !!cv.dataset.shadow, !!cv.dataset.shiny));
   box.querySelectorAll("[data-eggpic]").forEach(cv => { const e = myEggs()[+cv.dataset.eggpic]; if (e) eggPictureInto(cv, e.egg, e.warm); });
   box.querySelectorAll("[data-eggshop]").forEach(cv => eggPictureInto(cv, cv.dataset.eggshop, 0, 3));
 }
@@ -149,11 +149,11 @@ async function petWarm(i, el) {
 function showHatched(h) {
   const el = $("giftCard");
   const i = myPets().length - 1;
-  el.innerHTML = `<h3>🐣 It's a ${esc(petName(h.kind).toLowerCase())}!</h3><canvas id="petHatchPic"></canvas>
-    <p>${h.new ? "A new one for your 📖 Pet book! " : ""}It will follow you everywhere. Friends can click it to pat it.</p>
+  el.innerHTML = `<h3>${h.shiny ? "✨ WOW! A SHINY" : "🐣 It's a"} ${esc(petName(h.kind).toLowerCase())}!</h3><canvas id="petHatchPic"></canvas>
+    <p>${h.shiny ? "Shiny pets are super rare! It sparkles all the time. " : ""}${h.new ? "A new one for your 📖 Pet book! " : ""}It will follow you everywhere. Friends can click it to pat it.</p>
     <div class="gift-row"><button class="gift-use" data-pet-card="name" data-i="${i}"><span>✏️</span> Give it a name</button>
     <button data-pet-card="ok">Yay! 🎉</button></div>`;
-  petPictureInto($("petHatchPic"), h.kind, 6);
+  petPictureInto($("petHatchPic"), h.kind, 6, false, h.shiny);
   el.hidden = false;
   PalStage.SFX.play("fanfare");
   clearTimeout(petCardTimer);

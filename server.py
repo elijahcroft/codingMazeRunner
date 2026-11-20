@@ -9248,7 +9248,7 @@ def pet_row(entry):
 
 
 def pet_public(pet):
-    return {"kind": pet["kind"], "name": pet["name"], "dress": pet_dress(pet), "hat": pet.get("hat")}
+    return {"kind": pet["kind"], "name": pet["name"], "dress": pet_dress(pet), "hat": pet.get("hat"), "shiny": bool(pet.get("shiny"))}
 
 
 def pet_dress(pet):
@@ -9329,13 +9329,16 @@ def room_pet(p, spot, data):
             kind = pet_hatch(entry, egg["egg"])
             new = kind not in {pet["kind"] for pet in entry["pets"]}
             hatched = {"kind": kind, "name": pixel.PETS[kind]["name"]}
-            entry["pets"].append(dict(hatched))
+            shiny = random.randrange(pixel.SHINY_ODDS) == 0
+            entry["pets"].append(dict(hatched, shiny=True) if shiny else dict(hatched))
             entry["pet_out"] = len(entry["pets"]) - 1        # a new pet comes straight out with you
             show_pet()
-            room_event("hatched", seat=seat, pet=kind)
-            if new:
+            room_event("hatched", seat=seat, pet=kind, shiny=shiny)
+            if shiny:
+                pixel_feed_add(f"✨ {hang_name(p)} hatched a SHINY {pixel.PETS[kind]['name'].lower()}!")
+            elif new:
                 pixel_feed_add(f"🐣 {hang_name(p)} hatched a {pixel.PETS[kind]['name'].lower()}!")
-            hatched["new"] = new
+            hatched["new"], hatched["shiny"] = new, shiny
         pixel_save_soon()
         return dict(pets_view(entry), ok=True, hatched=hatched, warm=egg["warm"])
     if do == "out":
