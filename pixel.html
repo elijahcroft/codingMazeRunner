@@ -793,6 +793,7 @@
   .room-buttons .shop-tabs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; position: sticky; top: 0; z-index: 1; padding-bottom: 3px; background: #fffdf6; }
   .room-buttons .shop-tabs button { min-height: 0; padding: 5px 2px; font-size: 12px; }
   .room-buttons .shop-tabs button span { font-size: 18px; }
+  .room-buttons .shop-tabs button[data-shoptab="eggs"] { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 6px; padding: 3px; font-size: 13px; }
   .room-buttons .paint-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .room-buttons .paint-row button { min-height: 0; padding: 4px; }
   .room-buttons .paint-row canvas { height: 34px; }
@@ -1171,11 +1172,10 @@
     <div id="hangNews" role="dialog" aria-modal="true" aria-labelledby="hangNewsTitle" hidden>
       <div class="news-card">
         <h2 id="hangNewsTitle">✨ New in the Hang out!</h2>
-        <p class="news-sub">Four fun things to try. Pick one!</p>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">👗</span><b>Fashion show: dress up and walk!</b><button data-news-go="fashion">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">💒</span><b>Wedding garden: go say I do!</b><button data-news-go="wedding">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🖼️</span><b>Class mural: paint it together!</b><button data-news-go="mural">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🏠</span><b>Open house: invite the class in!</b><button data-news-go="home">Show me</button></div>
+        <p class="news-sub">You have a free egg! What's inside? 👀</p>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🐾</span><b>Pets! Tap your egg to hatch it</b><button data-news-go="pets">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">💕</span><b>Pat your friends' pets!</b><button data-news-go="pets">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🎁</span><b>A surprise for you every day!</b><button data-news-go="daily">Show me</button></div>
         <button class="news-got" id="newsGotIt">Got it!</button>
       </div>
     </div>

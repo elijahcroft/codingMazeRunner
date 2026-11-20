@@ -326,9 +326,17 @@ function paintCoins(data) {
   showStars();
 }
 let coinsDone = false, shopTab = "furniture";
-const SHOP_TABS = [["furniture", "🛋️", "Furniture"], ["room", "🔨", "Rooms"], ["look", "🎨", "Walls & floors"], ["wear", "🧢", "To wear"]];
+const SHOP_TABS = [["furniture", "🛋️", "Furniture"], ["room", "🔨", "Rooms"], ["look", "🎨", "Walls & floors"], ["wear", "🧢", "To wear"], ["eggs", "🥚", "Pet eggs: hatch a pet!"]];
 function buildShopPane(box) {
   const {shop, coins, gifts, stuff, wish} = S.hang;
+  const tabs = `<div class="shop-tabs">` + SHOP_TABS.map(([tab, icon, word]) =>
+      `<button data-shoptab="${tab}" aria-pressed="${shopTab === tab}"><span>${icon}</span>${word}</button>`).join("") + `</div>`;
+  if (shopTab === "eggs") {     // 🐾 eggs live in the Pets pane: the same buttons here, for children who look in the Shop
+    box.innerHTML = tabs + `<p class="me-note">An egg hatches into a pet that follows you around! Tap it 5 times to hatch it.</p>` +
+      eggShopHtml() + `<button class="wide" data-pane="pets"><span>🐾</span>My pets and eggs</button>`;
+    paintPetPictures(box);
+    return;
+  }
   const picture = (key, item) => item.kind === "wear" ? `<canvas data-pic="${key}"></canvas>`
     : item.kind === "furniture" ? `<canvas data-furnpic="${key}"></canvas>`
     : `<canvas class="roompic" data-roompic="${key}"></canvas>`;
@@ -347,8 +355,7 @@ function buildShopPane(box) {
   };
   const now = all.filter(([key, item]) => !mine(key, item) && coins >= item.price), later = all.filter(([key, item]) => !mine(key, item) && coins < item.price);
   const done = all.filter(([key, item]) => mine(key, item));
-  box.innerHTML = `<div class="shop-tabs">` + SHOP_TABS.map(([tab, icon, word]) =>
-      `<button data-shoptab="${tab}" aria-pressed="${shopTab === tab}"><span>${icon}</span>${word}</button>`).join("") + `</div>` +
+  box.innerHTML = tabs +
     (shopTab === "furniture" ? `<p class="me-note">Buy things more than once! At home, ✋ pick one up to paint it.</p>` : "") +
     (now.length ? `<h4>🪙 You can buy these now</h4>` + now.map(tile).join("") : "") +
     (later.length ? `<h4>💰 Save up: click one to ⭐ wish for it</h4>` + later.map(tile).join("") : "") +
@@ -1349,6 +1356,14 @@ function newsGo(where) {
         tipFor("💒 Tap Hold a wedding, then pick a friend!", 7000);
       }, 150);
     });
+  } else if (where === "pets") {
+    roomPane = "pets";
+    buildRoomButtons();
+    $("roomButtons").scrollTop = 0;
+    tipFor(myEggs().length ? "🥚 Tap your egg to warm it up!" : "🐾 Here are your pets!", 6000);
+  } else if (where === "daily") {
+    tipFor(S.hang.daily && S.hang.daily.ready ? "🎁 Tap the present in the corner of the Hang out!" : "🎁 You opened today's surprise. Come back tomorrow for another one!", 6000);
+    paintDaily();
   } else if (where === "mural") {
     roomPane = "mural";
     buildRoomButtons();

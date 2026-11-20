@@ -181,6 +181,13 @@ class Pets(Room):
             self.assertIn(egg + ":", panel.split("EGG_INK")[1].split(";")[0])
 
 
+    def test_a_child_who_saw_last_weeks_new_card_sees_the_pets_one(self):
+        entry = server.pixel_entry(self.mia)
+        entry["news"] = 1
+        self.assertEqual(server.pixel_state(self.mia)["news"], 0)
+        self.assertTrue(server.pixel_post("/pixel/news", {"id": self.mia["id"]})["ok"])
+        self.assertEqual(server.pixel_state(self.mia)["news"], 1)
+
 
 class Daily(Room):
     def daily(self, p):

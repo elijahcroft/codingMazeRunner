@@ -6460,7 +6460,7 @@ def pixel_state(p):
     entry = pixel_entry(p)
     pixel_day_touch(p)
     frontier = pixel_frontier(entry)
-    return {"you": {"name": p["name"]}, "news": entry.get("news", 0),
+    return {"you": {"name": p["name"]}, "news": int(entry.get("news", 0) >= pixel.NEWS),
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
@@ -8224,7 +8224,7 @@ def room_view(p, after, watch=0):
         entry = pixel_entry(p)
         out.update(coins=entry["coins"], play_left=pixel.PLAY_COINS_DAY - pixel_play_today(entry),
                    owned=pixel_owned(entry), progress=pixel_progress(entry), jobs=day_jobs_view(entry),
-                   stuff=entry["stuff"], news=entry.get("news", 0), shop_nudge=pixel_shop_nudge(entry))
+                   stuff=entry["stuff"], news=int(entry.get("news", 0) >= pixel.NEWS), shop_nudge=pixel_shop_nudge(entry))
     if whole:
         out.update(members=[game_room_row(s, out["you"]) for s in here], events=[],
                    placed=[room_placed_row(r, p, room_left(owned, n)) for n, each in enumerate(rooms) for r in each["art"]]
@@ -10648,8 +10648,8 @@ def pixel_post(path, data):
             return {"error": "join"}
         entry = pixel_entry(p)
         if path == "/pixel/news":          # ✨ the one-time "New!" card is seen: never show it again
-            if not entry.get("news"):
-                entry["news"] = 1
+            if entry.get("news", 0) < pixel.NEWS:
+                entry["news"] = pixel.NEWS
                 save_state()
             return {"ok": True}
         if path == "/pixel/save":

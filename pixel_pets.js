@@ -80,12 +80,7 @@ function buildPetPane(box) {
       `<button data-pet-naming="${outI}"><span>✏️</span>Give it a name</button>` +
       `<button data-pet-out="${outI}"><span>🏠</span>Leave it at home</button>`;
   }
-  html += `<h4>🛒 Get an egg</h4>` + Object.entries(eggKinds()).map(([key, egg]) => {
-    const inside = Object.entries(petKinds()).filter(([, p]) => p.egg === key), have = new Set(pets.map(p => p.kind));
-    const got = inside.filter(([k]) => have.has(k)).length;
-    return `<button class="pet-buy" data-pet-buy="${key}" ${S.hang.coins < egg.price ? "aria-disabled=\"true\"" : ""}><canvas data-eggshop="${key}"></canvas>` +
-      `${esc(egg.name)}<small>🪙 ${egg.price} · found ${got} of ${inside.length}</small></button>`;
-  }).join("");
+  html += `<h4>🛒 Get an egg</h4>` + eggShopHtml();
   html += `<h4>📖 Pet book: ${new Set(pets.map(p => p.kind)).size} of ${Object.keys(petKinds()).length}</h4>
     <div class="pet-book">` + Object.entries(petKinds()).map(([k, p]) => {
       const have = pets.some(x => x.kind === k), egg = eggKinds()[p.egg] || {name: ""};
@@ -109,6 +104,14 @@ function petLoveHtml(pet) {
 function petSnacksHtml() {
   const snacks = (S.hang.made || []).filter(t => t.kind === "snack");
   return snacks.slice(0, 3).map(t => `<button data-pet-snack="${esc(t.key)}"><canvas data-mkpic="${esc(t.key)}"></canvas>Feed it the ${esc(t.name.toLowerCase())}<small>+${3} 💕</small></button>`).join("");
+}
+function eggShopHtml() {
+  const have = new Set(myPets().map(p => p.kind));
+  return Object.entries(eggKinds()).map(([key, egg]) => {
+    const inside = Object.entries(petKinds()).filter(([, p]) => p.egg === key), got = inside.filter(([k]) => have.has(k)).length;
+    return `<button class="pet-buy" data-pet-buy="${key}" ${S.hang.coins < egg.price ? "aria-disabled=\"true\"" : ""}><canvas data-eggshop="${key}"></canvas>` +
+      `${esc(egg.name)}<small>🪙 ${egg.price} · found ${got} of ${inside.length}</small></button>`;
+  }).join("");
 }
 function paintPetPictures(box) {
   if (typeof mkPictureInto === "function") box.querySelectorAll("[data-mkpic]").forEach(cv => { const t = madeThing(cv.dataset.mkpic); if (t) mkPictureInto(cv, t.art, 30); });
@@ -152,7 +155,7 @@ $("giftCard").addEventListener("click", e => {
   PalStage.SFX.play("click");
 });
 $("roomButtons").addEventListener("click", async e => {
-  if (roomPane !== "pets") return;
+  if (roomPane !== "pets" && !(roomPane === "shop" && shopTab === "eggs")) return;
   const el = e.target.closest("button");
   if (!el || el.disabled) return;
   const d = el.dataset;
@@ -182,6 +185,7 @@ $("roomButtons").addEventListener("click", async e => {
     petTake(out);
     PalStage.SFX.play("gift");
     tipFor(`🥚 You got a ${egg.name.toLowerCase()}! Tap it to warm it up.`, 5000);
+    roomPane = "pets";      // bought in the Shop: straight to the egg
     buildRoomButtons();
     $("roomButtons").scrollTop = 0;
   }
