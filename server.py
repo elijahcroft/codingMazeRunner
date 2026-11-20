@@ -6499,7 +6499,7 @@ def pixel_state(p):
                      "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry),
                      "pets": entry["pets"], "pet_out": entry["pet_out"], "eggs": entry["eggs"], "pet_kinds": pixel.PETS,
                      "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM,
-                     "pet_steps": pixel.PET_LOVE_STEPS, "pet_love_day": pixel.PET_LOVE_DAY, "today": pixel_day_name(), "daily": daily_view(entry), "wish": entry.get("wish"),
+                     "pet_steps": pixel.PET_LOVE_STEPS, "chapter_eggs": pixel.CHAPTER_EGGS, "pet_love_day": pixel.PET_LOVE_DAY, "today": pixel_day_name(), "daily": daily_view(entry), "wish": entry.get("wish"),
                      "shop_nudge": pixel_shop_nudge(entry),
                      "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES}}
 
@@ -6567,8 +6567,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False):
         hang_fill(pixel.MISSION_POINTS)
         # 🥚 The last mission of a chapter: an egg to hatch, so coding leads to pets.
         whole = all((entry["solved"].get(lv["key"]) or [False])[0] for lv in pixel.LEVELS if lv["chapter"] == chapter)
-        if whole and len(entry["eggs"]) < pixel.EGG_MAX and len(entry["pets"]) + len(entry["eggs"]) < pixel.PET_MAX:
-            egg = "spotty" if chapter >= pixel.CHAPTER_EGG_SPOTTY else "egg"
+        egg = pixel.CHAPTER_EGGS.get(pixel.CHAPTERS[chapter]["key"])
+        if egg and whole and len(entry["eggs"]) < pixel.EGG_MAX and len(entry["pets"]) + len(entry["eggs"]) < pixel.PET_MAX:
             entry["eggs"].append({"egg": egg, "warm": 0})
             rewards["egg"], rewards["egg_name"], rewards["eggs"] = egg, pixel.EGGS[egg]["name"], entry["eggs"]
         left = [g for g in pixel.BOX_GIFTS if g not in entry["gifts"]]

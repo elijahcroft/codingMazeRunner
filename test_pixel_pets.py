@@ -240,7 +240,7 @@ class Pets(Room):
 class ChapterEgg(Room):
     def test_the_last_mission_of_a_chapter_gives_an_egg(self):
         entry = server.pixel_entry(self.mia)
-        first = [lv for lv in pixel.LEVELS if lv["chapter"] == 0]
+        first = [lv for lv in pixel.LEVELS if lv["chapter"] == 2]        # every third chapter has an egg
         entry["solved"] = {}
         server.pixel_class["open"] = len(pixel.LEVELS)
         with patch.object(server, "save_state"):
@@ -248,6 +248,12 @@ class ChapterEgg(Room):
         self.assertTrue(all("egg" not in out["rewards"] for out in outs[:-1]))
         self.assertEqual(outs[-1]["rewards"]["egg"], "egg")
         self.assertEqual(entry["eggs"][-1], {"egg": "egg", "warm": 0})
+
+    def test_six_chapters_have_eggs_and_the_last_is_golden(self):
+        self.assertEqual(list(pixel.CHAPTER_EGGS.values()), ["egg", "egg", "spotty", "spotty", "spotty", "golden"])
+        self.assertEqual(pixel.CHAPTER_EGGS[pixel.CHAPTERS[-1]["key"]], "golden")
+        out = server.pixel_post("/pixel/run", {"id": self.mia["id"], "level": "a1", "code": pixel.LEVEL_BY_KEY["a1"]["reference"]})
+        self.assertNotIn("egg", out.get("rewards", {}))
 
 
 class PartyEggs(Room):

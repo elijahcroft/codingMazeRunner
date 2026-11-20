@@ -94,7 +94,7 @@ function buildPetPane(box) {
       `<button data-pet-naming="${outI}"><span>✏️</span>Give it a name</button>` +
       `<button data-pet-out="${outI}"><span>🏠</span>Leave it at home</button>`;
   }
-  html += `<h4>🛒 Get an egg</h4>` + eggShopHtml();
+  html += `<h4>🛒 Get an egg</h4>` + nextChapterEggHtml() + eggShopHtml();
   html += `<h4>📖 Pet book: ${new Set(pets.map(p => p.kind)).size} of ${Object.keys(petKinds()).length}</h4>
     <div class="pet-book">` + Object.entries(petKinds()).map(([k, p]) => {
       const have = pets.some(x => x.kind === k), egg = eggKinds()[p.egg] || {name: ""};
@@ -118,6 +118,13 @@ function petLoveHtml(pet) {
 function petSnacksHtml() {
   const snacks = (S.hang.made || []).filter(t => t.kind === "snack");
   return snacks.slice(0, 3).map(t => `<button data-pet-snack="${esc(t.key)}"><canvas data-mkpic="${esc(t.key)}"></canvas>Feed it the ${esc(t.name.toLowerCase())}<small>+${3} 💕</small></button>`).join("");
+}
+// 💻 The next free egg from coding: the first chapter with an egg that isn't finished yet.
+function nextChapterEggHtml() {
+  const eggs = S.hang.chapter_eggs || {};
+  const ch = (S.chapters || []).find(c => eggs[c.key] && c.levels.some(l => !l.stars[0]));
+  if (!ch) return "";
+  return `<p class="me-note">💻 A free ${esc((eggKinds()[eggs[ch.key]] || {name: "egg"}).name.toLowerCase())} when you finish the ${esc(ch.icon || "")} ${esc(ch.name)} missions!</p>`;
 }
 function eggShopHtml() {
   const have = new Set(myPets().map(p => p.kind));

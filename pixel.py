@@ -2389,6 +2389,9 @@ def free_commands(upto):
     return tuple(dict.fromkeys(commands_for(upto) + STAGE_TOYS))
 
 
+# 🥚 Finishing every third chapter gives an egg (spotty from the 9th chapter), and the very last one a golden egg.
+CHAPTER_EGGS = {ch["key"]: ("golden" if i == len(CHAPTERS) - 1 else "spotty" if i >= 8 else "egg")
+                for i, ch in enumerate(CHAPTERS) if i % 3 == 2 or i == len(CHAPTERS) - 1}
 LEVEL_ORDER = [lv["key"] for lv in LEVELS]
 LEVEL_BY_KEY = {lv["key"]: lv for lv in LEVELS}
 # 👗 The Dress Up missions went in between My Move and Encore! after some students
@@ -2682,7 +2685,6 @@ PET_ALIASES = {"dog": "puppy", "cat": "kitten", "pig": "piggy", "piglet": "piggy
                "duck": "chick", "bird": "owl", "star cat": "starcat", "baby dragon": "dragon", "rainbow slime": "slime"}
 PET_WARM = 5               # taps to hatch an egg
 SHINY_ODDS = 15            # about one hatch in this many is ✨ shiny: a golden outline and sparkles
-CHAPTER_EGG_SPOTTY = 3
 # 🎉 Once the class party meter has brought every reward, each full meter is an egg for everyone:
 # spotty, and every third one golden. A child gets the ones they missed next time they come (up to 2).
 PARTY_EGG_GOLDEN = 3
