@@ -1447,7 +1447,9 @@ def projector_moment_check(a, b, p, report):
     report.check("the teacher can look at a home by hand", picked, pstate(p))
     if picked and a.js("return !!S.hang.move"):
         a.click("#myMove")
-        time.sleep(1.2)
+        # The projector hears about the move on its next poll: give it up to 4 seconds (it was a fixed
+        # 1.2 s, which failed about 1 run in 2 on the old code too, while the banner did show).
+        wait(p, "return (document.getElementById('banner').innerText || '').includes('My Move')", 4, "")
         ps = pstate(p)
         report.check("a hand-picked camera stays in the home", ps["loc"] != 0 and ps["mode"] == "free", ps)
         report.check("a hand-picked camera still shows the My Move banner",
