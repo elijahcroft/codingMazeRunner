@@ -38,8 +38,10 @@ const WORDS = {
   friend: "Brings a friend on stage: cat, bunny, kid or bean.", friend_say: "Your friend says something.",
   friend_jump: "Your friend jumps.", bye: "Your friend goes off stage.",
   hide: "Your pal disappears.", appear: "Your pal comes back.",
+  pet: "Brings a pet on stage, like puppy, kitten, bunny, frog, panda or unicorn. pet(\"none\") sends it home. It is pretend.",
+  pet_trick: "Your pet does a trick: hop, spin, love, nap or fetch.",
 };
-const SAMPLE = {scene: 'scene("beach")', sound: 'sound("tada")', note: 'note("C", 2)', friend: 'friend("cat")', friend_say: 'friend_say("Hi!")', say: 'say("Hello!")', right: "right(3)", left: "left(3)", wait: "wait(2)", feel: 'feel("happy")', look: 'look("left")'};
+const SAMPLE = {pet: 'pet("puppy")', pet_trick: 'pet_trick("hop")', scene: 'scene("beach")', sound: 'sound("tada")', note: 'note("C", 2)', friend: 'friend("cat")', friend_say: 'friend_say("Hi!")', say: 'say("Hello!")', right: "right(3)", left: "left(3)", wait: "wait(2)", feel: 'feel("happy")', look: 'look("left")'};
 const sample = name => SAMPLE[name] || name + "()";
 const PYTHON = {
   for: ["for loop", "for i in range(3):\n    ", "Repeats the lines pushed in under it."],

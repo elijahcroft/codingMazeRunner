@@ -530,10 +530,36 @@ const PalStage = (() => {
               size: 1, visible: true, shakeX: 0, napping: false,
               move: null, moveFrom: 0, jump: 0, mood: null, talk: false, aim: null,
               wear: {}, sparkAt: 0,
-              friend: null, crew: [],
+              friend: null, crew: [], pet: null,
               marks: [], props: {}, score: null, weather: null};
     }
 
+    // 🐾 pet("puppy") on the Code stage: it trots behind the pal and does pet_trick()s.
+    function paintShowPet(s, now) {
+      const p = s.pet, art = petPicture(p.kind, 2);
+      if (!art) return;
+      if (!p.walking) {
+        const side = s.flip ? 1 : -1, want = Math.max(18, Math.min(W - 18, s.x + side * 44));
+        p.x += (want - p.x) * .08;
+        if (Math.abs(want - p.x) > 1) p.flip = want < p.x; else p.flip = s.x < p.x;
+      }
+      const trick = p.trick && now - p.trick.from < 1300 ? p.trick.name : null, tt = trick ? (now - p.trick.from) / 1300 : 0;
+      const hop = calm ? 0 : trick === "hop" ? Math.abs(Math.sin(tt * Math.PI * 2)) * 18
+                : p.walking ? Math.abs(Math.sin(now / 95)) * 3 : 0;
+      const run = trick === "fetch" ? Math.sin(tt * Math.PI) * 60 * (p.x < s.x ? -1 : 1) : 0;
+      const x = Math.round(p.x + run), base = FLOOR + 4;
+      g.fillStyle = "#00000022";
+      g.beginPath(); g.ellipse(x, base, 11, 3, 0, 0, Math.PI * 2); g.fill();
+      if (trick === "fetch") {
+        const out = tt < .5, bx = out ? p.x + (p.x < s.x ? -1 : 1) * 70 * Math.min(1, tt / .35) : x, by = out ? base - 8 - Math.sin(Math.min(1, tt / .35) * Math.PI) * 34 : base - 14;
+        g.fillStyle = "#1b1530"; g.fillRect(Math.round(bx) - 3, Math.round(by) - 3, 6, 6);
+        g.fillStyle = "#c8f03c"; g.fillRect(Math.round(bx) - 2, Math.round(by) - 2, 4, 4);
+      }
+      const spun = trick === "spin" && !calm && Math.floor(tt * 8) % 2 === 1;
+      g.save(); g.translate(x, base - Math.round(hop)); g.scale(p.flip !== spun ? -1 : 1, trick === "nap" ? .86 : 1);
+      g.drawImage(art, -art.width / 2, -art.height + 2);
+      g.restore();
+    }
     function setPal(pal) {
       livePal = pal;
       palScale = Math.max(1, Math.floor(68 / pal.size));
@@ -575,6 +601,7 @@ const PalStage = (() => {
         const pose = livePose(rig, fp.lifeline, t + 3 + m.kind.length, {move: m.move, moveT: t + m.kind.length * .17, talk: m.talk});
         fp.draw(g, 0, pose, m.x, FLOOR + 4 - m.y, {flip: m.x > s.x});
       }
+      if (s.pet) paintShowPet(s, now);
       if (s.room) { g.save(); g.translate(-Math.round(s.camX), 0); paintRoom(now, t); }
       if (s.visible && pup) {
         const rig = pup.rigOf(s.frame);
@@ -1759,6 +1786,33 @@ const PalStage = (() => {
         SFX.play("jump");
         await tween(430, t, u => { m.y = Math.sin(u * Math.PI) * 40; });
         m.y = 0;
+      },
+      async pet(s, t) {
+        if (s.kind === "none") {
+          const p = state.pet;
+          if (!p) return;
+          const from = p.x, edge = from < W / 2 ? -30 : W + 30;
+          p.walking = true;
+          await tween(460, t, u => { p.x = from + (edge - from) * u; });
+          state.pet = null;
+          return;
+        }
+        const was = state.pet, edge = state.x < W / 2 ? -30 : W + 30;
+        const p = state.pet = {kind: s.kind, x: was ? was.x : edge, walking: true, flip: false, trick: null};
+        if (was) { pop(p.x, FLOOR - 14, ["#ffd93b", "#ffffff"], 10); SFX.play("pop"); p.walking = false; return; }
+        const home = Math.max(18, Math.min(W - 18, state.x + (state.flip ? 1 : -1) * 44));
+        p.flip = home < edge;
+        SFX.play("boing");
+        await tween(560, t, u => { p.x = edge + (home - edge) * u; });
+        p.walking = false;
+      },
+      async pet_trick(s, t) {
+        const p = state.pet;
+        if (!p) return;
+        p.trick = {name: s.name, from: performance.now()};
+        SFX.play(s.name === "hop" ? "jump" : s.name === "nap" ? "ding" : s.name === "love" ? "pop" : "whoosh");
+        if (s.name === "love") pictureRain(HEART, 6);
+        await sleep(1300, t);
       },
       async bye(s, t) {
         const m = member(s.who);

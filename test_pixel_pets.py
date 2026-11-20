@@ -280,5 +280,30 @@ class Daily(Room):
         self.assertNotEqual(self.daily(self.mia)["prize"]["kind"], "egg")
 
 
+
+class StagePet(unittest.TestCase):
+    def run_code(self, code):
+        return pixel.public(pixel.perform(code, commands=pixel.free_commands("m1"), setup=pixel.free_setup(0)))
+
+    def test_a_pet_on_the_free_stage_does_tricks(self):
+        out = self.run_code('pet("dog")\npet_trick("fetch")\npet("none")')
+        self.assertIsNone(out["error"])
+        self.assertEqual([(s["do"], s.get("kind") or s.get("name")) for s in out["steps"]],
+                         [("pet", "puppy"), ("pet_trick", "fetch"), ("pet", "none")])
+
+    def test_kind_errors_say_what_to_type(self):
+        self.assertIn('pet("puppy")', self.run_code('pet("dino")')["error"])
+        self.assertIn("no pet on stage", self.run_code('pet_trick("hop")')["error"])
+        self.assertIn('pet_trick("hop")', self.run_code('pet("cat")\npet_trick("dance")')["error"])
+
+    def test_pet_is_a_stage_toy_with_words(self):
+        self.assertIn("pet", pixel.STAGE_TOYS)
+        with open("pixel_page.js", encoding="utf-8") as f:
+            page = f.read()
+        self.assertIn("pet_trick:", page)
+        with open("pixel_stage.js", encoding="utf-8") as f:
+            self.assertIn("async pet_trick(", f.read())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -148,7 +148,7 @@ USAGE = {
     "hide": "hide()", "appear": "appear()", "pose": 'pose("happy")', "play": "play()",
     "wait": "wait(2)", "hearts": "hearts()", "stars": "stars()", "confetti": "confetti()",
     "rain": "rain()", "snow": "snow()", "sound": 'sound("ding")', "note": 'note("C", 2)',
-    "wear": 'wear("crown")',
+    "wear": 'wear("crown")', "pet": 'pet("puppy")', "pet_trick": 'pet_trick("hop")',
     "scene": 'scene("park")', "friend": 'friend("cat")', "friend_say": 'friend_say("Hi!")',
     "friend_jump": "friend_jump()", "bye": "bye()", "eat": "eat()", "nap": "nap()",
     "put": 'put("star", 7)', "take": 'take("star")', "point": "point()", "wave": "wave()", "dance": "dance()",
@@ -183,6 +183,7 @@ class Show:
         self.size = 1
         self.scene = "stage"
         self.crew = []               # friends on stage, newest last
+        self.pet = None              # 🐾 the pet on stage with the pal (pretend, like wear)
         self.props = {}              # spot -> what's there
         self.points = 0
         self.click_count = 0
@@ -424,6 +425,30 @@ class Show:
         who = self.on_stage(args[0]) if args else self.crew[-1]
         self.crew.remove(who)
         self.step("bye", who=who)
+
+    # 🐾 A pet on stage: pretend, like wear(). Any of the Hang out's pets, and a few friendly words.
+    def c_pet(self, name, *args):
+        word = args[0].strip().lower() if len(args) == 1 and isinstance(args[0], str) else None
+        if not args or word == "none":
+            if self.pet:
+                self.pet = None
+                self.step("pet", kind="none")
+            return
+        kind = PET_ALIASES.get(word, word)
+        if kind not in PETS:
+            close = difflib.get_close_matches(word or "", list(PETS) + list(PET_ALIASES), n=1, cutoff=.6)
+            pick = PET_ALIASES.get(close[0], close[0]) if close else "puppy"
+            raise BotError(f'I don\'t know a "{args[0] if args else ""}" pet. Try  pet("{pick}") . The pets are: {word_list(PETS)}.')
+        self.pet = kind
+        self.step("pet", kind=kind)
+
+    def c_pet_trick(self, name, *args):
+        word = args[0].strip().lower() if len(args) == 1 and isinstance(args[0], str) else ""
+        if not self.pet:
+            raise BotError('There\'s no pet on stage yet. Bring one first, like  pet("puppy")')
+        if word not in PET_TRICKS:
+            raise BotError(f'Pick a trick, like  pet_trick("hop"). The tricks are: {word_list(PET_TRICKS)}.')
+        self.step("pet_trick", name=word)
 
     def c_eat(self):
         self.since_food = 0
@@ -2330,10 +2355,10 @@ def free_setup(stars):
     def setup(show):
         show.stars = stars
     return setup
-STAGE_TOYS = ("scene", "sound", "note", "rain", "snow", "friend", "friend_say", "friend_jump", "bye", "hide", "appear")
+STAGE_TOYS = ("scene", "sound", "note", "rain", "snow", "friend", "friend_say", "friend_jump", "bye", "hide", "appear", "pet", "pet_trick")
 FREE = {"key": "free", "name": "Free stage", "chapter": None,
         "pip": "The stage is all yours! No stars and no rules: make any show you'd like to watch. "
-               "Try the stage toys:  scene(\"beach\")  for a new place,  note(\"C\")  to sing, and  friend(\"cat\")  for a friend. All words says what each one does.",
+               "Try the stage toys:  scene(\"beach\")  for a new place,  note(\"C\")  to sing, and  friend(\"cat\")  for a friend, or  pet(\"puppy\")  for a pet. All words says what each one does.",
         "job": "Make any show you like.", "goals": [], "hints": [], "coach": [], "adds": list(STAGE_TOYS)}
 
 # 💡 Give me an idea: small shows to start from, all runnable on the Free stage as soon as
@@ -2343,6 +2368,7 @@ FREE = {"key": "free", "name": "Free stage", "chapter": None,
 FREE_IDEAS = [
     ("A day at the beach", 'scene("beach")\nsay("Time to swim!")\nfor i in range(3):\n    jump()\nsound("yay")\nfeel("happy")'),
     ("A friend comes to play", 'friend("cat")\nfriend_say("Can I play?")\nsay("Yes! Let\'s dance!")\ndance()\nfriend_jump()\nhearts()'),
+    ("Walk the dog", 'pet("puppy")\nsay("Come on, Buddy!")\nright(3)\npet_trick("fetch")\nsay("Good dog!")\npet_trick("love")\nhearts()'),
     ("A magic trick", 'say("Watch this!")\nsound("drum")\nhide()\nwait(1)\nappear()\nsound("tada")\nconfetti()'),
     ("Snow day", 'scene("park")\nsnow()\nsay("Brrr! It\'s cold!")\nfeel("surprised")\nfor i in range(2):\n    spin()\ndance()'),
     ("A starry night", 'scene("night")\nsay("Look at the stars!")\nfor i in range(3):\n    jump()\nstars()\nfeel("happy")'),
@@ -2652,6 +2678,8 @@ PETS = {
 EGGS = {"egg": {"name": "Pet egg", "price": 40, "icon": "🥚"},
         "spotty": {"name": "Spotty egg", "price": 90, "icon": "🥚"},
         "golden": {"name": "Golden egg", "price": 200, "icon": "🥚"}}
+PET_ALIASES = {"dog": "puppy", "cat": "kitten", "pig": "piggy", "piglet": "piggy", "rabbit": "bunny", "chicken": "chick",
+               "duck": "chick", "bird": "owl", "star cat": "starcat", "baby dragon": "dragon", "rainbow slime": "slime"}
 PET_WARM = 5               # taps to hatch an egg
 CHAPTER_EGG_SPOTTY = 3     # finishing a whole chapter gives an egg: a spotty one from this chapter on
 PET_MAX = 30               # pets one student can keep
