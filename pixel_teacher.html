@@ -53,6 +53,10 @@
     #posterGrid b { font-size: 20px; }
   }
   canvas.pal { width: 40px; height: 40px; margin-right: 8px; vertical-align: middle; image-rendering: pixelated; background: #f6f3fd; border-radius: 4px; }
+  .museum-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+  .museum-list figure { margin: 0; padding: 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fffdf6; display: grid; gap: 4px; }
+  .museum-list canvas { width: 100%; height: auto; image-rendering: pixelated; border: 3px solid #8a5a33; }
+  .museum-list figcaption { font-size: 13px; }
   #muralPic { display: block; width: 100%; max-width: 440px; height: auto; image-rendering: pixelated; border: 2px solid var(--ink); border-radius: 10px; background: #fffdf6; }
   .mural-side { flex: 1; min-width: 220px; display: grid; gap: 7px; align-content: start; }
   .mural-side select { max-width: 100%; padding: 5px; border: 2px solid var(--ink); border-radius: 8px; font: inherit; }
@@ -162,6 +166,15 @@
     </div>
   </div>
 
+  <h2>🏛️ Museum</h2>
+  <div class="card">
+    <p id="museumState" style="margin:0 0 8px"></p>
+    <div class="row"><button class="btn" id="museumLook">👀 Look at the paintings</button></div>
+    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">Students paint in 🖼️ Art → 🎨 Paint a picture. Taking a painting down removes it, and every copy friends bought, from everyone's homes.</p>
+    <p id="museumNote" aria-live="polite" hidden></p>
+    <div id="museumList" class="museum-list"></div>
+  </div>
+
   <h2>Just now</h2>
   <div class="card"><ul class="feed" id="feed"></ul></div>
 </div>
@@ -247,9 +260,41 @@ async function refresh() {
   $("roomSaid").textContent = room.words && room.said.length ? `Just said: ${room.said.slice(-5).join(" / ")}` : "";
   $("feed").innerHTML = data.feed.slice().reverse().map(f => `<li>${esc(f.text)}</li>`).join("") || `<li style="color:var(--soft)">Nothing yet.</li>`;
   drawMural(data.mural);
+  const mus = data.museum || {open: false, count: 0};
+  $("museumState").textContent = mus.open ? `${mus.count} painting${mus.count === 1 ? "" : "s"} in the Museum.`
+    : "🔒 The Museum opens at the class's next party after the 🐾 Pet Park. Students can paint now and hang their paintings at home.";
 }
+// 🏛️ The Museum: every painting in it, with who painted it, and a way to take one down.
+async function showMuseum() {
+  const out = await call({action: "museum_list"}).catch(() => null);
+  if (!out || out.error) { $("museumNote").hidden = false; $("museumNote").textContent = "Couldn't reach the server."; return; }
+  const kit = out.paint;
+  $("museumList").innerHTML = out.works.length ? out.works.map(w => `<figure><canvas data-art="${esc(w.art)}" width="${kit.w}" height="${kit.h}"></canvas>
+    <figcaption><b>“${esc(w.title)}”</b> by ${esc(w.by)} · 🪙 ${w.price} · ${w.sold} sold</figcaption>
+    <button class="btn" data-takedown="${esc(w.key)}" data-title="${esc(w.title)}" data-by="${esc(w.by)}">🗑 Take it down</button></figure>`).join("")
+    : `<p style="color:var(--soft)">No paintings in the Museum yet.</p>`;
+  $("museumList").querySelectorAll("canvas[data-art]").forEach(cv => {
+    const g = cv.getContext("2d"), art = cv.dataset.art;
+    for (let i = 0; i < art.length; i++) {
+      const at = kit.inks.indexOf(art[i]);
+      g.fillStyle = at >= 0 ? kit.colours[at] : kit.paper;
+      g.fillRect(i % kit.w, Math.floor(i / kit.w), 1, 1);
+    }
+  });
+}
+$("museumLook").addEventListener("click", showMuseum);
+$("museumList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-takedown]");
+  if (!b || !confirm(`Take down “${b.dataset.title}” by ${b.dataset.by}? It goes from the Museum, and every copy goes from everyone's homes.`)) return;
+  b.disabled = true;
+  const out = await call({action: "museum_remove", key: b.dataset.takedown}).catch(() => null);
+  $("museumNote").hidden = false;
+  $("museumNote").textContent = !out ? "Couldn't reach the server." : out.error || (out.removed ? "Taken down." : "It was already gone.");
+  showMuseum();
+  refresh();
+});
 const GAME_WORD = {hide: "Hide & seek", tag: "Tag", race: "Red light, green light", dance: "Copy the dance", code: "💻 Code race", draw: "🎨 Draw & guess", apples: "🍎 Apple grab", ball: "⚽ Pal ball", fashion: "👗 Fashion show", petrace: "🐾 Pet race"};
-const PLACE_WORD = {park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", village: "❄️ Snow Village"};
+const PLACE_WORD = {park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", museum: "🏛️ Museum", village: "❄️ Snow Village"};
 // Where a student is in the Hang out right now, and what they're doing. Not there now: just whether they can go.
 function hangCell(here, move) {
   const can = move ? "Yes, with My Move" : "Yes";

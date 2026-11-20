@@ -2743,6 +2743,35 @@ GIVE_NEAR = 200            # how close a friend has to be to hand them something
 GIVE_GAP = 2               # seconds between gifts
 SNACK_WORDS = ("Yum!", "So tasty!", "Mmm!", "My favourite!", "Delicious!", "Crunch crunch!")
 
+# 🎨 Paintings and the 🏛️ Museum. A painting is PAINT_W x PAINT_H squares, one letter a
+# square: "." is the bare canvas, and the rest are places in PAINT_COLOURS. Painting is
+# free. A painter puts up to MUSEUM_EACH of their paintings in the Museum, each with a
+# price; anyone else can buy a copy for their home, once, and the coins go to the painter.
+# The painter keeps the painting. Titles are picked from a list, like ✏️ Make's names.
+PAINT_W, PAINT_H = 32, 24
+PAINT_COLOURS = ("#1b1530", "#5a5470", "#a9a3bd", "#ffffff", "#6b3f2a", "#a8693f", "#e0a878", "#ffd9bd",
+                 "#b3123a", "#e8294f", "#ff8f3f", "#ffd23f", "#fff3a8", "#ff8fc7", "#ffc9e0", "#a05ce8",
+                 "#1f8a4c", "#4cc35a", "#b6ec7a", "#1fb5a8", "#2f6fe4", "#7ab8ff", "#c6e6ff", "#2a2f7a")
+PAINT_INKS = "0123456789abcdefghijklmn"[:len(PAINT_COLOURS)]
+PAINT_PAPER = "#fffdf6"    # the colour of "." (the bare canvas)
+PAINT_MIN = 12             # squares painted before a painting can be kept
+PAINT_FRAMES = ("Wood", "Gold", "White", "Black", "Rainbow")
+PAINT_TITLES = ("Sunset", "Night sky", "The sea", "A rainbow", "My pet", "My family", "My friend", "Me!",
+                "My home", "A castle", "A dragon", "A monster", "A robot", "Outer space", "A rocket", "Flowers",
+                "A tree", "Mountains", "The beach", "Snow day", "A storm", "Fruit", "Pizza", "Cake",
+                "A cat", "A dog", "A fish", "A bird", "A unicorn", "A dinosaur", "A car", "A city",
+                "A garden", "Under the sea", "A dream", "Happy", "Colours", "Shapes", "Patterns", "A surprise")
+PAINT_PRICES = (5, 10, 15, 20, 30)
+PAINT_PRICE = 10           # the price a painting starts with
+PAINT_MAX = 8              # paintings a student has painted and kept
+PAINT_BOUGHT_MAX = 12      # copies a student has bought
+PAINT_NEWS_MAX = 10        # "Ben bought your painting!" notes kept for a painter who isn't here
+MUSEUM_EACH = 3            # each painter's paintings in the Museum at once
+MUSEUM_WALL = 6            # frames on the Museum's wall in the Hang out: the newest painting of each painter
+MUSEUM = "museum"          # the place. It opens at the class party after the last of HANG_REWARDS, so
+                           # it's never in HANG_WORLD (no gems or chests wait on it), like the Snow Village.
+MUSEUM_REWARD = {"kind": "place", "key": MUSEUM, "name": "🏛️ Museum"}
+
 
 def wear_cut(drawing):
     """The first frame of a drawing, cut down to the squares that are drawn."""

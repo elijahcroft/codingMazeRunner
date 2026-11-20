@@ -5760,6 +5760,7 @@ PIXEL_BADGES = {
     "show": ("🎬", "Show Maker", "Make a show of your own on the Free stage, 5 steps or more"),
     "showtime": ("🎤", "Showtime", "Perform your Free stage show in the Hang out"),
     "mural": ("🖼️", "Mural Maker", "Paint 10 squares on the class mural"),
+    "gallery": ("🏛️", "Gallery Star", "Sell a copy of your painting at the Museum"),
     "hatch": ("🐣", "Pet Pal", "Hatch your first pet"),
     "shiny": ("✨", "Lucky Shine", "Hatch a shiny pet"),
     "petcrown": ("👑", "Best Friends", "Give one pet so much love it wins a tiny crown"),
@@ -5848,7 +5849,8 @@ def pixel_entry(p):
                        ("wedding_day", ""), ("birthday_day", ""), ("birthday_crown_day", ""),
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
-                       ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", [])):     # 🐾 everyone starts with one free egg
+                       ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
+                       ("paintings", []), ("paint_news", [])):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "coins" not in entry:        # coins came later: pay for the stars and gems already earned
         firsts = sum(1 for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY and stars[0])
@@ -6520,7 +6522,8 @@ def pixel_state(p):
                      "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM,
                      "pet_steps": pixel.PET_LOVE_STEPS, "collars": entry["collars"], "collar_kinds": pixel.PET_COLLARS, "chapter_eggs": pixel.CHAPTER_EGGS, "pet_love_day": pixel.PET_LOVE_DAY, "today": pixel_day_name(), "daily": daily_view(entry), "wish": entry.get("wish"),
                      "shop_nudge": pixel_shop_nudge(entry),
-                     "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES}}
+                     "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES,
+                     "paintings": paintings_out(p), "paint": paint_kit()}}
 
 
 def pixel_level(entry, key):
@@ -6993,7 +6996,13 @@ def hang_earned():
 
 
 def hang_places():
-    return list(pixel.HANG_PLACES) + [r["key"] for r in hang_earned() if r["kind"] == "place"] + ([pixel.VILLAGE] if winter() else [])
+    return (list(pixel.HANG_PLACES) + [r["key"] for r in hang_earned() if r["kind"] == "place"]
+            + ([pixel.MUSEUM] if museum_open() else []) + ([pixel.VILLAGE] if winter() else []))
+
+
+def museum_open():
+    """🏛️ Whether the class has opened the Museum: at the party after the last of HANG_REWARDS."""
+    return bool(hang_meter().get("museum"))
 
 
 def winter():
@@ -7008,7 +7017,8 @@ def hang_width():
 
 def hang_view():
     meter = hang_meter()
-    coming = pixel.HANG_REWARDS[meter["level"]] if meter["level"] < len(pixel.HANG_REWARDS) else party_egg_reward(meter.get("eggs", 0) + 1)
+    coming = (pixel.HANG_REWARDS[meter["level"]] if meter["level"] < len(pixel.HANG_REWARDS)
+              else pixel.MUSEUM_REWARD if not meter.get("museum") else party_egg_reward(meter.get("eggs", 0) + 1))
     return {"points": meter["points"], "goal": pixel.party_goal(meter["level"]), "next": coming["name"] if coming else None}
 
 
@@ -7038,7 +7048,11 @@ def hang_fill(points):
     while meter["points"] >= pixel.party_goal(meter["level"]):
         meter["points"] -= pixel.party_goal(meter["level"])
         reward = pixel.HANG_REWARDS[meter["level"]] if meter["level"] < len(pixel.HANG_REWARDS) else None
-        if not reward:          # every reward is in: an egg for everyone
+        if not reward and not meter.get("museum"):      # 🏛️ the Museum comes after the last of them
+            meter["museum"] = True
+            reward = pixel.MUSEUM_REWARD
+            room_event("museum", loc=0, wall=museum_wall())
+        elif not reward:        # every reward is in: an egg for everyone
             meter["eggs"] = meter.get("eggs", 0) + 1
             reward = party_egg_reward(meter["eggs"])
         meter["level"] += 1
@@ -8330,6 +8344,8 @@ def room_view(p, after, watch=0):
         out.update(coins=entry["coins"], play_left=pixel.PLAY_COINS_DAY - pixel_play_today(entry),
                    owned=pixel_owned(entry), progress=pixel_progress(entry), jobs=day_jobs_view(entry),
                    stuff=entry["stuff"], news=int(entry.get("news", 0) >= pixel.NEWS), shop_nudge=pixel_shop_nudge(entry))
+        if entry["paint_news"]:
+            out["paint_news"] = entry["paint_news"]
     if whole:
         out.update(members=[game_room_row(s, out["you"]) for s in here], events=[],
                    placed=[room_placed_row(r, p, room_left(owned, n)) for n, each in enumerate(rooms) for r in each["art"]]
@@ -8337,6 +8353,8 @@ def room_view(p, after, watch=0):
                    shower=room["shower"]["stars"] if room["shower"] and not loc else None,
                    tree=tree_rows() if winter() and not loc else [])
         out["mural"] = mural_view(p)
+        if not loc and museum_open():
+            out["museum"] = museum_wall()
         if p and winter():
             out["ornament"] = next((r["key"] for r in pixel_class.get("tree", []) if r["owner"] == p["id"]), None)
     else:
@@ -8497,7 +8515,14 @@ def room_furnish(p, spot, data):
                 return {"error": "bad"}
         else:
             key, made = data.get("key"), made_item(entry, data.get("key"))
-            if made:        # ✏️ a home thing someone drew: there's one of it
+            painting = painting_find(entry, key)
+            if painting:    # 🎨 a painting, hung on the wall: y is how high up the wall
+                if any(i["key"] == key for r in rooms for i in r["items"]):
+                    return {"error": f"“{painting['title']}” is on your wall already! Use ✋ Move my things to move it."}
+                home["item_seq"] += 1
+                item = {"id": home["item_seq"], "key": key, "name": painting["title"], "wall": True,
+                        "pic": {"art": painting["art"], "frame": painting["frame"]}}
+            elif made:      # ✏️ a home thing someone drew: there's one of it
                 if made["kind"] != "home":
                     return {"error": "bad"}
                 if any(i["key"] == key for r in rooms for i in r["items"]):
@@ -8516,6 +8541,8 @@ def room_furnish(p, spot, data):
             return {"error": f"This room is full! {pixel.HOME_ITEMS} things is the most. Put it in another room."}
         for room in rooms:
             room["items"] = [i for i in room["items"] if i is not item]
+        if item.get("wall"):            # a frame stays all on the wall
+            x = max(22, min(pixel.PLACE_W - 22, x))
         item.update(x=round(x), y=round(y, 2))
         rooms[n]["items"].append(item)
     room_event("home", loc=home["id"])
@@ -8772,7 +8799,7 @@ def room_find(p, spot, key):
 
 
 PLACE_WORDS = {"park": "Park", "wedding": "Wedding", "beach": "Beach", "night": "Night", "snowy": "Snowy hill", "candy": "Candy land", "space": "Outer space",
-               "sea": "Under the sea", "petpark": "Pet Park", "village": "Snow Village"}
+               "sea": "Under the sea", "petpark": "Pet Park", "museum": "Museum", "village": "Snow Village"}
 
 
 def chests_today(entry):
@@ -9317,6 +9344,247 @@ def room_hold(p, spot, key):
     hold_show(spot, entry)
     pixel_save_soon()
     return dict(made_out(entry), ok=True)
+
+
+# ---- 🎨 Paintings and the 🏛️ Museum ------------------------------------------------------------
+# A student paints a picture in the Art studio and keeps it ("paintings", keys "pa:N", numbered
+# across the class). They can hang it on a wall at home, and once the class has opened the
+# Museum, put it there with a price. Anyone else can buy a copy of it once: the coins go to
+# the painter, who keeps the painting. A copy remembers which painting it came from ("of"),
+# so the teacher can take a painting down everywhere at once.
+def paint_kit():
+    return {"w": pixel.PAINT_W, "h": pixel.PAINT_H, "colours": list(pixel.PAINT_COLOURS), "inks": pixel.PAINT_INKS,
+            "paper": pixel.PAINT_PAPER, "frames": list(pixel.PAINT_FRAMES), "titles": list(pixel.PAINT_TITLES),
+            "prices": list(pixel.PAINT_PRICES), "price": pixel.PAINT_PRICE, "max": pixel.PAINT_MAX,
+            "bought_max": pixel.PAINT_BOUGHT_MAX, "each": pixel.MUSEUM_EACH, "min": pixel.PAINT_MIN}
+
+
+def paint_art_ok(art):
+    return (isinstance(art, str) and len(art) == pixel.PAINT_W * pixel.PAINT_H
+            and set(art) <= set(pixel.PAINT_INKS + "."))
+
+
+def painting_find(entry, key):
+    return next((t for t in entry["paintings"] if t["key"] == key), None) if isinstance(key, str) else None
+
+
+def painting_by(t):
+    """Who painted it, as the class sees them now (🏷️ Hide names counts)."""
+    painter = players.get(t.get("painter"))
+    return hang_name(painter) if painter else t.get("by", "")
+
+
+def paintings_out(p):
+    """A student's own paintings and the copies they bought, without anyone's ids."""
+    out = []
+    for t in pixel_entry(p)["paintings"]:
+        row = {k: t[k] for k in ("key", "title", "art", "frame")}
+        if t.get("of"):
+            row.update(copy=True, by=painting_by(t), paid=t.get("paid", 0))
+        else:
+            row.update(show=bool(t.get("show")), price=t.get("price", pixel.PAINT_PRICE), sold=t.get("sold", 0))
+        out.append(row)
+    return out
+
+
+def museum_works():
+    """[(painter, painting)] for every painting in the Museum, the newest put in first."""
+    works = [(q, t) for q in players.values() if isinstance(q.get("pixel"), dict)
+             for t in q["pixel"].get("paintings") or [] if t.get("show") and not t.get("of")]
+    return sorted(works, key=lambda w: -w[1].get("shown_at", 0))
+
+
+def museum_public(owner, t, p=None):
+    return {"key": t["key"], "title": t["title"], "art": t["art"], "frame": t["frame"], "price": t["price"],
+            "sold": t.get("sold", 0), "by": hang_name(owner), "mine": owner is p,
+            "have": bool(p) and p["id"] in t.get("buyers", [])}
+
+
+def museum_wall():
+    """The frames on the Museum's wall: the newest painting of each painter, newest first."""
+    wall, seen = [], set()
+    for owner, t in museum_works():
+        if owner["id"] in seen:
+            continue
+        seen.add(owner["id"])
+        wall.append({"key": t["key"], "title": t["title"], "art": t["art"], "frame": t["frame"], "by": hang_name(owner), "price": t["price"]})
+        if len(wall) >= pixel.MUSEUM_WALL:
+            break
+    return wall
+
+
+def museum_changed():
+    if museum_open():
+        room_event("museum", loc=0, wall=museum_wall())
+
+
+def painting_unhang(p, key):
+    """Takes a painting off the walls of this student's home."""
+    home = home_of(pixel_entry(p))
+    rooms = home_rooms(home)
+    if any(i["key"] == key for r in rooms for i in r["items"]):
+        for room in rooms:
+            room["items"] = [i for i in room["items"] if i["key"] != key]
+        room_event("home", loc=home["id"])
+
+
+def painting_rehang(p, t):
+    """A painting changed: the copy of it on this student's wall changes too."""
+    home = home_of(pixel_entry(p))
+    hung = [i for r in home_rooms(home) for i in r["items"] if i["key"] == t["key"]]
+    for item in hung:
+        item.update(name=t["title"], pic={"art": t["art"], "frame": t["frame"]})
+    if hung:
+        room_event("home", loc=home["id"])
+
+
+def paint_save(p, data):
+    entry, art, title, frame = pixel_entry(p), data.get("art"), data.get("title"), data.get("frame")
+    if not paint_art_ok(art) or title not in pixel.PAINT_TITLES or type(frame) is not int or not 0 <= frame < len(pixel.PAINT_FRAMES):
+        return {"error": "bad"}
+    if sum(c != "." for c in art) < pixel.PAINT_MIN:
+        return {"error": "Paint a bit more first! Colour in some more squares."}
+    key = data.get("key")
+    if key is not None:         # ✏️ painting more on one of their own
+        t = painting_find(entry, key)
+        if not t or t.get("of"):
+            return {"error": "bad"}
+        t.update(art=art, title=title, frame=frame)
+        painting_rehang(p, t)
+        if t.get("show"):
+            museum_changed()
+    else:
+        if sum(1 for t in entry["paintings"] if not t.get("of")) >= pixel.PAINT_MAX:
+            return {"error": f"You have {pixel.PAINT_MAX} paintings already! Throw one away in 🖼️ My paintings to paint a new one."}
+        pixel_class["paint_n"] = pixel_class.get("paint_n", 0) + 1
+        t = {"key": f"pa:{pixel_class['paint_n']}", "title": title, "art": art, "frame": frame,
+             "price": pixel.PAINT_PRICE, "show": False, "sold": 0, "buyers": [], "made": pixel_day_name()}
+        entry["paintings"].append(t)
+        pixel_feed_add(f"🎨 {hang_name(p)} painted “{title}”!")
+    pixel_save_soon()
+    return {"ok": True, "key": t["key"], "paintings": paintings_out(p)}
+
+
+def paint_show(p, data):
+    entry, price = pixel_entry(p), data.get("price")
+    t = painting_find(entry, data.get("key"))
+    if not t or t.get("of") or type(price) is not int or price not in pixel.PAINT_PRICES:
+        return {"error": "bad"}
+    if not museum_open():
+        return {"error": "The Museum isn't open yet! It opens at the next 🎉 class party."}
+    if not t.get("show"):
+        if sum(1 for x in entry["paintings"] if x.get("show") and not x.get("of")) >= pixel.MUSEUM_EACH:
+            return {"error": f"You have {pixel.MUSEUM_EACH} paintings in the Museum already! Take one out first."}
+        t["show"], t["shown_at"] = True, time.time()
+        pixel_feed_add(f"🏛️ {hang_name(p)} put “{t['title']}” in the Museum!")
+    t["price"] = price
+    museum_changed()
+    pixel_save_soon()
+    return {"ok": True, "paintings": paintings_out(p)}
+
+
+def paint_unshow(p, data):
+    t = painting_find(pixel_entry(p), data.get("key"))
+    if not t or t.get("of"):
+        return {"error": "bad"}
+    if t.get("show"):
+        t["show"] = False
+        museum_changed()
+        pixel_save_soon()
+    return {"ok": True, "paintings": paintings_out(p)}
+
+
+def paint_bin(p, data):
+    entry = pixel_entry(p)
+    t = painting_find(entry, data.get("key"))
+    if not t:
+        return {"error": "bad"}
+    entry["paintings"].remove(t)
+    painting_unhang(p, t["key"])
+    if t.get("show"):
+        museum_changed()
+    pixel_save_soon()
+    return {"ok": True, "paintings": paintings_out(p)}
+
+
+def paint_buy(p, spot, data):
+    if not museum_open():
+        return {"error": "The Museum isn't open yet! It opens at the next 🎉 class party."}
+    key, entry = data.get("key"), pixel_entry(p)
+    owner, t = next(((q, x) for q, x in museum_works() if x["key"] == key), (None, None))
+    if not t:
+        return {"error": "That painting isn't in the Museum any more."}
+    if owner is p:
+        return {"error": "That's your own painting! Hang it up from 🖼️ My paintings."}
+    if p["id"] in t["buyers"]:
+        return {"error": "You have a copy of this one already! Look in 🖼️ My paintings."}
+    if sum(1 for x in entry["paintings"] if x.get("of")) >= pixel.PAINT_BOUGHT_MAX:
+        return {"error": f"You have {pixel.PAINT_BOUGHT_MAX} paintings from the Museum already! Throw one away to buy another."}
+    if entry["coins"] < t["price"]:
+        return {"error": f"You need {t['price'] - entry['coins']} more coins. A coding mission pays the most!"}
+    entry["coins"] -= t["price"]
+    pixel_pay(owner, t["price"], play=False)      # all of it goes to the painter, and it isn't play coins
+    t["sold"] = t.get("sold", 0) + 1
+    t["buyers"].append(p["id"])
+    pixel_class["paint_n"] = pixel_class.get("paint_n", 0) + 1
+    copy = {"key": f"pa:{pixel_class['paint_n']}", "title": t["title"], "art": t["art"], "frame": t["frame"],
+            "of": t["key"], "painter": owner["id"], "by": owner["name"], "paid": t["price"]}
+    entry["paintings"].append(copy)
+    theirs = pixel_entry(owner)
+    theirs["paint_news"] = (theirs["paint_news"] + [{"who": hang_name(p), "title": t["title"], "coins": t["price"]}])[-pixel.PAINT_NEWS_MAX:]
+    pixel_badge(owner, "gallery")
+    pixel_feed_add(f"🏛️ {hang_name(p)} bought a copy of {hang_name(owner)}'s “{t['title']}”!")
+    if spot:
+        room_event("fx", seat=spot["seat"], name="hearts", x=spot["x"])
+    painter_spot = pixel_room["here"].get(owner["id"])
+    if painter_spot:            # wakes the painter's screen, wherever they are, for the good news
+        room_event("sold", loc=painter_spot["loc"], seat=painter_spot["seat"])
+    museum_changed()            # the price tag's sold count
+    pixel_save_soon()
+    return {"ok": True, "coins": entry["coins"], "key": copy["key"], "paintings": paintings_out(p)}
+
+
+def room_paint(p, spot, data):
+    action = data.get("action")
+    if action == "save":
+        return paint_save(p, data)
+    if action == "show":
+        return paint_show(p, data)
+    if action == "unshow":
+        return paint_unshow(p, data)
+    if action == "bin":
+        return paint_bin(p, data)
+    if action == "buy":
+        return paint_buy(p, spot, data)
+    if action == "list":
+        return {"ok": True, "open": museum_open(), "works": [museum_public(q, t, p) for q, t in museum_works()]}
+    if action == "seen":
+        pixel_entry(p)["paint_news"] = []
+        pixel_save_soon()
+        return {"ok": True, "paintings": paintings_out(p)}
+    return {"error": "bad"}
+
+
+def museum_teacher_list():
+    """Every painting in the Museum, with real names, for the teacher."""
+    return [dict(museum_public(q, t), by=q["name"]) for q, t in museum_works()]
+
+
+def museum_remove(key):
+    """The teacher takes a painting down: out of the Museum, and every copy of it too."""
+    gone = False
+    for q in list(players.values()):
+        entry = q.get("pixel")
+        if not isinstance(entry, dict):
+            continue
+        for t in [t for t in entry.get("paintings") or [] if t["key"] == key or t.get("of") == key]:
+            entry["paintings"].remove(t)
+            painting_unhang(q, t["key"])
+            gone = True
+    if gone:
+        museum_changed()
+        pixel_save_soon()
+    return gone
 
 
 # ---- 🐾 Pets ---------------------------------------------------------------------------------------
@@ -10370,6 +10638,8 @@ def room_do(p, data):
         return room_ornament(p, spot, data)
     elif what == "mural":
         return room_mural(p, spot, data)
+    elif what == "paint":
+        return room_paint(p, spot, data)
     elif what == "poke":
         return thing_poke(p, spot, data)
     elif what == "mymove":
@@ -10648,7 +10918,7 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(),
-            "mural": mural_teacher_view()}
+            "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
 
 def class_photo():
@@ -10688,6 +10958,10 @@ def pixel_teacher(data):
     if action == "room":
         room_set(data.get("on"))
         return {"ok": True}
+    if action == "museum_list":
+        return {"ok": True, "open": museum_open(), "works": museum_teacher_list(), "paint": paint_kit()}
+    if action == "museum_remove":
+        return {"ok": True, "removed": museum_remove(data.get("key"))}
     if action == "placed_clear":
         who = data.get("name")
         room_unplace(lambda r: who is None or r["by"] == who)
@@ -11355,6 +11629,7 @@ PAGES = {
     "/pixel/rig.js": ("pixel_rig.js", "text/javascript; charset=utf-8"),
     "/pixel/stage.js": ("pixel_stage.js", "text/javascript; charset=utf-8"),
     "/pixel/gallery.js": ("pixel_gallery.js", "text/javascript; charset=utf-8"),
+    "/pixel/paint.js": ("pixel_paint.js", "text/javascript; charset=utf-8"),
     "/pixel/studio.js": ("pixel_studio.js", "text/javascript; charset=utf-8"),
     "/pixel/life.js": ("pixel_life.js", "text/javascript; charset=utf-8"),
     "/pixel/hangout.js": ("pixel_hangout.js", "text/javascript; charset=utf-8"),
