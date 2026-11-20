@@ -3090,7 +3090,10 @@ def _race_words_labels(labels):
 def race_words(names, notes=()):
     """Moves in words and pictures, with repeats counted: 🦘 jump 3 times, then 🌀 spin.
     Note names are shown too, so a miss can say which note was wrong."""
-    return _race_words_labels(_race_word_labels(names, notes))
+    labels = _race_word_labels(names, notes)
+    if len(names) > 2 and names[0] == "pet":       # 🐾 bring the pet first, then its tricks, repeats counted
+        return f"{labels[0]}, then {_race_words_labels(labels[1:])}"
+    return _race_words_labels(labels)
 
 
 def race_miss(did, want, wants, looped=False, did_notes=(), want_notes=()):
