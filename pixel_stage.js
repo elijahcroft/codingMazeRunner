@@ -1215,7 +1215,12 @@ const PalStage = (() => {
         }
         if (m.placed) { inDepth(m, m.pup.scale, () => paintThing(m, now, t)); continue; }
         if (m.homePet) { inDepth(m, 2, () => paintPet(m, now)); continue; }
-        if (m.petOf) { const o = m.petOf; if (!o.playing && !o.concealed && !o.prop && !(o.hidden)) inDepth(m, 2, () => paintPet(m, now)); continue; }
+        if (m.petOf) {
+          // Pets sit out games, except one: 👗 the pet walks the runway with its pal.
+          const o = m.petOf, g = state.game, runway = !!(g && g.kind === "fashion" && g.phase === "runway" && g.walker === o.seat);
+          if ((!o.playing || runway) && !o.concealed && !o.prop && !o.hidden) inDepth(m, 2, () => paintPet(m, now));
+          continue;
+        }
         if (m.buddy) { if (!m.host.playing && !m.host.concealed && !m.host.prop) inDepth(m, m.pup.scale, () => paintBuddy(m, now, t)); continue; }
         if (m.concealed) { if (m.tag) m.tag.style.display = "none"; continue; }
         if (m.prop) {          // prop hunt: the drawing turned into a piece of the scenery, no face, no tag
