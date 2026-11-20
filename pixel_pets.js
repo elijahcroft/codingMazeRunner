@@ -259,7 +259,8 @@ function paintDaily() {
   if (!el || !S || !S.hang) return;
   const d = S.hang.daily;
   el.hidden = !(d && d.ready && roomInfo && roomInfo.open && roomInfo.you !== null && roomInfo.you !== undefined &&
-                !$("hangView").hidden && $("hangNews").hidden && $("giftCard").hidden);
+                !$("hangView").hidden && $("hangNews").hidden && $("giftCard").hidden &&
+                performance.now() > welcomeUntil + 2000);       // one new thing at a time: after the welcome
 }
 setInterval(paintDaily, 1000);
 $("dailyGift").addEventListener("click", async () => {
