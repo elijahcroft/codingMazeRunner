@@ -21,6 +21,12 @@ Every student sees a new **✨ New in the Hang out!** card once (even those who 
 | 🐾 New job | 🎯 Today's jobs can now be "Pat 2 friends' pets" | Nothing |
 | 🐾 New goals | 🧢 Me → Next to unlock: Paw sparkles (3 kinds of pet), Puppy ears (8), Paw crown (all 18) | Nothing |
 
+| 🐾 Pet Tricks chapter | 💻 Code, right after Dress Up: Meet my pet, Fetch!, Pet show (`pet("puppy")`, `pet_trick("fetch")`, loops) | A new tile in 📊 Where the class is. Students already past Dress Up keep their mission; the pet missions just show as open behind them |
+| 🎬 `pet()` on the Free stage | 🎬 Free stage, and the "Walk the dog" idea | Nothing |
+| 🥚 Eggs for coding | Every third chapter finished gives an egg; the last chapter a golden one | Nothing |
+| 🎉 Party eggs | Once the class party meter has brought every reward (yours has), each full meter is an egg for everyone | 🥚 An egg for everyone button on this page too |
+| ✨ Shiny pets, 🛏️ pet bed, 🏆 4 pet trophies | 🐾 Pets / 🛍️ Shop / Missions → Trophies | Nothing |
+
 **Eggs:** Pet egg 🪙40 (puppy, kitten, bunny, hamster, chick, frog, turtle, piglet), Spotty egg 🪙90
 (fox, panda, penguin, owl, axolotl, koala), Golden egg 🪙200 (unicorn, baby dragon, star cat, rainbow
 slime). An egg never gives a pet the child already has until they have every pet in that egg, so nobody
