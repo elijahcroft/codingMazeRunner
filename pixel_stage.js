@@ -1026,7 +1026,7 @@ const PalStage = (() => {
     function patHomePet(p) {
       const now = performance.now();
       p.loveUntil = now + 1400; p.hopFrom = now;
-      floatUp("💕", p.x, roomBase(p) - 40);
+      floatUp("💕 " + p.name, p.x, roomBase(p) - 40);
       SFX.play(PET_VOICE[p.kind] || "pop");
     }
     function highFive(a, b, now) {
@@ -1472,7 +1472,7 @@ const PalStage = (() => {
       } else if (e.kind === "patted" && m && m.pet) {
         m.pet.loveUntil = now + 1400;
         m.pet.hopFrom = now;
-        floatUp("💕", m.pet.x, roomBase(m.pet) - 40);
+        floatUp("💕 " + m.pet.name, m.pet.x, roomBase(m.pet) - 40);
         if (sound || e.by === state.you) SFX.play(PET_VOICE[m.pet.kind] || "pop");
       } else if (e.kind === "pettrick" && m && m.pet) {
         m.pet.trick = {name: e.name, from: now};
