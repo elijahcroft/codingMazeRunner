@@ -2653,6 +2653,7 @@ EGGS = {"egg": {"name": "Pet egg", "price": 40, "icon": "🥚"},
         "spotty": {"name": "Spotty egg", "price": 90, "icon": "🥚"},
         "golden": {"name": "Golden egg", "price": 200, "icon": "🥚"}}
 PET_WARM = 5               # taps to hatch an egg
+CHAPTER_EGG_SPOTTY = 3     # finishing a whole chapter gives an egg: a spotty one from this chapter on
 PET_MAX = 30               # pets one student can keep
 EGG_MAX = 6                # eggs waiting at once
 PAT_GAP = 1                # seconds between pats

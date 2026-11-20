@@ -1,6 +1,7 @@
 """🐾 Pets: tap an egg to hatch it, a pet follows your pal, friends pat it."""
 import re
 import unittest
+from unittest.mock import patch
 
 import pixel
 import server
@@ -216,6 +217,19 @@ class Pets(Room):
         self.assertEqual(server.pixel_state(self.mia)["news"], 0)
         self.assertTrue(server.pixel_post("/pixel/news", {"id": self.mia["id"]})["ok"])
         self.assertEqual(server.pixel_state(self.mia)["news"], 1)
+
+
+class ChapterEgg(Room):
+    def test_the_last_mission_of_a_chapter_gives_an_egg(self):
+        entry = server.pixel_entry(self.mia)
+        first = [lv for lv in pixel.LEVELS if lv["chapter"] == 0]
+        entry["solved"] = {}
+        server.pixel_class["open"] = len(pixel.LEVELS)
+        with patch.object(server, "save_state"):
+            outs = [server.pixel_post("/pixel/run", {"id": self.mia["id"], "level": lv["key"], "code": lv["reference"]}) for lv in first]
+        self.assertTrue(all("egg" not in out["rewards"] for out in outs[:-1]))
+        self.assertEqual(outs[-1]["rewards"]["egg"], "egg")
+        self.assertEqual(entry["eggs"][-1], {"egg": "egg", "warm": 0})
 
 
 class Daily(Room):

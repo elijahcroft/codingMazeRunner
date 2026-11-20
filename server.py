@@ -6560,6 +6560,12 @@ def pixel_record(p, key, code, out, guess=None, fixing=False):
                 day["chapters"].append(ch["key"])
             day["first_chapter"].setdefault(ch["key"], p["id"])
         hang_fill(pixel.MISSION_POINTS)
+        # 🥚 The last mission of a chapter: an egg to hatch, so coding leads to pets.
+        whole = all((entry["solved"].get(lv["key"]) or [False])[0] for lv in pixel.LEVELS if lv["chapter"] == chapter)
+        if whole and len(entry["eggs"]) < pixel.EGG_MAX and len(entry["pets"]) + len(entry["eggs"]) < pixel.PET_MAX:
+            egg = "spotty" if chapter >= pixel.CHAPTER_EGG_SPOTTY else "egg"
+            entry["eggs"].append({"egg": egg, "warm": 0})
+            rewards["egg"], rewards["egg_name"], rewards["eggs"] = egg, pixel.EGGS[egg]["name"], entry["eggs"]
         left = [g for g in pixel.BOX_GIFTS if g not in entry["gifts"]]
         if left:
             rewards["gift"] = random.choice(left)
