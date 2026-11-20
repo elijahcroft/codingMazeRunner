@@ -544,7 +544,7 @@
   .pet-love .goal-bar { display: block; height: 8px; border-radius: 5px; background: #fff; overflow: hidden; }
   .pet-love .goal-bar i { display: block; height: 100%; background: #ff5fa2; border-radius: 5px; }
   #roomTabs [data-pane="pets"].has-egg { position: relative; }
-  #roomTabs [data-pane="pets"].has-egg::after { content: "🥚"; position: absolute; top: 2px; right: 4px; font-size: 13px; line-height: 1; animation: egg-wiggle 1.8s ease-in-out infinite; }
+  #roomTabs [data-pane="pets"].has-egg::after { content: "🥚"; position: absolute; top: 1px; right: 2px; font-size: 11px; line-height: 1; animation: egg-wiggle 1.8s ease-in-out infinite; }
   body.calm #roomTabs [data-pane="pets"].has-egg::after { animation: none; }
   @keyframes egg-wiggle { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-16deg); } 86% { transform: rotate(13deg); } 94% { transform: rotate(-6deg); } }
   .pet-book { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
