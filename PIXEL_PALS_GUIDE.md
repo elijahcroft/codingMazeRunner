@@ -19,7 +19,7 @@ Every student sees a new **✨ New in the Hang out!** card once (even those who 
 | 📖 Pet book | 🐾 Pets, at the bottom: 18 pets, grey shapes for the missing ones | Nothing |
 | 🎁 Today's surprise | A pink present in the corner of the Hang out, once a day | Coins (10-25), an egg, or a box wearable. Every 5th day they came: a golden egg. Missing days loses nothing |
 | 🐾 New job | 🎯 Today's jobs can now be "Pat 2 friends' pets" | Nothing |
-| 🐾 New goals | 🧢 Me → Next to unlock: Paw sparkles (3 kinds of pet), Puppy ears (8), Paw crown (all 18) | Nothing |
+| 🐾 New goals | 🧢 Me → Next to unlock: Paw sparkles (3 kinds of pet), Puppy ears (8), Paw crown (18 kinds) | Nothing |
 
 | 🐾 Pet Tricks chapter | 💻 Code, right after Dress Up: Meet my pet, Fetch!, Pet show (`pet("puppy")`, `pet_trick("fetch")`, loops) | A new tile in 📊 Where the class is. Students already past Dress Up keep their mission; the pet missions just show as open behind them |
 | 🎬 `pet()` on the Free stage | 🎬 Free stage, and the "Walk the dog" idea | Nothing |

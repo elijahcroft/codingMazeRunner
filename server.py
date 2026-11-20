@@ -5762,7 +5762,7 @@ PIXEL_BADGES = {
     "hatch": ("🐣", "Pet Pal", "Hatch your first pet"),
     "shiny": ("✨", "Lucky Shine", "Hatch a shiny pet"),
     "petcrown": ("👑", "Best Friends", "Give one pet so much love it wins a tiny crown"),
-    "petbook": ("📖", "Pet Collector", "Hatch all 18 kinds of pet"),
+    "petbook": ("📖", "Pet Collector", "Hatch every kind of pet, the winter ones too"),
 }
 
 
@@ -9347,6 +9347,8 @@ def room_pet(p, spot, data):
         egg = data.get("egg")
         if not isinstance(egg, str) or egg not in pixel.EGGS:
             return {"error": "bad"}
+        if pixel.EGGS[egg].get("season") == "winter" and not winter():
+            return {"error": "❄️ The snow egg comes back when the Snow Village opens!"}
         if len(entry["eggs"]) >= pixel.EGG_MAX:
             return {"error": "Hatch an egg you have first!"}
         if len(entry["pets"]) + len(entry["eggs"]) >= pixel.PET_MAX:
@@ -9505,6 +9507,8 @@ def room_daily(p):
     roll = random.random()
     if count % pixel.DAILY_EVERY == 0 and room_for_egg:
         prize = {"kind": "egg", "egg": "golden"}
+    elif roll < .1 and room_for_egg and winter():        # ❄️ now and then a snow egg, in winter
+        prize = {"kind": "egg", "egg": "snow"}
     elif roll < .25 and room_for_egg:
         prize = {"kind": "egg", "egg": "egg"}
     elif roll < .5 and wear:

@@ -96,6 +96,16 @@ class Pets(Room):
         self.assertEqual(self.pet(self.mia, do="buy", egg="dino")["error"], "bad")
         self.assertEqual(entry["coins"], 10)
 
+    def test_the_snow_egg_is_only_sold_in_winter(self):
+        entry = server.pixel_entry(self.mia)
+        entry["coins"] = 500
+        self.winter = False
+        self.assertIn("Snow Village", self.pet(self.mia, do="buy", egg="snow")["error"])
+        self.winter = True
+        self.assertTrue(self.pet(self.mia, do="buy", egg="snow")["ok"])
+        kind = self.hatch(self.mia, 1)["hatched"]["kind"]
+        self.assertEqual(pixel.PETS[kind]["egg"], "snow")
+
     def test_eggs_waiting_have_a_limit(self):
         entry = server.pixel_entry(self.mia)
         entry["coins"] = 10_000

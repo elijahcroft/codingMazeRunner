@@ -2763,10 +2763,14 @@ PETS = {
     "axolotl": {"name": "Axolotl", "egg": "spotty"}, "koala": {"name": "Koala", "egg": "spotty"},
     "unicorn": {"name": "Unicorn", "egg": "golden"}, "dragon": {"name": "Baby dragon", "egg": "golden"},
     "starcat": {"name": "Star cat", "egg": "golden"}, "slime": {"name": "Rainbow slime", "egg": "golden"},
+    # ❄️ Only while the Snow Village is open.
+    "polarbear": {"name": "Polar bear cub", "egg": "snow"}, "arcticfox": {"name": "Arctic fox", "egg": "snow"},
+    "snowowl": {"name": "Snowy owl", "egg": "snow"}, "reindeer": {"name": "Reindeer", "egg": "snow"},
 }
 EGGS = {"egg": {"name": "Pet egg", "price": 40, "icon": "🥚"},
         "spotty": {"name": "Spotty egg", "price": 90, "icon": "🥚"},
-        "golden": {"name": "Golden egg", "price": 200, "icon": "🥚"}}
+        "golden": {"name": "Golden egg", "price": 200, "icon": "🥚"},
+        "snow": {"name": "Snow egg", "price": 120, "icon": "🥚", "season": "winter"}}
 PET_ALIASES = {"dog": "puppy", "cat": "kitten", "pig": "piggy", "piglet": "piggy", "rabbit": "bunny", "chicken": "chick",
                "duck": "chick", "bird": "owl", "star cat": "starcat", "baby dragon": "dragon", "rainbow slime": "slime"}
 PET_WARM = 5               # taps to hatch an egg
