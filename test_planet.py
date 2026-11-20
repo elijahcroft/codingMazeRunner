@@ -3459,7 +3459,8 @@ class StarVoyageTests(unittest.TestCase):
         self.assertIn("v2", server.planet_entry(server.players[pid])["skipped"])
 
     def test_the_page_draws_paint_and_has_the_new_levels_button(self):
-        page = open(os.path.join(HERE, "planet.html"), encoding="utf-8").read()
+        # The map painters (drawPaint, PAINT) are in planet_map.js, shared with the class screens.
+        page = "".join(open(os.path.join(HERE, name), encoding="utf-8").read() for name in ("planet.html", "planet_map.js"))
         for word in ("function drawPaint", 'id="voyageButton"', "function renderVoyage", "paint:", "studio:"):
             self.assertIn(word, page)
         for colour in planet.PAINT_COLOURS:
