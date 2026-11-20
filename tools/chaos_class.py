@@ -499,6 +499,11 @@ class Kid:
                     self.ctx.room_do(self.pid, "game", action="guess", word=key)
                     REPORT.count("draw_guess")
             return
+        if kind == "petrace":           # 🐾 cheer the pet on, sometimes faster than counts
+            if phase == "playing" and self.rng.random() < .8:
+                out = self.ctx.room_do(self.pid, "game", action="cheer")
+                REPORT.count("petrace_cheer", 1 if isinstance(out, dict) and out.get("ok") else 0)
+            return
         if kind == "dance":
             seq, step, ready = game.get("seq") or [], game.get("step") or 0, game.get("ready") or 0
             if time.time() >= ready and step < len(seq) and self.rng.random() < .7:
