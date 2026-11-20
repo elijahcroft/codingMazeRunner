@@ -9343,6 +9343,8 @@ def room_pet(p, spot, data):
             pet_love(owner, other, pixel_entry(owner)["pet_out"], 1)
             if owner is not p:
                 day_job(p, "pat", who=owner["id"])
+                kid = pixel_day_kid(p)
+                kid["pats"] = kid.get("pats", 0) + 1
         return {"ok": True}
     if do == "snack":
         item = made_item(entry, data.get("item"))
@@ -10388,6 +10390,9 @@ def pixel_recap_shoutouts(day, kids):
     if best and best[1].get("fixes", 0):
         n = best[1]["fixes"]
         offer("🐞", best[0], "{name} fixed " + str(n) + " bug" + ("s" if n != 1 else "") + " today 🐞")
+    best = most("pats")
+    if best and best[1].get("pats", 0) >= 3:
+        offer("💕", best[0], "{name} gave friends' pets " + str(best[1]["pats"]) + " pats today 💕")
     for pid in kids:                      # a kind fallback, so a quiet day still has a few
         offer("👋", pid, "{name} joined in today")
     picked, used, used_names = [], set(), set()

@@ -167,6 +167,16 @@ class Pets(Room):
         self.assertTrue(self.pet(self.mia, do="hat", pet=0, hat=None)["ok"])
         self.assertIsNone(self.spot(self.mia)["pet"]["hat"])
 
+    def test_patting_friends_pets_is_a_recap_shout_out(self):
+        self.hatch(self.mia)
+        for _ in range(3):
+            self.clock += pixel.PAT_GAP
+            self.pet(self.ben, do="pat", seat=self.spot(self.mia)["seat"])
+        day = server.pixel_day()
+        self.assertEqual(day["kids"][self.ben["id"]]["pats"], 3)
+        texts = [s["text"] for s in server.pixel_recap_shoutouts(day, day["kids"])]
+        self.assertTrue(any("Ben gave friends' pets 3 pats" in t for t in texts), texts)
+
     def test_bad_requests(self):
         for data in ({"do": "warm", "egg": 3}, {"do": "warm", "egg": "0"}, {"do": "warm"}, {"do": "fly"}, {},
                      {"do": "name", "pet": 0, "name": "Mochi"}):
