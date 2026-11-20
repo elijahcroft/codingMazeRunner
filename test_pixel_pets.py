@@ -81,6 +81,8 @@ class Pets(Room):
         self.assertTrue(self.spot(self.mia)["pet"]["shiny"])
         self.assertTrue(any("SHINY" in f["text"] for f in server.pixel_feed))
         self.assertTrue(self.events("hatched")[-1]["shiny"])
+        day = server.pixel_day()
+        self.assertTrue(any("SHINY" in o["text"] for o in server.pixel_recap_shoutouts(day, day["kids"])))
         server.pixel_entry(self.ben)["eggs"] = [{"egg": "egg", "warm": 0}]
         with patch.object(server.random, "randrange", return_value=1):
             self.assertFalse(self.hatch(self.ben)["hatched"]["shiny"])

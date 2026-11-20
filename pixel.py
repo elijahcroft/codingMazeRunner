@@ -2800,7 +2800,8 @@ PET_LOVE_STEPS = ((10, "bow", "a bow"), (30, "sparkle", "sparkles"), (60, "crown
 HOME_PETS = 8              # pets wandering about a home (the one out with you is with you)
 PET_NAMES = ("Buttons", "Pickle", "Mochi", "Biscuit", "Peanut", "Sprinkles", "Noodle", "Pebble", "Muffin",
              "Bubbles", "Ziggy", "Coco", "Jelly", "Taco", "Pip", "Snowy", "Sunny", "Waffles", "Nugget",
-             "Bean", "Cupcake", "Rocket", "Twinkle", "Pudding", "Fluffy", "Toast", "Maple", "Star")
+             "Bean", "Cupcake", "Rocket", "Twinkle", "Pudding", "Fluffy", "Toast", "Maple", "Star",
+             "Pancake", "Doodle", "Sprout", "Ginger", "Kiwi", "Luna", "Bubblegum", "Marshmallow", "Pepper", "Ziggy Jr")
 
 
 BOX_GIFTS = tuple(key for key, gift in GIFTS.items() if not gift.get("class") and not gift.get("price") and not gift.get("goal"))

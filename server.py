@@ -9381,6 +9381,8 @@ def room_pet(p, spot, data):
             room_event("hatched", seat=seat, pet=kind, shiny=shiny)
             day = pixel_day()
             day["hatched"] = day.get("hatched", 0) + 1
+            if shiny and not day.get("first_shiny"):
+                day["first_shiny"] = {"pid": p["id"], "name": pixel.PETS[kind]["name"]}
             if shiny:
                 pixel_feed_add(f"✨ {hang_name(p)} hatched a SHINY {pixel.PETS[kind]['name'].lower()}!")
             elif new:
@@ -10501,6 +10503,9 @@ def pixel_recap_shoutouts(day, kids):
     if best and best[1].get("fixes", 0):
         n = best[1]["fixes"]
         offer("🐞", best[0], "{name} fixed " + str(n) + " bug" + ("s" if n != 1 else "") + " today 🐞")
+    shiny = day.get("first_shiny") or {}
+    if shiny.get("pid"):
+        offer("✨", shiny["pid"], "{name} hatched a SHINY " + shiny.get("name", "pet").lower() + " today ✨")
     best = most("pats")
     if best and best[1].get("pats", 0) >= 3:
         offer("💕", best[0], "{name} gave friends' pets " + str(best[1]["pats"]) + " pats today 💕")
