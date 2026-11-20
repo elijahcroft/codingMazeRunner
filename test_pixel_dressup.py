@@ -142,9 +142,9 @@ class OldSavesStayOpen(unittest.TestCase):
 
     def test_a_brand_new_student_goes_my_move_then_dress_up_then_encore(self):
         order = [chapter["key"] for chapter in pixel.CHAPTERS]
-        self.assertEqual(order[:6], ["a", "h", "b", "m", "d", "t"])
-        self.assertEqual([lv["key"] for lv in pixel.LEVELS[:13]],
-                         ["a1", "a2", "a3", "h1", "h3", "h4", "b1", "b2", "m1", "d1", "d2", "d3", "t1"])
+        self.assertEqual(order[:7], ["a", "h", "b", "m", "d", "e", "t"])        # 🐾 Pet Tricks came after Dress Up (Nov 20)
+        self.assertEqual([lv["key"] for lv in pixel.LEVELS[:16]],
+                         ["a1", "a2", "a3", "h1", "h3", "h4", "b1", "b2", "m1", "d1", "d2", "d3", "e1", "e2", "e3", "t1"])
         p = {"id": "new-kid", "name": "New"}
         server.players[p["id"]] = p
         entry = server.pixel_entry(p)
@@ -155,6 +155,9 @@ class OldSavesStayOpen(unittest.TestCase):
         self.assertTrue(server.pixel_is_open(entry, "d1"))
         self.assertFalse(server.pixel_is_open(entry, "t1"))
         for key in ("d1", "d2", "d3"):
+            entry["solved"][key] = [True, True, True]
+        self.assertEqual(pixel.LEVEL_ORDER[server.pixel_frontier(entry)], "e1")      # 🐾 Pet Tricks, then Encore!
+        for key in pixel.PET_KEYS:
             entry["solved"][key] = [True, True, True]
         self.assertEqual(pixel.LEVEL_ORDER[server.pixel_frontier(entry)], "t1")
 
@@ -186,7 +189,7 @@ class DressOverHttp(unittest.TestCase):
         state = self.get(f"/pixel/state?id={me}")
         chapter = next(ch for ch in state["chapters"] if ch["name"] == "Dress Up")
         self.assertEqual(len(chapter["levels"]), 3)
-        self.assertEqual(state["max_stars"], 135)
+        self.assertEqual(state["max_stars"], 144)      # 48 missions since 🐾 Pet Tricks
 
 
 if __name__ == "__main__":

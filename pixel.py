@@ -1191,6 +1191,15 @@ def _actions(r):
     return sum(r.n(name) for name in MOVE_ACTIONS)
 
 
+def _pets_on(r):
+    """The pets brought on stage, in order."""
+    return [args[0] for name, args in r.log if name == "pet" and args and str(args[0]).lower() != "none"]
+
+
+def _tricks(r):
+    return [str(args[0]).lower() for name, args in r.log if name == "pet_trick" and args]
+
+
 def _outfits(r):
     """The real things a show put on, leaving out wear("none")."""
     return [key for key in r.wears if key != "none"]
@@ -1215,6 +1224,7 @@ CHAPTERS = [
     {"key": "b", "name": "Again! Again!", "icon": "🔁"},
     {"key": "m", "name": "My Move", "icon": "🌟"},
     {"key": "d", "name": "Dress Up", "icon": "👗"},
+    {"key": "e", "name": "Pet Tricks", "icon": "🐾"},
     {"key": "t", "name": "Encore!", "icon": "🎪"},
     {"key": "l", "name": "Count on Me", "icon": "🔢"},
     {"key": "v", "name": "Name Tags", "icon": "🏷️"},
@@ -1234,7 +1244,7 @@ CHAPTERS = [
 # these are the names for a tile that has to stay small on a projector.
 CHAPTER_SHORT = {
     "a": "Opening Night", "h": "Come Alive", "b": "Again!", "m": "My Move",
-    "d": "Dress Up",
+    "d": "Dress Up", "e": "Pet Tricks",
     "t": "Encore!", "l": "Count on Me", "v": "Name Tags", "w": "Smart Pal",
     "r": "Surprise!", "k": "Click Me!", "c": "Keep Going", "j": "My List",
     "s": "Keep Score", "n": "Loop in Loop", "u": "Music", "p": "Word Play",
@@ -1439,8 +1449,62 @@ LEVELS = [
      "hints": ["Push  spin()  in under the for line.", 'wear("tiara")\nfor i in range(3):\n    spin()\nfeel("happy")'],
      "reference": 'wear("tiara")\nfor i in range(3):\n    spin()\nfeel("happy")'},
 
+    # 🐾 Pet Tricks: pet("puppy") brings a pet on stage (pretend, like wear), and pet_trick("hop") makes it do a trick.
+    {"key": "e1", "chapter": 5, "name": "Meet my pet", "adds": ["pet", "pet_trick"], "python": [],
+     "pip": 'Pets! pet("puppy") brings a puppy on stage with your pal. It is pretend, so any pet works. '
+            'pet_trick("hop") makes your pet do a trick.',
+     "job": "Bring a pet on stage, say hello to it, then make it hop.",
+     "coach": [
+               ('pet("puppy")', 'pet() brings a pet on stage. The pet goes in the " marks.'),
+               ('say("Hi, puppy!")', 'Your pal says hello to its new pet.'),
+               ('pet_trick("hop")', 'pet_trick() makes your pet do a trick. This one is a hop!'),
+     ],
+     "goals": [("A pet comes on stage", lambda r: len(_pets_on(r)) >= 1, 'Try  pet("puppy")  to bring a puppy.'),
+               ("Your pal says hello to it", lambda r: r.first("pet", "say"), 'Put  say("Hi, puppy!")  under the pet line.'),
+               ("Then the pet does a trick", lambda r: r.first("pet", "say", "pet_trick"), 'Add  pet_trick("hop")  at the bottom.')],
+     "hints": ['The pet goes in the brackets and inside " marks:  pet("puppy")',
+               'pet("puppy")\nsay("Hi, puppy!")\npet_trick("hop")'],
+     "reference": 'pet("puppy")\nsay("Hi, puppy!")\npet_trick("hop")'},
+
+    {"key": "e2", "chapter": 5, "name": "Fetch!", "adds": [], "python": ["for"],
+     "pip": "Pets love fetch! A loop can play it again and again. Then tell your pet it did well.",
+     "job": "Play fetch 3 times with a loop, then say well done.",
+     "coach": [
+               ('pet("kitten")', 'A kitten this time. Any pet can fetch!'),
+               ('for i in range(3):', 'This loop goes round 3 times.'),
+               ('    pet_trick("fetch")', 'Pushed in, so the pet fetches once each time round.'),
+               ('say("Good kitty!")', 'NOT pushed in, so it comes once, after the loop. I put it back for you.'),
+     ],
+     "goals": [("A pet comes on stage", lambda r: len(_pets_on(r)) >= 1, 'Start with  pet("kitten")  .'),
+               ("It fetches 3 times in a loop", lambda r: r.fors >= 1 and _tricks(r).count("fetch") >= 3,
+                'Put  pet_trick("fetch")  inside  for i in range(3):  .'),
+               ("Then your pal says well done", lambda r: bool(r.log) and r.log[-1][0] == "say",
+                'Add  say("Good kitty!")  at the bottom, not pushed in.')],
+     "hints": ['Push  pet_trick("fetch")  in under the for line.',
+               'pet("kitten")\nfor i in range(3):\n    pet_trick("fetch")\nsay("Good kitty!")'],
+     "reference": 'pet("kitten")\nfor i in range(3):\n    pet_trick("fetch")\nsay("Good kitty!")'},
+
+    {"key": "e3", "chapter": 5, "name": "Pet show", "adds": [], "python": ["for"],
+     "pip": "Showtime for your pet! Two lines inside a loop happen one after the other, again and again.",
+     "job": "Do a hop and a spin, twice, in one loop. Then end with a hug.",
+     "coach": [
+               ('pet("bunny")', 'A bunny for the show.'),
+               ('for i in range(2):', 'The loop goes round 2 times.'),
+               ('    pet_trick("hop")', 'First in the loop: a hop.'),
+               ('    pet_trick("spin")', 'Also pushed in: a spin, right after the hop.'),
+               ('pet_trick("love")', 'Not pushed in: one big hug at the end. I put it back for you.'),
+     ],
+     "goals": [("Your pet hops and spins in a loop", lambda r: r.fors >= 1 and _tricks(r).count("hop") >= 2 and _tricks(r).count("spin") >= 2,
+                'Put  pet_trick("hop")  and  pet_trick("spin")  both inside  for i in range(2):  .'),
+               ("Hop, spin, hop, spin", lambda r: _tricks(r)[:4] == ["hop", "spin", "hop", "spin"], "Hop first, then spin, both pushed in."),
+               ("It ends with a hug", lambda r: bool(r.log) and r.log[-1] == ("pet_trick", ("love",)),
+                'Add  pet_trick("love")  at the bottom, not pushed in.')],
+     "hints": ["Both trick lines go inside the loop, pushed in the same amount.",
+               'pet("bunny")\nfor i in range(2):\n    pet_trick("hop")\n    pet_trick("spin")\npet_trick("love")'],
+     "reference": 'pet("bunny")\nfor i in range(2):\n    pet_trick("hop")\n    pet_trick("spin")\npet_trick("love")'},
+
     # After My Move: more to code for students who have finished it. Easy first, then harder.
-    {"key": "t1", "chapter": 5, "name": "Grow big", "adds": ["grow", "shrink", "shake"], "python": [],
+    {"key": "t1", "chapter": 6, "name": "Grow big", "adds": ["grow", "shrink", "shake"], "python": [],
      "pip": "Encore! The crowd wants more. Your pal can change size: grow() makes it bigger and shrink() makes it small again. shake() gives it the wobbles.",
      "job": "Grow big, shake, then shrink back and say something.",
      "coach": [
@@ -1455,7 +1519,7 @@ LEVELS = [
      "hints": ["grow() makes your pal bigger, and shrink() makes it smaller.", 'grow()\nshake()\nshrink()\nsay("Ta-da!")'],
      "reference": 'grow()\nshake()\nshrink()\nsay("Ta-da!")'},
 
-    {"key": "t2", "chapter": 5, "name": "Who's there?", "adds": ["look"], "python": [],
+    {"key": "t2", "chapter": 6, "name": "Who's there?", "adds": ["look"], "python": [],
      "pip": 'Your pal can move its eyes! look("left") makes them look left. The ways are left, right, up, down and front.',
      "job": "Look left, then right, then look at us and say hello.",
      "coach": [
@@ -1473,7 +1537,7 @@ LEVELS = [
                'look("left")\nwait(1)\nlook("right")\nwait(1)\nlook("front")\nsay("Oh, hello!")'],
      "reference": 'look("left")\nwait(1)\nlook("right")\nwait(1)\nlook("front")\nsay("Oh, hello!")'},
 
-    {"key": "l1", "chapter": 6, "name": "Count with me", "adds": [], "python": ["for"],
+    {"key": "l1", "chapter": 7, "name": "Count with me", "adds": [], "python": ["for"],
      "pip": "A loop has a secret: i is a number that changes each time round. It starts at 0, so i + 1 starts at 1.",
      "job": "Make your pal count out loud from 1 to 5, and jump on every number.",
      "coach": [
@@ -1487,7 +1551,7 @@ LEVELS = [
      "hints": ["Inside the loop, try  say(i + 1)", "for i in range(5):\n    say(i + 1)\n    jump()"],
      "reference": "for i in range(5):\n    say(i + 1)\n    jump()"},
 
-    {"key": "l2", "chapter": 6, "name": "Hello, everyone", "adds": [], "python": ["for", "list"],
+    {"key": "l2", "chapter": 7, "name": "Hello, everyone", "adds": [], "python": ["for", "list"],
      "pip": "Three friends came to see you! A list keeps them together in [ ] brackets, and a loop can visit each one.",
      "job": 'Say hi to three names from a list, like  ["Ana", "Ben", "Cy"]',
      "coach": [
@@ -1502,7 +1566,7 @@ LEVELS = [
                'for name in ["Ana", "Ben", "Cy"]:\n    say("Hi " + name)\n    jump()'],
      "reference": 'for name in ["Ana", "Ben", "Cy"]:\n    say("Hi " + name)\n    jump()'},
 
-    {"key": "v1", "chapter": 7, "name": "Name tag", "adds": [], "python": ["variable"],
+    {"key": "v1", "chapter": 8, "name": "Name tag", "adds": [], "python": ["variable"],
      "pip": "A variable is a name tag for something you want to keep. Give it a name once at the top, then use it anywhere.",
      "job": 'Keep your pal\'s name in a variable, like  name = "Luna"  , and use it in a say.',
      "coach": [
@@ -1516,7 +1580,7 @@ LEVELS = [
      "hints": ['name = "Luna"\nsay("I am " + name)', 'name = "Luna"\nsay("I am " + name)\nsay(name.upper() + " IS HERE")'],
      "reference": 'name = "Luna"\nsay("I am " + name)\nsay(name.upper() + " IS HERE")'},
 
-    {"key": "v2", "chapter": 7, "name": "How many?", "adds": [], "python": ["for", "variable", "fstring"],
+    {"key": "v2", "chapter": 8, "name": "How many?", "adds": [], "python": ["for", "variable", "fstring"],
      "pip": "If a number lives in a variable, you can change the whole show by changing one line. And an f in front of the quotes lets you put it inside words!",
      "job": "Keep a number in a variable, and jump that many times.",
      "coach": [
@@ -1532,7 +1596,7 @@ LEVELS = [
      "hints": ["jumps = 4\nfor i in range(jumps):\n    jump()", 'jumps = 4\nfor i in range(jumps):\n    jump()\ngrow()\nsay(f"{jumps} jumps!")'],
      "reference": 'jumps = 4\nfor i in range(jumps):\n    jump()\ngrow()\nsay(f"{jumps} jumps!")'},
 
-    {"key": "w1", "chapter": 8, "name": "Make a move", "adds": [], "python": ["def"],
+    {"key": "w1", "chapter": 9, "name": "Make a move", "adds": [], "python": ["def"],
      "pip": "You can make your own commands! def teaches your pal a new word, like boogie. The lines pushed in under it are what the word does.",
      "job": "Teach your pal a move with def, then use it twice.",
      "coach": [
@@ -1549,7 +1613,7 @@ LEVELS = [
      "hints": ["Lines pushed in under def don't run until you use the new word.", "def boogie():\n    jump()\n    spin()\n    jump()\nboogie()\nboogie()"],
      "reference": "def boogie():\n    jump()\n    spin()\n    jump()\nboogie()\nboogie()"},
 
-    {"key": "w2", "chapter": 8, "name": "Number three", "adds": [], "python": ["for", "if"],
+    {"key": "w2", "chapter": 9, "name": "Number three", "adds": [], "python": ["for", "if"],
      "pip": "An if asks a question. Inside a loop, it asks every time round. Count to 5, but jump only on 3!",
      "job": "Count to 5 out loud and jump only on 3.",
      "coach": [
@@ -1566,7 +1630,7 @@ LEVELS = [
 
     # Surprise! Each run can be different. The stars are checked on many runs (`seeds`),
     # so they mean the code works every time, and the student watches one more, picked at random.
-    {"key": "r1", "chapter": 9, "name": "Surprise mood", "adds": [], "python": ["random"], "seeds": range(12),
+    {"key": "r1", "chapter": 10, "name": "Surprise mood", "adds": [], "python": ["random"], "seeds": range(12),
      "pip": "Surprise! choice() picks one thing from a list, and you never know which. Press Show time! again and you might get a different one.",
      "job": "Let choice() pick your pal's mood, then say which one it got.",
      "coach": [
@@ -1581,7 +1645,7 @@ LEVELS = [
                'mood = choice(["happy", "silly", "cool"])\nfeel(mood)\nsay("I feel " + mood)'],
      "reference": 'mood = choice(["happy", "silly", "cool"])\nfeel(mood)\nsay("I feel " + mood)'},
 
-    {"key": "r2", "chapter": 9, "name": "Roll the dice", "adds": [], "python": ["random", "if"], "seeds": range(30),
+    {"key": "r2", "chapter": 10, "name": "Roll the dice", "adds": [], "python": ["random", "if"], "seeds": range(30),
      "pip": "randint(1, 6) picks a whole number from 1 to 6, like rolling a dice. Then an if can ask what you rolled!",
      "job": "Roll a dice, say the number, and cheer only on a 6.",
      "coach": [
@@ -1596,7 +1660,7 @@ LEVELS = [
      "hints": ["randint(1, 6) gives 1, 2, 3, 4, 5 or 6.", "roll = randint(1, 6)\nsay(roll)\nif roll == 6:\n    cheer()"],
      "reference": "roll = randint(1, 6)\nsay(roll)\nif roll == 6:\n    cheer()"},
 
-    {"key": "r3", "chapter": 9, "name": "Lucky jumps", "adds": [], "python": ["random", "for", "variable", "fstring"], "seeds": range(12),
+    {"key": "r3", "chapter": 10, "name": "Lucky jumps", "adds": [], "python": ["random", "for", "variable", "fstring"], "seeds": range(12),
      "pip": "A surprise number can go in a loop too! Then nobody knows how many jumps are coming, not even you.",
      "job": "Jump a surprise number of times, from 2 to 5, then say how many.",
      "coach": [
@@ -1614,7 +1678,7 @@ LEVELS = [
 
     # Click Me!: events. Lines under def on_click(): wait for a click. Pip clicks to test the
     # stars (the "rehearse" clicks), and after the show the student can click their pal too.
-    {"key": "k1", "chapter": 10, "name": "Poke me!", "adds": [], "python": ["click"],
+    {"key": "k1", "chapter": 11, "name": "Poke me!", "adds": [], "python": ["click"],
      "rehearse": ("click", "click", "click"),
      "pip": "Your pal can wait for a click! Lines pushed in under  def on_click():  don't run straight away. "
             "They run every time someone clicks your pal. I'll click it 3 times to test it, then you try!",
@@ -1633,7 +1697,7 @@ LEVELS = [
                'def on_click():\n    jump()\n    say("Hee hee!")'],
      "reference": 'def on_click():\n    jump()\n    say("Hee hee!")'},
 
-    {"key": "k2", "chapter": 10, "name": "Count the pokes", "adds": ["clicks"], "python": ["else"],
+    {"key": "k2", "chapter": 11, "name": "Count the pokes", "adds": ["clicks"], "python": ["else"],
      "rehearse": ("click", "click", "click", "click"),
      "pip": "clicks() is how many times your pal has been clicked so far. And here's  else:  . "
             "The lines under  else:  run when the  if  isn't true. I'll click 4 times to test it.",
@@ -1655,7 +1719,7 @@ LEVELS = [
      "reference": 'def on_click():\n    say(clicks())\n    if clicks() == 3:\n        cheer()\n    else:\n        jump()'},
 
     # Keep Going: while loops, which go round as long as their question is yes.
-    {"key": "c1", "chapter": 11, "name": "Walk to the edge", "adds": ["x"], "python": ["while"],
+    {"key": "c1", "chapter": 12, "name": "Walk to the edge", "adds": ["x"], "python": ["while"],
      "pip": "A while loop keeps going round as long as its question is yes. x() is the spot your pal is on. "
             "It starts on spot 2, and the edge of the stage is spot 10.",
      "job": "Walk right until you get to the edge, then say something.",
@@ -1672,7 +1736,7 @@ LEVELS = [
                'while x() < 10:\n    right(1)\nsay("The edge!")'],
      "reference": 'while x() < 10:\n    right(1)\nsay("The edge!")'},
 
-    {"key": "c2", "chapter": 11, "name": "Countdown", "adds": [], "python": [],
+    {"key": "c2", "chapter": 12, "name": "Countdown", "adds": [], "python": [],
      "pip": "A countdown! Each time round, n gets 1 smaller. When n gets to 0, the question  n > 0  is no, "
             "and the loop stops.",
      "job": "Count down from 5 to 1, then cheer.",
@@ -1692,7 +1756,7 @@ LEVELS = [
      "reference": 'n = 5\nwhile n > 0:\n    say(n)\n    n = n - 1\ncheer()'},
 
     # My List: a list kept in a variable, gone through, added to, and looked into by position.
-    {"key": "j1", "chapter": 12, "name": "Snack list", "adds": [], "python": ["list", "len"],
+    {"key": "j1", "chapter": 13, "name": "Snack list", "adds": [], "python": ["list", "len"],
      "pip": "A list can have a name, like any variable. Then a for loop can visit each thing on it, "
             "and len() tells you how many things are on it.",
      "job": "Say yum for every snack on your list, then say how many snacks there are.",
@@ -1712,7 +1776,7 @@ LEVELS = [
                'snacks = ["cake", "apple", "pie"]\nfor snack in snacks:\n    say("Yum, " + snack)\nsay(len(snacks))'],
      "reference": 'snacks = ["cake", "apple", "pie"]\nfor snack in snacks:\n    say("Yum, " + snack)\nsay(len(snacks))'},
 
-    {"key": "j2", "chapter": 12, "name": "Who's coming?", "adds": [], "python": ["append"],
+    {"key": "j2", "chapter": 13, "name": "Who's coming?", "adds": [], "python": ["append"],
      "pip": "A list can grow! .append() adds one more thing to the end of a list. "
             "Start a party list with one friend, then add more.",
      "job": "Start a list with one friend, add 2 more with .append(), say hi to everyone, then wave.",
@@ -1732,7 +1796,7 @@ LEVELS = [
                'guests = ["Ana"]\nguests.append("Ben")\nguests.append("Cy")\nfor guest in guests:\n    say("Hi " + guest)\nwave()'],
      "reference": 'guests = ["Ana"]\nguests.append("Ben")\nguests.append("Cy")\nfor guest in guests:\n    say("Hi " + guest)\nwave()'},
 
-    {"key": "j3", "chapter": 12, "name": "First and last", "adds": [], "python": ["index"],
+    {"key": "j3", "chapter": 13, "name": "First and last", "adds": [], "python": ["index"],
      "pip": "Every thing on a list has a position. The first is [0], not [1]! And [-1] is always the last one, "
             "however long the list is.",
      "job": "Feel the first mood on the list and say it. Then feel the last one and say it.",
@@ -1753,7 +1817,7 @@ LEVELS = [
      "reference": 'moods = ["happy", "sad", "silly"]\nfeel(moods[0])\nsay("First: " + moods[0])\nfeel(moods[-1])\nsay("Last: " + moods[-1])'},
 
     # Keep Score: a number that changes as the show goes, choices with elif, and a def that takes a number.
-    {"key": "s1", "chapter": 13, "name": "Rack up points", "adds": [], "python": ["change"],
+    {"key": "s1", "chapter": 14, "name": "Rack up points", "adds": [], "python": ["change"],
      "pip": "A variable can change while the show runs. points += 2 means: add 2 to points. "
             "(score is already a word your pal knows, so call it points.)",
      "job": "Start at 0 points. Jump 5 times, get 2 points each jump, and say the points. Then cheer.",
@@ -1773,7 +1837,7 @@ LEVELS = [
                'points = 0\nfor i in range(5):\n    jump()\n    points += 2\n    say(points)\ncheer()'],
      "reference": 'points = 0\nfor i in range(5):\n    jump()\n    points += 2\n    say(points)\ncheer()'},
 
-    {"key": "s2", "chapter": 13, "name": "Big, middle, small", "adds": [], "python": ["elif"], "seeds": range(30),
+    {"key": "s2", "chapter": 14, "name": "Big, middle, small", "adds": [], "python": ["elif"], "seeds": range(30),
      "pip": "elif means: else, if. It asks a second question, only when the first answer was no. "
             "So your pal can do 3 different things!",
      "job": "Roll a dice and say it. Cheer on a 6, jump on a 4 or 5, and feel sad on 1, 2 or 3.",
@@ -1797,7 +1861,7 @@ LEVELS = [
                'roll = randint(1, 6)\nsay(roll)\nif roll == 6:\n    cheer()\nelif roll >= 4:\n    jump()\nelse:\n    feel("sad")'],
      "reference": 'roll = randint(1, 6)\nsay(roll)\nif roll == 6:\n    cheer()\nelif roll >= 4:\n    jump()\nelse:\n    feel("sad")'},
 
-    {"key": "s3", "chapter": 13, "name": "Hop how many?", "adds": [], "python": ["param"],
+    {"key": "s3", "chapter": 14, "name": "Hop how many?", "adds": [], "python": ["param"],
      "pip": "A def can take a number! In  def hop(n):  , n is whatever number you put in the ( ). "
             "So hop(2) hops 2 times, and hop(4) hops 4.",
      "job": "Make hop(n) jump n times and say how many. Then use it with 2, and with 4.",
@@ -1819,7 +1883,7 @@ LEVELS = [
      "reference": 'def hop(n):\n    for i in range(n):\n        jump()\n    say(f"{n} hops!")\nhop(2)\nhop(4)'},
 
     # Loop in a Loop: a for loop inside a for loop.
-    {"key": "n1", "chapter": 14, "name": "Clap clap, jump", "adds": [], "python": ["nested"],
+    {"key": "n1", "chapter": 15, "name": "Clap clap, jump", "adds": [], "python": ["nested"],
      "pip": "A loop can go inside another loop! The inside loop runs all the way through. Then the outside loop goes round again.",
      "job": "Wave 2 times, then jump. Do that 3 times, with a loop inside a loop.",
      "coach": [
@@ -1838,7 +1902,7 @@ LEVELS = [
                'for round in range(3):\n    for i in range(2):\n        wave()\n    jump()'],
      "reference": 'for round in range(3):\n    for i in range(2):\n        wave()\n    jump()'},
 
-    {"key": "n2", "chapter": 14, "name": "Times table", "adds": [], "python": ["nested"],
+    {"key": "n2", "chapter": 15, "name": "Times table", "adds": [], "python": ["nested"],
      "pip": "The outside loop picks a row. The inside loop says every fact in that row. That's a times table!",
      "job": "Say the whole 3 by 3 times table. Start at 1 x 1 = 1. Stop at 3 x 3 = 9.",
      "coach": [
@@ -1856,7 +1920,7 @@ LEVELS = [
                'for i in range(1, 4):\n    for j in range(1, 4):\n        say(f"{i} x {j} = {i * j}")'],
      "reference": 'for i in range(1, 4):\n    for j in range(1, 4):\n        say(f"{i} x {j} = {i * j}")'},
 
-    {"key": "n3", "chapter": 14, "name": "Stairs", "adds": [], "python": ["nested"],
+    {"key": "n3", "chapter": 15, "name": "Stairs", "adds": [], "python": ["nested"],
      "pip": "Each stair is a little bigger! The inside loop walks right once for the first stair. It walks twice for the second, and so on.",
      "job": "Climb 3 stairs. Walk 1 step right and jump. Then walk 2 steps and jump. Then walk 3 steps and jump.",
      "coach": [
@@ -1876,7 +1940,7 @@ LEVELS = [
      "reference": 'for step in range(3):\n    for i in range(step + 1):\n        right(1)\n    jump()'},
 
     # Make Music: note() sings one note, a tune in a list, and a beat made with a def.
-    {"key": "u1", "chapter": 15, "name": "First notes", "adds": ["note"], "python": [],
+    {"key": "u1", "chapter": 16, "name": "First notes", "adds": ["note"], "python": [],
      "pip": "Your pal can sing! note() sings one note. Try C, D and E: that is the start of lots of tunes.",
      "job": "Make your pal sing C, then D, then E, then cheer.",
      "coach": [
@@ -1894,7 +1958,7 @@ LEVELS = [
                'note("C")\nnote("D")\nnote("E")\ncheer()'],
      "reference": 'note("C")\nnote("D")\nnote("E")\ncheer()'},
 
-    {"key": "u2", "chapter": 15, "name": "Twinkle", "adds": [], "python": ["for", "list"],
+    {"key": "u2", "chapter": 16, "name": "Twinkle", "adds": [], "python": ["for", "list"],
      "pip": "A tune can be a list of notes! Put the tune in a list. Then a for loop sings each note on it.",
      "job": "Put the start of Twinkle Twinkle in a list. Sing it with a loop, then hold a long G.",
      "coach": [
@@ -1913,7 +1977,7 @@ LEVELS = [
                'tune = ["C", "C", "G", "G", "A", "A"]\nfor n in tune:\n    note(n)\nnote("G", 2)'],
      "reference": 'tune = ["C", "C", "G", "G", "A", "A"]\nfor n in tune:\n    note(n)\nnote("G", 2)'},
 
-    {"key": "u3", "chapter": 15, "name": "Make a beat", "adds": [], "python": ["def"],
+    {"key": "u3", "chapter": 16, "name": "Make a beat", "adds": [], "python": ["def"],
      "pip": "A def can be a little tune! Make a beat once, then use it again and again in a loop.",
      "job": "Make a beat with C, rest and G in a def. Play it 3 times, then hold a long C.",
      "coach": [
@@ -1937,7 +2001,7 @@ LEVELS = [
 
     # Word Play: words kept in variables, repeating with *, len() on a word,
     # and a for loop that visits each letter.
-    {"key": "p1", "chapter": 16, "name": "Big name", "adds": [], "python": ["word"],
+    {"key": "p1", "chapter": 17, "name": "Big name", "adds": [], "python": ["word"],
      "pip": "A word can be kept in a variable. The * sign repeats it! Keep the name. Say it 3 times, then cheer.",
      "job": "Keep a name in a variable. Say it 3 times in one bubble, then cheer.",
      "coach": [
@@ -1954,7 +2018,7 @@ LEVELS = [
                'name = "Luna"\nsay(name * 3)\ncheer()'],
      "reference": 'name = "Luna"\nsay(name * 3)\ncheer()'},
 
-    {"key": "p2", "chapter": 16, "name": "How long?", "adds": [], "python": ["word", "len"],
+    {"key": "p2", "chapter": 17, "name": "How long?", "adds": [], "python": ["word", "len"],
      "pip": "len() counts the letters in a word. Say the number, then jump that many times with a loop.",
      "job": "Say how many letters the word Luna has, then jump that many times.",
      "coach": [
@@ -1973,7 +2037,7 @@ LEVELS = [
                'word = "Luna"\nsay(len(word))\nfor i in range(len(word)):\n    jump()'],
      "reference": 'word = "Luna"\nsay(len(word))\nfor i in range(len(word)):\n    jump()'},
 
-    {"key": "p3", "chapter": 16, "name": "First letter", "adds": [], "python": ["word", "index", "letters"],
+    {"key": "p3", "chapter": 17, "name": "First letter", "adds": [], "python": ["word", "index", "letters"],
      "pip": "word[0] is the first letter. A for loop can visit every letter in a word, one at a time.",
      "job": "Say the first letter of Luna. Then say each letter with a loop, then cheer.",
      "coach": [
@@ -1996,7 +2060,7 @@ LEVELS = [
 
     # Give It Back: a def hands a value back with return, and the value can go
     # inside say( ) or range( ).
-    {"key": "g1", "chapter": 17, "name": "Double it", "adds": [], "python": ["def", "param", "return"],
+    {"key": "g1", "chapter": 18, "name": "Double it", "adds": [], "python": ["def", "param", "return"],
      "pip": "A def can hand an answer back with return. Then say() can use that answer.",
      "job": "Make double() hand back n * 2, then say double(3) and double(5).",
      "coach": [
@@ -2016,7 +2080,7 @@ LEVELS = [
                'def double(n):\n    return n * 2\nsay(double(3))\nsay(double(5))'],
      "reference": 'def double(n):\n    return n * 2\nsay(double(3))\nsay(double(5))'},
 
-    {"key": "g2", "chapter": 17, "name": "How many jumps?", "adds": [], "python": ["def", "param", "return", "len"],
+    {"key": "g2", "chapter": 18, "name": "How many jumps?", "adds": [], "python": ["def", "param", "return", "len"],
      "pip": "A def can count the letters in a word and hand that number back. Then a loop can use it!",
      "job": "Make jumps_for() hand back len(word), then jump once for each letter in Pip.",
      "coach": [
@@ -2036,7 +2100,7 @@ LEVELS = [
                'def jumps_for(word):\n    return len(word)\nfor i in range(jumps_for("Pip")):\n    jump()'],
      "reference": 'def jumps_for(word):\n    return len(word)\nfor i in range(jumps_for("Pip")):\n    jump()'},
 
-    {"key": "g3", "chapter": 17, "name": "Pick a mood", "adds": [], "python": ["def", "return", "if"],
+    {"key": "g3", "chapter": 18, "name": "Pick a mood", "adds": [], "python": ["def", "return", "if"],
      "pip": "An if inside a def can hand back different answers. Give mood_for() 8 points and 2 points to see!",
      "job": "Make mood_for() hand back happy for more than 5 points. Hand back sad for 5 or fewer. Feel both moods.",
      "coach": [
@@ -2090,6 +2154,12 @@ REMIXES = {
            "Add a new  wear(...)  line after the dance, then add a move."),
     "d3": ("Twirl 5 times instead of 3.", lambda r: r.fors >= 1 and r.n("spin") >= 5,
            "Change only one thing: the number in  range(3)"),
+    "e1": ("Bring a different pet, and give it two tricks.", lambda r: len(_pets_on(r)) >= 1 and _pets_on(r)[0] != "puppy" and len(_tricks(r)) >= 2,
+           'Change  "puppy"  to another pet, like  "frog"  , and add another  pet_trick(...)  line.'),
+    "e2": ("Play fetch 5 times, then give your pet a hug.", lambda r: r.fors >= 1 and _tricks(r).count("fetch") >= 5 and "love" in _tricks(r),
+           'Change the number in  range(3)  , then add  pet_trick("love")  at the bottom.'),
+    "e3": ("Add a nap to the loop, so it goes hop, spin, nap.", lambda r: r.fors >= 1 and _tricks(r)[:3] == ["hop", "spin", "nap"],
+           'Add  pet_trick("nap")  inside the loop, under the spin.'),
     "t1": ("Grow two times, then shrink two times.", lambda r: r.n("grow") >= 2 and r.n("shrink") >= 2,
            "Add one more  grow()  and one more  shrink()"),
     "t2": ("Make your pal look up, then down.", lambda r: _in_order(r, ("look", ("up",)), ("look", ("down",))),
@@ -2179,6 +2249,9 @@ GUESSES = {
     "h4": ("What comes last?", ["Dancing", "Cheering", "Hearts"], 2),
     "b1": ("There is one jump() inside the loop. How many jumps will you see?", ["1", "5", "2"], 1),
     "b2": ("How many times will confetti fall?", ["Once", "4 times", "8 times"], 0),
+    "e1": ("What does the puppy do at the end?", ["Hops", "Spins", "Says hi"], 0),
+    "e2": ("How many times does the kitten fetch?", ["1", "3", "4"], 1),
+    "e3": ("How many hops in the whole show?", ["1", "2", "4"], 1),
     "d1": ("What does your pal do right after it puts on the crown?", ["Spins", 'Says "Fancy!"', "Jumps"], 0),
     "d2": ("Which hat is on at the very end?", ["Party hat", "Sun hat", "No hat"], 1),
     "d3": ("How many times does your pal twirl?", ["1", "3", "6"], 1),
@@ -2240,6 +2313,15 @@ FIXES = {
     "b2": ("Pip wanted confetti once, at the end. It falls 4 times!", "for i in range(4):\n    right(1)\n    left(1)\n    confetti()",
            lambda r: r.n("right") >= 4 and r.n("confetti") == 1 and r.log[-1][0] == "confetti",
            "Lines pushed in are inside the loop. Should confetti be inside?"),
+    "e1": ("Pip's pet never comes on stage, so the show stops!", 'pet("pupy")\nsay("Hi, puppy!")\npet_trick("hop")',
+           lambda r: len(_pets_on(r)) >= 1 and r.first("pet", "say", "pet_trick"),
+           "Look at line 1. The pet's name is spelled wrong."),
+    "e2": ("Pip's kitten only fetches once!", 'pet("kitten")\nfor i in range(1):\n    pet_trick("fetch")\nsay("Good kitty!")',
+           lambda r: r.fors >= 1 and _tricks(r).count("fetch") >= 3 and bool(r.log) and r.log[-1][0] == "say",
+           "Look at the number in range( ). It should fetch 3 times."),
+    "e3": ("Pip's bunny hugs every time round the loop!", 'pet("bunny")\nfor i in range(2):\n    pet_trick("hop")\n    pet_trick("spin")\n    pet_trick("love")',
+           lambda r: _tricks(r) == ["hop", "spin", "hop", "spin", "love"],
+           "Look at line 5. It is pushed in, so it's inside the loop. Move it back out so the hug comes once, at the end."),
     "d1": ("Pip's pal can't find the crown, so the show stops!", 'wear("croun")\nspin()\nsay("Fancy!")',
            lambda r: len(_outfits(r)) >= 1 and r.first("wear", "spin", "say"),
            'Look at line 1. The word inside the brackets is not the crown\'s name.'),
@@ -2397,6 +2479,7 @@ LEVEL_BY_KEY = {lv["key"]: lv for lv in LEVELS}
 # 👗 The Dress Up missions went in between My Move and Encore! after some students
 # had already saved progress. The server uses these to keep old saves open.
 DRESS_KEYS = ("d1", "d2", "d3")
+PET_KEYS = ("e1", "e2", "e3")      # 🐾 Pet Tricks went in after Dress Up (Nov 20)
 REMIX_COINS = 15           # once per mission, for doing its Your turn
 GUESS_COINS = 5            # for a right first guess on a mission
 FIX_COINS = 15             # once per mission, for fixing Pip's bug
@@ -2602,6 +2685,9 @@ GIFTS = {
     # 👗 Dress Up: three showy things from the new chapter's gift boxes.
     "showhat": {"name": "Show hat", "slot": "hat"}, "diva": {"name": "Diva shades", "slot": "face"},
     "glamspark": {"name": "Glam sparkles", "slot": "sparkle"},
+    # 🐾 Pet Tricks: three more for the gift boxes.
+    "kittyband": {"name": "Kitty headband", "slot": "hat"}, "pawglasses": {"name": "Paw glasses", "slot": "face"},
+    "bonespark": {"name": "Bone sparkles", "slot": "sparkle"},
     # These unlock by themselves when a goal is reached: [what is counted, how many].
     "gemcrown": {"name": "Gem crown", "slot": "hat", "goal": ["gems", 9]},
     "fishhat": {"name": "Fish hat", "slot": "hat", "goal": ["fish", 5]},

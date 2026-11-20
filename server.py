@@ -5782,7 +5782,23 @@ def pixel_save_soon():
 
 def pixel_old_level_order():
     """The mission order before 👗 Dress Up went in, for reading saves from then."""
-    return [key for key in pixel.LEVEL_ORDER if key not in pixel.DRESS_KEYS]
+    return [key for key in pixel.LEVEL_ORDER if key not in pixel.DRESS_KEYS and key not in pixel.PET_KEYS]
+
+
+def pixel_migrate_pets():
+    """🐾 Pet Tricks went in after Dress Up: the teacher's open index (a number) moves along with
+    the mission it pointed at. Each save's `reached` is a mission key, so it needs nothing. Once per state file."""
+    if pixel_class.get("petch"):
+        return
+    old = [key for key in pixel.LEVEL_ORDER if key not in pixel.PET_KEYS]
+    try:
+        old_open = int(pixel_class.get("open", 0))
+    except (TypeError, ValueError):
+        old_open = 0
+    old_open = max(0, min(old_open, len(old) - 1))
+    pixel_class["open"] = pixel.LEVEL_ORDER.index(old[old_open])
+    pixel_class["petch"] = 1
+    pixel_save_soon()
 
 
 def pixel_migrate_dressup():
@@ -5815,11 +5831,13 @@ def pixel_migrate_dressup():
                 break
         entry["reached"] = old[max(at, old_open)]
     pixel_class["dressup"] = 1
+    pixel_class["petch"] = 1        # the line above already used today's order, with the pet missions in it
     pixel_save_soon()
 
 
 def pixel_entry(p):
     pixel_migrate_dressup()
+    pixel_migrate_pets()
     entry = p.setdefault("pixel", {})
     for key, value in (("drawings", []), ("pal", ""), ("solved", {}), ("code", {}),
                        ("badges", []), ("runs", {}), ("misses", {}), ("last_error", ""), ("active", 0),

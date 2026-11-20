@@ -846,7 +846,7 @@ class TheHangOut(unittest.TestCase):
         self.assertEqual(state["current"], "d1")
         out = self.mission(me, "d2", pixel.LEVEL_BY_KEY["d2"]["reference"])
         self.assertIn("error", out)
-        for key in ("d1", "d2", "d3"):
+        for key in ("d1", "d2", "d3") + pixel.PET_KEYS:      # then 🐾 Pet Tricks, before Encore!
             out = self.mission(me, key, pixel.LEVEL_BY_KEY[key]["reference"])
             self.assertEqual(out["stars"], [True, True, True])
         self.assertEqual(self.get(f"/pixel/state?id={me}")["current"], "t1")

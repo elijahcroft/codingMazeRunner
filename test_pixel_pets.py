@@ -249,8 +249,9 @@ class ChapterEgg(Room):
         self.assertEqual(outs[-1]["rewards"]["egg"], "egg")
         self.assertEqual(entry["eggs"][-1], {"egg": "egg", "warm": 0})
 
-    def test_six_chapters_have_eggs_and_the_last_is_golden(self):
-        self.assertEqual(list(pixel.CHAPTER_EGGS.values()), ["egg", "egg", "spotty", "spotty", "spotty", "golden"])
+    def test_every_third_chapter_has_an_egg_and_the_last_is_golden(self):
+        self.assertEqual(list(pixel.CHAPTER_EGGS.values()), ["egg", "egg", "spotty", "spotty", "spotty", "spotty", "golden"])
+        self.assertEqual(pixel.CHAPTER_EGGS["e"], "egg")         # 🐾 Pet Tricks gives a pet egg
         self.assertEqual(pixel.CHAPTER_EGGS[pixel.CHAPTERS[-1]["key"]], "golden")
         out = server.pixel_post("/pixel/run", {"id": self.mia["id"], "level": "a1", "code": pixel.LEVEL_BY_KEY["a1"]["reference"]})
         self.assertNotIn("egg", out.get("rewards", {}))
@@ -281,6 +282,32 @@ class PartyEggs(Room):
 
     def pet(self, p, **data):
         return server.room_do(p, dict(data, what="pet"))
+
+
+class PetChapterOrder(unittest.TestCase):
+    def setUp(self):
+        self.saved = server.players, server.pixel_class
+        self.addCleanup(lambda: setattr(server, "players", self.saved[0]) or setattr(server, "pixel_class", self.saved[1]))
+
+    def test_the_teachers_open_index_moves_past_the_pet_missions(self):
+        old = [k for k in pixel.LEVEL_ORDER if k not in pixel.PET_KEYS]      # a class saved after Dress Up, before pets
+        for key in ("h3", "d3", "t1", "g3"):
+            with self.subTest(open=key):
+                server.players = {"kid": {"id": "kid", "name": "Mia"}}
+                server.pixel_class = {"open": old.index(key), "dressup": 1}
+                with patch.object(server, "pixel_save_soon"):
+                    entry = server.pixel_entry(server.players["kid"])
+                    self.assertEqual(pixel.LEVEL_ORDER[server.pixel_frontier(entry)], key)
+                    self.assertEqual(server.pixel_class["petch"], 1)
+
+    def test_a_save_past_the_new_chapter_keeps_its_mission_and_sees_pets_open(self):
+        server.players = {"kid": {"id": "kid", "name": "Mia", "pixel": {"solved": {k: [True] * 3 for k in pixel.LEVEL_ORDER[:pixel.LEVEL_ORDER.index("l2")] if k not in pixel.PET_KEYS},
+                                                                        "reached": "l2"}}}
+        server.pixel_class = {"open": 0, "dressup": 1}
+        with patch.object(server, "pixel_save_soon"):
+            entry = server.pixel_entry(server.players["kid"])
+            self.assertEqual(pixel.LEVEL_ORDER[server.pixel_frontier(entry)], "l2")
+            self.assertTrue(server.pixel_is_open(entry, "e1"))
 
 
 class Daily(Room):
