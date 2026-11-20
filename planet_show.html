@@ -280,6 +280,7 @@
 <div class="spot" id="spot" hidden><h2 id="spotTitle"></h2><pre id="spotCode"></pre><p>What does each line do? What would you change?</p></div>
 <script>const CALM = true;   // pets and glows stay still; the replay still drives</script>
 <script src="/planet/render.js"></script>
+<script src="/planet/map.js"></script>
 <script src="/planet/replay.js"></script>
 <script src="/planet/farm/yard.js"></script>
 <script>
@@ -379,7 +380,7 @@ function followCoder() {
   if (!s) return;
   const n = s.now, pos = String(n.pos);
   if (!stage.run || stage.run.id !== s.id || stage.run.pos !== pos || stage.run.site !== n.site)
-    stage.play({live: true, id: s.id, site: n.site, map: n.map, path: [[n.pos[0], n.pos[1], null]], look: s.look, pos});
+    stage.play({live: true, id: s.id, site: n.site, zone_key: n.zone, map: n.map, path: [[n.pos[0], n.pos[1], null]], look: s.look, pos});
   introduce(s.id, s.name, s.showoff, s.look, `<b>${esc(tag(n.site))}</b>${esc(siteName(n.site, n.site_name))}`);
   setLabel("coding", "Coding now");
   $("tick").hidden = true;
@@ -536,10 +537,12 @@ function mini(cv, s) {
   if (!w || !h) return;
   cv.width = w * dpr; cv.height = h * dpr;
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const cell = Math.min((w - 8) / cols, (h - 8) / rows);
-  g.translate((w - cols * cell) / 2, (h - rows * cell) / 2);
-  replayMap(g, map, cell, new Set(), 0);
-  drawRover(g, (s.now.pos[1] + .5) * cell, (s.now.pos[0] + .5) * cell, cell * 1.25, 0, 1, s.look, 0);
+  g.fillStyle = bedPattern(g, s.now.zone, s.look.world); g.fillRect(0, 0, w, h);
+  const cell = Math.max(2, Math.floor(Math.min((w - 8) / cols, (h - 8) / rows)));
+  g.translate(Math.round((w - cols * cell) / 2), Math.round((h - rows * cell) / 2));
+  replayMap(g, {map, zone_key: s.now.zone, look: s.look}, [], -1, cell, 0);
+  replayBeacon(g, map, cell, 0, false);
+  drawRover(g, (s.now.pos[1] + .5) * cell, (s.now.pos[0] + .5) * cell, cell * 1.12, 0, 1, s.look, 0);
 }
 function shipState(s) {
   if (s.typed && Date.now() / 1000 - s.typed < 60) return ["✎ coding", ""];

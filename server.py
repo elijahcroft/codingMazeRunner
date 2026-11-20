@@ -2803,6 +2803,7 @@ planet_feed = []    # the class's recent moments, newest last, for the projector
 planet_runs = []
 RUNS_KEPT = 30
 RUN_PATH_MAX = 400   # frames of a route kept for the replay
+RUN_MARKS = ("d", "p", "g", "m", "x", "fl", "k", "sun")   # frame fields the class replay draws
 # The latest farm days, newest last: the projector plays one when nothing else
 # is on. Kept in memory only, and sent only while fresh.
 farm_days = []
@@ -4079,7 +4080,10 @@ def race_keep(p, key, code, result, run):
     old = planet_race["runs"].get(p["id"])
     if not old or result["ticks"] < old["ticks"]:
         planet_race["runs"][p["id"]] = {"name": p["name"], "site": key, "look": run["look"], "map": run["map"],
-                                        "path": run["path"], "ghosts": run["ghosts"], "end": run["end"], "reached": True,
+                                        "path": run["path"], "marks": run["marks"], "zone_key": run["zone_key"],
+                                        "crystals": run["crystals"], "paint": run["paint"], "gift": run["gift"],
+                                        "sun_width": run["sun_width"],
+                                        "ghosts": run["ghosts"], "end": run["end"], "reached": True,
                                         "ticks": result["ticks"], "chars": count_chars(code, "python"),
                                         "code": "\n".join(line for line in code.strip().splitlines()
                                                           if not line.strip().startswith("#"))}
@@ -4325,6 +4329,13 @@ def planet_record(p, key, code, results):
         "map": first.get("map") or planet_variant(p, key)["map"],
         "path": [[f["r"], f["c"], f.get("e")] + ([f["kn"][:2]] if f.get("kn") else [])
                  for f in first["frames"]][:RUN_PATH_MAX],
+        # What the class screens need to draw the run as the student saw it:
+        # which way the rover faced, samples picked, rock drilled, boulders
+        # pushed, cracks, flags and keys, frame by frame, and what lay on the map.
+        "marks": [{k: f[k] for k in RUN_MARKS if k in f} for f in first["frames"]][:RUN_PATH_MAX],
+        "crystals": [] if key == planet.UNCHARTED["key"] else planet_variant(p, key).get("crystals", []),
+        "paint": None if key == planet.UNCHARTED["key"] else planet_variant(p, key).get("paint"),
+        "gift": gift, "sun_width": first.get("sun_width", 0),
         "ghosts": planet.find_site(key)[2]["variants"][planet.variant_index(p["id"], s)].get("ghosts")
         if key != planet.UNCHARTED["key"] else None,
         "end": first["end"], "reached": bool(reached_any), "code": code[:TRY_CODE_MAX],
@@ -10763,6 +10774,7 @@ PAGES = {
     "/planet/show": ("planet_show.html", "text/html; charset=utf-8"),
     "/planet/render.js": ("planet_render.js", "text/javascript; charset=utf-8"),
     "/planet/replay.js": ("planet_replay.js", "text/javascript; charset=utf-8"),
+    "/planet/map.js": ("planet_map.js", "text/javascript; charset=utf-8"),
     "/planet/halloween.js": ("planet_halloween.js", "text/javascript; charset=utf-8"),
     "/planet/lounge.js": ("planet_lounge.js", "text/javascript; charset=utf-8"),
     "/planet/lounge/watch": ("planet_lounge_watch.html", "text/html; charset=utf-8"),

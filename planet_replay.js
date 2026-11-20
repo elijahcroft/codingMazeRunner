@@ -1,93 +1,122 @@
-// Strange Planet's run replay for the class pages (teacher and projector): a
-// site's map as students see it, and the rover driving the route of a run
-// from /planet/overview's "runs". Needs planet_render.js, and CALM defined.
+// Strange Planet's run replay for the class pages (teacher, projector, race):
+// a site's map drawn exactly as the student's page draws it (planet_map.js),
+// and the rover driving the route of a run from /planet/overview's "runs".
+// Needs planet_render.js, planet_map.js, and CALM defined.
 
 const REPLAY_REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const REPLAY_TILE = {"#": "#1d1736", ".": "#4f4386", S: "#4f4386", "*": "#4f4386", G: "#4f4386", "~": "#7fb2e6",
-                     O: "#4f4386", "+": "#7a6430", P: "#4f4386", D: "#7a4f2a", ">": "#4a4766", "<": "#4a4766",
-                     "^": "#4a4766", v: "#4a4766", H: "#2f7a60", k: "#4f4386", B: "#4f4386",
-                     h: "#1d1736", z: "#1d1736", m: "#1d1736", c: "#4f4386", g: "#4f4386"};
 const DANCE_MS = 900, DANCE_REST = 700;   // a dance at the beacon, then a breather
-const REPLAY_BELT = {"^": -Math.PI / 2, ">": 0, v: Math.PI / 2, "<": Math.PI};
 
-// The map, with what the rover has already picked up (`taken`) gone. `pal`
-// is the student's map look from the garage (planet_render's WORLDS), if any:
-// its ground and rock in place of the replay's own.
-function replayMap(g, map, cell, taken, now, pal) {
-  const tile = ch => {
-    const t = REPLAY_TILE[ch] || REPLAY_TILE["."];
-    return !pal ? t : t === REPLAY_TILE["."] ? pal.ground : t === REPLAY_TILE["#"] ? pal.rock : t;
-  };
-  map.forEach((row, r) => [...row].forEach((ch, c) => {
-    const x = c * cell, y = r * cell, cx = x + cell / 2, cy = y + cell / 2, at = r + "," + c;
-    g.fillStyle = tile(ch);
-    g.fillRect(x, y, cell + .5, cell + .5);
-    if (ch === "#") {   // rock: dark, with a lit top edge
-      g.fillStyle = "rgba(185,163,255,.16)"; g.fillRect(x, y, cell, cell * .14);
-    } else if ((r + c) % 2 && ch !== "~") {
-      g.fillStyle = "rgba(255,255,255,.04)"; g.fillRect(x, y, cell, cell);
-    }
-    if (ch === "O") {
-      const grad = g.createRadialGradient(cx, cy, cell * .05, cx, cy, cell * .46);
-      grad.addColorStop(0, "#000"); grad.addColorStop(.8, "#120d22"); grad.addColorStop(1, tile("."));
-      g.fillStyle = grad; g.beginPath(); g.arc(cx, cy, cell * .46, 0, 7); g.fill();
-    } else if (ch === "*" && !taken.has(at)) {
-      g.fillStyle = "#ffb547"; g.beginPath();
-      g.moveTo(cx, cy - cell * .26); g.lineTo(cx + cell * .2, cy); g.lineTo(cx, cy + cell * .26); g.lineTo(cx - cell * .2, cy); g.fill();
-    } else if (ch === "k" && !taken.has(at)) {
-      g.font = `${cell * .6}px serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🔑", cx, cy);
-    } else if (ch === "G") {
-      const k = REPLAY_REDUCED ? .5 : .5 + .5 * Math.sin(now / 300);
-      g.strokeStyle = `rgba(140,242,198,${.35 + .4 * k})`; g.lineWidth = cell * .08;
-      g.beginPath(); g.arc(cx, cy, cell * (.3 + .1 * k), 0, 7); g.stroke();
-      g.fillStyle = "#8cf2c6"; g.beginPath(); g.arc(cx, cy, cell * .16, 0, 7); g.fill();
-    } else if (ch === "P") {
-      g.strokeStyle = "#d9cbff"; g.lineWidth = cell * .08;
-      g.beginPath(); g.arc(cx, cy, cell * .3, 0, 7); g.stroke();
-      g.fillStyle = "rgba(185,163,255,.45)"; g.fill();
-    } else if (REPLAY_BELT[ch] != null) {
-      g.save(); g.translate(cx, cy); g.rotate(REPLAY_BELT[ch]); g.fillStyle = "#a9a3c8";
-      g.beginPath(); g.moveTo(cell * .22, 0); g.lineTo(-cell * .12, -cell * .2); g.lineTo(-cell * .12, cell * .2); g.fill(); g.restore();
-    } else if (ch === "B") {
-      g.fillStyle = "#b8b2c0"; g.beginPath(); g.arc(cx, cy, cell * .38, 0, 7); g.fill();
-      g.fillStyle = "rgba(0,0,0,.2)"; g.beginPath(); g.arc(cx + cell * .08, cy + cell * .08, cell * .28, 0, 7); g.fill();
-    } else if (ch === "+") {
-      g.fillStyle = "rgba(255,211,107,.55)"; g.beginPath(); g.arc(cx, cy, cell * .18, 0, 7); g.fill();
-    } else if (ch >= "1" && ch <= "9") {
-      g.font = `${cell * .5}px serif`; g.textAlign = "center"; g.textBaseline = "middle";
-      g.globalAlpha = taken.has(at) ? .35 : 1; g.fillText("🚩", cx, cy); g.globalAlpha = 1;
-    } else if (ch === "H") {
-      g.font = `${cell * .55}px serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("📦", cx, cy);
-    } else if (ch === "D") {
-      g.fillStyle = "#3a2410"; g.fillRect(x + cell * .2, y + cell * .1, cell * .6, cell * .8);
-    } else if (ch === "h" || ch === "z" || ch === "m") {   // Halloween night's houses
-      g.font = `${cell * .7}px serif`; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(ch === "h" ? "🏠" : ch === "z" ? "🏚" : "❓", cx, cy);
-      if (ch === "h" && taken.has("knock " + at)) { g.font = `800 ${cell * .4}px system-ui`; g.fillStyle = "#8cf2c6"; g.fillText("✓", cx + cell * .28, cy - cell * .28); }
-    } else if (ch === "c" && !taken.has(at)) {
-      g.font = `${cell * .55}px serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🍬", cx, cy);
-    } else if (ch === "g") {
-      g.font = `${cell * .55}px serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🪦", cx, cy);
-    }
-  }));
+// A run's route and its marks together, one object a frame, as the student
+// page has them: {r, c, e, kn} from "path", and d, p, g, m, x, fl, k, sun from
+// "marks" (a run saved before marks were kept has only the route).
+function replayFrames(run) {
+  return run.path.map(([r, c, e, kn], k) => ({r, c, e, kn, ...((run.marks || [])[k] || {})}));
 }
 
-// Where the rover is at moment `u` of a route: between two frames, with a
-// hop for a jump, and straight through for a pad.
-function replayAt(path, u) {
-  const i = Math.min(path.length - 1, Math.floor(u)), j = Math.min(path.length - 1, i + 1), f = u - i;
-  const a = path[i], b = path[j];
-  if (b[2] === "portal") return {r: a[0], c: a[1], lift: 0, i, a, b: a};
-  return {r: a[0] + (b[0] - a[0]) * f, c: a[1] + (b[1] - a[1]) * f,
-          lift: b[2] === "jump" ? Math.sin(Math.PI * f) : 0, i, a, b};
+// The map as it is at frame i: drilled rock and opened gates are ground now,
+// and pushed boulders have moved (or filled a crater). As the student page's mapAt().
+function replayMapAt(map, frames, i) {
+  const changed = frames.slice(0, i + 1).filter(f => f.g || f.m);
+  if (!changed.length) return map;
+  const rows = map.map(row => [...row]);
+  for (const f of changed) {
+    if (f.g) rows[f.g[0]][f.g[1]] = ".";
+    for (const [r, c, ch] of f.m || []) rows[r][c] = ch;
+  }
+  return rows.map(row => row.join(""));
+}
+
+// The ground and everything lying on it at frame i, in the student page's own
+// order and with its own drawings: their map look, cracks, the samples and
+// crystals not yet picked up, the gift, the sunlight. `run` needs map,
+// zone_key and look; crystals, gift, paint and sun_width when it has them.
+function replayMap(g, run, frames, i, cell, now) {
+  const zone = run.zone_key || "landing", look = run.look || {};
+  const map = replayMapAt(run.map, frames, i), rows = map.length, cols = map[0].length;
+  g.drawImage(terrain(map, zone, cell, look.world), 0, 0);
+  if (cell >= 14) drawRulers(g, rows, cols, cell);   // too small to read on a crew card's thumbnail
+  const visited = new Set(), picked = new Set(), knocked = new Set();
+  for (let k = 0; k <= i && k < frames.length; k++) {
+    const f = frames[k];
+    visited.add(f.r + "," + f.c);
+    if (f.p) picked.add(f.p.join(","));
+    if (f.kn) knocked.add(f.kn[0] + "," + f.kn[1]);
+    if (f.x) drawCrack(g, f.x[0], f.x[1], cell);
+  }
+  // A run from before marks were kept: what the rover drove over, it picked up.
+  const got = run.marks ? picked : visited, f = frames[Math.max(0, Math.min(i, frames.length - 1))] || {};
+  const emoji = (text, cx, cy, size) => {
+    g.font = `${cell * size}px serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, cx, cy);
+  };
+  map.forEach((row, r) => [...row].forEach((ch, c) => {
+    const at = r + "," + c, cx = (c + .5) * cell, cy = (r + .5) * cell;
+    if (ch === "h" || ch === "z" || ch === "m") {   // Halloween night's houses
+      emoji(ch === "h" ? "🏠" : ch === "z" ? "🏚" : "❓", cx, cy, .7);
+      if (ch === "h" && knocked.has(at)) { g.font = `800 ${cell * .4}px system-ui`; g.fillStyle = "#8cf2c6"; g.fillText("✓", cx + cell * .28, cy - cell * .28); }
+    }
+    else if (ch === "c") { if (!got.has(at)) emoji("🍬", cx, cy, .55); }
+    else if (ch === "g") emoji("🪦", cx, cy, .55);
+    else if (ch === "*" && run.paint) drawPaint(g, r, c, cell, PAINT[run.paint[r][c]] || "#f6f3ff", got.has(at), now);
+    else if (ch === "*" && !got.has(at)) drawSample(g, r, c, cell, now);
+    else if (ch === "B") drawBoulder(g, r, c, cell);
+    else if (ch === "H") drawHome(g, r, c, cell);
+    else if (ch === "P") drawPadGlow(g, r, c, cell, now);
+    else if (ch in BELT_WAY) drawBelt(g, r, c, BELT_WAY[ch], cell, now);
+    else if (ch === "k" && !visited.has(at)) drawKey(g, r, c, cell, now);
+    else if (ch === "D") drawGate(g, r, c, cell);
+    else if (ch >= "1" && ch <= "9") drawFlag(g, r, c, Number(ch), f.fl || 1, cell, now);
+  }));
+  for (const [r, c] of run.crystals || []) if (!visited.has(r + "," + c)) {
+    if (spooky(zone)) emoji("🎃", (c + .5) * cell, (r + .5) * cell, .6);
+    else drawCrystal(g, r, c, cell, now);
+  }
+  if (run.gift && !visited.has(run.gift.join(","))) drawGift(g, run.gift[0], run.gift[1], cell, now);
+  // Sunlight: in Solar Valley, everything outside the light is in shadow.
+  if (zone === "solar" && run.sun_width) {
+    g.fillStyle = "rgba(14,8,32,.42)";
+    for (let c = 0; c < cols; c++) {
+      const band = f.sun != null && (c - f.sun + cols) % cols < run.sun_width;
+      for (let r = 0; r < rows; r++) if (!band && map[r][c] !== "+") g.fillRect(c * cell, r * cell, cell, cell);
+    }
+    if (f.sun != null) for (let k = 0; k < run.sun_width; k++) {
+      g.fillStyle = "rgba(255,214,120,.16)"; g.fillRect(((f.sun + k) % cols) * cell, 0, cell, rows * cell);
+    }
+  }
+}
+function replayBeacon(g, map, cell, now, reached) {
+  for (let r = 0; r < map.length; r++) {
+    const c = map[r].indexOf("G");
+    if (c >= 0) { drawBeacon(g, r, c, cell, now, reached); return; }
+  }
+}
+
+// Where the rover is at moment `u` of a route, as the student page's roverAt():
+// it rolls (and turns) smoothly between two frames, straight through a pad,
+// and up and over for a jump.
+const replayAngle = d => (d - 1) * Math.PI / 2;
+function replayAt(frames, u, angle) {
+  const i = Math.min(frames.length - 1, Math.floor(u)), a = frames[i], b = frames[Math.min(frames.length - 1, i + 1)];
+  const k = ease(u - i), step = Math.abs(a.r - b.r) + Math.abs(a.c - b.c);
+  let r = a.r, c = a.c, lift = 0;
+  if (step === 1 && b.e !== "portal") { r += (b.r - a.r) * k; c += (b.c - a.c) * k; }
+  else if (b.e === "portal" && k > .5) { r = b.r; c = b.c; }
+  else if (b.e === "jump") { r += (b.r - a.r) * k; c += (b.c - a.c) * k; lift = Math.sin(k * Math.PI); }
+  if (a.d != null && b.d != null) {
+    let turn = replayAngle(b.d) - replayAngle(a.d);
+    if (turn > Math.PI) turn -= 2 * Math.PI;
+    if (turn < -Math.PI) turn += 2 * Math.PI;
+    angle = replayAngle(a.d) + turn * k;
+  } else if (b.r !== a.r || b.c !== a.c) angle = Math.atan2(Math.sign(b.r - a.r), Math.sign(b.c - a.c));
+  return {r, c, lift, i, angle};
 }
 
 // One stage: play(run) starts a replay, draw(now) paints a frame of it, and
 // onFinish(run) is called once when the rover gets to the end of its route.
 function replayStage(screen, canvas) {
-  const st = {run: null, started: 0, step: 200, done: false, held: 0, angle: 0, confetti: [], tick: "", onFinish: null};
+  const st = {run: null, frames: [], started: 0, step: 200, done: false, held: 0, angle: 0, confetti: [], tick: "", onFinish: null};
   st.play = run => {
-    st.run = run; st.started = performance.now(); st.done = false; st.confetti = [];
+    st.run = run; st.frames = replayFrames(run); st.started = performance.now(); st.done = false; st.confetti = [];
+    st.angle = st.frames[0] && st.frames[0].d != null ? replayAngle(st.frames[0].d) : 0;
     st.step = Math.max(90, Math.min(320, 3600 / Math.max(1, run.path.length)));
   };
   st.draw = now => {
@@ -100,64 +129,57 @@ function replayStage(screen, canvas) {
     g.clearRect(0, 0, rect.width, rect.height);
     const run = st.run;
     if (!run) return;
-    const map = run.map, rows = map.length, cols = map[0].length;
-    const pad = st.pad == null ? 40 : st.pad, cell = Math.min((rect.width - pad) / cols, (rect.height - pad) / rows, 72);
-    const ox = (rect.width - cols * cell) / 2, oy = (rect.height - rows * cell) / 2;
-    const path = run.path, total = Math.max(0, path.length - 1);
+    const look = run.look || {}, zone = run.zone_key || "landing";
+    // The zone's bedrock all round, so the planet goes on past the map's edge.
+    g.fillStyle = bedPattern(g, zone, look.world); g.fillRect(0, 0, rect.width, rect.height);
+    const frames = st.frames, map = run.map, rows = map.length, cols = map[0].length;
+    const pad = st.pad == null ? 40 : st.pad;
+    const cell = Math.max(4, Math.floor(Math.min((rect.width - pad) / cols, (rect.height - pad) / rows, 72)));
+    const ox = Math.round((rect.width - cols * cell) / 2), oy = Math.round((rect.height - rows * cell) / 2);
+    const total = Math.max(0, frames.length - 1);
     // A frame's time can be a moment before play() was called.
     const u = st.done ? total : Math.max(0, Math.min(total, (now - st.started) / st.step));
-    const pos = replayAt(path, u);
-    const taken = new Set();
-    for (let k = 0; k <= pos.i; k++) {
-      taken.add(path[k][0] + "," + path[k][1]);
-      if (path[k][3]) taken.add(`knock ${path[k][3][0]},${path[k][3][1]}`);   // a door knocked on
-    }
+    const pos = replayAt(frames, u, st.angle), f = frames[pos.i];
+    st.angle = pos.angle;
     g.save(); g.translate(ox, oy);
-    // The student's own map look, except on Halloween night's spooky streets.
-    const look = run.look || {};
-    replayMap(g, map, cell, taken, now, /^h\d+$/.test(run.site || "") ? null : WORLDS[look.world]);
-    if (look.trail && look.trail !== "tracks") {
-      // Their trail from the garage, as it looks on their own screen.
-      const frames = path.slice(0, pos.i + 1).map(([r, c, e]) => ({r, c, e}));
-      drawTrail(g, frames, frames.length - 1, {r: pos.r, c: pos.c}, cell, now, look);
+    replayMap(g, run, frames, pos.i, cell, now);
+    drawTrail(g, frames, pos.i, {r: pos.r, c: pos.c}, cell, now, look);
+    replayBeacon(g, replayMapAt(map, frames, pos.i), cell, now, f.e === "goal");
+    const x = (pos.c + .5) * cell, y = (pos.r + .5) * cell;
+    if (f.e === "fell") {   // in a crater: small, tipped and faded, as on the student's page
+      g.fillStyle = "rgba(255,111,97,.25)"; g.beginPath(); g.arc(x, y, cell * .55, 0, 7); g.fill();
+      drawRover(g, x, y, cell * .62, pos.angle + .6, .55, look, now);
     } else {
-      // The route so far, broken where a pad sent the rover somewhere else.
-      g.strokeStyle = "rgba(140,242,198,.65)"; g.lineWidth = Math.max(2, cell * .1); g.lineCap = "round"; g.lineJoin = "round";
-      g.beginPath();
-      for (let k = 0; k <= pos.i; k++) {
-        const [r, c, e] = path[k], x = (c + .5) * cell, y = (r + .5) * cell;
-        if (!k || e === "portal") g.moveTo(x, y); else g.lineTo(x, y);
+      // At the beacon: the student's own victory dance, again and again.
+      const party = st.done && run.reached && !REPLAY_REDUCED;
+      const u2 = party ? ((now - st.held) % (DANCE_MS + DANCE_REST)) / DANCE_MS : 1;
+      const d = dance(u2 < 1 ? look.dance : "none", Math.min(1, u2));
+      const lift = Math.max(pos.lift, d.lift);
+      if (lift) {   // up in the air: a shadow on the ground
+        g.fillStyle = "rgba(10,6,24,.35)"; g.beginPath();
+        g.ellipse(x + d.dx * cell, y + d.dy * cell + cell * .3, cell * .4 * (1 - lift * .4), cell * .14, 0, 0, 7); g.fill();
       }
-      if (!st.done) g.lineTo((pos.c + .5) * cell, (pos.r + .5) * cell);
-      g.stroke();
+      const rx = x + d.dx * cell, ry = y + d.dy * cell - lift * cell * .6;
+      if (d.ring) discoRing(g, x + d.dx * cell, y + d.dy * cell, cell, d.ring, now);
+      g.save(); g.translate(rx, ry); g.scale(d.sx || .02, 1);
+      drawRover(g, 0, 0, cell * 1.12 * (1 + lift * .25), pos.angle + d.angle, d.alpha, look, now);
+      g.restore();
+      danceFx(g, rx, ry, cell, d);
     }
-    const dr = pos.b[0] - pos.a[0], dc = pos.b[1] - pos.a[1];
-    if (dr || dc) st.angle = Math.atan2(Math.sign(dr), Math.sign(dc));
-    const party = st.done && run.reached && !REPLAY_REDUCED;
-    const shrink = st.done && run.end === "fell" ? Math.max(.2, 1 - (now - st.held) / 700) : 1;
-    const x = (pos.c + .5) * cell, y = (pos.r + .5) * cell - pos.lift * cell * .7;
-    if (pos.lift) {
-      g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath();
-      g.ellipse(x, (pos.r + .5) * cell + cell * .25, cell * .3 * (1 - pos.lift * .4), cell * .1, 0, 0, 7); g.fill();
+    // The pet floats along a little behind.
+    if (PETS[look.pet]) {
+      const b = replayAt(frames, Math.max(0, u - 1.3), 0);
+      drawPet(g, (b.c + .5) * cell + cell * .45, (b.r + .5) * cell - cell * .55, cell * 1.4, look.pet, now);
     }
-    // At the beacon: the student's own victory dance, again and again.
-    const u2 = party ? ((now - st.held) % (DANCE_MS + DANCE_REST)) / DANCE_MS : 1;
-    const d = dance(u2 < 1 ? look.dance : "none", Math.min(1, u2));
-    const rx = x + d.dx * cell, ry = y + d.dy * cell - d.lift * cell * .6;
-    if (d.ring) discoRing(g, rx, ry, cell, d.ring, now);
-    g.save(); g.translate(rx, ry); g.scale(d.sx || .02, 1);
-    drawRover(g, 0, 0, cell * 1.15 * (1 + pos.lift * .3 + d.lift * .25) * shrink, st.angle + d.angle, d.alpha, look, now);
-    g.restore();
-    danceFx(g, rx, ry, cell, d);
-    if (look.pet && look.pet !== "nopet") drawPet(g, x + cell * .55, y - cell * .55, cell * 1.2, look.pet, now);
     // Halloween night's ghosts, floating to and fro (a square a tick, as on the planet).
     for (const gh of run.ghosts || []) {
-      const n = gh.path.length, span = 2 * (n - 1) || 1, t = u, k = Math.floor(t), f = t - k;
+      const n = gh.path.length, span = 2 * (n - 1) || 1, t = u, k = Math.floor(t), fr = t - k;
       const at = j => { const i = ((gh.start || 0) + j) % span; return gh.path[i < n ? i : span - i]; };
-      const a = at(k), b = at(k + 1), gx = (a[1] + (b[1] - a[1]) * f + .5) * cell, gy = (a[0] + (b[0] - a[0]) * f + .45) * cell;
+      const a = at(k), b = at(k + 1), gx = (a[1] + (b[1] - a[1]) * fr + .5) * cell, gy = (a[0] + (b[0] - a[0]) * fr + .45) * cell;
       g.globalAlpha = .85; g.font = `${cell * .8}px serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("👻", gx, gy); g.globalAlpha = 1;
     }
     g.restore();
+    vignette(g, rect.width, rect.height);
     st.tick = `tick ${Math.round(u)} / ${total}`;
     for (const p of st.confetti) {
       p.x += p.vx; p.y += p.vy; p.r += .1;
