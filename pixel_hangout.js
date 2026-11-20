@@ -1326,6 +1326,10 @@ const PalHang = (() => {
       box(g, x - 17, y - 18, 34, 5, 1.5, "#d99a5c");
       box(g, x - 4, y - 23, 8, 5, 1, "#8fd0c8"); oval(g, x, y - 26, 3, 3, "#ff8fa8");
     },
+    petbed(g, x, y) {     // 🐾 pets at home curl up in it
+      oval(g, x, y - 1, 17, 3, "#2c535222"); oval(g, x, y - 5, 17, 7, "#c97b5a"); oval(g, x, y - 6, 13, 4.5, "#ffe1b8");
+      [[-6, -6], [0, -5], [6, -6]].forEach(([dx, dy]) => oval(g, x + dx, y + dy, 1.4, 1.1, "#e8a58a"));
+    },
     beanbag(g, x, y) { oval(g, x, y - 1, 15, 3, "#2c535222"); oval(g, x, y - 8, 15, 9, "#8fd0c8"); oval(g, x - 2, y - 12, 9.5, 5, "#aee3da"); },
     toybox(g, x, y) {
       oval(g, x - 5, y - 19, 5.5, 5.5, "#ff8fa8"); shape(g, [[x + 3, y - 16], [x + 9, y - 27], [x + 13, y - 16]], "#ffd27a");

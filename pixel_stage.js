@@ -947,7 +947,7 @@ const PalStage = (() => {
                 : party ? Math.abs(Math.sin(now / 150)) * 6
                 : now - p.hopFrom < 420 ? Math.sin((now - p.hopFrom) / 420 * Math.PI) * 7 : 0;
       const x = Math.round(p.x + run);
-      const sleepy = m.move === "nap" && now < m.until || m.rest === "sit" || trick && trick.name === "nap";
+      const sleepy = m.move === "nap" && now < m.until || m.rest === "sit" || trick && trick.name === "nap" || now < (p.napUntil || 0);
       const turned = trick && trick.name === "spin" && !calm ? Math.floor(tt * 8) % 2 === 1 : false;
       g.fillStyle = "#234a3526";
       g.beginPath(); g.ellipse(x, base + 1, Math.max(4, 10 - hop / 2), 2.5, 0, 0, Math.PI * 2); g.fill();
@@ -991,12 +991,17 @@ const PalStage = (() => {
       });
     }
     function stepHomePet(p, dt, now) {
+      if (now < p.napUntil) return;
       if (now > p.wanderAt) {
         p.wanderAt = now + 2500 + Math.random() * 5000;
-        if (Math.random() < .6) { p.tx = p.left + 40 + Math.random() * (W - 80); p.ty = .15 + Math.random() * .8; }
+        // 🛏️ A pet bed in its room: now and then it goes for a nap in it.
+        const bed = ((state.home && state.home.items) || []).find(i => i.key === "petbed" && i.x >= p.left && i.x < p.left + W);
+        if (bed && Math.random() < .35) { p.tx = bed.x; p.ty = bed.y; p.toBed = true; }
+        else if (Math.random() < .6) { p.tx = p.left + 40 + Math.random() * (W - 80); p.ty = .15 + Math.random() * .8; p.toBed = false; }
       }
       const gx = p.tx - p.x, gy = p.ty - p.y, far = Math.hypot(gx, gy * GROUND_DEEP);
       p.walking = far > 2;
+      if (!p.walking && p.toBed) { p.toBed = false; p.napUntil = now + 6000 + Math.random() * 6000; p.wanderAt = p.napUntil; if (!calm) floatUp("💤", p.x, roomBase(p) - 30); }
       if (p.walking) {
         const go = Math.min(1, dt * .045 / far);
         p.x += gx * go; p.y += gy * go;
