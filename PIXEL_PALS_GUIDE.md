@@ -10,6 +10,8 @@ your own character do something fun, and show the class.
 |---|---|---|
 | ⚡ **Double coins** | A gold "⚡ x2 coins · 4:59" pill under the level ring on every tab, and a big countdown on the projector. For 5 minutes every coding mission pays double | **Your button**: 🎉 The Hang out → ⚡ Double coins (5 min). Press it again to stop. Good for "one more mission before we pack up!". Play coins are not doubled |
 | 🍀 Lucky missions | About one mission finish in five pays double, with a shining "🍀 LUCKY!" line on the win card. During ⚡ Double coins a lucky one is x4 | Nothing |
+| 🎁 Mystery box | 🛍️ Shop → To wear, at the top: 🪙 50 for a wearable from the gift boxes they don't have yet. It shakes, then opens with confetti. Gone once they have all 48 | Nothing. A fun way to spend coins; price is MYSTERY_PRICE in pixel.py |
+| ✨ New to wear | A sparkle on the 🧢 Me tab and "new" on the thing, until they look | Nothing |
 | 🌟 Golden wheel | The spin for level 5, 10, 15... is on a gold wheel with every coin doubled. Tapping the ring says what the next big level brings | Nothing |
 | 👏 Clap for a level up | When a pal levels up in the Hang out, everyone else gets "👏 Clap for Mia!" for 8 seconds | Nothing. It counts for the "clap for a friend" job |
 | ✨ Twinkling pals | From level 10 a pal twinkles now and then in the Hang out (rainbow at 10, galaxy at 20), like its name tag | 🌿 Calm turns it off |
