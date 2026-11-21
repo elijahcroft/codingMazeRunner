@@ -262,7 +262,7 @@ function petAt(x, y) {
 let dailyBusy = false;
 function paintDaily() {
   const el = $("dailyGift");
-  if (!el || !S || !S.hang) return;
+  if (!el || !S || !S.hang || el.classList.contains("daily-shake")) return;     // it's being opened
   const d = S.hang.daily;
   el.hidden = !(d && d.ready && roomInfo && roomInfo.open && roomInfo.you !== null && roomInfo.you !== undefined &&
                 !$("hangView").hidden && $("hangNews").hidden && $("giftCard").hidden &&
@@ -279,9 +279,22 @@ $("dailyGift").addEventListener("click", async () => {
   S.hang.daily = out.daily;
   if (out.gifts) S.hang.gifts = out.gifts;
   petTake(out);
-  $("dailyGift").hidden = true;
-  showDailyPrize(out.prize, out.daily);
-  if (roomPane === "pets" || roomPane === "me") buildRoomButtons();
+  // The present shakes three times, a note higher each time... then bursts open.
+  const box = $("dailyGift"), wait = PalStage.calm ? 0 : 900;
+  dailyBusy = true;
+  if (wait) {
+    box.classList.add("daily-shake");
+    [0, 300, 600].forEach((t, i) => setTimeout(() => PalStage.SFX.plink(4 + i * 3), t));
+  }
+  setTimeout(() => {
+    const r = box.getBoundingClientRect();
+    box.classList.remove("daily-shake");
+    box.hidden = true;
+    dailyBusy = false;
+    Joy.party(70, {x: r.left + r.width / 2, y: r.top + r.height / 2});
+    showDailyPrize(out.prize, out.daily);
+    if (roomPane === "pets" || roomPane === "me") buildRoomButtons();
+  }, wait);
 });
 function showDailyPrize(prize, daily) {
   const el = $("giftCard"), left = daily.every - daily.count % daily.every;
