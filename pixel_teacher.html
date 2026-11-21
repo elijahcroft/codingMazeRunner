@@ -233,7 +233,7 @@ async function refresh() {
     const bits = [];
     if (s.memory) bits.push(`<span title="Guide lines typed from memory">🧠 ${s.memory}</span>`);
     if (s.mastered) bits.push(`<span title="Missions mastered">💎 ${s.mastered}</span>`);
-    if (s.quiz) bits.push(`<span title="Today's quiz: right of answered">🔮 ${s.quiz[0]}/${s.quiz[1]}</span>`);
+    if (s.quiz && s.quiz[1]) bits.push(`<span title="Today's quiz: right of answered">🔮 ${s.quiz[0]}/${s.quiz[1]}</span>`);
     return bits.join(" · ");
   }
   classRows = data.students;
