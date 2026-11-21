@@ -131,6 +131,17 @@ class Spins(Room):
         server.pixel_pay(self.mia, 3, play=False)       # no new level, no news
         self.assertEqual(len(self.events("levelup")), 1)
 
+    def test_friends_can_clap_for_a_level_up_for_a_little_while(self):
+        seat = self.spot(self.mia)["seat"]
+        self.assertIn("error", server.room_do(self.ben, {"what": "clap", "seat": seat}))       # nothing to clap for yet
+        server.pixel_pay(self.mia, pixel.LEVEL_FIRST, play=False)
+        self.assertEqual(self.events("levelup")[-1]["by"], "Mia")
+        self.assertNotIn("error", server.room_do(self.ben, {"what": "clap", "seat": seat}))
+        self.assertEqual(self.events("clap")[-1]["claps"], 1)
+        self.assertIn("error", server.room_do(self.mia, {"what": "clap", "seat": seat}))       # not for yourself
+        self.clock += server.LEVELUP_CLAP
+        self.assertIn("error", server.room_do(self.zoe, {"what": "clap", "seat": seat}))
+
     def test_the_class_feed_hears_about_every_fifth_level(self):
         need = sum(pixel.LEVEL_FIRST + pixel.LEVEL_STEP * i for i in range(4))     # level 5
         server.pixel_pay(self.mia, need - 1, play=False)

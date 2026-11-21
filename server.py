@@ -5910,9 +5910,9 @@ def pixel_pay(p, coins, play=True, level=True):
         entry["earned"] += coins
         now = pixel.pal_level(entry["earned"])[0]
         spot = pixel_room["here"].get(p["id"])
-        if now > was and spot:        # ⭐ everyone in the Hang out sees the stars, and the new number on the name tag
-            spot["lv"] = now
-            room_event("levelup", seat=spot["seat"], level=now)
+        if now > was and spot:        # ⭐ everyone in the Hang out sees the stars, and the new number on the name tag, and can clap
+            spot.update(lv=now, cheer_until=time.time() + LEVELUP_CLAP)
+            room_event("levelup", seat=spot["seat"], level=now, by=hang_name(p))
         if now > was and now // pixel.LEVEL_FEED_EVERY > was // pixel.LEVEL_FEED_EVERY:
             pixel_feed_add(f"⭐ {hang_name(p)}'s pal reached level {now // pixel.LEVEL_FEED_EVERY * pixel.LEVEL_FEED_EVERY}!")
     return coins
@@ -6766,6 +6766,7 @@ SHOWER_GAP = (150, 210)    # seconds between star showers
 SHOWER_SECONDS = 14
 COMBO_SECONDS = 4          # catches this close together count as a combo
 CLAP_GAP = .25             # seconds between one student's claps
+LEVELUP_CLAP = 8           # seconds friends can 👏 clap for a pal that just levelled up
 PERFORM_GAP = 30           # seconds between one student's Free stage shows in the Hang out
 FIVE_GAP = 1.2             # seconds between one student's high-fives
 FIVES_FOR_BADGE = 5
@@ -10972,7 +10973,7 @@ def room_do(p, data):
     elif what == "clap":
         target = next((s for s in room["here"].values() if s["seat"] == data.get("seat")), None)
         now = time.time()
-        if not target or target is spot or target["loc"] != spot["loc"] or now >= target.get("move_until", 0):
+        if not target or target is spot or target["loc"] != spot["loc"] or now >= max(target.get("move_until", 0), target.get("cheer_until", 0)):
             return {"error": "bad"}
         if now - spot.get("clapped", 0) >= CLAP_GAP:
             spot["clapped"] = now

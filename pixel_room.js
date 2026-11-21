@@ -1069,6 +1069,8 @@ function roomEvent(e, you) {
     const g = (roomStage && roomStage.state.game) || currentGame();     // the event's state, not the last poll's
     tipFor(g && g.kind === "hide" && g.phase === "hiding" ? gameTip(g) : e.message);
     if (g && g.kind === "fashion" && e.moment) banner(esc(e.message), 3500);
+  } else if (e.kind === "levelup" && e.seat !== you && e.by) {      // ⭐ a friend levelled up: clap for them!
+    showClap(e.seat, e.by, 8000);
   } else if (e.kind === "mymove") {
     banner(e.perform ? `🎤 <b>${esc(e.by)}</b>'s show` : `✨ <b>${esc(e.by)}</b>: ${esc(e.title)}`, e.ms + 700);
     if (e.seat !== you) showClap(e.seat, e.by, e.ms + 700);
