@@ -216,7 +216,9 @@ function paintGameState(data) {
   if (g?.phase === "results" && g.reward && gameRewardSeen !== String(g.id)) {
     gameRewardSeen = String(g.id);
     refreshState().then(() => { if (roomPane === "me" || roomPane === "games") buildRoomButtons(); });
-    banner(`${g.reward.won ? "🏆 You won!" : "Round complete!"}<small>${g.reward.coins ? `+${g.reward.coins} 🪙 · ` : ""}+${g.reward.points} class-party points${g.reward.gift ? " · A new gift in Me!" : ""}</small>`, 4500);
+    banner(`${g.reward.won ? "🏆 YOU WON! 🏆" : "Round complete!"}<small>${g.reward.coins ? `+${g.reward.coins} 🪙 · ` : ""}+${g.reward.points} class-party points${g.reward.gift ? " · A new gift in Me!" : ""}</small>`, 4500, g.reward.won);
+    PalStage.SFX.play(g.reward.won ? "fanfare" : "tada");
+    if (g.reward.won) Joy.party(150);
   }
   const counting = g?.kind === "hide" && g.phase === "hiding" && g.it === data.you;
   $("seekerCurtain").hidden = !counting;

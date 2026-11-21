@@ -1074,6 +1074,7 @@ function roomEvent(e, you) {
     if (e.seat !== you) showClap(e.seat, e.by, e.ms + 700);
   } else if (e.kind === "party") {
     banner(`🎉 CLASS PARTY! 🎉${e.reward ? `<small>New for everyone: ${esc(e.reward.name)}</small>` : ""}`, 6000, true);
+    Joy.party(220);
     if (e.reward && e.reward.kind === "gift" && !S.hang.gifts.includes(e.reward.key)) S.hang.gifts.push(e.reward.key);
     if (e.reward && e.reward.kind === "egg") tap("pet", {do: "list"}).then(out => { if (out && out.ok) { petTake(out); if (roomPane === "pets") buildRoomButtons(); } });
     if (roomPane === "me") buildRoomButtons();
