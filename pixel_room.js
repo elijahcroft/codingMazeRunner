@@ -1262,6 +1262,7 @@ function paintJobs(jobs) {
     const gift = jobs.gift && S.hang.catalog[jobs.gift];
     banner(`🎯 All 3 jobs done! 🎯<small>${gift ? `🎁 A new gift: ${esc(gift.name)}. Put it on in 🧢 Me!` : `+${jobs.coins} 🪙`}</small>`, 6000, true);
     PalStage.SFX.play("fanfare");
+    Joy.party(160);
     if (roomPane === "me") buildRoomButtons();
   } else {
     banner(`🎯 Job done: ${esc(fresh[0].words)}!<small>${jobs.list.filter(jobDone).length} of ${jobs.list.length} jobs today</small>`, 3500);
