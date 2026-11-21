@@ -55,6 +55,7 @@ function partDrawn(chip) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3200);
   PalStage.SFX.play("ding");
+  Joy.burst(18);                  // ✨ right where the new eyes (or arms, or mouth) were drawn
 }
 
 function guideFinished() {
@@ -139,6 +140,12 @@ function wakeUp() {
     : art.title ? `Hello ${name}! I'm ${art.title}!` : `Hello ${name}! I'm your new pal!`;
   lifeStage.state.mood = "sleepy";
   act([{do: "wait", beats: 2}, {do: "feel", mood: "calm"}, {do: "say", text: words}, {do: "wave"}]);
+  if (!back) setTimeout(() => {   // ✨ the very first time its eyes open
+    if (!lifeStage || $("lifeCanvas").offsetParent === null) return;
+    const r = $("lifeCanvas").getBoundingClientRect();
+    PalStage.SFX.play("chime");
+    Joy.party(60, {x: r.left + r.width / 2, y: r.top + r.height / 2});
+  }, PalStage.calm ? 0 : 1100);
 }
 function closeLife() {
   if (lifeStage) lifeStage.stop();
