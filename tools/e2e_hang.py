@@ -220,6 +220,9 @@ def login(d, name, report):
         d.click("#joinButton")
         wait(d, "return !document.getElementById('app').hidden", 30, "the Pixel Pals page")
     wait(d, "return typeof S !== 'undefined' && !!S", 15, "the page to load")
+    # These students finish missions to open the Hang out, so they level up and the ⭐ LEVEL UP!
+    # wheel card (pixel_joy.js) would sit over the world. Close it whenever it comes up.
+    d.js("setInterval(() => { const x = document.querySelector('.joy-sheet .joy-x'); if (x) x.click(); }, 250)")
     time.sleep(.35)
     if not d.js("return document.getElementById('shelf').hidden"):
         d.click("#gallery [data-gallery]")
