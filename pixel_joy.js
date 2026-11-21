@@ -60,7 +60,8 @@ const Joy = (() => {
     SFX.wake();
     if (!lv) return;
     if (lv.spins > 0) { openCard(false); return; }
-    floatText(`⭐ Level ${lv.level} · ${lv.need - lv.into} more 🪙 to level ${lv.level + 1}`, badge, "joy-float-tip");
+    const goal = Math.ceil((lv.level + 1) / 5) * 5;        // the next big one: a golden wheel (pixel.py SPIN_GOLDEN_EVERY), maybe a new tag
+    floatText(`⭐ Level ${lv.level} · ${lv.need - lv.into} more 🪙 to level ${lv.level + 1}\nLevel ${goal}: 🌟 golden wheel${TIERS[goal] ? ` + ${TIERS[goal]}` : ""}!`, badge, "joy-float-tip");
     SFX.play("click");
   });
 
