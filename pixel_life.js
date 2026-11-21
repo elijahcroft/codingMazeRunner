@@ -64,7 +64,8 @@ function guideFinished() {
   $("toast").hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4200);
-  PalStage.SFX.play("tada");
+  PalStage.SFX.play("levelup");
+  Joy.party(160);
 }
 
 function livePreview(now) {

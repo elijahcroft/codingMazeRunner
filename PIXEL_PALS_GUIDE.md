@@ -4,6 +4,26 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: levels, a prize wheel and more cheering (Nov 20)
+
+Everything a student already does now feels like it counts, and something good is always close.
+
+| What | Where students see it | Your part |
+|---|---|---|
+| ⭐ Pal level | A ring with a number in the top bar, on every tab. Every coin a student **earns** fills it; spending never empties it | Nothing |
+| 🎉 LEVEL UP! | A big card with their own pal when the ring fills. Level 2 comes after one mission (30 coins), and each level needs 10 more coins than the last | Nothing. It waits until the mission win card, a one-time card or a game round is over |
+| 🎡 Prize wheel | Each level up is one spin, and every spin wins: 🪙 10 to 50 coins, a 🎁 box gift to wear, or a 🥚 pet egg. A spin that's waiting makes the ring wiggle; click it to spin | Nothing. The wheel's own coins don't count towards a level, so it can't feed itself |
+| 🪙 Flying coins | Coins fly from where they clicked into the coin counter, with a ping for each | Nothing; 🌿 Calm turns the flying off |
+| ⭐ Level on name tags | In the Hang out and on the projector: "⭐7 Mia". A level up there sends stars and "⭐ Level 8!" over that pal for everyone | Nothing. Hide names hides the level too |
+| 📣 Class feed | The projector's moments list says when a pal reaches level 5, 10, 15... | Nothing |
+| 🎨 Drawing pays | 🪙 2 for every 40 new squares in a drawing, and 🪙 5 for finishing a 🔢 colour-by-numbers. These are play coins, so the daily play limit still holds and missions still pay the most | Nothing |
+| 🎵 Painting plays a tune | Each new square plays a soft bell, up and down a five-note scale | 🔊 Sound turns it off |
+| ✓ Numbers done | In 🔢 by numbers, finishing each number gets a chime and "✓ Number 3 done! 2 to go". The finished picture gets pixel confetti | Nothing |
+| 🔥 Missions in a row | The win card says "🔥 3 missions in a row!" from the second mission in a sitting. It only counts up and never says a streak was lost | Nothing |
+
+Students who were here before levels start from the coins they have (or what their missions paid, if
+that's more), with **one spin waiting** as a hello.
+
 ## New: pets and a daily surprise (Nov 19)
 
 Every student sees a new **✨ New in the Hang out!** card once (even those who saw last week's).

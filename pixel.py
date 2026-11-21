@@ -2924,6 +2924,37 @@ COINS_NEW_FISH = 4         # more, the first time for each kind
 COINS_MURAL = 5            # 10 squares on the class mural, once a day
 PLAY_COINS_DAY = 40
 
+# ---- ⭐ Pal level and the 🎡 prize wheel -----------------------------------------------
+# Every coin a student earns also counts towards their pal's level (spending never takes
+# it away). Level 2 comes after LEVEL_FIRST coins and each level after needs LEVEL_STEP
+# more than the last, so the first ones come quickly. Each level up is one spin of the
+# prize wheel, which always wins something. The wheel's own coins don't count for levels.
+LEVEL_FIRST = 30
+LEVEL_STEP = 10
+LEVEL_FEED_EVERY = 5       # the class feed hears about levels 5, 10, 15...
+# 🎨 Drawing fills the level too, with play coins (so the daily limit holds): COINS_DRAW for
+# each DRAW_SQUARES squares a drawing gains over what it had when it was first saved, and
+# COINS_NUMBERS for finishing a colour-by-numbers picture.
+COINS_DRAW = 2
+DRAW_SQUARES = 40
+COINS_NUMBERS = 5
+# The wheel, clockwise from the top: (kind, coins or None, how likely). pixel_joy.js draws
+# the same slots in the same order, so keep them together.
+SPIN_SLOTS = (("coins", 10, 16), ("wear", None, 12), ("coins", 20, 14), ("coins", 15, 16),
+              ("egg", None, 6), ("coins", 25, 12), ("coins", 50, 4), ("coins", 30, 10))
+SPIN_WEAR_COINS = 30       # the 🎁 slot pays this when every box gift is already theirs
+SPIN_EGG_COINS = 40        # and the 🥚 slot this, when there's no room for an egg
+
+
+def pal_level(earned):
+    """(level, coins into this level, coins this level needs) for a lifetime of coins earned."""
+    level, need = 1, LEVEL_FIRST
+    while earned >= need:
+        earned -= need
+        level += 1
+        need += LEVEL_STEP
+    return level, earned, need
+
 # Things for a home. A price of 0 is there from the start, unless it's a "prize" (the
 # home level that wins it). A thing with a price can be bought again and again, and each
 # copy goes out on its own. "toy" is what happens when someone clicks it (pixel_stage.js

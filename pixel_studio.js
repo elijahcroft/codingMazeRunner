@@ -151,6 +151,11 @@ async function saveNow() {
   if (answer && answer.ok) {
     tellOtherTab(sent.drawing);
     if (answer.badges && answer.badges.length) showRewards({badges: answer.badges});
+    if (answer.coins && S && S.hang) {          // 🎨 drawing earns: the coins fly from the picture into the ⭐ level ring
+      S.hang.coins += answer.coins;
+      if (answer.lv) S.lv = answer.lv;
+      showStars();
+    }
     if (dirty) saveTimer = setTimeout(saveNow, 2000);
     else savedSays("Saved ✓");
     if (!$("drawView").hidden && typeof paintSteps === "function") paintSteps("draw");
@@ -230,10 +235,18 @@ function buildGuideKey() {
     return `<button data-colour="${n}" class="${left ? "" : "done"}" style="background:${art.palette[n]};color:${ink}" aria-pressed="${n === colour}" aria-label="Number ${i + 1}">${left ? i + 1 : "✓"}</button>`;
   }).join("");
 }
+let guideLeft = null;       // which numbers still had squares to do, to cheer each one as it's finished
 function checkGuide() {
   if (!art.guide) return;
   buildGuideKey();
   const target = A.decode(art.guide), f = art.frames[0];
+  const left = guideColours().filter(n => target.some((t, at) => t === n && f[at] !== n));
+  if (guideLeft && guideLeft.key === art.guide && left.length && left.length < guideLeft.left.length) {
+    const number = guideColours().indexOf(guideLeft.left.find(n => !left.includes(n))) + 1;
+    PalStage.SFX.play("chime");
+    Joy.floatText(`✓ Number ${number} done! ${left.length} to go`, $("guideKey"), "joy-float-tip");
+  }
+  guideLeft = {key: art.guide, left};
   if (target.some((n, i) => n !== f[i])) return;
   art.guide = "";
   buildGuideKey();
@@ -331,6 +344,7 @@ function layDown(x, y) {
   // A click is a whole stroke on a touchpad, so the rainbow colour has to carry
   // on between strokes: one colour every two squares, whether dragging or clicking.
   const ink = penStyle === "rainbow" ? RAINBOW[Math.floor(rainbowStep++ / 2) % RAINBOW.length] : colour;
+  let fresh = 0;
   for (const at of squares) {
     if (penStyle === "checks") {
       // Check the square before it was mirrored, so both halves of the
@@ -342,8 +356,11 @@ function layDown(x, y) {
     }
     if (kept(at)) continue;
     if (!under.has(at)) under.set(at, f[at]);
+    const was = f[at];
     f[at] = penStyle === "sparkle" ? sparkleInk(at, colour) : ink;
+    if (f[at] !== was) fresh++;
   }
+  Joy.paint(fresh);         // 🎨 a soft bell for each new square, so a stroke plays a little tune
   if (brush !== 1 || penStyle !== "plain") return;
   // A clean line never turns a corner on a square of its own: when a line steps
   // diagonally through a square, that square comes back off.

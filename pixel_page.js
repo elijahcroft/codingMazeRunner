@@ -93,7 +93,11 @@ function paintTags() {
 function currentPal() {
   return S.drawings.find(d => d.key === S.pal) || S.pip;
 }
-function showStars() { $("starCount").textContent = `★ ${S.stars} / ${S.max_stars} · 🪙 ${S.hang.coins}`; }
+function showStars() {
+  $("starCount").textContent = `★ ${S.stars} / ${S.max_stars} · 🪙 ${S.hang.coins}`;
+  Joy.sync(S.lv);                // ⭐ the level ring, and 🪙 coins flying in for anything new
+  Joy.coinsNow(S.hang.coins);
+}
 
 // Whatever show is going, it's over: nothing from it may land on the next screen.
 function dropRun() {
@@ -940,15 +944,25 @@ function winButtons(r) {
   if (mode === "m1") return `<button class="btn main" data-view="hang">🎉 Go show everyone!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${S.free_open ? ` <button class="btn" data-mission="free">🎬 Free stage</button>` : ""}`;
   return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${remixButton()}${hang ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
 }
+// 🔥 Missions finished one after another in this sitting. It only ever counts up, and
+// says nothing when it starts again, so nobody is told they broke a streak.
+let winRow = 0;
+function streakLine() {
+  if (winRow < 2) return "";
+  const fire = winRow >= 8 ? "🔥🔥🔥" : winRow >= 5 ? "🔥🔥" : "🔥";
+  return `<p class="win-streak">${fire} ${winRow} missions in a row! ${fire}</p>`;
+}
 function celebrate(r) {
   const n = view.best.filter(Boolean).length;
+  winRow++;
   $("winTitle").textContent = mode === "m1" ? "Your own move!" : r.hang_opened ? "The Hang out is open!" : "You did it!";
   $("winStars").innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? "on" : ""}" style="animation-delay:${i * 180}ms">★</span>`).join("");
-  $("winBody").innerHTML = r.guess ? guessLine(r.guess) : "";
+  $("winBody").innerHTML = streakLine() + (r.guess ? guessLine(r.guess) : "");
   $("winDo").innerHTML = "";
   $("win").hidden = false;
   confettiBurst();
   StageSFX.play("fanfare");
+  if (winRow >= 2) setTimeout(() => StageSFX.climb(Math.min(14, winRow * 2)), 900);
   if (r.gained) flyStars(r.gained);
   if ((r.badges && r.badges.length) || r.coins) showRewards({badges: r.badges, coins: r.coins});
   if (r.eggs) S.hang.eggs = r.eggs;
@@ -956,7 +970,7 @@ function celebrate(r) {
     `<p class="guess-said win-egg">🥚 You finished the whole chapter! A ${esc(r.egg_name.toLowerCase())} for you. Hatch it in the Hang out: 🐾 Pets.</p>`); };
   const after = () => { eggNote(); return r.move ? showMoveNames(r) : ($("winDo").innerHTML = winButtons(r)); };
   if (!r.gift) { after(); return; }
-  $("winBody").innerHTML = (r.guess ? guessLine(r.guess) : "") + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
+  $("winBody").innerHTML = streakLine() + (r.guess ? guessLine(r.guess) : "") + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
   $("giftLater").addEventListener("click", after);
   $("giftOpen").addEventListener("click", () => {

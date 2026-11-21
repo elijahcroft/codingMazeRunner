@@ -5877,12 +5877,23 @@ def pixel_entry(p):
     if "coins" not in entry:        # coins came later: pay for the stars and gems already earned
         firsts = sum(1 for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY and stars[0])
         entry["coins"] = pixel.COINS_FIRST * firsts + pixel.COINS_STAR * pixel_stars(entry) + pixel.COINS_GEM * len(entry["found"])
+    if "earned" not in entry:       # ⭐ levels came later: start from what missions paid (spent coins aren't known),
+        firsts = sum(1 for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY and stars[0])
+        entry["earned"] = max(entry["coins"], pixel.COINS_FIRST * firsts + pixel.COINS_STAR * pixel_stars(entry))
+        entry["spun"] = max(1, pixel.pal_level(entry["earned"])[0] - 1)     # and leave one spin waiting as a hello
     return entry
 
 
-def pixel_pay(p, coins, play=True):
+def pixel_level_view(entry):
+    """⭐ The pal's level, how far into it, and how many 🎡 spins are waiting."""
+    level, into, need = pixel.pal_level(entry["earned"])
+    return {"level": level, "into": into, "need": need, "spins": max(0, level - entry["spun"])}
+
+
+def pixel_pay(p, coins, play=True, level=True):
     """Gives a student coins and returns how many they really got. Coins from
-    playing stop at a daily limit. Coins from missions never do."""
+    playing stop at a daily limit. Coins from missions never do. `level` False
+    is for the prize wheel's own coins, which don't count towards a level."""
     entry = pixel_entry(p)
     if play:
         day, today = entry.setdefault("play_day", ["", 0]), time.strftime("%Y-%m-%d", time.localtime(time.time()))
@@ -5891,7 +5902,71 @@ def pixel_pay(p, coins, play=True):
         coins = max(0, min(coins, pixel.PLAY_COINS_DAY - day[1]))
         day[1] += coins
     entry["coins"] += coins
+    if level and coins > 0:
+        was = pixel.pal_level(entry["earned"])[0]
+        entry["earned"] += coins
+        now = pixel.pal_level(entry["earned"])[0]
+        spot = pixel_room["here"].get(p["id"])
+        if now > was and spot:        # ⭐ everyone in the Hang out sees the stars, and the new number on the name tag
+            spot["lv"] = now
+            room_event("levelup", seat=spot["seat"], level=now)
+        if now > was and now // pixel.LEVEL_FEED_EVERY > was // pixel.LEVEL_FEED_EVERY:
+            pixel_feed_add(f"⭐ {hang_name(p)}'s pal reached level {now // pixel.LEVEL_FEED_EVERY * pixel.LEVEL_FEED_EVERY}!")
     return coins
+
+
+def pixel_draw_pay(p, before, saved):
+    """🎨 Play coins for drawing: a few for every DRAW_SQUARES squares a drawing gains over
+    where it started (so picking a gallery pal pays nothing by itself), and some for
+    finishing a colour-by-numbers picture. Returns the coins paid."""
+    entry = pixel_entry(p)
+    painted = sum(ch != "." for ch in saved["frames"][0])
+    marks = entry.setdefault("draw_pay", {})        # drawing key: [squares at the start, steps paid]
+    for key in [k for k in marks if not any(d["key"] == k for d in entry["drawings"])]:
+        del marks[key]                              # deleted drawings
+    start, paid = marks.setdefault(saved["key"], [painted, 0])
+    steps = max(0, painted - start) // pixel.DRAW_SQUARES
+    coins = 0
+    if steps > paid:
+        marks[saved["key"]][1] = steps
+        coins += pixel_pay(p, pixel.COINS_DRAW * (steps - paid))
+    if before and before.get("guide") and not saved.get("guide"):
+        coins += pixel_pay(p, pixel.COINS_NUMBERS)
+    return coins
+
+
+def pixel_spin(p):
+    """🎡 One spin of the prize wheel for a level up. The server picks the slot; the page
+    turns the wheel to land on it."""
+    entry = pixel_entry(p)
+    if pixel_level_view(entry)["spins"] <= 0:
+        return {"error": "Level up to spin again! Every coin you earn fills your ⭐ level."}
+    entry["spun"] += 1
+    slots = pixel.SPIN_SLOTS
+    slot = random.choices(range(len(slots)), weights=[s[2] for s in slots])[0]
+    kind, coins, _ = slots[slot]
+    prize = {"slot": slot, "kind": kind}
+    if kind == "wear":
+        left = [k for k in pixel.BOX_GIFTS if k not in pixel_owned(entry)]
+        if left:
+            prize["key"] = random.choice(left)
+            prize["name"] = pixel.GIFTS[prize["key"]]["name"]
+            entry["gifts"].append(prize["key"])
+        else:
+            prize.update(kind="coins", coins=pixel.SPIN_WEAR_COINS)
+    elif kind == "egg":
+        if len(entry["eggs"]) < pixel.EGG_MAX and len(entry["pets"]) + len(entry["eggs"]) < pixel.PET_MAX:
+            prize.update(egg="egg", name=pixel.EGGS["egg"]["name"])
+            entry["eggs"].append({"egg": "egg", "warm": 0})
+        else:
+            prize.update(kind="coins", coins=pixel.SPIN_EGG_COINS)
+    else:
+        prize["coins"] = coins
+    if prize["kind"] == "coins":
+        pixel_pay(p, prize["coins"], play=False, level=False)
+    pixel_save_soon()
+    return {"ok": True, "prize": prize, "coins": entry["coins"], "gifts": pixel_owned(entry),
+            "eggs": entry["eggs"], "lv": pixel_level_view(entry)}
 
 
 def pixel_has(entry, key):
@@ -6508,7 +6583,7 @@ def pixel_state(p):
     party_eggs_sync(entry)
     pixel_day_touch(p)
     frontier = pixel_frontier(entry)
-    return {"you": {"name": p["name"]}, "news": int(entry.get("news", 0) >= pixel.NEWS),
+    return {"you": {"name": p["name"]}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry),
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
@@ -6948,7 +7023,7 @@ def hang_name(p):
 def room_row(spot):
     return ({k: spot[k] for k in ("seat", "name", "x", "y", "mood", "rest", "pal", "buddies", "wear", "prop")}
             | {"hid": bool(spot.get("hid")), "wear_art": spot.get("wear_art", {}), "crown": bool(spot.get("crown")),
-               "hold": spot.get("hold"), "pet": spot.get("pet")})
+               "hold": spot.get("hold"), "pet": spot.get("pet"), "lv": spot.get("lv", 1)})
 
 
 def wear_art(entry):
@@ -8366,7 +8441,8 @@ def room_view(p, after, watch=0):
         entry = pixel_entry(p)
         out.update(coins=entry["coins"], play_left=pixel.PLAY_COINS_DAY - pixel_play_today(entry),
                    owned=pixel_owned(entry), progress=pixel_progress(entry), jobs=day_jobs_view(entry),
-                   stuff=entry["stuff"], news=int(entry.get("news", 0) >= pixel.NEWS), shop_nudge=pixel_shop_nudge(entry))
+                   stuff=entry["stuff"], news=int(entry.get("news", 0) >= pixel.NEWS), shop_nudge=pixel_shop_nudge(entry),
+                   lv=pixel_level_view(entry))
         if entry["paint_news"]:
             out["paint_news"] = entry["paint_news"]
         if entry["market_news"]:
@@ -10735,7 +10811,8 @@ def room_do(p, data):
                 "seat": room["seats"], "name": hang_name(p), "real": p["name"], "x": x, "y": y,
                 "mood": None, "rest": None, "seen": time.time(), "pal": room_compact(pixel_pal(entry)), "buddies": room_buddies(entry), "wear": dict(entry["wear"]),
                 "wear_art": wear_art(entry), "hold": hold_art(entry), "loc": 0, "prop": False, "hid": bool(entry.get("hide_name")),
-                "crown": bool(entry.get("birthday_crown_day") == pixel_day_name()), "pet": pet_row(entry)}
+                "crown": bool(entry.get("birthday_crown_day") == pixel_day_name()), "pet": pet_row(entry),
+                "lv": pixel.pal_level(entry["earned"])[0]}
             room_event("join", loc=0, member=room_row(spot))
         return {"ok": True, "you": spot["seat"]}
     if not spot:
@@ -11382,9 +11459,13 @@ def pixel_post(path, data):
                 entry["news"] = pixel.NEWS
                 save_state()
             return {"ok": True}
+        if path == "/pixel/spin":          # 🎡 a level up's prize wheel
+            return pixel_spin(p)
         if path == "/pixel/save":
             pixel_day_touch(p)
             was = {d["key"] for d in entry["drawings"]}
+            raw = data.get("drawing")
+            before = next((d for d in entry["drawings"] if isinstance(raw, dict) and d["key"] == raw.get("key")), None)
             error = pixel.save_drawing(entry["drawings"], data.get("drawing"))
             if error:
                 return {"error": error}
@@ -11398,7 +11479,10 @@ def pixel_post(path, data):
             earned = []
             if len(saved["frames"]) >= 2:
                 pixel_badge(p, "artist", earned)
+            coins = pixel_draw_pay(p, before, saved)
             pixel_save_soon()
+            if coins:
+                return {"ok": True, "badges": earned, "coins": coins, "lv": pixel_level_view(entry)}
             return {"ok": True, "badges": earned}
         if path == "/pixel/delete":
             key = data.get("key")
@@ -11904,6 +11988,7 @@ PAGES = {
     "/pixel/room.js": ("pixel_room.js", "text/javascript; charset=utf-8"),
     "/pixel/make.js": ("pixel_make.js", "text/javascript; charset=utf-8"),
     "/pixel/pets.js": ("pixel_pets.js", "text/javascript; charset=utf-8"),
+    "/pixel/joy.js": ("pixel_joy.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
     "/pixel/page.js": ("pixel_page.js", "text/javascript; charset=utf-8"),
     "/leaderboard": ("leaderboard.html", "text/html; charset=utf-8"),

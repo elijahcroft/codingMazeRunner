@@ -91,6 +91,12 @@ const PalStage = (() => {
       gift: () => notes([523, 659, 784, 1047, 1319, 1568], .07, .18, "triangle"),
       party: () => { notes([523, 523, 523, 659, 784, 659, 784, 1047, 1047, 1319], .13, .16); [0, 4, 8].forEach(i => tone(131, i * .13, .2, "sine", .08)); },
       fanfare: () => notes([392, 523, 659, 784, 659, 784, 1047], .1, .2, "triangle"),
+      // ⭐ pixel_joy.js: a coin landing, the prize wheel's tick, and a level up
+      coin: () => { tone(1319, 0, .06, "square", .025); tone(1976, .05, .16, "square", .025); },
+      tick: () => tone(1500, 0, .025, "square", .02),
+      levelup: () => { notes([523, 659, 784, 1047, 784, 1047, 1319, 1568], .085, .2, "triangle");
+                       [0, 4].forEach(i => tone(131 * (i ? 1.5 : 1), i * .085, .5, "sine", .08)); },
+      jackpot: () => { notes([784, 988, 1175, 1568, 1175, 1568, 1976, 2349], .07, .18, "square"); tone(196, 0, .6, "sine", .1); },
       // Happy Birthday, in C. "To you" goes UP to the high C and D, "dear Ana" leaps to the
       // high G, and the last line is up there too, so it needs the octave above NOTE_FREQ.
       birthday: () => {
@@ -122,6 +128,13 @@ const PalStage = (() => {
       },
       /** A note that climbs with each one in a row, for stars and combos. */
       climb(n) { if (!muted && wake()) notes([1, 1.5].map(k => 523 * 2 ** (Math.min(n, 14) / 12) * k), .06, .16, "triangle"); },
+      /** 🎨 A soft bell for each square painted, up a happy five-note scale and back, so a stroke plays a tune. */
+      plink(n) {
+        if (muted || !wake()) return;
+        const scale = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760], k = n % 18, i = k < 10 ? k : 18 - k;
+        tone(scale[i], 0, .16, "sine", .03);
+        tone(scale[i] * 2, 0, .07, "triangle", .008);
+      },
       get muted() { return muted; },
       /** Whether sound will stay silent until the page is clicked (browsers need a gesture). */
       get locked() { return !muted && (!ac || ac.state !== "running"); },
@@ -759,7 +772,7 @@ const PalStage = (() => {
     function makeMember(m, you) {
       return {seat: m.seat, name: m.name, x: m.x, y: m.y, tx: m.x, ty: m.y, flip: false, mood: m.mood, move: null, moveFrom: 0, until: 0,
               talkUntil: 0, me: m.seat === you, rest: m.rest || null, restNext: null, wear: m.wear || {}, wearArt: m.wear_art || {}, holdArt: m.hold || null, size: m.pal.size, queue: null, spotUntil: 0, trail: false, sparked: 0,
-              crown: !!m.crown, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
+              crown: !!m.crown, lv: m.lv || 1, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
     }
     function roomStart(data, you) {
       roomStop();
@@ -1354,7 +1367,8 @@ const PalStage = (() => {
       }
       if (m.tag.style.display === "none") m.tag.style.display = "";
       const team = m.team === "blue" ? "🔵 " : m.team === "orange" ? "🟠 " : "";
-      const words = m.tucked && m.me ? "You · Hidden" : m.hid && m.me ? "You · Name hidden" : team + m.name + (m.role ? " · " + m.role : "");
+      const level = m.lv > 1 ? `⭐${m.lv} ` : "";        // ⭐ the pal's level (pixel_joy.js)
+      const words = m.tucked && m.me ? "You · Hidden" : m.hid && m.me ? "You · Name hidden" : team + level + m.name + (m.role ? " · " + m.role : "");
       if (m.tagText !== words) { m.tag.textContent = words; m.tagText = words; }
       m.tag.style.left = x / W * 100 + "%";
       m.tag.style.top = (roomBase(m) + 2) / H * 100 + "%";
@@ -1513,6 +1527,11 @@ const PalStage = (() => {
         if (sound) SFX.play("pop");
       } else if (e.kind === "say" && m) {
         say(m, e.text, now, sound);
+      } else if (e.kind === "levelup" && m) {      // ⭐ a level up: stars for everyone, and the new number on the tag
+        m.lv = e.level;
+        roomFx("stars", m.x);
+        floatUp(`⭐ Level ${e.level}!`, m.x, roomBase(m) - 70, "combo");
+        if (sound) SFX.play("chime");
       } else if (e.kind === "fx") {
         // 🎂 In Calm, a birthday party keeps its cake and banner but skips the flying confetti.
         if (!(e.birthday && calm && (e.name === "confetti" || e.name === "petals"))) roomFx(e.name, e.x || W / 2);

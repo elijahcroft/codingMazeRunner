@@ -1,0 +1,309 @@
+// Pixel Pals: the joy layer. Little rewards that make doing things feel good:
+//   ⭐ a level ring in the top bar that every coin fills (spending never empties it),
+//   🎉 a LEVEL UP! card with the student's own pal, and a 🎡 prize wheel for each level,
+//   🪙 coins that fly from where you clicked into your coin counter,
+//   🎨 a soft bell for each square you paint, and pixel confetti for a finished picture.
+// It loads last and only reads the other scripts' names (S, me, post, showStars, paintCoins).
+// The wheel's slots must match pixel.py SPIN_SLOTS, in the same order.
+"use strict";
+
+const Joy = (() => {
+  const SLOTS = [["🪙", "10", "#ffd93b"], ["🎁", "Gift", "#ff8fc7"], ["🪙", "20", "#7ab8ff"], ["🪙", "15", "#35d0bd"],
+                 ["🥚", "Egg", "#c5a3ff"], ["🪙", "25", "#ffa95c"], ["💰", "50!", "#ff5fa2"], ["🪙", "30", "#8fe07a"]];
+  const SFX = PalStage.SFX;
+  const calm = () => PalStage.calm;
+  const shown = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  const el = (tag, cls, html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
+
+  // ---- Where the last click was: coins fly out from there ----------------------------
+  let lastTap = {x: 0, y: 0, at: -1e9};
+  addEventListener("pointerdown", e => { lastTap = {x: e.clientX, y: e.clientY, at: performance.now()}; }, true);
+  const from = () => performance.now() - lastTap.at < 2500 ? lastTap : {x: innerWidth / 2, y: innerHeight / 2};
+
+  // ---- ⭐ The level ring ----------------------------------------------------------------
+  let lv = null, waitingLevel = 0;
+  const badge = document.getElementById("lvBadge");
+  function paintRing() {
+    if (!badge || !lv) return;
+    badge.hidden = false;
+    badge.querySelector("b").textContent = lv.level;
+    badge.style.setProperty("--p", Math.round(lv.into / lv.need * 100));
+    badge.classList.toggle("spin-ready", lv.spins > 0);
+    badge.title = lv.spins > 0 ? "A prize wheel spin is waiting! Click me." : `Level ${lv.level}. ${lv.need - lv.into} more coins to level ${lv.level + 1}.`;
+    badge.setAttribute("aria-label", badge.title);
+  }
+  function sync(next) {
+    if (!next || typeof next.level !== "number") return;
+    const was = lv;
+    if (was && (next.level < was.level || (next.level === was.level && next.into < was.into))) return;     // an older answer
+    lv = next;
+    if (was && next.level > was.level) {
+      waitingLevel = next.level;
+      badge && badge.style.setProperty("--p", 100);          // fill up all the way first...
+      setTimeout(paintRing, calm() ? 0 : 700);                 // ...then start the new level's ring
+    } else {
+      if (!was && next.spins > 0) waitingLevel = -1;           // a spin left from last time: say hello with it
+      paintRing();
+    }
+    if (was && next.into > was.into && next.level === was.level) pop(badge);
+  }
+  function pop(target) {
+    if (!target || calm()) return;
+    target.classList.remove("joy-pop"); void target.offsetWidth; target.classList.add("joy-pop");
+  }
+  badge && badge.addEventListener("click", () => {
+    SFX.wake();
+    if (!lv) return;
+    if (lv.spins > 0) { openCard(false); return; }
+    floatText(`⭐ Level ${lv.level} · ${lv.need - lv.into} more 🪙 to level ${lv.level + 1}`, badge, "joy-float-tip");
+    SFX.play("click");
+  });
+
+  // ---- Something else on screen? Then the level up waits its turn ---------------------
+  function busy() {
+    if (document.querySelector(".sheet:not([hidden])") || card.isConnected) return true;
+    for (const id of ["giftCard", "hangNews"]) { const e = document.getElementById(id); if (e && !e.hidden) return true; }
+    if (typeof inRound === "function" && inRound()) return true;
+    if (typeof welcomeUntil !== "undefined" && performance.now() < welcomeUntil + 1500) return true;     // the Hang out's hello first
+    const app = document.getElementById("app");
+    return !app || app.hidden;
+  }
+  setInterval(() => { if (waitingLevel && lv && lv.spins > 0 && !busy()) openCard(waitingLevel > 0); }, 700);
+
+  // ---- 🎉 LEVEL UP! and the 🎡 wheel -----------------------------------------------------
+  const card = el("div", "joy-sheet");
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-modal", "true");
+  card.setAttribute("aria-label", "Level up");
+  let turning = false, angle = 0;
+  function palCanvas() {
+    const cv = document.createElement("canvas");
+    try {
+      const d = (S.drawings || []).find(x => x.key === S.pal) || S.pip, f = PixelArt.decode(d.frames[0]);
+      cv.width = cv.height = d.size;
+      const g = cv.getContext("2d");
+      f.forEach((n, i) => { if (n >= 0) { g.fillStyle = d.palette[n]; g.fillRect(i % d.size, Math.floor(i / d.size), 1, 1); } });
+    } catch (_) { cv.width = cv.height = 1; }
+    cv.className = "joy-pal";
+    return cv;
+  }
+  function openCard(levelUp) {
+    waitingLevel = 0;
+    if (card.isConnected || !lv) return;
+    card.innerHTML = `<div class="joy-rays" aria-hidden="true"></div><div class="joy-card">
+      ${levelUp ? `<p class="joy-word">${[..."LEVEL UP!"].map((c, i) => `<span style="animation-delay:${i * 60}ms">${c === " " ? "&nbsp;" : c}</span>`).join("")}</p>` : `<p class="joy-word small">🎡 Prize wheel!</p>`}
+      <div class="joy-hero"><span class="joy-star"><b>${lv.level}</b></span></div>
+      <p class="joy-say">${levelUp ? `Your pal is level ${lv.level}! Spin the wheel for a prize.` : `You have ${lv.spins === 1 ? "a spin" : lv.spins + " spins"} waiting. Every spin wins something!`}</p>
+      <div class="joy-wheel-box"><canvas class="joy-wheel" width="520" height="520"></canvas><i class="joy-pointer" aria-hidden="true"></i></div>
+      <p class="joy-prize" role="status"></p>
+      <div class="joy-do"><button class="btn main joy-go">🎡 Spin!</button></div></div>`;
+    card.querySelector(".joy-hero").prepend(palCanvas());
+    document.body.appendChild(card);
+    drawWheel(card.querySelector(".joy-wheel"), angle);
+    card.querySelector(".joy-go").addEventListener("click", spin);
+    if (levelUp) { SFX.play("levelup"); party(); }
+    else SFX.play("gift");
+    setTimeout(() => { const b = card.querySelector(".joy-go"); b && b.focus(); }, 50);
+  }
+  function closeCard() {
+    if (turning) return;
+    card.remove();
+    SFX.play("click");
+  }
+  card.addEventListener("click", e => { if (e.target.closest(".joy-close")) closeCard(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && card.isConnected) closeCard(); });
+
+  function drawWheel(cv, turn) {
+    const g = cv.getContext("2d"), R = cv.width / 2, n = SLOTS.length, step = Math.PI * 2 / n;
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.save();
+    g.translate(R, R);
+    g.rotate(turn);
+    SLOTS.forEach(([icon, word, ink], i) => {
+      const a = -Math.PI / 2 + i * step;          // slot 0 starts at the top and they go clockwise
+      g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R - 10, a, a + step); g.closePath();
+      g.fillStyle = ink; g.fill();
+      g.lineWidth = 6; g.strokeStyle = "#1b1530"; g.stroke();
+      g.save();
+      g.rotate(a + step / 2 + Math.PI / 2);
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#1b1530";
+      g.font = "52px system-ui, sans-serif"; g.fillText(icon, 0, -R * .66);
+      g.font = "900 38px ui-rounded, system-ui, sans-serif"; g.fillText(word, 0, -R * .4);
+      g.restore();
+    });
+    g.restore();
+    // pixel bulbs round the edge, and the hub
+    g.lineWidth = 10; g.strokeStyle = "#1b1530"; g.beginPath(); g.arc(R, R, R - 8, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * Math.PI * 2;
+      g.fillStyle = (i + Math.floor(performance.now() / 160)) % 2 ? "#fff6c9" : "#ffd93b";
+      g.fillRect(R + Math.cos(a) * (R - 8) - 6, R + Math.sin(a) * (R - 8) - 6, 12, 12);
+    }
+    g.fillStyle = "#1b1530"; g.beginPath(); g.arc(R, R, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#ffd93b"; g.beginPath(); g.arc(R, R, 22, 0, Math.PI * 2); g.fill();
+  }
+
+  async function spin() {
+    if (turning) return;
+    const go = card.querySelector(".joy-go");
+    go.disabled = true;
+    turning = true;
+    let out = null;
+    try { out = await post("/pixel/spin", {id: me}); } catch (_) {}
+    if (!out || !out.ok) {
+      turning = false;
+      card.querySelector(".joy-prize").textContent = (out && out.error) || "The wheel is stuck! Try again in a moment.";
+      go.disabled = false;
+      return;
+    }
+    const n = SLOTS.length, step = Math.PI * 2 / n, slot = out.prize.slot;
+    // Land the middle of the slot (give or take a little) under the pointer at the top.
+    const land = -(slot + .5) * step + (Math.random() - .5) * step * .6;
+    const start = angle, end = start - (start % (Math.PI * 2)) + Math.PI * 2 * (calm() ? 1 : 6) + land;
+    const ms = calm() ? 600 : 4600, t0 = performance.now(), cv = card.querySelector(".joy-wheel");
+    let lastSlot = -1;
+    await new Promise(done => {
+      const frame = now => {
+        const t = Math.min(1, (now - t0) / ms), ease = 1 - Math.pow(1 - t, 4);
+        angle = start + (end - start) * ease;
+        drawWheel(cv, angle);
+        const under = Math.floor((((-angle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / step);
+        if (under !== lastSlot) { if (lastSlot >= 0) SFX.play("tick"); lastSlot = under; }
+        if (t < 1) requestAnimationFrame(frame); else done();
+      };
+      requestAnimationFrame(frame);
+    });
+    turning = false;
+    won(out);
+  }
+
+  function won(out) {
+    const p = out.prize, big = p.kind !== "coins" || p.coins >= 30;
+    let words = "";
+    if (p.kind === "coins") words = `🪙 ${p.coins} coins!`;
+    else if (p.kind === "wear") words = `🎁 ${esc(p.name)}! Put it on in 🧢 Me.`;
+    else words = `🥚 A ${esc(p.name.toLowerCase())}! Hatch it in 🐾 Pets.`;
+    const prize = card.querySelector(".joy-prize");
+    prize.innerHTML = words;
+    prize.classList.remove("joy-pop"); void prize.offsetWidth; prize.classList.add("joy-pop");
+    SFX.play(big ? "jackpot" : "tada");
+    party(big ? 140 : 70);
+    // Tell the rest of the page.
+    if (S && S.hang) {
+      if (out.gifts) S.hang.gifts = out.gifts;
+      if (out.eggs) S.hang.eggs = out.eggs;
+      if (typeof out.coins === "number") S.hang.coins = out.coins;
+    }
+    if (S) S.lv = out.lv;
+    sync(out.lv);
+    if (typeof paintCoins === "function" && document.getElementById("coinCount")) {
+      try { if (typeof coinsSeen !== "undefined") coinsSeen = S.hang.coins; paintCoins(); } catch (_) {}
+    }
+    if (typeof showStars === "function") showStars();
+    if (typeof buildRoomButtons === "function" && typeof roomPane !== "undefined" && ["me", "pets", "shop"].includes(roomPane)) buildRoomButtons();
+    const more = lv.spins;
+    card.querySelector(".joy-do").innerHTML = more > 0
+      ? `<button class="btn main joy-go">🎡 Spin again! (${more} left)</button> <button class="btn joy-close">Later</button>`
+      : `<button class="btn main joy-close">Yay! 🎉</button><small class="joy-next">Earn ${lv.need - lv.into} more 🪙 for level ${lv.level + 1}</small>`;
+    const again = card.querySelector(".joy-go");
+    if (again) again.addEventListener("click", spin);
+    card.querySelector(".joy-do .btn.main").focus();
+  }
+
+  // ---- 🪙 Coins that fly into the counter ----------------------------------------------
+  let coinsKnown = null;
+  function coinsNow(total) {
+    if (typeof total !== "number") return;
+    const was = coinsKnown;
+    coinsKnown = total;
+    if (was !== null && total > was) coins(total - was);
+  }
+  function coinTarget() {
+    for (const id of ["coinBar", "studioCoins", "starCount", "lvBadge"]) { const e = document.getElementById(id); if (shown(e)) return e; }
+    return null;
+  }
+  function coins(n) {
+    const to = coinTarget(), start = from();
+    if (!to) return;
+    floatText(`+${n} 🪙`, null, "joy-float-coins", start);
+    if (calm()) { SFX.play("coin"); return; }
+    const box = to.getBoundingClientRect(), tx = box.left + box.width / 2, ty = box.top + box.height / 2;
+    const many = Math.max(3, Math.min(12, Math.ceil(n / 3)));
+    for (let i = 0; i < many; i++) {
+      const c = el("span", "joy-coin", "🪙");
+      c.style.left = start.x + "px"; c.style.top = start.y + "px";
+      document.body.appendChild(c);
+      const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 50;
+      const bx = Math.cos(a) * r, by = Math.sin(a) * r - 30;
+      const anim = c.animate([
+        {transform: "translate(-50%,-50%) scale(.4)", opacity: 0},
+        {transform: `translate(calc(-50% + ${bx}px), calc(-50% + ${by}px)) scale(1.15)`, opacity: 1, offset: .3},
+        {transform: `translate(calc(-50% + ${tx - start.x}px), calc(-50% + ${ty - start.y}px)) scale(.7)`, opacity: 1},
+      ], {duration: 650 + i * 70, easing: "cubic-bezier(.5,0,.6,1)", delay: i * 35});
+      anim.onfinish = () => { c.remove(); SFX.play("coin"); pop(to); };
+    }
+  }
+
+  // ---- Words that float up -------------------------------------------------------------
+  function floatText(text, near, cls = "", at = null) {
+    if (!at) {
+      const b = near ? near.getBoundingClientRect() : {left: innerWidth / 2, width: 0, bottom: innerHeight / 2};
+      at = {x: b.left + b.width / 2, y: b.bottom + 8};
+    }
+    const f = el("div", "joy-float " + cls);
+    f.textContent = text;
+    f.style.left = Math.max(90, Math.min(innerWidth - 90, at.x)) + "px";
+    f.style.top = at.y + "px";
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), calm() ? 1800 : 2200);
+  }
+
+  // ---- 🎊 Pixel confetti over the whole page -------------------------------------------
+  let confetti = null;
+  function party(count = 110) {
+    if (calm()) return;
+    if (!confetti) {
+      confetti = {cv: el("canvas", "joy-confetti"), bits: [], on: false};
+      confetti.cv.setAttribute("aria-hidden", "true");
+    }
+    const {cv, bits} = confetti;
+    if (!cv.isConnected) document.body.appendChild(cv);
+    cv.width = innerWidth; cv.height = innerHeight;
+    const inks = ["#ff5fa2", "#ffd93b", "#35d0bd", "#7ab8ff", "#c5a3ff", "#ffa95c", "#ffffff"];
+    for (let i = 0; i < count; i++) {
+      const left = i % 2 === 0;
+      bits.push({x: left ? -10 : cv.width + 10, y: cv.height * (.35 + Math.random() * .4),
+                 vx: (left ? 1 : -1) * (4 + Math.random() * 9), vy: -(7 + Math.random() * 9),
+                 s: 6 + Math.floor(Math.random() * 3) * 3, ink: inks[i % inks.length], life: 0});
+    }
+    if (confetti.on) return;
+    confetti.on = true;
+    const g = cv.getContext("2d");
+    const frame = () => {
+      g.clearRect(0, 0, cv.width, cv.height);
+      for (const b of bits) {
+        b.vy += .28; b.vx *= .985; b.x += b.vx; b.y += b.vy; b.life++;
+        g.fillStyle = b.ink;
+        const w = b.s * Math.abs(Math.cos(b.life / 6));      // they flutter as they turn
+        g.fillRect(Math.round(b.x - w / 2), Math.round(b.y), Math.max(2, Math.round(w)), b.s);
+      }
+      for (let i = bits.length - 1; i >= 0; i--) if (bits[i].y > cv.height + 20) bits.splice(i, 1);
+      if (bits.length) requestAnimationFrame(frame);
+      else { confetti.on = false; cv.remove(); }
+    };
+    requestAnimationFrame(frame);
+  }
+
+  // ---- 🎨 A tune while painting --------------------------------------------------------
+  let note = 0, noteAt = 0;
+  function paint(squares) {
+    if (!squares) return;
+    const now = performance.now();
+    if (now - noteAt < 45) return;
+    if (now - noteAt > 1200) note = 0;
+    noteAt = now;
+    SFX.plink(note++);
+  }
+
+  return {sync, coinsNow, coins, party, paint, floatText, get level() { return lv; }};
+})();

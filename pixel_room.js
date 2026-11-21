@@ -300,6 +300,7 @@ function paintShopNudge() {
 function paintCoins(data) {
   if (data && data.coins !== undefined) {
     if (data.shop_nudge !== undefined) S.hang.shop_nudge = !!data.shop_nudge;
+    if (data.lv) S.lv = data.lv;
     if (coinsSeen !== null && data.coins > coinsSeen) {
       const bar = $("coinBar");
       bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump");
