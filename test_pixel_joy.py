@@ -101,6 +101,19 @@ class Spins(Room):
         self.assertEqual((out["prize"]["kind"], out["prize"]["coins"]), ("coins", pixel.SPIN_EGG_COINS))
         self.assertEqual(len(server.pixel_entry(self.mia)["eggs"]), pixel.EGG_MAX)
 
+    def test_the_spin_for_every_fifth_level_is_golden_and_doubles_coins(self):
+        need = sum(pixel.LEVEL_FIRST + pixel.LEVEL_STEP * i for i in range(pixel.SPIN_GOLDEN_EVERY - 1))
+        server.pixel_pay(self.mia, need, play=False)                    # level 5: four spins waiting
+        for _ in range(pixel.SPIN_GOLDEN_EVERY - 2):
+            self.assertNotIn("golden", self.lv(self.mia))
+            self.assertNotIn("golden", self.spin(self.mia, slot_of("coins", 10))["prize"])
+        self.assertTrue(self.lv(self.mia)["golden"])                    # the last one is level 5's
+        coins = server.pixel_entry(self.mia)["coins"]
+        out = self.spin(self.mia, slot_of("coins", 10))
+        self.assertEqual(out["prize"], {"slot": slot_of("coins", 10), "kind": "coins", "coins": 20, "golden": True})
+        self.assertEqual(out["coins"], coins + 20)
+        self.assertNotIn("golden", out["lv"])
+
     def test_a_student_from_before_levels_starts_from_their_coins_with_one_hello_spin(self):
         p = {"id": "private-Old", "name": "Old", "pixel": {"coins": 400, "solved": {}}}
         server.players[p["id"]] = p

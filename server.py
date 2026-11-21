@@ -5887,7 +5887,10 @@ def pixel_entry(p):
 def pixel_level_view(entry):
     """⭐ The pal's level, how far into it, and how many 🎡 spins are waiting."""
     level, into, need = pixel.pal_level(entry["earned"])
-    return {"level": level, "into": into, "need": need, "spins": max(0, level - entry["spun"])}
+    view = {"level": level, "into": into, "need": need, "spins": max(0, level - entry["spun"])}
+    if view["spins"] and (entry["spun"] + 1) % pixel.SPIN_GOLDEN_EVERY == 0:
+        view["golden"] = True           # 🌟 the next spin is for a 5th level
+    return view
 
 
 def pixel_pay(p, coins, play=True, level=True):
@@ -5942,6 +5945,7 @@ def pixel_spin(p):
     if pixel_level_view(entry)["spins"] <= 0:
         return {"error": "Level up to spin again! Every coin you earn fills your ⭐ level."}
     entry["spun"] += 1
+    golden = entry["spun"] % pixel.SPIN_GOLDEN_EVERY == 0
     slots = pixel.SPIN_SLOTS
     slot = random.choices(range(len(slots)), weights=[s[2] for s in slots])[0]
     kind, coins, _ = slots[slot]
@@ -5963,6 +5967,8 @@ def pixel_spin(p):
     else:
         prize["coins"] = coins
     if prize["kind"] == "coins":
+        if golden:
+            prize.update(coins=prize["coins"] * 2, golden=True)
         pixel_pay(p, prize["coins"], play=False, level=False)
     pixel_save_soon()
     return {"ok": True, "prize": prize, "coins": entry["coins"], "gifts": pixel_owned(entry),

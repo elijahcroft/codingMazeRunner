@@ -1092,6 +1092,12 @@
               clip-path: polygon(50% 0, 63% 33%, 98% 35%, 71% 57%, 80% 92%, 50% 72%, 20% 92%, 29% 57%, 2% 35%, 37% 33%); animation: joy-pop .6s .3s ease-out both; }
   .joy-star b { margin-top: 6px; font-size: 22px; font-weight: 900; }
   .joy-x { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); font-weight: 900; }
+  .joy-golden .joy-card { background: linear-gradient(#fffbe6, #ffe9a3); box-shadow: 0 0 0 4px #ffd23f, 0 0 40px 10px rgba(255, 210, 63, .55); }
+  .joy-gold-note { display: none; }
+  .joy-golden .joy-say { display: none; }
+  .joy-golden .joy-gold-note { display: block; margin: 0; padding: 3px 12px; border-radius: 10px; font-size: 17px; font-weight: 900; color: #7a4a00;
+    background: linear-gradient(90deg, #ffd23f, #fff6c2, #ffd23f); background-size: 200% 100%; animation: lucky-shine 1.4s linear infinite; }
+  body.calm .joy-gold-note { animation: none; }
   .joy-tier { margin: 0; padding: 3px 12px; border: 2px solid var(--ink); border-radius: 10px; background: linear-gradient(#fff3b0, #ffd23f); font-size: 16px; font-weight: 900; }
   .joy-say { margin: 0; font-size: 16px; font-weight: 800; text-align: center; }
   .joy-wheel-box { position: relative; width: min(290px, 44vh); aspect-ratio: 1; }

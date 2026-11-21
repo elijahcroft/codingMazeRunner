@@ -2946,6 +2946,7 @@ SPIN_SLOTS = (("coins", 10, 16), ("wear", None, 12), ("coins", 20, 14), ("coins"
               ("egg", None, 6), ("coins", 25, 12), ("coins", 50, 4), ("coins", 30, 10))
 SPIN_WEAR_COINS = 30       # the 🎁 slot pays this when every box gift is already theirs
 SPIN_EGG_COINS = 40        # and the 🥚 slot this, when there's no room for an egg
+SPIN_GOLDEN_EVERY = 5      # 🌟 the spin for every 5th level is on a golden wheel: coins are doubled
 
 
 def pal_level(earned):

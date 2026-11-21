@@ -95,17 +95,20 @@ const Joy = (() => {
   function openCard(levelUp) {
     waitingLevel = 0;
     if (card.isConnected || !lv) return;
+    const gold = !!lv.golden;             // 🌟 every 5th level's spin: coins are doubled
+    card.classList.toggle("joy-golden", gold);
     card.innerHTML = `<div class="joy-rays" aria-hidden="true"></div><div class="joy-card"><button class="joy-x joy-close" aria-label="Close">✕</button>
       ${levelUp ? `<p class="joy-word">${[..."LEVEL UP!"].map((c, i) => `<span style="animation-delay:${i * 60}ms">${c === " " ? "&nbsp;" : c}</span>`).join("")}</p>` : `<p class="joy-word small">🎡 Prize wheel!</p>`}
       <div class="joy-hero"><span class="joy-star"><b>${lv.level}</b></span></div>
       ${levelUp && TIERS[lv.level] ? `<p class="joy-tier">🏷️ New: ${TIERS[lv.level]} in the Hang out!</p>` : ""}
       <p class="joy-say">${levelUp ? `Your pal is level ${lv.level}! Spin the wheel for a prize.` : `You have ${lv.spins === 1 ? "a spin" : lv.spins + " spins"} waiting. Every spin wins something!`}</p>
+      <p class="joy-gold-note">🌟 GOLDEN WHEEL! Coins x2! 🌟</p>
       <div class="joy-wheel-box"><canvas class="joy-wheel" width="520" height="520"></canvas><i class="joy-pointer" aria-hidden="true"></i></div>
       <p class="joy-prize" role="status"></p>
       <div class="joy-do"><button class="btn main joy-go">🎡 Spin!</button></div></div>`;
     card.querySelector(".joy-hero").prepend(palCanvas());
     document.body.appendChild(card);
-    drawWheel(card.querySelector(".joy-wheel"), angle);
+    drawWheel(card.querySelector(".joy-wheel"), angle, gold);
     card.querySelector(".joy-go").addEventListener("click", spin);
     if (levelUp) { SFX.play("levelup"); party(); }
     else SFX.play("gift");
@@ -119,7 +122,7 @@ const Joy = (() => {
   card.addEventListener("click", e => { if (e.target.closest(".joy-close")) closeCard(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && card.isConnected) closeCard(); });
 
-  function drawWheel(cv, turn) {
+  function drawWheel(cv, turn, gold = false) {
     const g = cv.getContext("2d"), R = cv.width / 2, n = SLOTS.length, step = Math.PI * 2 / n;
     g.clearRect(0, 0, cv.width, cv.height);
     g.save();
@@ -134,7 +137,7 @@ const Joy = (() => {
       g.rotate(a + step / 2 + Math.PI / 2);
       g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#1b1530";
       g.font = "52px system-ui, sans-serif"; g.fillText(icon, 0, -R * .66);
-      g.font = "900 38px ui-rounded, system-ui, sans-serif"; g.fillText(word, 0, -R * .4);
+      g.font = "900 38px ui-rounded, system-ui, sans-serif"; g.fillText(gold ? word.replace(/\d+/, n => n * 2) : word, 0, -R * .4);
       g.restore();
     });
     g.restore();
@@ -142,7 +145,7 @@ const Joy = (() => {
     g.lineWidth = 10; g.strokeStyle = "#1b1530"; g.beginPath(); g.arc(R, R, R - 8, 0, Math.PI * 2); g.stroke();
     for (let i = 0; i < 24; i++) {
       const a = i / 24 * Math.PI * 2;
-      g.fillStyle = (i + Math.floor(performance.now() / 160)) % 2 ? "#fff6c9" : "#ffd93b";
+      g.fillStyle = (i + Math.floor(performance.now() / (gold ? 90 : 160))) % 2 ? "#fff6c9" : gold ? "#ff9a3c" : "#ffd93b";
       g.fillRect(R + Math.cos(a) * (R - 8) - 6, R + Math.sin(a) * (R - 8) - 6, 12, 12);
     }
     g.fillStyle = "#1b1530"; g.beginPath(); g.arc(R, R, 34, 0, Math.PI * 2); g.fill();
@@ -166,13 +169,13 @@ const Joy = (() => {
     // Land the middle of the slot (give or take a little) under the pointer at the top.
     const land = -(slot + .5) * step + (Math.random() - .5) * step * .6;
     const start = angle, end = start - (start % (Math.PI * 2)) + Math.PI * 2 * (calm() ? 1 : 6) + land;
-    const ms = calm() ? 600 : 4600, t0 = performance.now(), cv = card.querySelector(".joy-wheel");
+    const ms = calm() ? 600 : 4600, t0 = performance.now(), cv = card.querySelector(".joy-wheel"), gold = card.classList.contains("joy-golden");
     let lastSlot = -1;
     await new Promise(done => {
       const frame = now => {
         const t = Math.min(1, (now - t0) / ms), ease = 1 - Math.pow(1 - t, 4);
         angle = start + (end - start) * ease;
-        drawWheel(cv, angle);
+        drawWheel(cv, angle, gold);
         const under = Math.floor((((-angle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / step);
         if (under !== lastSlot) { if (lastSlot >= 0) SFX.play("tick"); lastSlot = under; }
         if (t < 1) requestAnimationFrame(frame); else done();
@@ -186,7 +189,7 @@ const Joy = (() => {
   function won(out) {
     const p = out.prize, big = p.kind !== "coins" || p.coins >= 30;
     let words = "";
-    if (p.kind === "coins") words = p.coins >= 50 ? `💰 JACKPOT! ${p.coins} coins! 💰` : `🪙 ${p.coins} coins!`;
+    if (p.kind === "coins") words = (p.golden ? "🌟 DOUBLED! " : "") + (p.coins >= 50 ? `💰 JACKPOT! ${p.coins} coins! 💰` : `🪙 ${p.coins} coins!`);
     else if (p.kind === "wear") words = `🎁 ${esc(p.name)}! Put it on in 🧢 Me.`;
     else words = `🥚 A ${esc(p.name.toLowerCase())}! Hatch it in 🐾 Pets.`;
     const prize = card.querySelector(".joy-prize");
@@ -208,6 +211,10 @@ const Joy = (() => {
     if (typeof showStars === "function") showStars();
     if (typeof buildRoomButtons === "function" && typeof roomPane !== "undefined" && ["me", "pets", "shop"].includes(roomPane)) buildRoomButtons();
     const more = lv.spins;
+    if (more > 0 && !!lv.golden !== card.classList.contains("joy-golden")) {      // the next spin is (or was) the golden one
+      card.classList.toggle("joy-golden", !!lv.golden);
+      drawWheel(card.querySelector(".joy-wheel"), angle, !!lv.golden);
+    }
     card.querySelector(".joy-do").innerHTML = more > 0
       ? `<button class="btn main joy-go">🎡 Spin again! (${more} left)</button> <button class="btn joy-close">Later</button>`
       : `<button class="btn main joy-close">Yay! 🎉</button><small class="joy-next">Earn ${lv.need - lv.into} more 🪙 for level ${lv.level + 1}</small>`;
