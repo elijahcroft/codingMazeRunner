@@ -1552,6 +1552,8 @@ const PalStage = (() => {
         roomFx("stars", m.x);
         floatUp(`⭐ Level ${e.level}!`, m.x, roomBase(m) - 70, "combo");
         if (sound) SFX.play("chime");
+        if (!m.move && !m.playing) setMove(m, "cheer", now);        // the pal cheers, and its pet hops for joy
+        if (m.pet) { m.pet.loveUntil = now + 1400; m.pet.hopFrom = now; }
       } else if (e.kind === "fx") {
         // 🎂 In Calm, a birthday party keeps its cake and banner but skips the flying confetti.
         if (!(e.birthday && calm && (e.name === "confetti" || e.name === "petals"))) roomFx(e.name, e.x || W / 2);
