@@ -11,6 +11,8 @@ const Joy = (() => {
   const SLOTS = [["🪙", "10", "#ffd93b"], ["🎁", "Gift", "#ff8fc7"], ["🪙", "20", "#7ab8ff"], ["🪙", "15", "#35d0bd"],
                  ["🥚", "Egg", "#c5a3ff"], ["🪙", "25", "#ffa95c"], ["💰", "50!", "#ff5fa2"], ["🪙", "30", "#8fe07a"]];
   const SFX = PalStage.SFX;
+  // ⭐ What a name tag looks like from each level (pixel_stage.js TAG_TIERS draws them).
+  const TIERS = {5: "a ✨ gold name tag", 10: "a 🌈 rainbow name tag", 20: "a 🌌 galaxy name tag"};
   const calm = () => PalStage.calm;
   const shown = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
   const el = (tag, cls, html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
@@ -93,6 +95,7 @@ const Joy = (() => {
     card.innerHTML = `<div class="joy-rays" aria-hidden="true"></div><div class="joy-card">
       ${levelUp ? `<p class="joy-word">${[..."LEVEL UP!"].map((c, i) => `<span style="animation-delay:${i * 60}ms">${c === " " ? "&nbsp;" : c}</span>`).join("")}</p>` : `<p class="joy-word small">🎡 Prize wheel!</p>`}
       <div class="joy-hero"><span class="joy-star"><b>${lv.level}</b></span></div>
+      ${levelUp && TIERS[lv.level] ? `<p class="joy-tier">🏷️ New: ${TIERS[lv.level]} in the Hang out!</p>` : ""}
       <p class="joy-say">${levelUp ? `Your pal is level ${lv.level}! Spin the wheel for a prize.` : `You have ${lv.spins === 1 ? "a spin" : lv.spins + " spins"} waiting. Every spin wins something!`}</p>
       <div class="joy-wheel-box"><canvas class="joy-wheel" width="520" height="520"></canvas><i class="joy-pointer" aria-hidden="true"></i></div>
       <p class="joy-prize" role="status"></p>

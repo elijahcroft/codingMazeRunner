@@ -49,6 +49,10 @@
   .screen canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
   #stage { image-rendering: pixelated; cursor: grab; touch-action: none; }
   .tag { position: absolute; transform: translateX(-50%); padding: 0 8px; background: #fffdf6e8; color: #2c5352; border-radius: 9px; font-size: clamp(12px, 1.3vw, 18px); pointer-events: none; white-space: nowrap; }
+  .tag.lv-gold { background: linear-gradient(#fff3b0, #ffd23f) !important; color: #5a4208 !important; box-shadow: 0 0 0 1.5px #b88a00 !important; }
+  .tag.lv-rainbow { background: linear-gradient(90deg, #ffb3c7, #ffe08a, #b8f0c8, #a8d8ff, #d9c2ff) !important; color: #1b1530 !important; box-shadow: 0 0 0 1.5px #1b1530 !important; }
+  .tag.lv-galaxy { background: radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 75% 60%, #fff 0 1px, transparent 2px), linear-gradient(90deg, #2a1a5e, #5b2a86, #1f3a8a) !important;
+                   color: #fff6c9 !important; box-shadow: 0 0 0 1.5px #ffd93b, 0 0 8px #c5a3ff !important; }
   .bubble { position: absolute; transform: translate(-50%, -100%); max-width: 46%; padding: 6px 14px; background: #fff; color: #2c5352; border-radius: 16px; box-shadow: 0 3px 12px #2c535240; font-size: clamp(16px, 2vw, 30px); line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
   .float { position: absolute; transform: translate(-50%, 0); font-size: clamp(20px, 2.4vw, 34px); font-weight: 900; color: #fff; text-shadow: 0 1px 0 #2c5352, 0 0 4px #2c5352; pointer-events: none; animation: up 1.4s ease-out forwards; }
   .float.combo { color: #ffd93b; font-size: clamp(30px, 4vw, 54px); }

@@ -1369,10 +1369,16 @@ const PalStage = (() => {
       const team = m.team === "blue" ? "🔵 " : m.team === "orange" ? "🟠 " : "";
       const level = m.lv > 1 ? `⭐${m.lv} ` : "";        // ⭐ the pal's level (pixel_joy.js)
       const words = m.tucked && m.me ? "You · Hidden" : m.hid && m.me ? "You · Name hidden" : team + level + m.name + (m.role ? " · " + m.role : "");
-      if (m.tagText !== words) { m.tag.textContent = words; m.tagText = words; }
+      if (m.tagText !== words) {
+        m.tag.textContent = words; m.tagText = words;
+        const tier = TAG_TIERS.filter(([at]) => m.lv >= at).pop();
+        for (const [, cls] of TAG_TIERS) m.tag.classList.toggle(cls, !!tier && tier[1] === cls);
+      }
       m.tag.style.left = x / W * 100 + "%";
       m.tag.style.top = (roomBase(m) + 2) / H * 100 + "%";
     }
+    // ⭐ Name tags dress up with the pal's level: gold at 5, rainbow at 10, galaxy at 20 (pixel_joy.js TIERS).
+    const TAG_TIERS = [[5, "lv-gold"], [10, "lv-rainbow"], [20, "lv-galaxy"]];
     /** Words that float up from a spot on the stage: claps, combos, new friends. */
     function floatUp(text, x, y, kind = "") {
       const onScreen = x - (state.room ? state.camX : 0);
