@@ -1054,7 +1054,11 @@ document.addEventListener("click", e => {
   if (!b) return;
   const d = b.dataset;
   if (d.view) { $("win").hidden = true; showView(d.view); }
-  else if (d.chip !== undefined) { StageSFX.play("click"); $("bookSheet").hidden = true; addLine(d.chip); }
+  else if (d.chip !== undefined) {         // 🎵 each line added rings a note higher than the last
+    StageSFX.plink(2 + ($("code").value.match(/\n/g) || []).length * 2);
+    $("bookSheet").hidden = true;
+    addLine(d.chip);
+  }
   else if (d.mission) { $("win").hidden = true; openMission(d.mission); }
   else if (d.rename) askMoveName();
   else if (d.copy) {
