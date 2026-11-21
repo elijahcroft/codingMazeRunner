@@ -4,6 +4,19 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: lucky missions, ⚡ Double coins and more cheering (night of Nov 20)
+
+| What | Where students see it | Your part |
+|---|---|---|
+| ⚡ **Double coins** | A gold "⚡ x2 coins · 4:59" pill under the level ring on every tab, and a big countdown on the projector. For 5 minutes every coding mission pays double | **Your button**: 🎉 The Hang out → ⚡ Double coins (5 min). Press it again to stop. Good for "one more mission before we pack up!". Play coins are not doubled |
+| 🍀 Lucky missions | About one mission finish in five pays double, with a shining "🍀 LUCKY!" line on the win card. During ⚡ Double coins a lucky one is x4 | Nothing |
+| 🌟 Golden wheel | The spin for level 5, 10, 15... is on a gold wheel with every coin doubled. Tapping the ring says what the next big level brings | Nothing |
+| 👏 Clap for a level up | When a pal levels up in the Hang out, everyone else gets "👏 Clap for Mia!" for 8 seconds | Nothing. It counts for the "clap for a friend" job |
+| ✨ Twinkling pals | From level 10 a pal twinkles now and then in the Hang out (rainbow at 10, galaxy at 20), like its name tag | 🌿 Calm turns it off |
+| 📣 Feed and recap | The projector's "Just now" cheers a 🍀 LUCKY mission and a 💰 wheel JACKPOT. 📋 Today's recap has "⭐ pal level ups today" and a shout-out for the highest pal | Nothing |
+| 🎵 Typing tune | Typing code with the guide plays a note for each right key, a ding at Enter and a tada when it's all typed | 🔊 Sound turns it off |
+| 🎉 More cheering | Each egg tap shakes harder with a higher note and the hatch pops out with confetti; the daily present shakes before it opens; rare fish (octopus, whale) get a big "RARE CATCH!"; gems chime; a coded chest, a right Draw & guess picture, a won game, a class party and a home that grows all throw confetti; drawing a new eye or arm sparkles; a pal's first wake-up chimes | 🌿 Calm turns the confetti off |
+
 ## New: levels, a prize wheel and more cheering (Nov 20)
 
 Everything a student already does now feels like it counts, and something good is always close.
