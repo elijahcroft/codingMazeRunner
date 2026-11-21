@@ -5920,6 +5920,10 @@ def pixel_pay(p, coins, play=True, level=True):
         if now > was and spot:        # ⭐ everyone in the Hang out sees the stars, and the new number on the name tag, and can clap
             spot.update(lv=now, cheer_until=time.time() + LEVELUP_CLAP)
             room_event("levelup", seat=spot["seat"], level=now, by=hang_name(p))
+        if now > was:                 # 📋 for today's recap: how many level ups, and the highest pal
+            day, kid = pixel_day(), pixel_day_kid(p)
+            day["levels"] = day.get("levels", 0) + now - was
+            kid["top_level"] = max(kid.get("top_level", 0), now)
         if now > was and now // pixel.LEVEL_FEED_EVERY > was // pixel.LEVEL_FEED_EVERY:
             pixel_feed_add(f"⭐ {hang_name(p)}'s pal reached level {now // pixel.LEVEL_FEED_EVERY * pixel.LEVEL_FEED_EVERY}!")
     return coins
@@ -11148,6 +11152,9 @@ def pixel_recap_shoutouts(day, kids):
     best = most("gems")
     if best and best[1].get("gems", 0):
         offer("💎", best[0], "{name} found " + str(best[1]["gems"]) + " gems today 💎")
+    best = most("top_level")
+    if best and best[1].get("top_level", 0) >= 2:
+        offer("⭐", best[0], "{name}'s pal reached level " + str(best[1]["top_level"]) + " today ⭐")
     best = most("stars")
     if best and best[1].get("stars", 0) >= 2:
         offer("⭐", best[0], "{name} earned " + str(best[1]["stars"]) + " stars today ⭐")
@@ -11202,7 +11209,7 @@ def pixel_recap_view():
             "chapters": chapters, "turns": day.get("turns", 0), "fixes": day.get("fixes", 0),
             "games": games, "shows": day.get("shows", 0), "fish": day.get("fish", 0),
             "gems": day.get("gems", 0), "drawings": day.get("drawings", 0), "hatched": day.get("hatched", 0),
-            "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
+            "levels": day.get("levels", 0), "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
             "shoutouts": pixel_recap_shoutouts(day, kids)}
 
 

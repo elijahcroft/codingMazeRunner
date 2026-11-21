@@ -835,6 +835,7 @@ function renderRecap(r) {
   if (r.fish) tiles.push(recapTile("🎣", r.fish, "fish caught today", ""));
   if (r.gems) tiles.push(recapTile("💎", r.gems, r.gems === 1 ? "gem found today" : "gems found today", ""));
   if (r.hatched) tiles.push(recapTile("🐣", r.hatched, r.hatched === 1 ? "pet hatched today" : "pets hatched today", ""));
+  if (r.levels) tiles.push(recapTile("⭐", r.levels, r.levels === 1 ? "pal level up today" : "pal level ups today", ""));
   if (!tiles.length) tiles.push(`<div class="recap-tile empty"><span class="ic" aria-hidden="true">🌱</span>` +
     `<span class="nm">Nothing on the board yet today. Play a mission or a game, then press the recap button again!</span></div>`);
   $("recapTiles").innerHTML = tiles.join("");

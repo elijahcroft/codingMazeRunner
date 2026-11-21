@@ -151,6 +151,13 @@ class Spins(Room):
         server.pixel_pay(self.mia, 1, play=False)
         self.assertTrue([f for f in server.pixel_feed if "level 5" in str(f)])
 
+    def test_the_recap_counts_level_ups_and_cheers_the_highest_pal(self):
+        server.pixel_pay(self.mia, pixel.LEVEL_FIRST * 2 + pixel.LEVEL_STEP, play=False)      # level 3
+        server.pixel_pay(self.ben, pixel.LEVEL_FIRST, play=False)                             # level 2
+        view = server.pixel_recap_view()
+        self.assertEqual(view["levels"], 3)
+        self.assertIn("Mia's pal reached level 3 today ⭐", [s["text"] for s in view["shoutouts"]])
+
     def test_state_and_the_hang_out_both_carry_the_level(self):
         self.assertEqual(server.pixel_state(self.mia)["lv"], self.lv(self.mia))
         self.assertEqual(server.room_view(self.mia, -1)["lv"], self.lv(self.mia))
