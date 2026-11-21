@@ -922,6 +922,13 @@ const PalStage = (() => {
           const i = Math.floor(Math.random() * sparkle.length);
           sparks.push({x: m.x - 12 + Math.random() * 24, y: roomBase(m) - Math.random() * 44 - (m.hop || 0), vy: -.3 - Math.random() * .4, vx: 0, colour: sparkle[i], w: 2, h: 2, life: 650});
         }
+        // ⭐ From level 10 a pal twinkles now and then, even standing still, in its name tag's colours.
+        const glow = m.lv >= TAG_TIERS[2][0] ? SPARKLE_INK.galaxyspark : m.lv >= TAG_TIERS[1][0] ? SPARKLE_INK.rainbow : null;
+        if (glow && !calm && !m.concealed && !m.tucked && !m.hid && now > (m.glowAt || 0)) {
+          m.glowAt = now + (m.lv >= TAG_TIERS[2][0] ? 260 : 450);
+          sparks.push({x: m.x - 14 + Math.random() * 28, y: roomBase(m) - 6 - Math.random() * 46 - (m.hop || 0), vy: -.15, vx: 0,
+                       colour: glow[Math.floor(Math.random() * glow.length)], w: 2, h: 2, life: 900});
+        }
       }
       for (const m of state.room) { stepBuddies(m, dt, now); if (m.pet) stepPet(m, m.pet, dt, now); }
       syncHomePets();

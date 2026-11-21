@@ -408,6 +408,7 @@ async function buy(key) {
   S.hang.shop_nudge = false;     // they have bought something now: the nudge stops for good
   coinsSeen = out.coins;
   PalStage.SFX.play("gift");
+  Joy.burst(40);                 // 🛍️ it's yours!
   if (S.hang.wish === key) S.hang.wish = null;
   const here = myHome() && item.kind === "furniture";
   if (item.kind === "room" && myHome()) planAfterBuy = key;     // the 🏗️ house plan opens to put it where you like
