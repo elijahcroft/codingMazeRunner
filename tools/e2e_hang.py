@@ -988,6 +988,8 @@ def shop_me_art_home(a, b, c, p, report):
     report.check("the new room joins the home", a.js("return roomInfo.home && roomInfo.home.rooms.length >= 2"),
                  a.js("return roomInfo.home"))
     if a.js("return roomInfo.home && roomInfo.home.rooms.length >= 2"):
+        click_room(a, '[data-hometab="rooms"]')      # your own home keeps its room buttons under 🚪 Rooms
+        time.sleep(.3)
         click_room(a, '[data-goroom="1"]')
         # The new room may be beside the first one or on top of it (the pal climbs up), so ask which room it's in.
         wait(a, "return roomNow() === 1", 12, "the walk into the new room")
