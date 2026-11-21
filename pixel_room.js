@@ -1062,6 +1062,7 @@ function roomEvent(e, you) {
   }
   if ((e.kind === "place" || e.kind === "unplace") && roomPane === "art") buildRoomButtons();
   if (e.kind === "museum") paintMuseumChanged();
+  if (e.kind === "rush") Joy.askRush();       // ⚡ the teacher's Double coins (asked fresh, so an old event can't start it again)
   if (e.kind === "market") mkMarketChanged();
   if (e.kind === "game" && e.message) {
     // "The seeker is counting!" is said to everyone, but the seeker is the one who

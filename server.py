@@ -5884,6 +5884,13 @@ def pixel_entry(p):
     return entry
 
 
+pixel_rush = {"until": 0}       # ⚡ the teacher's Double coins, in memory only: a restart ends it
+
+
+def pixel_rush_left():
+    return max(0, int(pixel_rush["until"] - time.time() + .999))
+
+
 def pixel_level_view(entry):
     """⭐ The pal's level, how far into it, and how many 🎡 spins are waiting."""
     level, into, need = pixel.pal_level(entry["earned"])
@@ -6747,6 +6754,9 @@ def pixel_record(p, key, code, out, guess=None, fixing=False):
     if pay and random.random() < pixel.LUCKY_CHANCE:
         pay *= 2
         rewards["lucky"] = True
+    if pay and pixel_rush_left():
+        pay *= 2
+        rewards["rush"] = True
     coins = pixel_pay(p, pay, play=False)
     if gained:
         day_job(p, "star")
@@ -11332,6 +11342,13 @@ def pixel_teacher(data):
     if action == "party":
         room_event("party", reward=None, meter=hang_view())
         return {"ok": True}
+    if action == "rush":               # ⚡ Double coins for every mission, for a few minutes
+        on = bool(data.get("on"))
+        pixel_rush["until"] = time.time() + pixel.RUSH_SECONDS if on else 0
+        if on:
+            pixel_feed_add(f"⚡ Double coins for every mission, for {pixel.RUSH_SECONDS // 60} minutes!")
+        room_event("rush", left=pixel_rush_left())
+        return {"ok": True, "left": pixel_rush_left()}
     if action == "eggs":               # 🥚 the teacher gives everyone an egg (the next class party egg)
         meter = hang_meter()
         meter["eggs"] = meter.get("eggs", 0) + 1
@@ -11415,7 +11432,10 @@ def pixel_get(path, query):
     with lock:
         if path == "/pixel/overview":       # the projector has no login, so no student rows
             over = pixel_overview()
-            return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel"}
+            return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
+                    "rush": pixel_rush_left()}
+        if path == "/pixel/rush":           # ⚡ how long the teacher's Double coins has left, for every page to ask now and then
+            return {"left": pixel_rush_left()}
         if path == "/pixel/bigshow":        # the projector asks for the next 🎬 Big screen show
             if query.get("now"):
                 return {"n": pixel_bigshow["n"]}

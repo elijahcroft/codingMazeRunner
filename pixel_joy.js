@@ -3,7 +3,8 @@
 //   🎉 a LEVEL UP! card with the student's own pal, and a 🎡 prize wheel for each level,
 //   🪙 coins that fly from where you clicked into your coin counter,
 //   🎨 a soft bell for each square you paint, and pixel confetti for a finished picture
-//   (or a little burst from one spot, like an egg you tap).
+//   (or a little burst from one spot, like an egg you tap),
+//   ⚡ and a countdown while the teacher's Double coins is on.
 // It loads right after stage.js, and only uses the other scripts' names (S, me, post, showStars,
 // paintCoins...) once the page is running, so they can call Joy from anywhere.
 // The wheel's slots must match pixel.py SPIN_SLOTS, in the same order.
@@ -342,6 +343,41 @@ const Joy = (() => {
     SFX.plink(note++);
   }
 
+  // ---- ⚡ The teacher's Double coins: a countdown on every page ----------------------------
+  let rushEnd = 0;
+  const rushPill = el("div", "joy-rush");
+  rushPill.hidden = true;
+  rushPill.setAttribute("role", "status");
+  function rush(left) {
+    if (typeof left !== "number") return;
+    const was = rushEnd > Date.now();
+    rushEnd = left > 0 ? Date.now() + left * 1000 : 0;
+    if (!rushPill.isConnected) document.body.appendChild(rushPill);
+    if (left > 0 && !was) {
+      SFX.play("jackpot");
+      floatText("⚡ DOUBLE COINS! Every mission pays double!", null, "joy-float-tip");
+      party(90);
+    }
+    paintRush();
+  }
+  function paintRush() {
+    const left = Math.ceil((rushEnd - Date.now()) / 1000);
+    rushPill.hidden = left <= 0;
+    if (left <= 0) return;
+    rushPill.textContent = `⚡ x2 coins · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    const b = shown(badge) && badge.getBoundingClientRect();     // it hangs just under the ⭐ level ring
+    rushPill.style.left = b ? `${b.left + b.width / 2}px` : "50%";
+    rushPill.style.top = b ? `${b.bottom - 4}px` : "4px";
+  }
+  function askRush() {
+    const app = document.getElementById("app");
+    if (document.hidden || !app || app.hidden) return;
+    fetch("/pixel/rush").then(r => r.json()).then(o => rush(o.left)).catch(() => {});
+  }
+  setInterval(paintRush, 1000);
+  setInterval(askRush, 15000);
+  setTimeout(askRush, 1500);
+
   const burst = n => party(n, from());      // a little burst where the last click was
-  return {sync, coinsNow, coins, party, burst, paint, floatText, get level() { return lv; }};
+  return {sync, coinsNow, coins, party, burst, paint, floatText, askRush, get level() { return lv; }};
 })();

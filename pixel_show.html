@@ -138,6 +138,10 @@
   .recap-shouts li { overflow-wrap: anywhere; }
   .recap-shouts .none { margin: 4px 0 0; font-size: clamp(14px, 1.25vw, 22px); color: #5f7c75; }
   .recap-foot { margin: 0; text-align: center; font-size: clamp(13px, 1.15vw, 20px); color: #5f7c75; }
+  #rushPill { padding: 10px 14px; border: 3px solid #1b1530; border-radius: 16px; font-size: 22px; font-weight: 900; text-align: center; color: #1b1530;
+    background: linear-gradient(90deg, #ffd23f, #fff6c2, #ffd23f); background-size: 200% 100%; animation: rush-shine 1.4s linear infinite; }
+  #rushPill[hidden] { display: none; }
+  @keyframes rush-shine { to { background-position: -200% 0; } }
 </style>
 </head>
 <body>
@@ -153,6 +157,7 @@
       <span id="camWord"></span>
     </div></section>
   <aside class="side">
+    <div id="rushPill" role="status" hidden></div>
     <div class="card"><p class="label">Join in at</p><div class="address" id="address"></div></div>
     <div class="card" id="raceCard" hidden><p class="label" id="raceLabel">💻 Code race</p><div id="raceJob"></div><pre id="raceCode" hidden></pre><div id="raceWho"></div></div>
     <div class="card"><p class="label">Look at</p><div id="places"></div><p class="label">Who's here (click to follow)</p><div id="people"></div></div>
@@ -882,7 +887,15 @@ async function refresh() {
   if (!over) return;
   $("address").textContent = over.address;
   $("feed").innerHTML = over.feed.slice().reverse().map(f => `<li>${esc(f.text)}</li>`).join("");
+  rushEnd = over.rush ? Date.now() + over.rush * 1000 : 0;
 }
+// ⚡ The teacher's Double coins: a big countdown for the whole class.
+let rushEnd = 0;
+setInterval(() => {
+  const left = Math.ceil((rushEnd - Date.now()) / 1000), pill = $("rushPill");
+  pill.hidden = left <= 0;
+  if (left > 0) pill.textContent = `⚡ DOUBLE COINS for every mission · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+}, 1000);
 setInterval(refresh, 4000);
 refresh();
 </script>

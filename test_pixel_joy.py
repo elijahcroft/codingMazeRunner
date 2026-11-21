@@ -208,5 +208,44 @@ class Lucky(Room):
         self.assertEqual(out["coins"], 0)
 
 
+
+class DoubleCoins(Room):
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(lambda: server.pixel_rush.update(until=0))
+
+    def finish(self, key, roll=.99):
+        with patch.object(server.random, "random", return_value=roll), patch.object(server, "day_job"):
+            return server.pixel_record(self.mia, key, "x", {"stars": [True, True, False], "error": None, "steps": []})
+
+    def test_the_teacher_turns_on_double_coins_for_a_few_minutes(self):
+        self.assertEqual(server.pixel_get("/pixel/rush", {})["left"], 0)
+        out = server.pixel_teacher({"action": "rush", "on": True})
+        self.assertEqual(out["left"], pixel.RUSH_SECONDS)
+        self.assertEqual(self.events("rush")[-1]["left"], pixel.RUSH_SECONDS)
+        self.assertTrue([f for f in server.pixel_feed if "Double coins" in str(f)])
+        got = self.finish("b1")
+        self.assertTrue(got["rush"])
+        self.assertEqual(got["coins"], 2 * (pixel.COINS_FIRST + 2 * pixel.COINS_STAR))
+        self.clock += pixel.RUSH_SECONDS
+        self.assertEqual(server.pixel_get("/pixel/rush", {})["left"], 0)
+        got = self.finish("b2")
+        self.assertNotIn("rush", got)
+        self.assertEqual(got["coins"], pixel.COINS_FIRST + 2 * pixel.COINS_STAR)
+
+    def test_lucky_and_double_coins_together_are_four_times(self):
+        server.pixel_teacher({"action": "rush", "on": True})
+        self.assertEqual(self.finish("b1", roll=0)["coins"], 4 * (pixel.COINS_FIRST + 2 * pixel.COINS_STAR))
+
+    def test_the_teacher_can_stop_it(self):
+        server.pixel_teacher({"action": "rush", "on": True})
+        self.assertEqual(server.pixel_teacher({"action": "rush", "on": False})["left"], 0)
+        self.assertNotIn("rush", self.finish("b1"))
+
+    def test_play_coins_are_not_doubled(self):
+        server.pixel_teacher({"action": "rush", "on": True})
+        self.assertEqual(server.pixel_pay(self.mia, 5), 5)
+
+
 if __name__ == "__main__":
     unittest.main()

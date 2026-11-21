@@ -959,7 +959,10 @@ function streakLine() {
   return `<p class="win-streak">${fire} ${winRow} missions in a row! ${fire}</p>`;
 }
 // 🍀 Now and then the server says a mission paid double.
+// ⚡ And while the teacher's Double coins is on, every mission does. Both at once is x4!
 function luckyLine(r) {
+  if (r.lucky && r.rush) return `<p class="win-lucky">🍀⚡ LUCKY + DOUBLE COINS: x4! +${r.coins} 🪙</p>`;
+  if (r.rush) return `<p class="win-lucky">⚡ DOUBLE COINS! +${r.coins} 🪙 ⚡</p>`;
   return r.lucky ? `<p class="win-lucky">🍀 LUCKY! Double coins: +${r.coins} 🪙 🍀</p>` : "";
 }
 function celebrate(r) {
@@ -973,7 +976,7 @@ function celebrate(r) {
   confettiBurst();
   StageSFX.play("fanfare");
   if (winRow >= 2) setTimeout(() => StageSFX.climb(Math.min(14, winRow * 2)), 900);
-  if (r.lucky) setTimeout(() => StageSFX.play("jackpot"), 600);
+  if (r.lucky || r.rush) setTimeout(() => StageSFX.play("jackpot"), 600);
   if (r.gained) flyStars(r.gained);
   if ((r.badges && r.badges.length) || r.coins) showRewards({badges: r.badges, coins: r.coins});
   if (r.eggs) S.hang.eggs = r.eggs;

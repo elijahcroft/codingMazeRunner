@@ -2916,6 +2916,8 @@ COINS_FIRST = 20           # a mission's first finish
 COINS_STAR = 10            # and each new star
 # 🍀 Now and then a mission pays double, so finishing one always has a little "maybe!" in it.
 LUCKY_CHANCE = .2
+# ⚡ The teacher's Double coins: for this long, every mission pays double (and lucky ones x4).
+RUSH_SECONDS = 300
 COINS_GEM = 3
 COINS_CATCH = 1            # a star in a star shower
 COINS_FRIEND = 3           # a first high-five with someone
