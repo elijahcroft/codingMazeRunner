@@ -887,15 +887,19 @@ def shop_me_art_home(a, b, c, p, report):
     pane(c, "shop")
     click_js(c, '[data-shoptab="wear"]')
     time.sleep(.3)
-    click_room(c, '[data-buy="sunhat"]')
-    click_room(c, '[data-buy="sunhat"]')
-    time.sleep(.5)
-    tip = text_of(c, "#roomTip")
-    report.check("the Shop says how many more coins you need", "more coins" in tip, tip)
-    report.check("the Shop does not buy what you can't afford",
-                 not c.js("return S.hang.gifts.includes('sunhat')") and
-                 c.js("return S.hang.coins") < coins_before + 20,
-                 [coins_before, c.js("return S.hang.coins"), c.js("return S.hang.gifts")])
+    if coins_before >= pixel.GIFTS["sunhat"]["price"]:
+        # A 🍀 lucky mission (1 in 5) paid C double in the setup, so the Sun hat isn't too dear.
+        report.note(f"C got lucky coins in the setup ({coins_before}), so the too-dear Shop checks were skipped")
+    else:
+        click_room(c, '[data-buy="sunhat"]')
+        click_room(c, '[data-buy="sunhat"]')
+        time.sleep(.5)
+        tip = text_of(c, "#roomTip")
+        report.check("the Shop says how many more coins you need", "more coins" in tip, tip)
+        report.check("the Shop does not buy what you can't afford",
+                     not c.js("return S.hang.gifts.includes('sunhat')") and
+                     c.js("return S.hang.coins") < coins_before + 20,
+                     [coins_before, c.js("return S.hang.coins"), c.js("return S.hang.gifts")])
     click_room(c, '[data-buy="beanie"]')
     click_room(c, '[data-buy="beanie"]')
     time.sleep(.8)
