@@ -827,6 +827,13 @@ function renderRecap(r) {
     if (r.fixes) bits.push(`${r.fixes} Fix it${r.fixes === 1 ? "" : "s"} 🐞`);
     tiles.push(recapTile("🎨", (r.turns || 0) + (r.fixes || 0), "code changes by the class", esc(bits.join(" · "))));
   }
+  if (r.memory || r.quizzes || r.mastered) {      // 🧠 what the class remembered and read, not just copied
+    const bits = [];
+    if (r.quizzes) bits.push(`${r.quizzes} quiz${r.quizzes === 1 ? "" : "zes"} 🔮${r.quiz_perfect ? ` (${r.quiz_perfect} perfect!)` : ""}`);
+    if (r.mastered) bits.push(`${r.mastered} mission${r.mastered === 1 ? "" : "s"} mastered 💎`);
+    tiles.push(r.memory ? recapTile("🧠", r.memory, r.memory === 1 ? "line typed from memory" : "lines typed from memory", esc(bits.join(" · ")))
+      : recapTile(r.quizzes ? "🔮" : "💎", r.quizzes || r.mastered, r.quizzes ? (r.quizzes === 1 ? "quiz done today" : "quizzes done today") : "missions mastered today", esc(bits.slice(1).join(" · "))));
+  }
   const games = r.games || [];
   if (games.length) {
     const total = games.reduce((n, g) => n + g.count, 0);

@@ -527,6 +527,75 @@
   #giftCard button[disabled] { opacity: .55; cursor: default; }
   #giftCard .gift-row button:nth-child(2):last-child { grid-column: 1 / -1; }     /* a second, last button: full width too */
   /* 🎁 Today's surprise: a present in the corner of the Hang out, once a day. */
+  /* 📜 Pip waits in the Hang out with the next mission */
+  #pipQuest { position: absolute; right: 8px; bottom: 6px; z-index: 25; display: grid; justify-items: center; padding: 0 4px 2px; border: 0; border-radius: 14px;
+              background: #fffdf6e0; box-shadow: 0 3px 0 #7a3fe4; cursor: pointer; font: inherit; }
+  #pipQuest[hidden] { display: none; }
+  .hang-screen #pipQuest canvas { position: static; display: block; width: 54px; height: 54px; image-rendering: pixelated; }
+  #pipQuest b { position: absolute; top: -14px; right: -4px; font-size: 26px; line-height: 1; animation: quest-bob .9s ease-in-out infinite; }
+  #pipQuest small { margin-top: -4px; font-size: 12px; font-weight: 900; color: #5b2bb0; }
+  #pipQuest.hot { box-shadow: 0 3px 0 #7a3fe4, 0 0 0 4px #ffd93b; }
+  #pipQuest.hot b { font-size: 32px; animation-duration: .6s; }
+  @keyframes quest-bob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-7px) rotate(6deg); } }
+  body.calm #pipQuest b { animation: none; }
+  #questCard { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 28; width: min(94%, 420px); max-height: 86%; overflow: auto;
+               padding: 10px 12px; border-radius: 18px; background: #fffdf6f7; color: #3b1f6b; box-shadow: 0 8px 26px #3b1f6b33; text-align: center;
+               animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
+  #questCard[hidden] { display: none; }
+  body.calm #questCard { animation: none; }
+  #questCard h3 { margin: 0 0 2px; font-size: 20px; line-height: 1.1; color: #7a3fe4; }
+  #questCard .quest-name { margin: 2px 0; font-size: 18px; font-weight: 900; }
+  #questCard .quest-job { margin: 0 0 6px; font-size: 15px; font-weight: 700; line-height: 1.25; }
+  #questCard .quest-prize { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0 0 8px; }
+  #questCard .quest-prize span { padding: 2px 8px; border-radius: 99px; background: #fff3b0; color: #7a4a00; font-size: 14px; font-weight: 900; }
+  #questCard .gift-row { display: grid; grid-template-columns: 2fr 1fr; gap: 6px; }
+  #questCard button { min-height: 42px; padding: 6px 8px; border: 0; border-radius: 13px; background: #f3eef8; color: #3b1f6b; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+  #questCard button.main { background: #7a3fe4; color: #fff; box-shadow: 0 3px 0 #4a1f9a; }
+  .hang-view.playing #pipQuest, .hang-view.racing #pipQuest, .hang-view.chesting #pipQuest, .hang-view.decorating #pipQuest,
+  .hang-view.playing #questCard, .hang-view.racing #questCard, .hang-view.chesting #questCard { display: none; }
+  #coinNote .coin-more { margin-left: 4px; padding: 1px 7px; border: 0; border-radius: 99px; background: #7a3fe4; color: #fff; font: inherit; font-weight: 900; cursor: pointer; }
+  #pipQuest i { position: absolute; top: -10px; left: -6px; font-size: 20px; font-style: normal; }
+  #questCard .gift-row.three { grid-template-columns: 1.3fr 1.3fr 1fr; }
+  #questCard button.quiz { display: grid; background: #ffe9a8; color: #5c3b00; box-shadow: 0 3px 0 #e0b84a; line-height: 1.1; }
+  #questCard button.quiz small { font-size: 12px; font-weight: 800; }
+  #questCard .quest-or { margin: 8px 0 6px; padding-top: 8px; border-top: 2px dashed #e3d6f7; font-size: 15px; font-weight: 800; }
+  /* 🔮 Pip's Quiz */
+  .quiz-sheet { position: fixed; inset: 0; z-index: 62; display: grid; place-items: center; padding: 8px; background: rgba(27, 21, 48, .72); }
+  .quiz-card { position: relative; width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 10px 16px 14px; border-radius: 20px; background: #fffdf6; color: #3b1f6b;
+               box-shadow: 0 10px 0 #4a1f9a; animation: party-in .45s cubic-bezier(.3, 1.6, .5, 1); }
+  body.calm .quiz-card { animation: none; }
+  .quiz-card h3 { margin: 0; font-size: 20px; color: #7a3fe4; }
+  .quiz-card .quiz-dots { display: flex; gap: 5px; margin: 4px 0 6px; }
+  .quiz-card .quiz-dots i { width: 16px; height: 16px; border-radius: 50%; background: #e3d6f7; font-style: normal; font-size: 11px; line-height: 16px; text-align: center; }
+  .quiz-card .quiz-dots i.now { outline: 3px solid #7a3fe4; }
+  .quiz-card .quiz-dots i.yes { background: #2fbf71; color: #fff; }
+  .quiz-card .quiz-dots i.no { background: #ff8f9f; color: #fff; }
+  .quiz-card .quiz-ask { margin: 0 0 6px; font-size: 18px; font-weight: 900; line-height: 1.25; }
+  .quiz-card .quiz-job { margin: -2px 0 6px; font-size: 14px; font-weight: 700; color: #5b5470; }
+  .quiz-code { margin: 0 0 8px; padding: 6px 0; border-radius: 12px; background: #1d1730; font: 15px/20px var(--mono); }
+  .quiz-code > * { display: flex; gap: 10px; width: 100%; padding: 1px 10px; border: 0; background: none; color: #f4f0ff; font: inherit; text-align: left; white-space: pre; }
+  .quiz-code > * b { min-width: 16px; color: #8a83a8; font-weight: 400; text-align: right; }
+  .quiz-code button { cursor: pointer; }
+  .quiz-code button:hover:not(:disabled) { background: #3a2f5c; }
+  .quiz-code .bug-yes { background: #1f6b4a; }
+  .quiz-code .bug-no { background: #8c1f3a; }
+  .quiz-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+  .quiz-picks button, .quiz-go { min-height: 44px; padding: 6px 10px; border: 0; border-radius: 13px; background: #f3eef8; color: #3b1f6b; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #d8c9ef; }
+  .quiz-picks button.yes { background: #2fbf71; color: #fff; }
+  .quiz-picks button.no { background: #ff8f9f; color: #fff; }
+  .quiz-go { width: 100%; margin-top: 8px; background: #7a3fe4; color: #fff; box-shadow: 0 3px 0 #4a1f9a; }
+  .quiz-said { margin: 8px 0 0; padding: 5px 10px; border-radius: 12px; font-size: 17px; font-weight: 900; }
+  .quiz-said.yes { background: #d9ffe3; color: #0d6b2f; }
+  .quiz-said.no { background: #ffe3e8; color: #8c1f3a; }
+  .quiz-said small { display: block; font-size: 14px; font-weight: 700; color: #3b1f6b; }
+  .quiz-end { margin: 6px 0; font-size: 22px; font-weight: 900; text-align: center; }
+  .quiz-x { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 22px; cursor: pointer; }
+  .gem-step { display: inline-block; margin-left: 4px; font-size: 13px; font-weight: 800; color: #5b2bb0; }
+  #winStars .gem-big { font-size: 64px; }
+  .win-lines { margin: 0 0 6px; padding: 5px 10px; border-radius: 12px; font-size: 22px; font-weight: 900; text-align: center; color: #fff;
+    background: linear-gradient(90deg, #2f6fe4, #7a3fe4, #ff5fa2); animation: joy-pop .5s .5s ease-out both; }
+  body.calm .win-lines { animation: none; }
+  .win-more { margin: 0 0 6px; font-size: 15px; font-weight: 800; text-align: center; color: #2c5352; }
   #dailyGift { position: absolute; right: 10px; top: 10px; z-index: 26; display: grid; justify-items: center; gap: 0; padding: 7px 12px;
                border: 3px solid #fff; border-radius: 16px; background: #ff8fc7; color: #fff; font: inherit; font-size: 26px; line-height: 1.05;
                box-shadow: 0 4px 0 #d9477e, 0 6px 18px #2c535233; cursor: pointer; animation: daily-bob 1.6s ease-in-out infinite; }
@@ -1376,6 +1445,8 @@
         <div id="hangBanner" role="status" hidden></div>
         <div id="weddingCard" role="dialog" aria-modal="false" aria-label="Wedding" hidden></div>
         <div id="giftCard" role="dialog" aria-modal="false" aria-label="A present" hidden></div>
+        <button id="pipQuest" type="button" hidden aria-label="Pip has a mission for you"><canvas id="pipQuestPic" aria-hidden="true"></canvas><b aria-hidden="true">❗</b><i id="pipQuiz" aria-hidden="true" hidden>🔮</i><small>Mission!</small></button>
+        <div id="questCard" role="dialog" aria-modal="false" aria-label="Pip's mission" hidden></div>
         <button id="dailyGift" type="button" hidden>🎁 <b>A surprise for you!</b><small>Tap to open</small></button>
         <div id="housePlan" role="dialog" aria-modal="false" aria-label="House plan" hidden>
           <div class="plan-bar"><b id="planTitle">🏗️ My house</b><span id="planTip"></span>

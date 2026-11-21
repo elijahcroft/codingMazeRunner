@@ -5779,6 +5779,8 @@ PIXEL_BADGES = {
     "all": ("🏆", "Star of the Show", "Get all the stars in the game"),
     "remix": ("🎨", "Remixer", "Do a Your turn: change a mission's code your own way"),
     "fix": ("🐞", "Bug Squasher", "Do a Fix it: find and fix the bug in Pip's code"),
+    "coder": ("💻", "Real Coder", f"Write {pixel.LINES_BADGE} lines of code in missions"),
+    "master": ("💎", "Code Master", f"Master {pixel.MASTER_BADGE} missions: 3 stars, Your turn and Fix it"),
     "show": ("🎬", "Show Maker", "Make a show of your own on the Free stage, 5 steps or more"),
     "showtime": ("🎤", "Showtime", "Perform your Free stage show in the Hang out"),
     "mural": ("🖼️", "Mural Maker", "Paint 10 squares on the class mural"),
@@ -5906,10 +5908,8 @@ def pixel_pay(p, coins, play=True, level=True):
     is for the prize wheel's own coins, which don't count towards a level."""
     entry = pixel_entry(p)
     if play:
-        day, today = entry.setdefault("play_day", ["", 0]), time.strftime("%Y-%m-%d", time.localtime(time.time()))
-        if day[0] != today:
-            day[:] = [today, 0]
-        coins = max(0, min(coins, pixel.PLAY_COINS_DAY - day[1]))
+        day = pixel_play_day(entry)
+        coins = max(0, min(coins, pixel_play_cap(entry) - day[1]))
         day[1] += coins
     entry["coins"] += coins
     if level and coins > 0:
@@ -5986,6 +5986,72 @@ def pixel_spin(p):
     pixel_save_soon()
     return {"ok": True, "prize": prize, "coins": entry["coins"], "gifts": pixel_owned(entry),
             "eggs": entry["eggs"], "lv": pixel_level_view(entry)}
+
+
+def pixel_quiz_today(p):
+    """🔮 Today's quiz for a student, picked the first time it's asked for today, or None."""
+    entry, today = pixel_entry(p), pixel_day_name()
+    q = entry.get("quiz")
+    if not isinstance(q, dict) or q.get("day") != today:
+        finished = [k for k, stars in entry["solved"].items() if (stars or [False])[0]]
+        keys = pixel.quiz_pick(finished, random.Random(f"{today}:{p['id']}"))
+        if not keys:
+            return None
+        q = entry["quiz"] = {"day": today, "keys": keys, "got": [None] * len(keys)}
+    return q
+
+
+def pixel_quiz_left(p):
+    """How many of today's quiz questions are still to answer (0 if there's no quiz)."""
+    q = pixel_quiz_today(p)
+    return sum(g is None for g in q["got"]) if q else 0
+
+
+def pixel_quiz_teacher(entry):
+    """For the teacher: today's quiz as [right, answered, questions], or None if not started today."""
+    q = entry.get("quiz")
+    if not isinstance(q, dict) or q.get("day") != pixel_day_name():
+        return None
+    return [sum(g is True for g in q["got"]), sum(g is not None for g in q["got"]), len(q["got"])]
+
+
+def pixel_quiz_view(q):
+    return {"questions": [pixel.quiz_question(kind, key) for kind, key in q["keys"]], "got": q["got"],
+            "coins": pixel.QUIZ_COINS, "all": pixel.QUIZ_ALL}
+
+
+def pixel_quiz(p, data):
+    """🔮 Pip's Quiz. With no answer it says today's questions; with one it marks it, once."""
+    q = pixel_quiz_today(p)
+    if not q:
+        return {"error": f"Finish {pixel.QUIZ_AFTER} missions and Pip will have a quiz for you!"}
+    n, choice = data.get("n"), data.get("choice")
+    if n is None:
+        return {"quiz": pixel_quiz_view(q)}
+    if type(n) is not int or not 0 <= n < len(q["keys"]) or type(choice) is not int:
+        return {"error": "Pick an answer."}
+    if q["got"][n] is not None:
+        return {"error": "You answered that one already.", "quiz": pixel_quiz_view(q)}
+    kind, key = q["keys"][n]
+    right, answer, why = pixel.quiz_check(kind, key, choice)
+    q["got"][n] = right
+    coins = pixel.QUIZ_COINS if right else 0
+    finished = all(g is not None for g in q["got"])
+    perfect = finished and all(q["got"])
+    if perfect:
+        coins += pixel.QUIZ_ALL
+        pixel_feed_add(f"🔮 {p['name']} got every question right in Pip's Quiz!")
+    if finished:
+        day, kid = pixel_day(), pixel_day_kid(p)
+        kid["quiz"] = kid.get("quiz", 0) + 1
+        day["quizzes"] = day.get("quizzes", 0) + 1
+        if perfect:
+            kid["quiz_perfect"] = kid.get("quiz_perfect", 0) + 1
+            day["quiz_perfect"] = day.get("quiz_perfect", 0) + 1
+    paid = pixel_pay(p, coins, play=False) if coins else 0
+    pixel_save_soon()
+    return {"right": right, "answer": answer, "why": why, "coins": paid, "perfect": perfect, "finished": finished,
+            "quiz": pixel_quiz_view(q), "total": pixel_entry(p)["coins"], "lv": pixel_level_view(pixel_entry(p))}
 
 
 def pixel_has(entry, key):
@@ -6603,7 +6669,7 @@ def pixel_state(p):
     pixel_day_touch(p)
     frontier = pixel_frontier(entry)
     return {"you": {"name": p["name"]}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry),
-            "pay": [pixel.COINS_FIRST, pixel.COINS_STAR],
+            "pay": [pixel.COINS_FIRST, pixel.COINS_STAR], "play_more": pixel.PLAY_PER_MISSION, "quiz_left": pixel_quiz_left(p), "master_coins": pixel.MASTER_COINS,
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
@@ -6667,6 +6733,21 @@ def pixel_level(entry, key):
                      {"ask": lv["guess"][0], "choices": lv["guess"][1], "coins": pixel.GUESS_COINS}}
 
 
+def pixel_lines(entry):
+    """💻 Lines of code written in missions so far. Older saves start from the code they kept."""
+    if "lines" not in entry:
+        entry["lines"] = sum(pixel.code_lines(code) for key, code in entry["code"].items()
+                             if key in pixel.LEVEL_BY_KEY and (entry["solved"].get(key) or [False])[0])
+    return entry["lines"]
+
+
+def pixel_mastered(entry, key):
+    """💎 A mission is mastered with all 3 stars, its Your turn and its Fix it (if it has one)."""
+    lv = pixel.LEVEL_BY_KEY[key]
+    return (all(entry["solved"].get(key) or [False]) and key in entry["remixed"]
+            and (not lv["fix"] or key in entry["fixed"]))
+
+
 def pixel_memory_lines(entry, key):
     """🧠 The lines of this mission's guide the student types from memory."""
     finished = [k for k, stars in entry["solved"].items() if (stars or [False])[0]]
@@ -6684,6 +6765,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
     before = pixel_stars(entry)
     needed = pixel_hang_needs(entry)
     old = entry["solved"].get(key, [False] * 3)
+    was_mastered = pixel_mastered(entry, key)
     entry["solved"][key] = [a or b for a, b in zip(old, out["stars"])]
     entry["code"][key] = code
     entry["last_error"] = out["error"] or ""
@@ -6718,6 +6800,19 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
             rewards["memory"] = min(memory, len(pixel_memory_lines(entry, key)))
             entry["memory"] = entry.get("memory", 0) + rewards["memory"]
             kid["memory"] = kid.get("memory", 0) + rewards["memory"]
+            day["memory"] = day.get("memory", 0) + rewards["memory"]
+        pixel_play_day(entry)[2] += 1          # 🎮 and the games pay a bit more today
+        fresh = "lines" not in entry                 # an old save counts from its kept code, this one included
+        had = pixel_lines(entry) - (pixel.code_lines(code) if fresh else 0)
+        entry["lines"] = had + pixel.code_lines(code)
+        rewards["lines"] = entry["lines"]
+        passed = [m for m in pixel.LINES_MILESTONES if had < m <= entry["lines"]]
+        if passed:
+            rewards["lines_milestone"] = passed[-1]
+            pixel_feed_add(f"💻 {p['name']} has written {passed[-1]} lines of code!")
+        if entry["lines"] >= pixel.LINES_BADGE:
+            pixel_badge(p, "coder", earned)
+        rewards["play_more"] = pixel.PLAY_PER_MISSION
         hang_fill(pixel.MISSION_POINTS)
         # 🥚 The last mission of a chapter: an egg to hatch, so coding leads to pets.
         whole = all((entry["solved"].get(lv["key"]) or [False])[0] for lv in pixel.LEVELS if lv["chapter"] == chapter)
@@ -6766,12 +6861,21 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
         entry["guessed"].append(key)
         right = guess == lv["guess"][2]
         rewards["guess"] = {"right": right, "answer": lv["guess"][1][lv["guess"][2]]}
+    mastered = not was_mastered and pixel_mastered(entry, key)
+    if mastered:
+        rewards["mastered"] = True
+        day["mastered"] = day.get("mastered", 0) + 1
+        kid["mastered"] = kid.get("mastered", 0) + 1
+        pixel_feed_add(f"💎 {p['name']} mastered {lv['name']}!")
+        if sum(pixel_mastered(entry, k) for k in pixel.LEVEL_ORDER) >= pixel.MASTER_BADGE:
+            pixel_badge(p, "master", earned)
     gained = pixel_stars(entry) - before
     day["stars"] += gained
     kid["stars"] += gained
     pay = (pixel.COINS_STAR * gained + (pixel.COINS_FIRST if first else 0)
            + (pixel.REMIX_COINS if remixed else 0) + (pixel.GUESS_COINS if right else 0)
-           + (pixel.FIX_COINS if fixed else 0) + pixel.MEMORY_COINS * rewards.get("memory", 0))
+           + (pixel.FIX_COINS if fixed else 0) + pixel.MEMORY_COINS * rewards.get("memory", 0)
+           + (pixel.MASTER_COINS if mastered else 0))
     if pay and random.random() < pixel.LUCKY_CHANCE:
         pay *= 2
         rewards["lucky"] = True
@@ -8482,7 +8586,7 @@ def room_view(p, after, watch=0):
                                and q["pixel"]["day_jobs"].get("paid"))
     if p:
         entry = pixel_entry(p)
-        out.update(coins=entry["coins"], play_left=pixel.PLAY_COINS_DAY - pixel_play_today(entry),
+        out.update(coins=entry["coins"], play_left=pixel_play_cap(entry) - pixel_play_today(entry),
                    owned=pixel_owned(entry), progress=pixel_progress(entry), jobs=day_jobs_view(entry),
                    stuff=entry["stuff"], news=int(entry.get("news", 0) >= pixel.NEWS), shop_nudge=pixel_shop_nudge(entry),
                    lv=pixel_level_view(entry))
@@ -8522,6 +8626,23 @@ def room_view(p, after, watch=0):
     elif not whole:
         out["game_members"] = [sync_row(s, out["you"]) for s in here]
     return out
+
+
+def pixel_play_day(entry):
+    """Today's [date, play coins so far, missions finished] for a student, started fresh each day."""
+    day, today = entry.setdefault("play_day", ["", 0]), time.strftime("%Y-%m-%d", time.localtime(time.time()))
+    if day[0] != today:
+        day[:] = [today, 0, 0]
+    while len(day) < 3:
+        day.append(0)
+    return day
+
+
+def pixel_play_cap(entry):
+    """🎮 How many play coins the Hang out pays today: more for each mission finished today."""
+    day = entry.get("play_day") or ["", 0]
+    today = time.strftime("%Y-%m-%d", time.localtime(time.time()))
+    return pixel.PLAY_COINS_DAY + pixel.PLAY_PER_MISSION * (day[2] if day[0] == today and len(day) > 2 else 0)
 
 
 def pixel_play_today(entry):
@@ -11157,6 +11278,17 @@ def pixel_recap_shoutouts(day, kids):
     def most(key):
         return max(kids.items(), key=lambda kv: kv[1].get(key, 0), default=None)
 
+    # 🧠 Learning first: what students remembered, read and mastered.
+    best = most("mastered")
+    if best and best[1].get("mastered", 0):
+        n = best[1]["mastered"]
+        offer("💎", best[0], "{name} mastered " + str(n) + " mission" + ("s" if n != 1 else "") + " today 💎")
+    best = most("memory")
+    if best and best[1].get("memory", 0) >= 2:
+        offer("🧠", best[0], "{name} typed " + str(best[1]["memory"]) + " lines from memory today 🧠")
+    best = most("quiz_perfect")
+    if best and best[1].get("quiz_perfect", 0):
+        offer("🔮", best[0], "{name} got every question right in Pip's Quiz 🔮")
     chapters = {ch["key"]: ch for ch in pixel.CHAPTERS}
     for key in [k for k in day.get("chapters", []) if k in chapters][:2]:
         pid = (day.get("first_chapter") or {}).get(key)
@@ -11243,7 +11375,8 @@ def pixel_recap_view():
             "chapters": chapters, "turns": day.get("turns", 0), "fixes": day.get("fixes", 0),
             "games": games, "shows": day.get("shows", 0), "fish": day.get("fish", 0),
             "gems": day.get("gems", 0), "drawings": day.get("drawings", 0), "hatched": day.get("hatched", 0),
-            "levels": day.get("levels", 0), "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
+            "levels": day.get("levels", 0), "memory": day.get("memory", 0), "quizzes": day.get("quizzes", 0),
+            "quiz_perfect": day.get("quiz_perfect", 0), "mastered": day.get("mastered", 0), "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
             "shoutouts": pixel_recap_shoutouts(day, kids)}
 
 
@@ -11276,6 +11409,8 @@ def pixel_overview():
                      "runs_here": entry["runs"].get(key, 0), "last_error": entry["last_error"],
                      "turns": len(entry["remixed"]),
                      "fixes": len(entry["fixed"]),
+                     "memory": entry.get("memory", 0), "mastered": sum(pixel_mastered(entry, k) for k in entry["solved"] if k in pixel.LEVEL_BY_KEY),
+                     "quiz": pixel_quiz_teacher(entry),
                      "badges": len(entry["badges"]), "hang": not pixel_hang_needs(entry), "let_in": bool(entry.get("hang_let_in")), "move": bool(entry["move"]),
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
                      "jobs": sum(j["have"] >= j["need"] for j in day_jobs_view(entry)["list"]),
@@ -11536,6 +11671,8 @@ def pixel_post(path, data):
             return {"ok": True}
         if path == "/pixel/spin":          # 🎡 a level up's prize wheel
             return pixel_spin(p)
+        if path == "/pixel/quiz":          # 🔮 Pip's Quiz: today's questions, or one answer
+            return pixel_quiz(p, data)
         if path == "/pixel/save":
             pixel_day_touch(p)
             was = {d["key"] for d in entry["drawings"]}

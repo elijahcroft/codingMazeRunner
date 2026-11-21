@@ -111,7 +111,7 @@
   <h2>Who's where</h2>
   <div class="card scroll">
     <table>
-      <thead><tr><th>Name</th><th>Mission</th><th>Tries here</th><th>Stars</th><th title="Missions where they changed the code themselves, and 🐞 bugs they fixed">🎨 Your turns</th><th>Drawings</th><th>🎬 Show</th><th>Trophies</th><th>Hang out</th><th>Last problem</th></tr></thead>
+      <thead><tr><th>Name</th><th>Mission</th><th>Tries here</th><th>Stars</th><th title="Missions where they changed the code themselves, and 🐞 bugs they fixed">🎨 Your turns</th><th title="🧠 guide lines typed from memory (not copied key by key) · 💎 missions mastered (3 stars, Your turn and Fix it) · 🔮 today's quiz, right of answered">🧠 Learning</th><th>Drawings</th><th>🎬 Show</th><th>Trophies</th><th>Hang out</th><th>Last problem</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <p id="none" style="margin:8px 0 0;color:var(--soft)" hidden>Nobody has opened Pixel Pals yet.</p>
@@ -228,6 +228,13 @@ async function refresh() {
   $("classBar").style.width = Math.min(100, meter.points / meter.goal * 100) + "%";
   $("classGoal").textContent = `A finished mission adds 2, and a My Move adds 1. ${meter.next ? `The next party brings: ${meter.next}.` : "Every full meter is a party."} The class has ${data.stars} stars.`;
   $("none").hidden = data.students.length > 0;
+  function learnCell(s) {
+    const bits = [];
+    if (s.memory) bits.push(`<span title="Guide lines typed from memory">🧠 ${s.memory}</span>`);
+    if (s.mastered) bits.push(`<span title="Missions mastered">💎 ${s.mastered}</span>`);
+    if (s.quiz) bits.push(`<span title="Today's quiz: right of answered">🔮 ${s.quiz[0]}/${s.quiz[1]}</span>`);
+    return bits.join(" · ");
+  }
   classRows = data.students;
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
@@ -235,7 +242,7 @@ async function refresh() {
       <td><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${esc(s.name)}</td>
       <td>${esc(s.level_name)}<br><small style="color:var(--soft)">${esc(s.chapter)}</small></td>
       <td>${s.misses >= 3 ? `<b style="color:var(--warn)">${s.misses} misses</b>` : s.runs_here}</td>
-      <td>${s.stars}</td><td>${s.turns}${s.fixes ? ` · 🐞 ${s.fixes}` : ""}</td><td>${s.drawings}</td>
+      <td>${s.stars}</td><td>${s.turns}${s.fixes ? ` · 🐞 ${s.fixes}` : ""}</td><td>${learnCell(s)}</td><td>${s.drawings}</td>
       <td>${s.free_show ? `<button class="btn" data-big-show="${esc(s.name)}">🎬 Big screen</button>` : ""}</td>
       <td>${s.badges}</td><td>${s.hang ? hangCell(data.room.people[s.name], s.move) + (s.jobs ? `<br><small title="Today's jobs done">🎯 ${s.jobs} of 3</small>` : "") + (s.chests ? ` <small title="Chests coded open today">🧰 ${s.chests}</small>` : "") : ""}${data.room.open && (data.room.people || {})[s.name] ? ` <button class="btn" data-birthday="${esc(s.name)}">🎂 Birthday!</button>` : ""}${s.let_in ? ` <button class="btn" data-let-in="${esc(s.name)}" data-on="">Lock again</button>`
         : s.hang ? "" : `<button class="btn" data-let-in="${esc(s.name)}" data-on="1">🔓 Let in</button>`}</td>

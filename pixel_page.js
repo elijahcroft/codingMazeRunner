@@ -94,7 +94,8 @@ function currentPal() {
   return S.drawings.find(d => d.key === S.pal) || S.pip;
 }
 function showStars() {
-  $("starCount").textContent = `★ ${S.stars} / ${S.max_stars} · 🪙 ${S.hang.coins}`;
+  const gems = S.chapters ? gemCount() : 0;
+  $("starCount").textContent = `★ ${S.stars} / ${S.max_stars}${gems ? ` · 💎 ${gems}` : ""} · 🪙 ${S.hang.coins}`;
   Joy.sync(S.lv);                // ⭐ the level ring, and 🪙 coins flying in for anything new
   Joy.coinsNow(S.hang.coins);
 }
@@ -221,6 +222,7 @@ async function openMission(key) {
   drawGoals(data.best);
   paintYourTurn();
   setCode(recall(codeKey(key)) ?? data.code ?? "");
+  memRestore();
   buildChips(data.commands, data.new, data.python, data.fresh_python);
   verdict(null);
   $("caption").textContent = "Press Show time! to see your code run.";
@@ -321,7 +323,30 @@ function paintYourTurn() {
   box.innerHTML = remixOn
     ? `<p>🎨 Your turn: ${fmt(t.ask)}</p><p class="turn-hint">No guide this time. Change the code yourself, then press <b>▶ Show time!</b></p>` +
       (remixHint ? `<p class="turn-hint">💡 ${fmt(t.hint)}</p>` : `<button class="btn" data-remix-hint="1">💡 Where do I change it?</button>`)
-    : `<p>🎨 Your turn: ${fmt(t.ask)}</p><button class="btn main" data-remix="1">Try it! +${t.coins} 🪙</button>`;
+    : `<p>🎨 Your turn: ${fmt(t.ask)}</p><button class="btn main" data-remix="1">Try it! +${t.coins} 🪙</button>${gemStep()}`;
+}
+// ---- 💎 Mastered: all 3 stars, Your turn and Fix it on one mission --------------------------------
+function masteredLevel(l) { return l.stars.every(Boolean) && l.remixed && l.fixed !== false; }
+function gemCount() { return S.chapters.flatMap(c => c.levels).filter(masteredLevel).length; }
+/** How far this mission is from its 💎, said next to the Your turn and Fix it buttons. */
+function gemStep() {
+  if (!view || view.free || !view.best[0]) return "";
+  const steps = [view.best.every(Boolean), view.remix.done, !view.fix || view.fix.done], got = steps.filter(Boolean).length;
+  return got === 3 ? "" : ` <span class="gem-step">💎 ${got} of 3 for this mission's gem${S.master_coins ? ` (+${S.master_coins} 🪙)` : ""}</span>`;
+}
+function masteredCard() {
+  const name = view ? view.name : "";
+  $("winTitle").textContent = "💎 Mastered! 💎";
+  $("winStars").innerHTML = `<span class="on gem-big">💎</span>`;
+  $("winBody").innerHTML = `<p class="win-memory">You mastered <b>${esc(name)}</b>! +${S.master_coins} 🪙</p>
+    <p class="guess-said">3 stars ✓ · Your own change ✓ · Bug fixed ✓<br>That's ${gemCount()} 💎 so far. Real coders practise like this!</p>`;
+  const order = S.chapters.flatMap(c => c.levels), next = order.find(l => l.open && !l.stars[0]);
+  $("winDo").innerHTML = next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : `<button class="btn main" id="winClose2">Yay!</button>`;
+  $("winClose2")?.addEventListener("click", () => { $("win").hidden = true; });
+  $("win").hidden = false;
+  confettiBurst();
+  StageSFX.play("jackpot");
+  Joy.party(120);
 }
 function startRemix() {
   fixOn = false;
@@ -345,7 +370,7 @@ function extraButton() {
 let fixOn = false, fixHint = false;
 function fixCard() {
   const f = view.fix;
-  if (!fixOn) return `<p>🐞 Fix it: ${fmt(f.ask)}</p><button class="btn main" data-fix="1">Fix Pip's code +${f.coins} 🪙</button>`;
+  if (!fixOn) return `<p>🐞 Fix it: ${fmt(f.ask)}</p><button class="btn main" data-fix="1">Fix Pip's code +${f.coins} 🪙</button>${gemStep()}`;
   return `<p>🐞 Fix it: ${fmt(f.ask)}</p><p class="turn-hint">Find the bug in the code and fix it, then press <b>▶ Show time!</b></p>` +
     (fixHint ? `<p class="turn-hint">💡 ${fmt(f.hint)}</p>` : `<button class="btn" data-fix-hint="1">💡 Where's the bug?</button>`) +
     ` <button class="btn" data-fix-reset="1">↩ Pip's code again</button>`;
@@ -704,6 +729,18 @@ function coachSpeech() {
 // the line back into keys. Each line done without peeking pays a little on a first finish.
 let memLines = {}, memDone = new Set(), memPeeked = new Set(), memOops = "", memTries = 0;
 function memReset() { memLines = {}; memDone = new Set(); memPeeked = new Set(); memOops = ""; memTries = 0; }
+// Coming back to a half-typed mission: lines already typed from memory still count as typed
+// (but aren't paid again), so the guide carries on from where they were.
+function memRestore() {
+  if (!view.coach || !view.memory) return;
+  const lines = $("code").value.split("\n");
+  for (let i = 0; i < Math.min(lines.length, view.coach.length); i++) {
+    const want = view.coach[i][0], indent = /^ */.exec(want)[0], done = i < lines.length - 1 || i === view.coach.length - 1;
+    if (memOn(i) && done && lines[i].startsWith(indent) && lines[i].trim() && !memMatch(lines[i].trim(), want.trim())) memLines[i] = indent + lines[i].trim();
+    else if (lines[i] !== (memLines[i] ?? want) && done) break;
+  }
+  updateEditor();
+}
 function memOn(i) { return !!view.memory && view.memory.includes(i) && !memPeeked.has(i); }
 /** The guide line being typed from memory right now, or -1. */
 function memAt() {
@@ -819,6 +856,14 @@ function paintMemory(box, names, at) {
     (memOops ? `<p class="coach-oops" role="status">${fmt(memOops)}</p>` : "") +
     `<div class="coach-row"><button class="btn${memTries >= 2 ? " main" : ""}" data-coach="peek">👀 Peek at the keys</button><span class="mem-pay">+${view.memory_coins} 🪙 a line if you don't peek</span></div>`;
 }
+// 💻 Passing 10, 25, 50, 100... lines of code written in missions.
+function linesWin(r) {
+  if (!r.lines_milestone) return "";
+  return `<p class="win-lines">💻 ${r.lines_milestone} lines of code! You're a real coder!</p>`;
+}
+function playMoreWin(r) {
+  return r.play_more && !S.hang.needs ? `<p class="win-more">🎮 Games in the Hang out pay +${r.play_more} more today!</p>` : "";
+}
 function memoryWin(r) {
   if (!r.memory) return "";
   return `<p class="win-memory">🧠 ${r.memory} line${r.memory === 1 ? "" : "s"} from memory! +${r.memory * view.memory_coins} 🪙</p>`;
@@ -918,6 +963,7 @@ async function runShow() {
   paintCoach();
   if (out.rewards.guess) $("verdict").insertAdjacentHTML("afterbegin", guessLine(out.rewards.guess));
   guessPick = null;
+  if (out.rewards.mastered) setTimeout(masteredCard, PalStage.calm ? 0 : 900);
   if (out.rewards.first) celebrate(out.rewards);
   else if (out.rewards.gained) { flyStars(out.rewards.gained); showRewards(out.rewards); }
   else showRewards(out.rewards);
@@ -1109,13 +1155,14 @@ function celebrate(r) {
   winRow++;
   $("winTitle").textContent = mode === "m1" ? "Your own move!" : r.hang_opened ? "The Hang out is open!" : "You did it!";
   $("winStars").innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? "on" : ""}" style="animation-delay:${i * 180}ms">★</span>`).join("");
-  $("winBody").innerHTML = luckyLine(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "");
+  $("winBody").innerHTML = luckyLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r);
   $("winDo").innerHTML = "";
   $("win").hidden = false;
   confettiBurst();
   StageSFX.play("fanfare");
   if (winRow >= 2) setTimeout(() => StageSFX.climb(Math.min(14, winRow * 2)), 900);
   if (r.lucky || r.rush) setTimeout(() => StageSFX.play("jackpot"), 600);
+  if (r.lines_milestone) setTimeout(() => { StageSFX.play("levelup"); Joy.party(90); }, 1200);
   if (r.gained) flyStars(r.gained);
   if ((r.badges && r.badges.length) || r.coins) showRewards({badges: r.badges, coins: r.coins});
   if (r.eggs) S.hang.eggs = r.eggs;
@@ -1123,7 +1170,7 @@ function celebrate(r) {
     `<p class="guess-said win-egg">🥚 You finished the whole chapter! A ${esc(r.egg_name.toLowerCase())} for you. Hatch it in the Hang out: 🐾 Pets.</p>`); };
   const after = () => { eggNote(); return r.move ? showMoveNames(r) : ($("winDo").innerHTML = winButtons(r)); };
   if (!r.gift) { after(); return; }
-  $("winBody").innerHTML = luckyLine(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
+  $("winBody").innerHTML = luckyLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
   $("giftLater").addEventListener("click", after);
   $("giftOpen").addEventListener("click", () => {
@@ -1176,7 +1223,7 @@ function openMissions() {
       const n = l.stars.filter(Boolean).length;
       // 🪙 what's still to earn here: the first finish and each star not got yet
       const pay = S.pay && l.open ? (l.stars[0] ? 0 : S.pay[0]) + (3 - n) * S.pay[1] : 0;
-      return `<button class="lvl${l.key === mode ? " here" : ""}" data-mission="${esc(l.key)}" ${l.open ? "" : "disabled"}>${l.open ? "" : "🔒 "}${esc(l.name)}${l.remixed ? " 🎨" : ""}${l.fixed ? " 🐞" : ""}<span class="${n ? "" : "none"}">${"★".repeat(n)}${"☆".repeat(3 - n)}${pay ? ` <b class="lvl-pay">🪙 ${pay}</b>` : ""}</span></button>`;
+      return `<button class="lvl${l.key === mode ? " here" : ""}" data-mission="${esc(l.key)}" ${l.open ? "" : "disabled"}>${l.open ? "" : "🔒 "}${esc(l.name)}${masteredLevel(l) ? " 💎" : `${l.remixed ? " 🎨" : ""}${l.fixed ? " 🐞" : ""}`}<span class="${n ? "" : "none"}">${"★".repeat(n)}${"☆".repeat(3 - n)}${pay ? ` <b class="lvl-pay">🪙 ${pay}</b>` : ""}</span></button>`;
     }).join("")}</div>`).join("") +
     `<h3>🎬 Free stage</h3><div class="lvls"><button class="lvl${mode === "free" ? " here" : ""}" data-mission="free" ${S.free_open ? "" : "disabled"}>${S.free_open ? "" : "🔒 "}Free stage<span class="none">${S.free_open ? "Any show you like" : "Finish My Move"}</span></button></div>`;
   $("trophies").innerHTML = S.badges.map(b =>

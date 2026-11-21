@@ -2486,6 +2486,18 @@ PET_KEYS = ("e1", "e2", "e3")      # 🐾 Pet Tricks went in after Dress Up (Nov
 REMIX_COINS = 15           # once per mission, for doing its Your turn
 GUESS_COINS = 5            # for a right first guess on a mission
 FIX_COINS = 15             # once per mission, for fixing Pip's bug
+MASTER_COINS = 20          # 💎 a mission mastered: 3 stars, its Your turn and its Fix it
+MASTER_BADGE = 5           # mastered missions for the 💎 Code Master trophy
+# 💻 Lines of code a student has written in missions (counted on each first finish, at most
+# LINES_MAX for one mission). Passing one of these is a big moment.
+LINES_MILESTONES = (10, 25, 50, 100, 200, 300, 500, 750, 1000)
+LINES_MAX = 30
+LINES_BADGE = 100
+
+
+def code_lines(code):
+    """How many lines of real code: not blank, not only a # note."""
+    return min(LINES_MAX, sum(1 for line in str(code).split("\n") if line.strip() and not line.strip().startswith("#")))
 
 # 🧠 From memory: once a student has finished a mission whose guide had a line of the
 # same shape (the same commands, Python words and pushed-in depth; any words, numbers
@@ -2526,6 +2538,53 @@ def memory_lines(key, finished):
             seen.update({line_shape(c[0]) for c in LEVEL_BY_KEY[k]["coach"]} - {None})
     return [i for i, (line, _) in enumerate(LEVEL_BY_KEY[key]["coach"])
             if line_shape(line) and seen[line_shape(line)] >= MEMORY_AFTER]
+
+
+# 🔮 Pip's Quiz: once a day, quick questions about code from missions the student has
+# finished. Reading code and saying what it does, and finding a bug by reading, are
+# what the guide can't do for them. Two "what will it do?" (from GUESSES, each checked
+# against a real run) and one "which line has the bug?" (from FIXES: the bug is the line
+# that differs from the guide's code). Each is answered once; right answers pay coding coins.
+QUIZ_GUESSES = 2
+QUIZ_BUGS = 1
+QUIZ_AFTER = 3             # missions finished before there's a quiz
+QUIZ_COINS = 5             # each right answer
+QUIZ_ALL = 10              # and all of them right
+
+
+def quiz_bug_lines(key):
+    """The line numbers (from 0) where Pip's buggy code for a mission differs from the guide's."""
+    bad, good = FIXES[key][1].split("\n"), LEVEL_BY_KEY[key]["reference"].split("\n")
+    return [i for i, (a, b) in enumerate(zip(bad, good)) if a != b]
+
+
+def quiz_pick(finished, rng):
+    """Today's questions for a student, as [kind, mission] pairs, or [] if too few are finished."""
+    done = [k for k in LEVEL_ORDER if k in set(finished)]
+    if len(done) < QUIZ_AFTER:
+        return []
+    guesses = rng.sample([k for k in done if k in GUESSES], min(QUIZ_GUESSES, sum(k in GUESSES for k in done)))
+    bugs = [k for k in done if k in FIXES and quiz_bug_lines(k)]
+    bugs = rng.sample([k for k in bugs if k not in guesses] or bugs, min(QUIZ_BUGS, len(bugs)))
+    return [["guess", k] for k in guesses] + [["bug", k] for k in bugs]
+
+
+def quiz_question(kind, key):
+    """What the page shows for one question (never the answer)."""
+    lv = LEVEL_BY_KEY[key]
+    if kind == "guess":
+        ask, choices, _ = GUESSES[key]
+        return {"kind": kind, "name": lv["name"], "code": lv["reference"], "ask": ask, "choices": choices}
+    return {"kind": kind, "name": lv["name"], "code": FIXES[key][1], "ask": FIXES[key][0], "job": lv["job"]}
+
+
+def quiz_check(kind, key, choice):
+    """(right?, the right answer, a few words on why)."""
+    if kind == "guess":
+        ask, choices, right = GUESSES[key]
+        return choice == right, right, f"It's: {choices[right]}"
+    lines = quiz_bug_lines(key)
+    return choice in lines, lines, FIXES[key][3]
 
 
 def _in_order(r, first, then):
@@ -2967,6 +3026,9 @@ COINS_FISH = 1
 COINS_NEW_FISH = 4         # more, the first time for each kind
 COINS_MURAL = 5            # 10 squares on the class mural, once a day
 PLAY_COINS_DAY = 40
+# 🎮 Each mission finished today lets the Hang out pay this many more play coins today,
+# so when the games stop paying, a mission is what opens more.
+PLAY_PER_MISSION = 20
 
 # ---- ⭐ Pal level and the 🎡 prize wheel -----------------------------------------------
 # Every coin a student earns also counts towards their pal's level (spending never takes

@@ -1,10 +1,13 @@
 """🧠 From memory: guide lines a student has typed the shape of before lose their keys."""
+import random
 import re
 import unittest
 
 import pixel
 import server
 from test_pixel import StudioOverHttp, drawing
+from test_pixel_more_fun import Room
+from test_pixel_turn import CHANGED
 
 
 def setUpModule():          # 🍀 no surprise double coins here: these count coins exactly
@@ -116,9 +119,251 @@ class MemoryOverHttp(unittest.TestCase):
         self.assertNotIn("memory", self.run_a2(me, 1)["rewards"])
 
 
+class PlayMore(Room):
+    def finish(self, p, key):
+        out = pixel.run_level(pixel.LEVEL_BY_KEY[key], pixel.LEVEL_BY_KEY[key]["reference"], pixel.PIP)
+        return server.pixel_record(p, key, pixel.LEVEL_BY_KEY[key]["reference"], out)
+
+    def used(self, p):
+        return server.pixel_play_today(server.pixel_entry(p))
+
+    def test_a_mission_finished_today_lets_the_games_pay_more_today(self):
+        self.assertEqual(server.pixel_pay(self.mia, 100), pixel.PLAY_COINS_DAY)
+        self.assertEqual(server.pixel_pay(self.mia, 5), 0)
+        rewards = self.finish(self.mia, "h1")             # (its "earn a star" job pays a few play coins too)
+        self.assertEqual(rewards["play_more"], pixel.PLAY_PER_MISSION)
+        left = pixel.PLAY_COINS_DAY + pixel.PLAY_PER_MISSION - self.used(self.mia)
+        self.assertGreater(left, 0)
+        self.assertEqual(server.pixel_pay(self.mia, 100), left)
+        self.assertEqual(server.pixel_pay(self.mia, 5), 0)
+
+    def test_finishing_a_mission_again_opens_nothing_more(self):
+        self.finish(self.mia, "h1")
+        self.assertNotIn("play_more", self.finish(self.mia, "h1"))
+        self.assertEqual(server.pixel_play_cap(server.pixel_entry(self.mia)), pixel.PLAY_COINS_DAY + pixel.PLAY_PER_MISSION)
+
+    def test_the_extra_is_for_today_only(self):
+        self.finish(self.mia, "h1")
+        self.day = "2026-11-17"
+        self.assertEqual(server.pixel_play_cap(server.pixel_entry(self.mia)), pixel.PLAY_COINS_DAY)
+        self.assertEqual(server.pixel_pay(self.mia, 100), pixel.PLAY_COINS_DAY)
+
+    def test_an_old_save_with_two_numbers_still_works(self):
+        server.pixel_entry(self.mia)["play_day"] = [self.day, 30]
+        self.assertEqual(server.pixel_pay(self.mia, 100), pixel.PLAY_COINS_DAY - 30)
+        self.finish(self.mia, "h1")
+        day = server.pixel_entry(self.mia)["play_day"]
+        self.assertEqual((day[0], day[2]), (self.day, 1))
+
+    def test_the_hang_out_says_how_many_play_coins_are_left(self):
+        server.pixel_pay(self.mia, 100)
+        self.finish(self.mia, "h1")
+        view = server.room_view(self.mia, -1)
+        self.assertEqual(view["play_left"], pixel.PLAY_COINS_DAY + pixel.PLAY_PER_MISSION - self.used(self.mia))
+        self.assertGreater(view["play_left"], 0)
+
+
+class QuizPicks(unittest.TestCase):
+    def test_every_bug_is_on_a_line_you_can_tap(self):
+        for key in pixel.FIXES:
+            with self.subTest(level=key):
+                lines = pixel.quiz_bug_lines(key)
+                self.assertTrue(lines)
+                self.assertLess(max(lines), len(pixel.FIXES[key][1].split("\n")))
+
+    def test_too_few_missions_means_no_quiz(self):
+        self.assertEqual(pixel.quiz_pick(["a1", "a2"], random.Random(1)), [])
+
+    def test_two_what_will_it_do_and_one_bug_all_from_finished_missions(self):
+        done = pixel.LEVEL_ORDER[:10]
+        for seed in range(30):
+            keys = pixel.quiz_pick(done, random.Random(seed))
+            self.assertEqual([k for k, _ in keys], ["guess", "guess", "bug"])
+            self.assertTrue(all(key in done for _, key in keys))
+            self.assertEqual(len({key for _, key in keys}), 3)
+
+    def test_a_question_never_gives_its_answer_away(self):
+        for kind, key in [["guess", "a2"], ["bug", "a3"]]:
+            q = pixel.quiz_question(kind, key)
+            self.assertNotIn("right", q)
+            self.assertNotIn("answer", q)
+
+
+class Quiz(Room):
+    def setUp(self):
+        super().setUp()
+        server.pixel_entry(self.mia)["solved"].update({k: [True] * 3 for k in ("h1", "h3")})
+
+    def answer(self, p, n, right=True):
+        q = server.pixel_entry(p)["quiz"]
+        kind, key = q["keys"][n]
+        good = pixel.GUESSES[key][2] if kind == "guess" else pixel.quiz_bug_lines(key)[0]
+        bad = (good + 1) % (len(pixel.GUESSES[key][1]) if kind == "guess" else 99)
+        if kind == "bug":
+            bad = next(i for i in range(9) if i not in pixel.quiz_bug_lines(key))
+        return server.pixel_quiz(p, {"n": n, "choice": good if right else bad})
+
+    def test_the_same_questions_all_day_and_new_ones_tomorrow(self):
+        first = server.pixel_quiz(self.mia, {})["quiz"]["questions"]
+        self.assertEqual(server.pixel_quiz(self.mia, {})["quiz"]["questions"], first)
+        self.assertEqual(len(first), pixel.QUIZ_GUESSES + pixel.QUIZ_BUGS)
+        self.day = "2026-11-17"
+        self.assertEqual(server.pixel_quiz(self.mia, {})["quiz"]["got"], [None] * 3)
+
+    def test_a_right_answer_pays_once_and_all_right_pays_a_bonus(self):
+        server.pixel_quiz(self.mia, {})
+        coins = server.pixel_entry(self.mia)["coins"]
+        out = self.answer(self.mia, 0)
+        self.assertTrue(out["right"])
+        self.assertEqual(out["coins"], pixel.QUIZ_COINS)
+        self.assertIn("error", self.answer(self.mia, 0))           # once only
+        self.answer(self.mia, 1)
+        last = self.answer(self.mia, 2)
+        self.assertTrue(last["perfect"])
+        self.assertEqual(last["coins"], pixel.QUIZ_COINS + pixel.QUIZ_ALL)
+        self.assertEqual(server.pixel_entry(self.mia)["coins"], coins + 3 * pixel.QUIZ_COINS + pixel.QUIZ_ALL)
+        self.assertTrue([f for f in server.pixel_feed if "Pip's Quiz" in str(f)])
+
+    def test_a_wrong_answer_says_the_right_one_and_pays_nothing(self):
+        server.pixel_quiz(self.mia, {})
+        out = self.answer(self.mia, 2, right=False)
+        self.assertFalse(out["right"])
+        self.assertEqual(out["coins"], 0)
+        self.assertTrue(out["why"])
+        self.assertEqual(out["quiz"]["got"], [None, None, False])
+
+    def test_quiz_coins_are_coding_coins_with_no_daily_limit(self):
+        server.pixel_pay(self.mia, 999)
+        server.pixel_quiz(self.mia, {})
+        self.assertEqual(self.answer(self.mia, 0)["coins"], pixel.QUIZ_COINS)
+
+    def test_nonsense_answers_are_refused(self):
+        server.pixel_quiz(self.mia, {})
+        for n, choice in ((5, 0), ("0", 0), (0, "1"), (0, None), (True, 0)):
+            with self.subTest(n=n, choice=choice):
+                self.assertIn("error", server.pixel_quiz(self.mia, {"n": n, "choice": choice}))
+
+    def test_a_student_with_too_few_missions_is_told_how_to_get_one(self):
+        ben = self.kid("Ben2")
+        server.pixel_entry(ben)["solved"].clear()
+        self.assertIn("error", server.pixel_quiz(ben, {}))
+        self.assertEqual(server.pixel_quiz_left(ben), 0)
+
+    def test_the_state_says_how_many_are_left(self):
+        self.assertEqual(server.pixel_state(self.mia)["quiz_left"], 3)
+        server.pixel_quiz(self.mia, {})
+        self.answer(self.mia, 1)
+        self.assertEqual(server.pixel_state(self.mia)["quiz_left"], 2)
+
+
+class Mastered(Room):
+    def record(self, p, key, code, fixing=False):
+        out = pixel.run_level(pixel.LEVEL_BY_KEY[key], code, pixel.PIP)
+        return server.pixel_record(p, key, code, out, fixing=fixing)
+
+    def master(self, p, key):
+        self.record(p, key, pixel.LEVEL_BY_KEY[key]["reference"])
+        self.record(p, key, CHANGED[key])
+        return self.record(p, key, pixel.LEVEL_BY_KEY[key]["reference"], fixing=True)
+
+    def test_stars_your_turn_and_fix_it_make_a_gem_with_a_bonus(self):
+        self.assertNotIn("mastered", self.record(self.mia, "h1", pixel.LEVEL_BY_KEY["h1"]["reference"]))
+        turn = self.record(self.mia, "h1", CHANGED["h1"])
+        self.assertTrue(turn["remixed"])
+        self.assertNotIn("mastered", turn)
+        last = self.record(self.mia, "h1", pixel.LEVEL_BY_KEY["h1"]["reference"], fixing=True)
+        self.assertTrue(last["fixed"])
+        self.assertTrue(last["mastered"])
+        self.assertEqual(last["coins"], pixel.FIX_COINS + pixel.MASTER_COINS)
+        self.assertTrue(server.pixel_mastered(server.pixel_entry(self.mia), "h1"))
+        self.assertTrue([f for f in server.pixel_feed if "mastered" in str(f)])
+
+    def test_the_fix_first_then_the_turn_works_too(self):
+        self.record(self.mia, "h1", pixel.LEVEL_BY_KEY["h1"]["reference"])
+        self.record(self.mia, "h1", pixel.LEVEL_BY_KEY["h1"]["reference"], fixing=True)
+        self.assertTrue(self.record(self.mia, "h1", CHANGED["h1"])["mastered"])
+
+    def test_a_gem_comes_once(self):
+        self.master(self.mia, "h1")
+        self.assertNotIn("mastered", self.record(self.mia, "h1", CHANGED["h1"]))
+
+    def test_my_move_has_no_fix_so_its_turn_is_enough(self):
+        entry = server.pixel_entry(self.mia)
+        entry["solved"]["m1"] = [True] * 3
+        entry["remixed"].append("m1")
+        self.assertTrue(server.pixel_mastered(entry, "m1"))
+
+    def test_five_gems_earn_the_code_master_trophy(self):
+        keys = ["a1", "a2", "a3", "h1", "h3"]
+        for key in keys[:-1]:
+            self.master(self.mia, key)
+        self.assertNotIn("master", server.pixel_entry(self.mia)["badges"])
+        last = self.master(self.mia, keys[-1])
+        self.assertIn("Code Master", [b["name"] for b in last["badges"]])
+
+
+class Recap(Quiz):
+    def test_the_recap_counts_memory_quizzes_and_gems_and_cheers_them(self):
+        out = pixel.run_level(pixel.LEVEL_BY_KEY["b2"], pixel.LEVEL_BY_KEY["b2"]["reference"], pixel.PIP)
+        server.pixel_entry(self.mia)["solved"].update({k: [True] * 3 for k in pixel.LEVEL_ORDER[:7]})
+        self.assertEqual(server.pixel_record(self.mia, "b2", pixel.LEVEL_BY_KEY["b2"]["reference"], out, memory=2)["memory"], 1)
+        server.pixel_quiz(self.mia, {})
+        for n in range(3):
+            self.answer(self.mia, n)
+        Mastered.master(self, self.ben, "h1")
+        r = server.pixel_recap_view()
+        self.assertGreaterEqual(r["memory"], 1)
+        self.assertEqual((r["quizzes"], r["quiz_perfect"], r["mastered"]), (1, 1, 1))
+        said = " ".join(s["text"] for s in r["shoutouts"])
+        self.assertIn("Pip's Quiz", said)
+        self.assertIn("mastered", said)
+
+    record = Mastered.record
+
+
+class LinesOfCode(Room):
+    def finish(self, p, key, code=None):
+        code = code or pixel.LEVEL_BY_KEY[key]["reference"]
+        out = pixel.run_level(pixel.LEVEL_BY_KEY[key], code, pixel.PIP)
+        return server.pixel_record(p, key, code, out)
+
+    def test_blank_lines_and_notes_do_not_count(self):
+        self.assertEqual(pixel.code_lines('say("hi")\n\n# a note\n  jump()\n'), 2)
+        self.assertEqual(pixel.code_lines("jump()\n" * 99), pixel.LINES_MAX)
+
+    def test_an_old_save_counts_the_code_it_kept(self):
+        entry = server.pixel_entry(self.mia)
+        entry["code"].update({k: pixel.LEVEL_BY_KEY[k]["reference"] for k in ("a1", "a2", "a3")})
+        self.assertEqual(server.pixel_lines(entry), 2 + 3 + 3)
+
+    def test_each_first_finish_adds_its_lines_once(self):
+        entry = server.pixel_entry(self.mia)
+        entry["lines"] = 5
+        out = self.finish(self.mia, "h1")
+        self.assertEqual(out["lines"], 5 + 3)
+        self.assertNotIn("lines", self.finish(self.mia, "h1"))
+        self.assertEqual(entry["lines"], 8)
+
+    def test_passing_a_milestone_is_a_moment_and_100_is_a_trophy(self):
+        entry = server.pixel_entry(self.mia)
+        entry["lines"] = 8
+        self.assertEqual(self.finish(self.mia, "h1")["lines_milestone"], 10)
+        entry["lines"] = 98
+        out = self.finish(self.mia, "h3")
+        self.assertEqual(out["lines_milestone"], 100)
+        self.assertIn("Real Coder", [b["name"] for b in out["badges"]])
+        self.assertTrue([f for f in server.pixel_feed if "100 lines of code" in str(f)])
+
+    def test_an_old_save_finishing_one_more_counts_it_once(self):
+        entry = server.pixel_entry(self.mia)
+        entry["code"].update({k: pixel.LEVEL_BY_KEY[k]["reference"] for k in ("a1", "a2", "a3")})
+        self.assertEqual(self.finish(self.mia, "h1")["lines"], 8 + 3)
+
+
 class ThePage(unittest.TestCase):
     def test_the_page_sends_the_count_and_shows_it_on_the_win_card(self):
-        js = open("pixel_page.js", encoding="utf-8").read()
+        with open("pixel_page.js", encoding="utf-8") as f:
+            js = f.read()
         self.assertIn("memory: memDone.size", js)
         self.assertIn("memoryWin(r)", js)
         self.assertIn('data-coach="peek"', js)

@@ -329,7 +329,8 @@ function paintCoins(data) {
   $("coinCount").textContent = S.hang.coins;
   // What they're ⭐ saving up for, and how close they are.
   const wish = S.hang.wish && S.hang.shop[S.hang.wish];
-  $("coinNote").textContent = coinsDone ? "All of today's play coins! Missions still pay." : "";
+  $("coinNote").innerHTML = coinsDone ? `🎮 Games are done paying today. <button class="coin-more" type="button" data-quest="open">💻 A mission: +${S.play_more || 20} more</button>` : "";
+  $("pipQuest").classList.toggle("hot", coinsDone);
   $("coinWish").hidden = !wish;
   if (wish) {
     $("coinWishName").textContent = `⭐ ${wish.name}: ${Math.min(S.hang.coins, wish.price)} / ${wish.price}`;
@@ -1040,6 +1041,117 @@ function paintNextMission() {
     ? `<b>🎨 Your turn: ${esc(next.name)}</b><small>Change the code your own way · +15 🪙</small>`
     : `<b>💻 Next mission: ${esc(next.name)}</b><small>Win up to 50 🪙${giftLeft ? " and a 🎁 gift box" : ""}</small>`;
 }
+// ---- 📜 Pip waits in a corner of the Hang out with the next thing to code, and its prize ----------
+function paintPipQuest() {
+  const b = $("pipQuest");
+  b.hidden = !nextCoding() && !S.quiz_left;
+  $("pipQuiz").hidden = !S.quiz_left;
+  if (!b.hidden && !b.dataset.drawn) { drawingInto($("pipQuestPic"), S.pip); b.dataset.drawn = "1"; }
+  $("questCard").hidden = true;
+}
+async function openPipQuest() {
+  const next = nextCoding(), card = $("questCard");
+  if (!next) { if (S.quiz_left) openQuiz(); return; }
+  PalStage.SFX.play("pop");
+  const level = next.free ? null : await get(`/pixel/level?id=${encodeURIComponent(me)}&level=${encodeURIComponent(next.key)}`).catch(() => null);
+  const prize = [], more = S.play_more || 20;
+  if (next.free) prize.push("🎬 Any show you like");
+  else if (next.turn || next.fix) prize.push(`🪙 +15`);
+  else {
+    const giftLeft = Object.entries(S.hang.catalog).some(([k, g]) => !g.class && !g.price && !g.goal && !S.hang.gifts.includes(k));
+    const mem = level && level.memory ? level.memory.length * level.memory_coins : 0;
+    prize.push(`🪙 up to ${(S.pay ? S.pay[0] + 3 * S.pay[1] : 50) + mem}`);
+    if (giftLeft) prize.push("🎁 a gift box");
+    prize.push(`🎮 games pay +${more} more today`);
+    if (level && level.memory && level.memory.length) prize.push(`🧠 ${level.memory.length} line${level.memory.length === 1 ? "" : "s"} from memory`);
+  }
+  const what = next.free ? "Make a show on the Free stage!" : next.fix ? `🐞 Fix the bug in ${esc(next.name)}` : next.turn ? `🎨 Your turn: ${esc(next.name)}` : `💻 ${esc(next.name)}`;
+  const job = next.free ? "Use everything you know, with stage toys." : next.fix ? "Pip's code has a bug. Can you find it?" : next.turn ? (level ? fmt(level.remix.ask) : "") : (level ? fmt(level.job) : "");
+  card.innerHTML = `<h3>📜 Pip has a mission for you!</h3><p class="quest-name">${what}</p><p class="quest-job">${job}</p>
+    <div class="quest-prize">${prize.map(t => `<span>${esc(t)}</span>`).join("")}</div>
+    <div class="gift-row${S.quiz_left ? " three" : ""}"><button class="main" type="button" data-quest="go">💻 Let's go!</button>` +
+    (S.quiz_left ? `<button class="quiz" type="button" data-quest="quiz">🔮 Quiz me!<small>${S.quiz_left} quick question${S.quiz_left === 1 ? "" : "s"}</small></button>` : "") +
+    `<button type="button" data-quest="later">Later</button></div>`;
+  card.hidden = false;
+}
+
+// ---- 🔮 Pip's Quiz: read some code and say what it does, or tap the line with the bug ----------
+let quiz = null;
+async function openQuiz() {
+  $("questCard").hidden = true;
+  const out = await post("/pixel/quiz", {id: me}).catch(() => null);
+  if (!out || !out.quiz) { if (out && out.error) tipFor(out.error, 5000); return; }
+  quiz = {data: out.quiz, at: out.quiz.got.findIndex(g => g === null), coins: 0, said: null};
+  if (quiz.at < 0) quiz.at = out.quiz.got.length;
+  document.querySelector(".quiz-sheet")?.remove();
+  const sheet = document.createElement("div");
+  sheet.className = "quiz-sheet";
+  sheet.innerHTML = `<div class="quiz-card" role="dialog" aria-label="Pip's Quiz"></div>`;
+  document.body.appendChild(sheet);
+  sheet.addEventListener("click", quizClick);
+  PalStage.SFX.play("pop");
+  paintQuiz();
+}
+function closeQuiz() {
+  document.querySelector(".quiz-sheet")?.remove();
+  quiz = null;
+  paintPipQuest();
+}
+function quizLines(q, said) {
+  return q.code.split("\n").map((line, i) => {
+    const mark = said && q.kind === "bug" ? (said.answer.includes(i) ? " bug-yes" : said.pick === i ? " bug-no" : "") : "";
+    const body = `<b>${i + 1}</b><span>${paintCode(line).slice(0, -1) || " "}</span>`;
+    return q.kind === "bug" ? `<button type="button" class="${mark}" data-qline="${i}"${said ? " disabled" : ""}>${body}</button>` : `<div>${body}</div>`;
+  }).join("");
+}
+function paintQuiz() {
+  const card = document.querySelector(".quiz-card");
+  if (!card || !quiz) return;
+  const qs = quiz.data.questions, got = quiz.data.got, n = qs.length;
+  const dots = `<div class="quiz-dots">${got.map((g, i) => `<i class="${g === true ? "yes" : g === false ? "no" : i === quiz.at ? "now" : ""}">${g === true ? "✓" : g === false ? "✗" : ""}</i>`).join("")}</div>`;
+  if (quiz.at >= n) {
+    const right = got.filter(Boolean).length, perfect = right === n;
+    card.innerHTML = `<button class="quiz-x" type="button" data-qdo="close" aria-label="Close">✖</button><h3>🔮 Pip's Quiz</h3>${dots}
+      <p class="quiz-end">${perfect ? "🌟 PERFECT! 🌟" : right ? `${right} of ${n} right!` : "Good try!"}</p>
+      <p class="quiz-ask" style="text-align:center">${perfect ? "You read code like a real coder!" : "Every quiz makes your coding brain stronger. A new one comes tomorrow!"}${quiz.coins ? ` +${quiz.coins} 🪙` : ""}</p>
+      <button class="quiz-go" type="button" data-qdo="close">Back to the Hang out</button>`;
+    return;
+  }
+  const q = qs[quiz.at], said = quiz.said;
+  const head = q.kind === "bug" ? `🐞 ${esc(q.ask)}` : `🔮 ${esc(q.ask)}`;
+  const picks = q.kind === "guess" ? `<div class="quiz-picks">${q.choices.map((c, i) =>
+      `<button type="button" data-qpick="${i}" class="${said ? (i === said.answer ? "yes" : i === said.pick ? "no" : "") : ""}"${said ? " disabled" : ""}>${esc(c)}</button>`).join("")}</div>` : "";
+  const result = !said ? "" : `<p class="quiz-said ${said.right ? "yes" : "no"}">${said.right ? `✅ Right! +${said.coins} 🪙` : "Not quite!"}<small>${fmt(said.why)}</small></p>
+    <button class="quiz-go" type="button" data-qdo="next">${quiz.at + 1 < n ? "Next question →" : "See how I did →"}</button>`;
+  card.innerHTML = `<button class="quiz-x" type="button" data-qdo="close" aria-label="Close">✖</button><h3>🔮 Pip's Quiz · ${quiz.at + 1} of ${n}</h3>${dots}
+    <p class="quiz-ask">${head}</p>${q.kind === "bug" ? `<p class="quiz-job">The job was: ${fmt(q.job)} ${said ? "" : "<b>Tap the line with the bug.</b>"}</p>` : `<p class="quiz-job">From ${esc(q.name)}. Read the code, then pick.</p>`}
+    <div class="quiz-code">${quizLines(q, said)}</div>${picks}${result}`;
+}
+async function quizAnswer(choice) {
+  if (!quiz || quiz.said || quiz.busy) return;
+  quiz.busy = true;
+  const out = await post("/pixel/quiz", {id: me, n: quiz.at, choice}).catch(() => null);
+  quiz.busy = false;
+  if (!out || out.error) { if (out && out.quiz) { quiz.data = out.quiz; quiz.at++; paintQuiz(); } return; }
+  quiz.data = out.quiz;
+  quiz.coins += out.coins || 0;
+  quiz.said = {right: out.right, answer: out.answer, pick: choice, why: out.why, coins: out.coins};
+  S.quiz_left = out.quiz.got.filter(g => g === null).length;
+  if (out.right) { PalStage.SFX.climb(out.quiz.got.filter(Boolean).length * 3); PalStage.SFX.play("ding"); }
+  else PalStage.SFX.play("boing");
+  if (typeof out.total === "number") { S.hang.coins = out.total; showStars(); }
+  if (out.lv) S.lv = out.lv;
+  paintQuiz();
+  if (out.perfect) setTimeout(() => { PalStage.SFX.play("jackpot"); Joy.party(120); }, 300);
+}
+function quizClick(e) {
+  const t = e.target.closest("[data-qpick], [data-qline], [data-qdo]");
+  if (!t) { if (e.target.classList.contains("quiz-sheet") && (!quiz || !quiz.said)) closeQuiz(); return; }
+  if (t.dataset.qpick) quizAnswer(+t.dataset.qpick);
+  else if (t.dataset.qline) quizAnswer(+t.dataset.qline);
+  else if (t.dataset.qdo === "next") { quiz.said = null; quiz.at++; if (quiz.at >= quiz.data.questions.length && quiz.data.got.every(Boolean)) Joy.party(140); paintQuiz(); }
+  else closeQuiz();
+}
 async function goCode() {
   const next = nextCoding();
   if (!next) return;
@@ -1384,6 +1496,7 @@ function openRoom() {
   $("roomButtons").scrollTop = 0;
   paintMoveButton();
   paintNextMission();
+  paintPipQuest();
   paintPalStrip();
   fitRoomScreen();
   stopRoom = PalStage.follow(roomStage, {id: me, onState: roomState});
@@ -1846,6 +1959,15 @@ $("palProp").addEventListener("click", async () => {
 $("palSwitch").addEventListener("click", () => { roomPane = "me"; artArmed = null; buildRoomButtons(); $("roomButtons").scrollTop = 0; });
 $("myMove").addEventListener("click", pressMyMove);
 $("nextMission").addEventListener("click", goCode);
+$("pipQuest").addEventListener("click", openPipQuest);
+document.addEventListener("click", e => {
+  const q = e.target.closest("[data-quest]");
+  if (!q) return;
+  if (q.dataset.quest === "open") openPipQuest();
+  else if (q.dataset.quest === "go") { $("questCard").hidden = true; goCode(); }
+  else if (q.dataset.quest === "quiz") openQuiz();
+  else $("questCard").hidden = true;
+});
 $("clapGo").addEventListener("click", () => { if (clapFor !== null) tap("clap", {seat: clapFor}); });
 $("roomButtons").addEventListener("click", e => { if (e.target.closest("[data-go-code]")) goCode(); if (e.target.closest("[data-go-chest]")) goToChest(); });     // the ⭐ job's way to the missions
 $("roomCanvas").addEventListener("click", async e => {
