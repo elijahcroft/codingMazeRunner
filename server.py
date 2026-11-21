@@ -5976,6 +5976,8 @@ def pixel_spin(p):
     if prize["kind"] == "coins":
         if golden:
             prize.update(coins=prize["coins"] * 2, golden=True)
+        if coins == max(s[1] or 0 for s in slots):
+            pixel_feed_add(f"💰 {p['name']} hit the JACKPOT on the prize wheel!")
         pixel_pay(p, prize["coins"], play=False, level=False)
     pixel_save_soon()
     return {"ok": True, "prize": prize, "coins": entry["coins"], "gifts": pixel_owned(entry),
@@ -6754,6 +6756,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False):
     if pay and random.random() < pixel.LUCKY_CHANCE:
         pay *= 2
         rewards["lucky"] = True
+        pixel_feed_add(f"🍀 {p['name']} got LUCKY: double coins!")
     if pay and pixel_rush_left():
         pay *= 2
         rewards["rush"] = True

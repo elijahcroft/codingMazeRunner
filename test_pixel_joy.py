@@ -67,6 +67,7 @@ class Spins(Room):
         coins = server.pixel_entry(self.mia)["coins"]
         out = self.spin(self.mia, slot_of("coins", 50))
         self.assertTrue(out["ok"])
+        self.assertTrue([f for f in server.pixel_feed if "JACKPOT" in str(f)])
         self.assertEqual(out["prize"], {"slot": slot_of("coins", 50), "kind": "coins", "coins": 50})
         self.assertEqual(out["coins"], coins + 50)
         self.assertEqual(out["lv"], {"level": 2, "into": 0, "need": pixel.LEVEL_FIRST + pixel.LEVEL_STEP, "spins": 0})
@@ -77,6 +78,7 @@ class Spins(Room):
         self.assertEqual(self.lv(self.mia)["spins"], 2)
         self.assertTrue(self.spin(self.mia, 0)["ok"])
         self.assertTrue(self.spin(self.mia, 0)["ok"])
+        self.assertFalse([f for f in server.pixel_feed if "JACKPOT" in str(f)])
         self.assertIn("error", server.pixel_spin(self.mia))
 
     def test_the_gift_slot_gives_something_new_to_wear_or_coins_when_there_is_nothing_left(self):
@@ -193,6 +195,7 @@ class Lucky(Room):
     def test_now_and_then_a_mission_pays_double(self):
         out = self.finish(pixel.LUCKY_CHANCE - .01)
         self.assertTrue(out["lucky"])
+        self.assertTrue([f for f in server.pixel_feed if "Mia got LUCKY" in str(f)])      # the class hears about it
         self.assertEqual(out["coins"], 2 * (pixel.COINS_FIRST + 2 * pixel.COINS_STAR))
 
     def test_most_of_the_time_it_pays_the_usual(self):
