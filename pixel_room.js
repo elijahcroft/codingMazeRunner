@@ -644,9 +644,14 @@ async function reelIn() {
   const out = await tap("fish", {action: "reel"});
   if (!out || !out.ok) return;
   if (out.missed) { tipFor(`${out.missed} Click the pier to try again.`); return; }
-  const [icon, name] = S.hang.fish_book[out.fish];
+  const [icon, name, often] = S.hang.fish_book[out.fish];
   S.hang.fish[out.fish] = (S.hang.fish[out.fish] || 0) + 1;
-  banner(`${icon} You caught: ${esc(name)}!${out.new ? "<small>New in your fish book! Look in 🧢 Me.</small>" : ""}`, 3200);
+  // The rarer the fish, the bigger the cheer. An old boot gets a laugh.
+  const rare = often <= 4, nice = often <= 9, small = out.new ? "<small>New in your fish book! Look in 🧢 Me.</small>" : "";
+  if (rare) banner(`🌟 RARE CATCH! 🌟<small>${icon} ${esc(name)}! ${out.new ? "New in your fish book!" : ""}</small>`, 4500, true);
+  else banner(`${icon} ${out.fish === "boot" ? "Ha! " : nice ? "Nice catch! " : ""}You caught: ${esc(name)}!${small}`, 3200);
+  PalStage.SFX.play(rare ? "jackpot" : out.fish === "boot" ? "boing" : nice ? "tada" : "yay");
+  if (rare) Joy.party(140); else if (out.new) Joy.burst(24);
   tipFor(`${icon} ${name}!${out.coins ? ` +${out.coins} 🪙` : ""} Click the pier to fish again.`);
   if (out.badges.length) showRewards({badges: out.badges});
   if (roomPane === "me") buildRoomButtons();
@@ -1287,6 +1292,7 @@ function lookForGem(mine) {
     if (!out || !out.ok) return;
     if (!S.hang.found.includes(key)) S.hang.found.push(key);     // so the gem stays found when you come back
     tipFor(`💎 You found a gem! That's ${out.found} of ${S.hang.gems}.`);
+    PalStage.SFX.play(out.found === S.hang.gems ? "jackpot" : "chime");
     if (out.badges.length) showRewards({badges: out.badges});
   });
 }

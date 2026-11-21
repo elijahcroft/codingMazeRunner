@@ -335,5 +335,6 @@ const Joy = (() => {
     SFX.plink(note++);
   }
 
-  return {sync, coinsNow, coins, party, paint, floatText, get level() { return lv; }};
+  const burst = n => party(n, from());      // a little burst where the last click was
+  return {sync, coinsNow, coins, party, burst, paint, floatText, get level() { return lv; }};
 })();

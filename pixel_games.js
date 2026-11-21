@@ -513,6 +513,7 @@ async function chestRun(code) {
     c.open = true;
     chestJust = out.message;
     PalStage.SFX.play("fanfare");
+    Joy.party(120);                   // you coded it open!
     buildRoomButtons();
     refreshState().then(() => { if (roomPane === "chest") buildRoomButtons(); });
   }
