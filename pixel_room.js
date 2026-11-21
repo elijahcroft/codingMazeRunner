@@ -226,6 +226,7 @@ function buildRoomButtons() {
   document.querySelectorAll("[data-pane]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pane === roomPane));
   const petTab = document.querySelector('#roomTabs [data-pane="pets"]');      // 🥚 an egg waiting to hatch shows on the tab
   if (petTab) petTab.classList.toggle("has-egg", !!(S.hang.eggs && S.hang.eggs.length));
+  paintWearDot();
   const box = $("roomButtons"), keepScroll = box.scrollTop;
   box.classList.remove("games-pane");
   box.classList.toggle("words", roomPane === "say");
@@ -335,6 +336,7 @@ function paintCoins(data) {
     $("coinWishBar").style.width = Math.min(100, S.hang.coins / wish.price * 100) + "%";
   }
   paintShopNudge();
+  paintWearDot();
   showStars();
 }
 let coinsDone = false, shopTab = "furniture";
@@ -858,13 +860,27 @@ function howToGetLong(key) {
   if (item.class) return `The ${item.name} comes when the class party meter fills up!`;
   return `The ${item.name} can come out of a 🎁 gift box. Finish a mission, play a game, or do all 3 of today's 🎯 jobs to get one!`;
 }
+// ✨ Something new to wear since the last look in 🧢 Me: a sparkle on the tab, and "new" on the thing.
+const wearSeenKey = () => `pixelWearSeen:${me}`;
+function wearSeen() {
+  try { return JSON.parse(localStorage.getItem(wearSeenKey())); } catch (_) { return null; }
+}
+function paintWearDot() {
+  const seen = wearSeen(), tab = document.querySelector('#roomTabs [data-pane="me"]');
+  if (!seen) {               // the first time on this computer: what they have already isn't news
+    try { localStorage.setItem(wearSeenKey(), JSON.stringify(S.hang.gifts)); } catch (_) {}
+    return;
+  }
+  if (tab) tab.classList.toggle("has-new", roomPane !== "me" && S.hang.gifts.some(key => !seen.includes(key)));
+}
 function buildMePane(box) {
-  const {gifts, catalog, wear, friends} = S.hang, pics = finishedDrawings();
+  const {gifts, catalog, wear, friends} = S.hang, pics = finishedDrawings(), seen = wearSeen() || gifts;
+  try { localStorage.setItem(wearSeenKey(), JSON.stringify(gifts)); } catch (_) {}
   const slots = Object.keys(SLOT_NAMES).map(slot => {
     const all = Object.keys(catalog).filter(key => catalog[key].slot === slot);
     const mine = all.filter(key => gifts.includes(key)), locked = all.filter(key => !gifts.includes(key));
     return `<h4>${SLOT_NAMES[slot]}: ${mine.length} of ${all.length}</h4>` + mine.map(key =>
-      `<button data-wear="${key}" data-slot="${slot}" aria-pressed="${wear[slot] === key}"><canvas data-pic="${key}"></canvas>${esc(catalog[key].name)}</button>`).join("") +
+      `<button data-wear="${key}" data-slot="${slot}" aria-pressed="${wear[slot] === key}"${seen.includes(key) ? "" : ` class="fresh-wear"`}><canvas data-pic="${key}"></canvas>${esc(catalog[key].name)}</button>`).join("") +
       locked.map(key => `<button class="locked" data-locked="${key}"><canvas data-pic="${key}"></canvas>${esc(catalog[key].name)}<small>🔒 ${esc(howToGet(key))}</small></button>`).join("");
   }).join("");
   const next = Object.keys(catalog).filter(key => catalog[key].goal && !gifts.includes(key))

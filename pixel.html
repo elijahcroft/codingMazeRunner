@@ -557,6 +557,11 @@
   #roomTabs [data-pane="pets"].has-egg { position: relative; }
   #roomTabs [data-pane="pets"].has-egg::after { content: "🥚"; position: absolute; top: 1px; right: 2px; font-size: 11px; line-height: 1; animation: egg-wiggle 1.8s ease-in-out infinite; }
   body.calm #roomTabs [data-pane="pets"].has-egg::after { animation: none; }
+  #roomTabs [data-pane="me"].has-new { position: relative; }
+  #roomTabs [data-pane="me"].has-new::after { content: "✨"; position: absolute; top: 1px; right: 2px; font-size: 11px; line-height: 1; animation: egg-wiggle 1.8s ease-in-out infinite; }
+  body.calm #roomTabs [data-pane="me"].has-new::after { animation: none; }
+  .room-buttons button.fresh-wear { position: relative; }
+  .room-buttons button.fresh-wear::after { content: "new"; position: absolute; top: 2px; right: 2px; padding: 0 4px; font: 800 10px/13px var(--ui); color: #fff; background: var(--pop-deep); border-radius: 4px; }
   @keyframes egg-wiggle { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-16deg); } 86% { transform: rotate(13deg); } 94% { transform: rotate(-6deg); } }
   .collar-swatch { display: block; width: 34px; height: 9px; border-radius: 5px; border: 2px solid #1b1530; }
   .collar-red { background: #e8294f; } .collar-blue { background: #2f6fe4; } .collar-pink { background: #ff5fa2; }
