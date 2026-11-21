@@ -6657,6 +6657,7 @@ def pixel_level(entry, key):
             "python": sorted({w for x in pixel.LEVELS[:pixel.LEVEL_ORDER.index(key) + 1] for w in x["python"]}),
             "fresh_python": lv["python"], "number": lv["chapter"],
             "code": entry["code"].get(key, ""), "coach": lv["coach"], "build": lv.get("build", False),
+            "memory": pixel_memory_lines(entry, key), "memory_coins": pixel.MEMORY_COINS,
             "remix": {"ask": lv["remix"][0], "hint": lv["remix"][2], "done": key in entry["remixed"],
                       "coins": pixel.REMIX_COINS},
             "fix": None if not lv["fix"] else
@@ -6666,7 +6667,13 @@ def pixel_level(entry, key):
                      {"ask": lv["guess"][0], "choices": lv["guess"][1], "coins": pixel.GUESS_COINS}}
 
 
-def pixel_record(p, key, code, out, guess=None, fixing=False):
+def pixel_memory_lines(entry, key):
+    """🧠 The lines of this mission's guide the student types from memory."""
+    finished = [k for k, stars in entry["solved"].items() if (stars or [False])[0]]
+    return pixel.memory_lines(key, finished)
+
+
+def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
     """Keep a mission run: the best stars, any badges, and on a first finish
     a gift, some of the class's party meter, and maybe the Hang out."""
     entry = pixel_entry(p)
@@ -6705,6 +6712,12 @@ def pixel_record(p, key, code, out, guess=None, fixing=False):
             if ch["key"] not in day["chapters"]:
                 day["chapters"].append(ch["key"])
             day["first_chapter"].setdefault(ch["key"], p["id"])
+        # 🧠 Lines typed from memory on the way to a first finish (the page counts them; never
+        # more than the guide has).
+        if type(memory) is int and memory > 0:
+            rewards["memory"] = min(memory, len(pixel_memory_lines(entry, key)))
+            entry["memory"] = entry.get("memory", 0) + rewards["memory"]
+            kid["memory"] = kid.get("memory", 0) + rewards["memory"]
         hang_fill(pixel.MISSION_POINTS)
         # 🥚 The last mission of a chapter: an egg to hatch, so coding leads to pets.
         whole = all((entry["solved"].get(lv["key"]) or [False])[0] for lv in pixel.LEVELS if lv["chapter"] == chapter)
@@ -6758,7 +6771,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False):
     kid["stars"] += gained
     pay = (pixel.COINS_STAR * gained + (pixel.COINS_FIRST if first else 0)
            + (pixel.REMIX_COINS if remixed else 0) + (pixel.GUESS_COINS if right else 0)
-           + (pixel.FIX_COINS if fixed else 0))
+           + (pixel.FIX_COINS if fixed else 0) + pixel.MEMORY_COINS * rewards.get("memory", 0))
     if pay and random.random() < pixel.LUCKY_CHANCE:
         pay *= 2
         rewards["lucky"] = True
@@ -11657,7 +11670,8 @@ def pixel_post(path, data):
         lv = pixel.LEVEL_BY_KEY[key]
         out = pixel.run_level(lv, code, pal, surprise=random.randrange(1000, 10 ** 6))
         with lock:
-            rewards = pixel_record(p, key, code[:pixel.MAX_CODE], out, data.get("guess"), data.get("fixing"))
+            rewards = pixel_record(p, key, code[:pixel.MAX_CODE], out, data.get("guess"), data.get("fixing"),
+                                   data.get("memory", 0))
             pixel_save_soon()
             return dict(out, rewards=rewards, state=pixel_state(p))
     return {"error": "not found"}

@@ -2487,6 +2487,46 @@ REMIX_COINS = 15           # once per mission, for doing its Your turn
 GUESS_COINS = 5            # for a right first guess on a mission
 FIX_COINS = 15             # once per mission, for fixing Pip's bug
 
+# 🧠 From memory: once a student has finished a mission whose guide had a line of the
+# same shape (the same commands, Python words and pushed-in depth; any words, numbers
+# and names), the guide stops showing the keys for that line. They type it themselves
+# (the words and numbers it needs are shown), and each line done without peeking pays
+# MEMORY_COINS on the mission's first finish. A mission's new idea is never a new shape
+# twice, so the guide still walks them through it. Lines with an f-string always get the keys.
+MEMORY_AFTER = 1
+MEMORY_COINS = 3
+MEMORY_KEYWORDS = ("for", "in", "if", "elif", "else", "while", "def", "return", "and", "or", "not",
+                   "True", "False", "break", "range")
+_SHAPE_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|\d+|[A-Za-z_]\w*|\S')
+
+
+def line_shape(line):
+    """A guide line with its words, numbers and names blanked out, or None if it can't be one."""
+    if re.search(r'\bf["\']', line):
+        return None
+    keep = set(EVERYTHING) | set(HELPERS) | set(MEMORY_KEYWORDS)
+    out = []
+    for t in _SHAPE_TOKEN.findall(line.strip()):
+        if t[0] in "\"'":
+            out.append("S")
+        elif t[0].isdigit():
+            out.append("N")
+        elif t[0].isalpha() or t[0] == "_":
+            out.append(t if t in keep else "V")
+        else:
+            out.append(t)
+    return f"{(len(line) - len(line.lstrip(' '))) // 4}|{' '.join(out)}"
+
+
+def memory_lines(key, finished):
+    """Which lines of a mission's guide a student can type from memory, by number."""
+    seen = Counter()
+    for k in set(finished):
+        if k != key and k in LEVEL_BY_KEY:
+            seen.update({line_shape(c[0]) for c in LEVEL_BY_KEY[k]["coach"]} - {None})
+    return [i for i, (line, _) in enumerate(LEVEL_BY_KEY[key]["coach"])
+            if line_shape(line) and seen[line_shape(line)] >= MEMORY_AFTER]
+
 
 def _in_order(r, first, then):
     """True if `first` is in the log and `then` comes after it."""

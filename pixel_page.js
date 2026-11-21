@@ -208,6 +208,7 @@ async function openMission(key) {
   coachWay = data.free ? "own" : null;
   coachOops = "";
   coachEarly = false;
+  memReset();
   $("levelName").textContent = `${data.chapter.icon} ${data.name}`;
   const n = S.chapters.flatMap(c => c.levels).findIndex(l => l.key === key) + 1;
   $("levelWhere").textContent = data.free ? "No stars, no rules" : `Mission ${n} of ${S.max_stars / 3}`;
@@ -517,13 +518,13 @@ const KEY_HELP = {
 const ACTIONS = /^\s*(say|jump|right|left|wave|dance|cheer|spin|hearts|stars|confetti|feel)\(/gm;
 let coachWay = null, coachOops = "", coachEarly = false;     // coachWay: "type", "build", or "own" for a student's own way
 
-function coachTarget() { return view.coach.map(c => c[0]).join("\n"); }
+function coachTarget() { return view.coach.map((c, i) => memLines[i] ?? c[0]).join("\n"); }
 function coachMode() {
   if (!view || !mode) return null;
   const way = coachWay || (view.build ? "build" : "type");        // every mission starts with the guide on
   return way === "own" ? null : way;
 }
-function coachTyping() { return coachMode() === "type" && coachTarget().startsWith($("code").value); }
+function coachTyping() { return coachMode() === "type" && (memAt() >= 0 || coachTarget().startsWith($("code").value)); }
 function keyName(ch) { return ch === " " ? "space bar" : ch === "\n" ? "Enter" : ch; }
 function keyHelp(ch) { return KEY_HELP[ch] || `Press the ${ch.toUpperCase()} key`; }
 function coachShake() {
@@ -550,6 +551,13 @@ function coachPut(text) {
 /** One key press while being walked through. True if the guide dealt with it. */
 function coachKey(e) {
   if (!coachTyping() || e.ctrlKey || e.metaKey || e.altKey) return false;
+  const mi = memAt();
+  if (mi >= 0) {                     // 🧠 their own typing: only Enter is the guide's, to check the line
+    if (e.key !== "Enter") return false;
+    e.preventDefault();
+    memCheck(mi);
+    return true;
+  }
   const code = $("code").value, target = coachTarget();
   coachEarly = false;
   if (e.key === "Backspace") {
@@ -583,12 +591,14 @@ function coachKey(e) {
   return true;
 }
 function coachGhost() {
-  if (!coachTyping()) return "";
+  if (!coachTyping() || memAt() >= 0) return "";
   const code = $("code").value, target = coachTarget(), end = target.indexOf("\n", code.length);
   return `<span class="hl-ghost">${esc(target.slice(code.length, end < 0 ? target.length : end))}</span>`;
 }
 // Show time! only goes once the typing is done, so there's one thing to do at a time.
 function coachBlocks() {
+  const mi = memAt();
+  if (mi >= 0 && mi === view.coach.length - 1 && $("code").value.split("\n")[mi].trim() && memCheck(mi)) return false;
   if (!coachTyping() || $("code").value === coachTarget()) return false;
   coachOops = "";
   coachEarly = true;
@@ -612,6 +622,7 @@ function goodPrefix() {
 const coachActions = {
   back() { coachOops = ""; coachPut(goodPrefix()); coachFocus(); },
   own() { coachWay = "own"; updateEditor(); $("code").focus(); },
+  peek() { memPeekLine(); },
   steps() { showSteps(); },
 };
 function showSteps() {
@@ -637,13 +648,13 @@ function paintBuild(box) {
 }
 function paintType(box) {
   const code = $("code").value, target = coachTarget(), lines = view.coach;
-  if (!target.startsWith(code)) {
+  if (!target.startsWith(code) && memAt() < 0) {
     box.innerHTML = `<p class="coach-say">Your code is different from the steps.</p>
       <div class="coach-row"><button class="btn main" data-coach="back">↩ Go back to where it was right</button><button class="btn" data-coach="own">✋ Keep my code</button></div>`;
     return;
   }
   const at = code.split("\n").length - 1, done = code === target;
-  const names = [...lines.map((c, i) => `Line ${i + 1}`), "▶ Show time!"];
+  const names = [...lines.map((c, i) => memOn(i) ? `🧠 Line ${i + 1}` : `Line ${i + 1}`), "▶ Show time!"];
   if (done) {
     const won = !!view.best[0] && !guessWaiting && !running;
     if (!won && !running) $("runButton").classList.add("nudge");
@@ -654,6 +665,7 @@ function paintType(box) {
       : `<p class="coach-say">🎉 You typed it all!</p><p class="coach-next">👇 Now press the pink <b>▶ Show time!</b> button.</p>`);
     return;
   }
+  if (memAt() === at) { paintMemory(box, names, at); return; }
   const whole = lines[at][0], indent = /^ */.exec(whole)[0].length, line = whole.slice(indent);
   const typed = Math.max(0, code.length - (code.lastIndexOf("\n") + 1) - indent), last = at === lines.length - 1;
   const tiles = [...line].map((ch, i) => `<kbd class="${i < typed ? "got" : i === typed ? "next" : ""}${ch === " " ? " gap" : ""}">${ch === " " ? "␣" : esc(ch)}</kbd>`).join("") +
@@ -683,6 +695,133 @@ function coachSpeech() {
   const code = $("code").value;
   if (coachMode() !== "type" || !coachTyping() || code === coachTarget()) return "";
   return `${$("job").textContent} ${view.coach[code.split("\n").length - 1][1]}`;
+}
+
+// ---- 🧠 From memory ----------------------------------------------------------------------
+// A guide line the student has typed the shape of before (view.memory, from the server)
+// shows no keys: they type it themselves and press Enter, and the guide checks it.
+// The words and numbers it needs are shown, and say() takes any words. 👀 Peek turns
+// the line back into keys. Each line done without peeking pays a little on a first finish.
+let memLines = {}, memDone = new Set(), memPeeked = new Set(), memOops = "", memTries = 0;
+function memReset() { memLines = {}; memDone = new Set(); memPeeked = new Set(); memOops = ""; memTries = 0; }
+function memOn(i) { return !!view.memory && view.memory.includes(i) && !memPeeked.has(i); }
+/** The guide line being typed from memory right now, or -1. */
+function memAt() {
+  if (coachMode() !== "type") return -1;
+  const lines = $("code").value.split("\n"), at = lines.length - 1;
+  if (at >= view.coach.length || !memOn(at) || at in memLines) return -1;
+  const want = coachTarget().split("\n").slice(0, at).join("\n");
+  return lines.slice(0, at).join("\n") === want ? at : -1;
+}
+const MEM_PYTHON = new Set(["range", "len", "randint", "choice", "str", "int", "abs", "max", "min", "print", "hungry", "sleepy"]);
+const MEM_TOKEN = /"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|\d+|[A-Za-z_]\w*|\S/g;
+function memTokens(line) {
+  const out = [], calls = [];
+  for (const t of line.match(MEM_TOKEN) || []) {
+    const prev = out[out.length - 1];
+    if (t === "(") calls.push(prev && prev.kind === "name" ? prev.text : "");
+    if (t === ")") calls.pop();
+    out.push({text: t, kind: /^["']/.test(t) ? "text" : /^\d/.test(t) ? "num" : /^[A-Za-z_]/.test(t) ? "name" : "mark",
+              inSay: calls[calls.length - 1] === "say"});
+  }
+  return out;
+}
+function memWords(t) { return t.text.slice(1, /["']$/.test(t.text) && t.text.length > 1 ? -1 : undefined); }
+/** Is the student's line the guide's line? If not, a short pointer to what to look at. */
+function memMatch(mine, want) {
+  const a = memTokens(mine), b = memTokens(want);
+  for (let i = 0; i < b.length; i++) {
+    const x = a[i], y = b[i];
+    if (!x) return y.text === ":" ? "A line that starts a loop, an if or a def ends with a  :" : y.text === ")" ? "Close the brackets with a  )"
+      : y.text === "(" ? "Commands end with brackets:  ( )" : "There's more to type on this line.";
+    if (y.kind === "text") {
+      if (x.kind !== "text") return 'Words need a  "  at both ends.';
+      if (!/^(["']).*\1$/.test(x.text)) return 'Words need a  "  at both ends. Add the one at the end.';
+      if (y.inSay ? !memWords(x).trim() : memWords(x).toLowerCase() !== memWords(y).toLowerCase()) return y.inSay ? "Put some words inside the  \" \"  marks." : `Check the words inside the  " "  marks: use  ${y.text}`;
+      continue;
+    }
+    if (x.text === y.text) continue;
+    if (y.kind === "name" && x.kind === "name") return x.text.toLowerCase() === y.text.toLowerCase() ? `Python cares about big and small letters. Look at  ${x.text}` : `Check the word  ${x.text} . Is it spelled right?`;
+    if (y.kind === "num") return x.kind === "num" ? "Check the number." : "A number goes here.";
+    if (y.text === "(" || y.text === ")") return "Check the brackets  ( )";
+    if (y.text === ":") return "This line ends with a  :";
+    return "Not quite. Look at the line again.";
+  }
+  return a.length > b.length ? (a[b.length].text === ":" ? "This line doesn't need a  :  at the end." : "There's something extra at the end of the line.") : "";
+}
+function memCheck(mi) {
+  const lines = $("code").value.split("\n"), whole = view.coach[mi][0], indent = /^ */.exec(whole)[0];
+  const mine = lines[mi].trim();
+  if (!mine) { memOops = "Type the line first, then press Enter."; coachShake(); paintCoach(); return false; }
+  const why = memMatch(mine, whole.trim());
+  if (why) {
+    memOops = why;
+    memTries++;
+    StageSFX.play("boing");
+    coachShake();
+    paintCoach();
+    return false;
+  }
+  memLines[mi] = indent + mine;
+  memDone.add(mi);
+  memOops = "";
+  memTries = 0;
+  const target = coachTarget(), last = mi === view.coach.length - 1;
+  const r = $("code").getBoundingClientRect();
+  StageSFX.climb(Math.min(14, memDone.size * 2));
+  memPop(`🧠 +${view.memory_coins}`, r);
+  if (last) {
+    StageSFX.play("tada");
+    Joy.party(30, {x: r.left + r.width / 2, y: r.top + 40});
+    coachPut(target);
+  } else {
+    const upto = target.split("\n").slice(0, mi + 1).join("\n");
+    coachPut(upto + "\n" + /^ */.exec(view.coach[mi + 1][0])[0]);
+  }
+  return true;
+}
+function memPeekLine() {
+  const mi = memAt();
+  if (mi < 0) return;
+  memPeeked.add(mi);
+  memOops = "";
+  memTries = 0;
+  const upto = coachTarget().split("\n").slice(0, mi).join("\n");
+  coachPut((mi ? upto + "\n" : "") + /^ */.exec(view.coach[mi][0])[0]);
+  coachFocus();
+}
+function memPop(text, r) {
+  if (PalStage.calm) return;
+  const el = document.createElement("div");
+  el.className = "mem-pop";
+  el.textContent = text;
+  el.style.left = `${r.left + 40 + Math.random() * Math.max(10, r.width - 120)}px`;
+  el.style.top = `${r.top + 20}px`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+function memClues(line) {
+  const seen = new Set(), clues = [];
+  for (const t of memTokens(line.trim())) {
+    const c = t.kind === "text" ? (t.inSay ? "any words you like" : t.text.replace(/'/g, '"'))
+      : t.kind === "num" ? t.text
+      : t.kind === "name" && !KNOWN.has(t.text) && !KEYWORDS.has(t.text) && !MEM_PYTHON.has(t.text) ? t.text : "";
+    if (c && !seen.has(c)) { seen.add(c); clues.push(c); }
+  }
+  return clues;
+}
+function paintMemory(box, names, at) {
+  const clues = memClues(view.coach[at][0]), last = at === view.coach.length - 1;
+  box.innerHTML = stepList(names, at) +
+    `<p class="coach-say">${esc(view.coach[at][1])}</p>
+     <p class="coach-mem">🧠 <b>From memory!</b> You've typed one like this before. Type it yourself, then press <b>${last ? "Enter or ▶ Show time!" : "Enter ↵"}</b></p>` +
+    (clues.length ? `<p class="coach-clues">Use: ${clues.map(c => `<kbd>${esc(c)}</kbd>`).join(" ")}</p>` : "") +
+    (memOops ? `<p class="coach-oops" role="status">${fmt(memOops)}</p>` : "") +
+    `<div class="coach-row"><button class="btn${memTries >= 2 ? " main" : ""}" data-coach="peek">👀 Peek at the keys</button><span class="mem-pay">+${view.memory_coins} 🪙 a line if you don't peek</span></div>`;
+}
+function memoryWin(r) {
+  if (!r.memory) return "";
+  return `<p class="win-memory">🧠 ${r.memory} line${r.memory === 1 ? "" : "s"} from memory! +${r.memory * view.memory_coins} 🪙</p>`;
 }
 
 // ---- Show time --------------------------------------------------------------------------
@@ -724,7 +863,7 @@ async function runShow() {
   setBand(0);
   $("caption").textContent = "The curtain goes up...";
   let out = null;
-  try { out = await post("/pixel/run", {id: me, level: mode, code: $("code").value, guess: guessPick, fixing: fixOn}); } catch (_) {}
+  try { out = await post("/pixel/run", {id: me, level: mode, code: $("code").value, guess: guessPick, fixing: fixOn, memory: memDone.size}); } catch (_) {}
   if (ticket !== runTicket) return;
   if (!out) {
     finishRun();
@@ -970,7 +1109,7 @@ function celebrate(r) {
   winRow++;
   $("winTitle").textContent = mode === "m1" ? "Your own move!" : r.hang_opened ? "The Hang out is open!" : "You did it!";
   $("winStars").innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? "on" : ""}" style="animation-delay:${i * 180}ms">★</span>`).join("");
-  $("winBody").innerHTML = luckyLine(r) + streakLine() + (r.guess ? guessLine(r.guess) : "");
+  $("winBody").innerHTML = luckyLine(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "");
   $("winDo").innerHTML = "";
   $("win").hidden = false;
   confettiBurst();
@@ -984,7 +1123,7 @@ function celebrate(r) {
     `<p class="guess-said win-egg">🥚 You finished the whole chapter! A ${esc(r.egg_name.toLowerCase())} for you. Hatch it in the Hang out: 🐾 Pets.</p>`); };
   const after = () => { eggNote(); return r.move ? showMoveNames(r) : ($("winDo").innerHTML = winButtons(r)); };
   if (!r.gift) { after(); return; }
-  $("winBody").innerHTML = luckyLine(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
+  $("winBody").innerHTML = luckyLine(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
   $("giftLater").addEventListener("click", after);
   $("giftOpen").addEventListener("click", () => {
