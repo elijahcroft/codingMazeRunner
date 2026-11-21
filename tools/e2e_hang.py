@@ -210,6 +210,13 @@ def pane(d, name):
     wait(d, f"return roomPane === {json.dumps(name)}", 4, f"the {name} pane")
 
 
+def close_level_cards(d):
+    """These students finish missions to open the Hang out, so they level up and the ⭐ LEVEL UP!
+    wheel card (pixel_joy.js) would sit over the world. Close it whenever it comes up. A page
+    load forgets this, so it's set again after every reload."""
+    d.js("setInterval(() => { const x = document.querySelector('.joy-sheet .joy-x'); if (x) x.click(); }, 250)")
+
+
 def login(d, name, report):
     d.request("POST", f"/session/{d.sid}/url", {"url": base_url + "/pixel"})
     ok = wait(d, "return !document.getElementById('join').hidden || !document.getElementById('app').hidden", 25, "the Pixel Pals page")
@@ -220,9 +227,7 @@ def login(d, name, report):
         d.click("#joinButton")
         wait(d, "return !document.getElementById('app').hidden", 30, "the Pixel Pals page")
     wait(d, "return typeof S !== 'undefined' && !!S", 15, "the page to load")
-    # These students finish missions to open the Hang out, so they level up and the ⭐ LEVEL UP!
-    # wheel card (pixel_joy.js) would sit over the world. Close it whenever it comes up.
-    d.js("setInterval(() => { const x = document.querySelector('.joy-sheet .joy-x'); if (x) x.click(); }, 250)")
+    close_level_cards(d)
     time.sleep(.35)
     if not d.js("return document.getElementById('shelf').hidden"):
         d.click("#gallery [data-gallery]")
@@ -1276,6 +1281,7 @@ def game_close_tab(base, a, b, d, report):
     # bring Dee back
     d.request("POST", f"/session/{d.sid}/url", {"url": base + "/pixel"})
     wait(d, "return !document.getElementById('app').hidden || !document.getElementById('join').hidden", 25, "Dee's page")
+    close_level_cards(d)
     if not d.js("return document.getElementById('join').hidden"):
         login(d, report.names[3] if hasattr(report, "names") else "Hang Dee", report)
     open_hang(d, report)
@@ -1379,6 +1385,7 @@ def reload_check(a, b, report):
     before = [a.js("return PalStage.calm"), a.js("return localStorage.getItem('pixelMute')")]
     a.request("POST", f"/session/{a.sid}/url", {"url": base_url + "/pixel"})
     wait(a, "return !document.getElementById('app').hidden", 30, "the page after a reload")
+    close_level_cards(a)
     time.sleep(1.2)
     report.check("Calm stays on after a reload", a.js("return PalStage.calm") == before[0],
                  [before[0], a.js("return PalStage.calm")])

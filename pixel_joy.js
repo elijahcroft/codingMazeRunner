@@ -66,7 +66,8 @@ const Joy = (() => {
   function busy() {
     if (document.querySelector(".sheet:not([hidden])") || card.isConnected) return true;
     for (const id of ["giftCard", "hangNews"]) { const e = document.getElementById(id); if (e && !e.hidden) return true; }
-    if (typeof inRound === "function" && inRound()) return true;
+    const game = typeof currentGame === "function" && currentGame();
+    if (game && (game.joined || []).includes(roomInfo.you)) return true;      // in a game: its lobby, round and results come first
     if (typeof welcomeUntil !== "undefined" && performance.now() < welcomeUntil + 1500) return true;     // the Hang out's hello first
     const app = document.getElementById("app");
     return !app || app.hidden;

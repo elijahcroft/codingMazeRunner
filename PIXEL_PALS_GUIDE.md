@@ -11,7 +11,7 @@ Everything a student already does now feels like it counts, and something good i
 | What | Where students see it | Your part |
 |---|---|---|
 | ⭐ Pal level | A ring with a number in the top bar, on every tab. Every coin a student **earns** fills it; spending never empties it | Nothing |
-| 🎉 LEVEL UP! | A big card with their own pal when the ring fills. Level 2 comes after one mission (30 coins), and each level needs 10 more coins than the last | Nothing. It waits until the mission win card, a one-time card or a game round is over |
+| 🎉 LEVEL UP! | A big card with their own pal when the ring fills. Level 2 comes after one mission (30 coins), and each level needs 10 more coins than the last | Nothing. It waits until the mission win card, a one-time card or a game they joined is over |
 | 🎡 Prize wheel | Each level up is one spin, and every spin wins: 🪙 10 to 50 coins, a 🎁 box gift to wear, or a 🥚 pet egg. A spin that's waiting makes the ring wiggle; click it to spin | Nothing. The wheel's own coins don't count towards a level, so it can't feed itself |
 | 🪙 Flying coins | Coins fly from where they clicked into the coin counter, with a ping for each | Nothing; 🌿 Calm turns the flying off |
 | ⭐ Level on name tags | In the Hang out and on the projector: "⭐7 Mia". A level up there sends stars and "⭐ Level 8!" over that pal for everyone | Nothing. Hide names hides the level too |
