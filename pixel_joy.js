@@ -190,7 +190,7 @@ const Joy = (() => {
   function won(out) {
     const p = out.prize, big = p.kind !== "coins" || p.coins >= 30;
     let words = "";
-    if (p.kind === "coins") words = (p.golden ? "🌟 DOUBLED! " : "") + (p.coins >= 50 ? `💰 JACKPOT! ${p.coins} coins! 💰` : `🪙 ${p.coins} coins!`);
+    if (p.kind === "coins") words = (p.golden ? "🌟 x2! " : "") + (p.coins >= 50 ? `💰 JACKPOT! ${p.coins} coins! 💰` : `🪙 ${p.coins} coins!`);
     else if (p.kind === "wear") words = `🎁 ${esc(p.name)}! Put it on in 🧢 Me.`;
     else words = `🥚 A ${esc(p.name.toLowerCase())}! Hatch it in 🐾 Pets.`;
     const prize = card.querySelector(".joy-prize");
