@@ -447,6 +447,7 @@ function homeGrew(name) {
   if (!name) return;
   banner(`🏡 YOUR HOME GREW! 🏡<small>It's a ${esc(name)} now! Look in 🏠 Home for your prize.</small>`, 6000, true);
   PalStage.SFX.play("fanfare");
+  Joy.party(180);
 }
 /** The room on the screen now (roomInView is which screen of the house plan is in view). */
 const roomNow = () => Math.max(0, atHome() && roomInfo.home ? PalHang.roomAtSlot(roomInfo.home, roomInView) : 0);

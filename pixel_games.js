@@ -591,7 +591,7 @@ async function drawGuess(button) {
   if (!out) { tipFor("Couldn't reach the game. Please try again."); return; }
   if (out.error) { tipFor(out.error); return; }
   tipFor(out.message);
-  if (out.right) { PalStage.SFX.play("fanfare"); return; }
+  if (out.right) { PalStage.SFX.play("fanfare"); Joy.burst(50); return; }
   PalStage.SFX.play("boing");
   button.classList.add("nope");
   grid.classList.add("wait");          // a moment to look again, so tapping every picture isn't the way to win
