@@ -572,7 +572,13 @@ function coachKey(e) {
   coachOops = "";
   let next = code + want;
   if (want === "\n") next += /^ */.exec(target.slice(next.length))[0];   // pushed in for them
-  StageSFX.play(want === "\n" || next === target ? "ding" : "click");
+  // 🎵 Each right key rings the next note up the scale, so typing a line plays a little tune.
+  if (next === target) {
+    StageSFX.play("tada");
+    const r = $("code").getBoundingClientRect();
+    Joy.party(30, {x: r.left + r.width / 2, y: r.top + 40});
+  } else if (want === "\n") StageSFX.play("ding");
+  else StageSFX.plink(code.length - code.lastIndexOf("\n") - 1);
   coachPut(next);
   return true;
 }
