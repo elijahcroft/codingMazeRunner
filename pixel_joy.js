@@ -2,7 +2,8 @@
 //   ⭐ a level ring in the top bar that every coin fills (spending never empties it),
 //   🎉 a LEVEL UP! card with the student's own pal, and a 🎡 prize wheel for each level,
 //   🪙 coins that fly from where you clicked into your coin counter,
-//   🎨 a soft bell for each square you paint, and pixel confetti for a finished picture.
+//   🎨 a soft bell for each square you paint, and pixel confetti for a finished picture
+//   (or a little burst from one spot, like an egg you tap).
 // It loads right after stage.js, and only uses the other scripts' names (S, me, post, showStars,
 // paintCoins...) once the page is running, so they can call Joy from anywhere.
 // The wheel's slots must match pixel.py SPIN_SLOTS, in the same order.
@@ -287,7 +288,7 @@ const Joy = (() => {
 
   // ---- 🎊 Pixel confetti over the whole page -------------------------------------------
   let confetti = null;
-  function party(count = 110) {
+  function party(count = 110, at = null) {
     if (calm()) return;
     if (!confetti) {
       confetti = {cv: el("canvas", "joy-confetti"), bits: [], on: false};
@@ -298,10 +299,12 @@ const Joy = (() => {
     cv.width = innerWidth; cv.height = innerHeight;
     const inks = ["#ff5fa2", "#ffd93b", "#35d0bd", "#7ab8ff", "#c5a3ff", "#ffa95c", "#ffffff"];
     for (let i = 0; i < count; i++) {
-      const left = i % 2 === 0;
-      bits.push({x: left ? -10 : cv.width + 10, y: cv.height * (.35 + Math.random() * .4),
-                 vx: (left ? 1 : -1) * (4 + Math.random() * 9), vy: -(7 + Math.random() * 9),
-                 s: 6 + Math.floor(Math.random() * 3) * 3, ink: inks[i % inks.length], life: 0});
+      const left = i % 2 === 0, a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 6;
+      bits.push(at ? {x: at.x, y: at.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4,      // a little burst from one spot
+                      s: 4 + Math.floor(Math.random() * 2) * 3, ink: inks[i % inks.length], life: 0}
+                   : {x: left ? -10 : cv.width + 10, y: cv.height * (.35 + Math.random() * .4),
+                      vx: (left ? 1 : -1) * (4 + Math.random() * 9), vy: -(7 + Math.random() * 9),
+                      s: 6 + Math.floor(Math.random() * 3) * 3, ink: inks[i % inks.length], life: 0});
     }
     if (confetti.on) return;
     confetti.on = true;

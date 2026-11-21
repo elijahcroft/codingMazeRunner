@@ -158,14 +158,20 @@ function paintPetPictures(box) {
 async function petWarm(i, el) {
   if (petBusy) return;
   petBusy = true;
+  // Each tap shakes the egg harder and rings a higher note, and sparks fly off it.
+  const warm = (myEggs()[i] || {}).warm || 0, box = el.getBoundingClientRect();
+  el.style.setProperty("--shake", 1 + warm * .3);
   if (!document.body.classList.contains("calm")) { el.classList.remove("wobble"); void el.offsetWidth; el.classList.add("wobble"); }
   PalStage.SFX.play("boing");
   const out = await tap("pet", {do: "warm", egg: i});
   petBusy = false;
   if (!out || out.error) { if (out && out.error && out.error.length > 8) tipFor(out.error); return; }
+  PalStage.SFX.plink(3 + warm * 2);
+  Joy.party(out.hatched ? 90 : 6 + warm * 5, {x: box.left + box.width / 2, y: box.top + box.height / 3});
   petTake(out);
   if (out.hatched) {
     petNaming = -1;
+    PalStage.SFX.play("levelup");
     showHatched(out.hatched);
     if (out.hatched.badges && out.hatched.badges.length) setTimeout(() => showRewards({badges: out.hatched.badges}), 1200);
   }
@@ -180,7 +186,7 @@ function showHatched(h) {
     <button data-pet-card="ok">Yay! 🎉</button></div>`;
   petPictureInto($("petHatchPic"), h.kind, 6, false, h.shiny);
   el.hidden = false;
-  PalStage.SFX.play("fanfare");
+  setTimeout(() => { PalStage.SFX.play("fanfare"); Joy.party(h.shiny ? 220 : 140); }, PalStage.calm ? 0 : 500);
   clearTimeout(petCardTimer);
   petCardTimer = setTimeout(() => { if (el.querySelector("[data-pet-card]")) el.hidden = true; }, 20000);
 }

@@ -543,7 +543,11 @@
   .room-buttons .pet-egg small { letter-spacing: 1px; }
   .room-buttons .pet-buy[aria-disabled="true"] { opacity: .6; }
   .room-buttons .wobble canvas { animation: egg-wobble .45s ease-in-out; }
-  @keyframes egg-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 60% { transform: rotate(11deg); } 80% { transform: rotate(-5deg); } }
+  @keyframes egg-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(calc(-14deg * var(--shake, 1))) scale(calc(.9 + .1 * var(--shake, 1))); }
+    60% { transform: rotate(calc(11deg * var(--shake, 1))); } 80% { transform: rotate(calc(-5deg * var(--shake, 1))); } }
+  #petHatchPic { animation: hatch-pop .7s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes hatch-pop { 0% { transform: scale(0) rotate(-20deg); filter: brightness(3); } 100% { transform: none; filter: none; } }
+  body.calm #petHatchPic { animation: none; }
   .pet-love { grid-column: 1 / -1; display: grid; gap: 3px; padding: 7px 9px; border-radius: 13px; background: #ffe6f1; color: #7a2350; font-size: 14px; }
   .pet-love small { font-size: 12px; font-weight: 700; line-height: 1.2; }
   .pet-love .goal-bar { display: block; height: 8px; border-radius: 5px; background: #fff; overflow: hidden; }
