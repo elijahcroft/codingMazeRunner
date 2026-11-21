@@ -6751,6 +6751,8 @@ def pixel_mastered(entry, key):
 
 def pixel_memory_lines(entry, key):
     """🧠 The lines of this mission's guide the student types from memory."""
+    if pixel_class.get("memory_off"):
+        return []
     finished = [k for k, stars in entry["solved"].items() if (stars or [False])[0]]
     return pixel.memory_lines(key, finished)
 
@@ -6797,7 +6799,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
             day["first_chapter"].setdefault(ch["key"], p["id"])
         # 🧠 Lines typed from memory on the way to a first finish (the page counts them; never
         # more than the guide has).
-        if type(memory) is int and memory > 0:
+        if type(memory) is int and memory > 0 and pixel_memory_lines(entry, key):
             rewards["memory"] = min(memory, len(pixel_memory_lines(entry, key)))
             entry["memory"] = entry.get("memory", 0) + rewards["memory"]
             kid["memory"] = kid.get("memory", 0) + rewards["memory"]
@@ -11434,7 +11436,7 @@ def pixel_overview():
                                 if place in hang_places()],
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
-            "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(),
+            "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "memory": not pixel_class.get("memory_off"),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
 
@@ -11517,6 +11519,12 @@ def pixel_teacher(data):
             return {"error": "No student with that name."}
         for q in kids:
             pixel_entry(q)["hang_let_in"] = bool(data.get("on"))
+        return {"ok": True}
+    if action == "memory":             # 🧠 lines from memory on or off for the whole class
+        if data.get("on"):
+            pixel_class.pop("memory_off", None)
+        else:
+            pixel_class["memory_off"] = True
         return {"ok": True}
     if action == "room_words":
         pixel_room["words"] = bool(data.get("on"))

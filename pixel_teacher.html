@@ -139,6 +139,7 @@
       <button class="btn" id="endGame" hidden>⏹ End this game</button>
       <button class="btn" id="photo">📸 Class photo</button>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="roomTyping"> Let them type their own words</label>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="When on, the guide stops showing the keys for a line a student has typed in an earlier mission: they type it from memory (with 👀 Peek if stuck)"><input type="checkbox" id="memoryOn" checked> 🧠 Ask for lines from memory</label>
     </div>
     <p id="roomGame" style="margin:8px 0 0;font-size:14px;font-weight:800" hidden></p>
     <p id="roomOpenHouse" style="margin:4px 0 0;font-size:14px;font-weight:800" hidden></p>
@@ -262,6 +263,7 @@ async function refresh() {
   roomIsOpen = room.open;
   $("roomOpen").textContent = room.open ? "Close the Hang out" : "Open the Hang out";
   $("roomTyping").checked = room.words;
+  $("memoryOn").checked = data.memory !== false;
   const placed = Object.entries(data.placed);
   $("roomPlaced").innerHTML = placed.length ? "<b>Drawings left in the world:</b> " + placed.map(([name, count]) => {
     const safe = name.replace(/[&<>"']/g, ch => "&#" + ch.charCodeAt(0) + ";");
@@ -536,6 +538,7 @@ $("recapGo").addEventListener("click", async () => {
   b.disabled = false;
   recapNoteTimer = setTimeout(() => { note.hidden = true; }, 20000);
 });
+$("memoryOn").addEventListener("change", async e => { await call({action: "memory", on: e.target.checked}); refresh(); });
 $("roomTyping").addEventListener("change", async e => { await call({action: "room_words", on: e.target.checked}); refresh(); });
 $("strip").addEventListener("click", e => {
   const tile = e.target.closest("[data-place]");

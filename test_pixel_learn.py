@@ -96,6 +96,17 @@ class MemoryOverHttp(unittest.TestCase):
         self.assertEqual(level["memory"], [1])
         self.assertEqual(level["memory_coins"], pixel.MEMORY_COINS)
 
+    def test_the_teacher_can_turn_it_off_and_on(self):
+        me = self.join()
+        self.assertTrue(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "memory", "on": False})["ok"])
+        try:
+            self.assertEqual(self.get(f"/pixel/level?id={me}&level=a2")["memory"], [])
+            self.assertIs(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "overview"})["memory"], False)
+            self.assertNotIn("memory", self.run_a2(me, 1)["rewards"])
+        finally:
+            self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "memory", "on": True})
+        self.assertIs(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "overview"})["memory"], True)
+
     def test_a_first_finish_pays_for_each_line_from_memory(self):
         me = self.join()
         out = self.run_a2(me, 1)
