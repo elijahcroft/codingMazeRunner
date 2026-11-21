@@ -161,5 +161,28 @@ class Drawing(Room):
         self.assertEqual(self.save(self.mia, 30, key="g1", guide="")["coins"], pixel.COINS_NUMBERS)
 
 
+class Lucky(Room):
+    def finish(self, roll):
+        with patch.object(server.random, "random", return_value=roll), patch.object(server, "day_job"):
+            return server.pixel_record(self.mia, "b1", "x", {"stars": [True, True, False], "error": None, "steps": []})
+
+    def test_now_and_then_a_mission_pays_double(self):
+        out = self.finish(pixel.LUCKY_CHANCE - .01)
+        self.assertTrue(out["lucky"])
+        self.assertEqual(out["coins"], 2 * (pixel.COINS_FIRST + 2 * pixel.COINS_STAR))
+
+    def test_most_of_the_time_it_pays_the_usual(self):
+        out = self.finish(pixel.LUCKY_CHANCE)
+        self.assertNotIn("lucky", out)
+        self.assertEqual(out["coins"], pixel.COINS_FIRST + 2 * pixel.COINS_STAR)
+
+    def test_a_run_that_earns_nothing_is_never_lucky(self):
+        self.finish(.5)
+        with patch.object(server.random, "random", return_value=0), patch.object(server, "day_job"):
+            out = server.pixel_record(self.mia, "b1", "x", {"stars": [True, True, False], "error": None, "steps": []})
+        self.assertNotIn("lucky", out)
+        self.assertEqual(out["coins"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

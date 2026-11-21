@@ -6735,9 +6735,13 @@ def pixel_record(p, key, code, out, guess=None, fixing=False):
     gained = pixel_stars(entry) - before
     day["stars"] += gained
     kid["stars"] += gained
-    coins = pixel_pay(p, pixel.COINS_STAR * gained + (pixel.COINS_FIRST if first else 0)
-                      + (pixel.REMIX_COINS if remixed else 0) + (pixel.GUESS_COINS if right else 0)
-                      + (pixel.FIX_COINS if fixed else 0), play=False)
+    pay = (pixel.COINS_STAR * gained + (pixel.COINS_FIRST if first else 0)
+           + (pixel.REMIX_COINS if remixed else 0) + (pixel.GUESS_COINS if right else 0)
+           + (pixel.FIX_COINS if fixed else 0))
+    if pay and random.random() < pixel.LUCKY_CHANCE:
+        pay *= 2
+        rewards["lucky"] = True
+    coins = pixel_pay(p, pay, play=False)
     if gained:
         day_job(p, "star")
     return dict(rewards, gained=gained, badges=earned, coins=coins)

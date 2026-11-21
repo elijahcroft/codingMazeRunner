@@ -6,6 +6,15 @@ import server
 from test_pixel import StudioOverHttp, drawing
 
 
+def setUpModule():          # 🍀 no surprise double coins here: these count coins exactly
+    global lucky
+    lucky, pixel.LUCKY_CHANCE = pixel.LUCKY_CHANCE, 0
+
+
+def tearDownModule():
+    pixel.LUCKY_CHANCE = lucky
+
+
 def run(key, code):
     return pixel.run_level(pixel.LEVEL_BY_KEY[key], code, pixel.PIP)
 

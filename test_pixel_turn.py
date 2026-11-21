@@ -6,6 +6,15 @@ import pixel
 import server
 from test_pixel import StudioOverHttp, drawing
 
+
+def setUpModule():          # 🍀 no surprise double coins here: these count coins exactly
+    global lucky
+    lucky, pixel.LUCKY_CHANCE = pixel.LUCKY_CHANCE, 0
+
+
+def tearDownModule():
+    pixel.LUCKY_CHANCE = lucky
+
 # One way to do each Your turn, written the way a student might change the guide's code.
 CHANGED = {
     "a1": 'say("Hello")\nsay("I am so happy to be here")\nsay("Bye")',

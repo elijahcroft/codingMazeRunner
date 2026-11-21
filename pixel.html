@@ -917,6 +917,11 @@
   #winBody .guess-said { margin: 0 0 8px; font-size: 18px; text-align: center; }
   .win-streak { margin: 0 0 6px; font-size: 20px; font-weight: 900; text-align: center; color: #e2521b; animation: joy-pop .5s .4s ease-out both; }
   body.calm .win-streak { animation: none; }
+  .win-lucky { margin: 0 0 6px; padding: 4px 10px; border-radius: 12px; font-size: 22px; font-weight: 900; text-align: center;
+    color: #0d6b2f; background: linear-gradient(90deg, #d9ffe3, #fff6c2, #d9ffe3); background-size: 200% 100%;
+    animation: joy-pop .5s .3s ease-out both, lucky-shine 1.4s linear infinite; }
+  @keyframes lucky-shine { to { background-position: -200% 0; } }
+  body.calm .win-lucky { animation: none; }
   #yourTurn { margin: 6px 0 0; padding: 6px 9px; background: #f3ecff; border: 3px solid #7a3fe4; border-radius: 10px; font-size: 15px; font-weight: 800; }
   #yourTurn p { margin: 0; }
   #yourTurn p + p, #yourTurn .btn { margin-top: 5px; }

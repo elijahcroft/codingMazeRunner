@@ -952,17 +952,22 @@ function streakLine() {
   const fire = winRow >= 8 ? "🔥🔥🔥" : winRow >= 5 ? "🔥🔥" : "🔥";
   return `<p class="win-streak">${fire} ${winRow} missions in a row! ${fire}</p>`;
 }
+// 🍀 Now and then the server says a mission paid double.
+function luckyLine(r) {
+  return r.lucky ? `<p class="win-lucky">🍀 LUCKY! Double coins: +${r.coins} 🪙 🍀</p>` : "";
+}
 function celebrate(r) {
   const n = view.best.filter(Boolean).length;
   winRow++;
   $("winTitle").textContent = mode === "m1" ? "Your own move!" : r.hang_opened ? "The Hang out is open!" : "You did it!";
   $("winStars").innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? "on" : ""}" style="animation-delay:${i * 180}ms">★</span>`).join("");
-  $("winBody").innerHTML = streakLine() + (r.guess ? guessLine(r.guess) : "");
+  $("winBody").innerHTML = luckyLine(r) + streakLine() + (r.guess ? guessLine(r.guess) : "");
   $("winDo").innerHTML = "";
   $("win").hidden = false;
   confettiBurst();
   StageSFX.play("fanfare");
   if (winRow >= 2) setTimeout(() => StageSFX.climb(Math.min(14, winRow * 2)), 900);
+  if (r.lucky) setTimeout(() => StageSFX.play("jackpot"), 600);
   if (r.gained) flyStars(r.gained);
   if ((r.badges && r.badges.length) || r.coins) showRewards({badges: r.badges, coins: r.coins});
   if (r.eggs) S.hang.eggs = r.eggs;
@@ -970,7 +975,7 @@ function celebrate(r) {
     `<p class="guess-said win-egg">🥚 You finished the whole chapter! A ${esc(r.egg_name.toLowerCase())} for you. Hatch it in the Hang out: 🐾 Pets.</p>`); };
   const after = () => { eggNote(); return r.move ? showMoveNames(r) : ($("winDo").innerHTML = winButtons(r)); };
   if (!r.gift) { after(); return; }
-  $("winBody").innerHTML = streakLine() + (r.guess ? guessLine(r.guess) : "") + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
+  $("winBody").innerHTML = luckyLine(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
   $("giftLater").addEventListener("click", after);
   $("giftOpen").addEventListener("click", () => {

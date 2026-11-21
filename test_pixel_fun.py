@@ -6,6 +6,15 @@ import pixel
 import server
 
 
+def setUpModule():          # 🍀 no surprise double coins here: these count coins exactly
+    global lucky
+    lucky, pixel.LUCKY_CHANCE = pixel.LUCKY_CHANCE, 0
+
+
+def tearDownModule():
+    pixel.LUCKY_CHANCE = lucky
+
+
 class Fun(unittest.TestCase):
     def setUp(self):
         self.saved = server.pixel_room, server.players, server.pixel_class, server.pixel_feed
