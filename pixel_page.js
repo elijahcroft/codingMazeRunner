@@ -1035,7 +1035,9 @@ function openMissions() {
   $("missionList").innerHTML = S.chapters.map(ch => `<h3>${ch.icon} ${esc(ch.name)}</h3><div class="lvls">${
     ch.levels.map(l => {
       const n = l.stars.filter(Boolean).length;
-      return `<button class="lvl${l.key === mode ? " here" : ""}" data-mission="${esc(l.key)}" ${l.open ? "" : "disabled"}>${l.open ? "" : "🔒 "}${esc(l.name)}${l.remixed ? " 🎨" : ""}${l.fixed ? " 🐞" : ""}<span class="${n ? "" : "none"}">${"★".repeat(n)}${"☆".repeat(3 - n)}</span></button>`;
+      // 🪙 what's still to earn here: the first finish and each star not got yet
+      const pay = S.pay && l.open ? (l.stars[0] ? 0 : S.pay[0]) + (3 - n) * S.pay[1] : 0;
+      return `<button class="lvl${l.key === mode ? " here" : ""}" data-mission="${esc(l.key)}" ${l.open ? "" : "disabled"}>${l.open ? "" : "🔒 "}${esc(l.name)}${l.remixed ? " 🎨" : ""}${l.fixed ? " 🐞" : ""}<span class="${n ? "" : "none"}">${"★".repeat(n)}${"☆".repeat(3 - n)}${pay ? ` <b class="lvl-pay">🪙 ${pay}</b>` : ""}</span></button>`;
     }).join("")}</div>`).join("") +
     `<h3>🎬 Free stage</h3><div class="lvls"><button class="lvl${mode === "free" ? " here" : ""}" data-mission="free" ${S.free_open ? "" : "disabled"}>${S.free_open ? "" : "🔒 "}Free stage<span class="none">${S.free_open ? "Any show you like" : "Finish My Move"}</span></button></div>`;
   $("trophies").innerHTML = S.badges.map(b =>
