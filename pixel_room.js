@@ -369,7 +369,10 @@ function buildShopPane(box) {
   };
   const now = all.filter(([key, item]) => !mine(key, item) && coins >= item.price), later = all.filter(([key, item]) => !mine(key, item) && coins < item.price);
   const done = all.filter(([key, item]) => mine(key, item));
-  box.innerHTML = tabs +
+  // 🎁 The Mystery box: something to wear from the gift boxes, but which? Only while there's one left to find.
+  const mystery = shopTab === "wear" && S.hang.mystery_left > 0 ? `<button class="wide mystery-box${coins < S.hang.mystery_price ? " dear" : ""}" data-mystery="1" aria-pressed="${buyArmed === "mystery"}">` +
+    `<span>🎁</span>${buyArmed === "mystery" ? "Click again to open it!" : `Mystery box · 🪙 ${S.hang.mystery_price}`}<small>Something new to wear... but what? ${S.hang.mystery_left} to find</small></button>` : "";
+  box.innerHTML = tabs + mystery +
     (now.length ? `<h4>🪙 You can buy these now</h4>` + now.map(tile).join("") : "") +
     (later.length ? `<h4>💰 Save up: click one to ⭐ wish for it</h4>` + later.map(tile).join("") : "") +
     (shopTab === "wear" ? `<button class="wide" data-pane="me"><span>✏️</span>Wear my drawing<small>🪙 ${S.hang.my_wear_price} · Make it in 🧢 Me</small></button>` : "") +
@@ -423,6 +426,40 @@ async function buy(key) {
   buildRoomButtons();
   if (here) $("roomButtons").scrollTop = 0;     // straight to the top, to put the new thing out
 }
+
+// 🎁 Buying a Mystery box: click once to pick it, again to open it. It shakes... and out comes something new.
+async function mysteryBox() {
+  if (S.hang.coins < S.hang.mystery_price) { tipFor(`🎁 You need ${S.hang.mystery_price - S.hang.coins} more coins. A coding mission pays the most!`); return; }
+  if (buyArmed !== "mystery") { buyArmed = "mystery"; buildRoomButtons(); return; }
+  buyArmed = null;
+  const out = await tap("mystery");
+  if (!out || !out.ok) { if (out && out.error) tipFor(out.error); buildRoomButtons(); return; }
+  Object.assign(S.hang, {coins: out.coins, gifts: out.gifts, mystery_left: out.left});
+  coinsSeen = out.coins;
+  const el = $("giftCard"), wait = PalStage.calm ? 0 : 900;
+  el.innerHTML = `<h3>🎁 Mystery box</h3><div class="mystery-shake">🎁</div>`;
+  el.hidden = false;
+  [0, 300, 600].forEach((t, i) => setTimeout(() => PalStage.SFX.plink(4 + i * 3), wait ? t : 0));
+  setTimeout(() => {
+    el.innerHTML = `<h3>🎁 It's a ${esc(out.name)}!</h3><canvas id="mysteryPic"></canvas>
+      <p>Something new to wear! Put it on in 🧢 Me.</p>
+      <div class="gift-row"><button class="gift-use" data-mystery-go="me"><span>👉</span> Show me</button><button data-mystery-go="">Yay! 🎉</button></div>`;
+    const img = PalStage.wearPicture(out.key), cv = $("mysteryPic");
+    if (img) { cv.width = img.width * 4; cv.height = img.height * 4; const g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, cv.width, cv.height); }
+    PalStage.SFX.play("gift");
+    Joy.party(120);
+    paintCoins();
+    buildRoomButtons();
+  }, wait);
+}
+$("giftCard").addEventListener("click", e => {
+  const b = e.target.closest("[data-mystery-go]");
+  if (!b) return;
+  e.stopPropagation();
+  $("giftCard").hidden = true;
+  if (b.dataset.mysteryGo) { roomPane = b.dataset.mysteryGo; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
+  PalStage.SFX.play("click");
+});
 
 // ---- A home of your own -----------------------------------------------------------------------
 // It's a row of rooms to walk through, and it grows by levels as it fills up (pixel.py
@@ -1699,6 +1736,7 @@ $("roomButtons").addEventListener("click", e => {
     return;
   }
   if (pick("buy")) { buy(pick("buy")); return; }
+  if (pick("mystery")) { mysteryBox(); return; }
   if (pick("shoptab")) { shopTab = pick("shoptab"); buyArmed = null; buildRoomButtons(); $("roomButtons").scrollTop = 0; return; }
   if (pick("hometab")) { homeTab = pick("hometab"); buildRoomButtons(); $("roomButtons").scrollTop = 0; return; }
   if (furnArmed && furnArmed.piece && (pick("paint") || pick("size") || pick("flip"))) {

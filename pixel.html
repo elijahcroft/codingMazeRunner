@@ -560,6 +560,9 @@
   #roomTabs [data-pane="me"].has-new { position: relative; }
   #roomTabs [data-pane="me"].has-new::after { content: "✨"; position: absolute; top: 1px; right: 2px; font-size: 11px; line-height: 1; animation: egg-wiggle 1.8s ease-in-out infinite; }
   body.calm #roomTabs [data-pane="me"].has-new::after { animation: none; }
+  .room-buttons button.mystery-box { background: linear-gradient(90deg, #ffe0f0, #fff3c4, #e0f0ff); border-color: #d9477e; }
+  .mystery-shake { font-size: 72px; line-height: 1.2; text-align: center; animation: daily-shake .3s ease-in-out 3; }
+  body.calm .mystery-shake { animation: none; }
   .room-buttons button.fresh-wear { position: relative; }
   .room-buttons button.fresh-wear::after { content: "new"; position: absolute; top: 2px; right: 2px; padding: 0 4px; font: 800 10px/13px var(--ui); color: #fff; background: var(--pop-deep); border-radius: 4px; }
   @keyframes egg-wiggle { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-16deg); } 86% { transform: rotate(13deg); } 94% { transform: rotate(-6deg); } }

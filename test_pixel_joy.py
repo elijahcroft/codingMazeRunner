@@ -257,5 +257,29 @@ class DoubleCoins(Room):
         self.assertEqual(server.pixel_pay(self.mia, 5), 5)
 
 
+
+class MysteryBox(Room):
+    def test_it_costs_coins_and_gives_something_new_to_wear(self):
+        entry = server.pixel_entry(self.mia)
+        entry["coins"] = pixel.MYSTERY_PRICE + 5
+        out = server.room_do(self.mia, {"what": "mystery"})
+        self.assertTrue(out["ok"])
+        self.assertIn(out["key"], pixel.BOX_GIFTS)
+        self.assertIn(out["key"], out["gifts"])
+        self.assertEqual(out["name"], pixel.GIFTS[out["key"]]["name"])
+        self.assertEqual(out["coins"], 5)
+        self.assertIn("error", server.room_do(self.mia, {"what": "mystery"}))       # 5 coins isn't enough
+        self.assertEqual(entry["coins"], 5)
+
+    def test_it_never_gives_one_you_have_and_stops_when_you_have_them_all(self):
+        entry = server.pixel_entry(self.mia)
+        entry["gifts"].extend(pixel.BOX_GIFTS[1:])
+        entry["coins"] = 3 * pixel.MYSTERY_PRICE
+        out = server.room_do(self.mia, {"what": "mystery"})
+        self.assertEqual((out["key"], out["left"]), (pixel.BOX_GIFTS[0], 0))
+        self.assertIn("every", server.room_do(self.mia, {"what": "mystery"})["error"])
+        self.assertEqual(entry["coins"], 2 * pixel.MYSTERY_PRICE)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6627,7 +6627,8 @@ def pixel_state(p):
                      "names": pixel.MOVE_NAMES, "coins": entry["coins"], "shop": pixel.SHOP, "stuff": entry["stuff"],
                      "furniture": pixel.FURNITURE, "walls": pixel.HOME_WALLS, "floors": pixel.HOME_FLOORS,
                      "rooms": dict(pixel.HOME_ROOMS, r_treetop=pixel.TREETOP), "levels": pixel.HOME_LEVELS, "item_max": pixel.HOME_ITEMS,
-                     "fish": entry["fish"], "fish_book": pixel.FISH, "art_max": pixel.HOME_ART,
+                     "fish": entry["fish"], "fish_book": pixel.FISH, "mystery_price": pixel.MYSTERY_PRICE,
+                     "mystery_left": sum(k not in pixel_owned(entry) for k in pixel.BOX_GIFTS), "art_max": pixel.HOME_ART,
                      "things": entry["things"], "thing_usage": {c: "pose(2)" if c == "pose" else pixel.USAGE[c] for c in pixel.THING_COMMANDS if c in pixel.USAGE},
                      "thing_start": pixel.THING_START,
                      "mywear": entry["mywear"], "my_wear_price": pixel.MY_WEAR_PRICE, "my_wear_max": pixel.MY_WEAR_MAX,
@@ -8707,6 +8708,23 @@ def room_buy(p, key):
     pixel_save_soon()
     out = {"ok": True, "coins": entry["coins"], "gifts": pixel_owned(entry), "stuff": entry["stuff"]}
     return dict(out, grew=grew) if grew else out
+
+
+def room_mystery(p):
+    """🎁 A Mystery box from the Shop: something to wear from the gift boxes that the student
+    doesn't have yet. It's only sold while there's something left to find."""
+    entry = pixel_entry(p)
+    left = [k for k in pixel.BOX_GIFTS if k not in pixel_owned(entry)]
+    if not left:
+        return {"error": "You have every mystery thing already! 🎉"}
+    if entry["coins"] < pixel.MYSTERY_PRICE:
+        return {"error": f"You need {pixel.MYSTERY_PRICE - entry['coins']} more coins. A coding mission pays the most!"}
+    entry["coins"] -= pixel.MYSTERY_PRICE
+    key = random.choice(left)
+    entry["gifts"].append(key)
+    pixel_save_soon()
+    return {"ok": True, "key": key, "name": pixel.GIFTS[key]["name"], "coins": entry["coins"],
+            "gifts": pixel_owned(entry), "left": len(left) - 1}
 
 
 def room_wish(p, key):
@@ -10889,6 +10907,8 @@ def room_do(p, data):
         return room_furnish(p, spot, data)
     elif what == "buy":
         return room_buy(p, data.get("key"))
+    elif what == "mystery":
+        return room_mystery(p)
     elif what == "wish":
         return room_wish(p, data.get("key"))
     elif what == "heart":
