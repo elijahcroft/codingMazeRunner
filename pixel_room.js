@@ -1553,6 +1553,9 @@ function newsGo(where) {
   PalStage.SFX.play("click");
   artArmed = furnArmed = buyArmed = null;
   moving = false;
+  if (where === "pip") { openPipQuest(); return; }
+  if (where === "quiz") { if (S.quiz_left) openQuiz(); else openPipQuest(); return; }
+  if (where === "code") { goCode(); return; }
   if (where === "fashion") {
     roomPane = "games";
     buildRoomButtons();

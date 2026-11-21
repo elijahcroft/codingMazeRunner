@@ -6041,6 +6041,7 @@ def pixel_quiz(p, data):
     if perfect:
         coins += pixel.QUIZ_ALL
         pixel_feed_add(f"🔮 {p['name']} got every question right in Pip's Quiz!")
+        room_event("learned", what="quiz", by=hang_name(p))
     if finished:
         day, kid = pixel_day(), pixel_day_kid(p)
         kid["quiz"] = kid.get("quiz", 0) + 1
@@ -6810,6 +6811,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
         if passed:
             rewards["lines_milestone"] = passed[-1]
             pixel_feed_add(f"💻 {p['name']} has written {passed[-1]} lines of code!")
+            if passed[-1] >= 50:            # 📽️ a big one goes on the projector
+                room_event("learned", what="lines", about=passed[-1], by=hang_name(p))
         if entry["lines"] >= pixel.LINES_BADGE:
             pixel_badge(p, "coder", earned)
         rewards["play_more"] = pixel.PLAY_PER_MISSION
@@ -6867,6 +6870,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
         day["mastered"] = day.get("mastered", 0) + 1
         kid["mastered"] = kid.get("mastered", 0) + 1
         pixel_feed_add(f"💎 {p['name']} mastered {lv['name']}!")
+        room_event("learned", what="master", about=lv["name"], by=hang_name(p))
         if sum(pixel_mastered(entry, k) for k in pixel.LEVEL_ORDER) >= pixel.MASTER_BADGE:
             pixel_badge(p, "master", earned)
     gained = pixel_stars(entry) - before

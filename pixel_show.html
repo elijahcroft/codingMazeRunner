@@ -493,6 +493,10 @@ watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(
     else if (e.kind === "shower") banner("🌠 Star shower!", 3500);
     else if (e.kind === "levelup" && e.level % 5 === 0 && e.by)      // ⭐ a big level: 5, 10, 15...
       banner(`⭐ <b>${esc(e.by)}</b>'s pal reached level ${e.level}! ⭐`, 4500, true);
+    else if (e.kind === "learned" && e.by)          // 🧠 learning moments: 50+ lines of code, a 💎, a perfect quiz
+      banner(e.what === "lines" ? `💻 <b>${esc(e.by)}</b> has written ${esc(e.about)} lines of code! 💻`
+        : e.what === "master" ? `💎 <b>${esc(e.by)}</b> mastered ${esc(e.about)}! 💎<small>3 stars, their own change and a bug fixed</small>`
+        : `🔮 <b>${esc(e.by)}</b> got every question right in Pip's Quiz! 🔮`, 4500, true);
     else if (e.kind === "rush") { refresh(); if (e.left > 0) banner(`⚡ DOUBLE COINS! ⚡<small>Every mission pays double for ${Math.round(e.left / 60)} minutes</small>`, 5000, true); }
     else if (e.kind === "hatched" && e.shiny) {      // ✨ rare enough to show the whole class
       const who = crew().find(m => m.seat === e.seat);

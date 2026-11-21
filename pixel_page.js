@@ -359,7 +359,7 @@ function startRemix() {
   $("code").focus();
 }
 function remixButton() {
-  return view.remix.done || remixOn ? "" : ` <button class="btn" data-remix="1">🎨 Your turn +${view.remix.coins} 🪙</button>`;
+  return view.remix.done || remixOn ? "" : ` <button class="btn" data-remix="1" title="Your turn and Fix it win this mission's 💎">🎨 Your turn +${view.remix.coins} 🪙 · 💎</button>`;
 }
 // One extra button after a mission: Your turn first, then Fix it.
 function extraButton() {
@@ -377,7 +377,7 @@ function fixCard() {
 }
 function fixButton() {
   const f = view.fix;
-  return !f || f.done || fixOn || !view.best[0] ? "" : ` <button class="btn" data-fix="1">🐞 Fix it +${f.coins} 🪙</button>`;
+  return !f || f.done || fixOn || !view.best[0] ? "" : ` <button class="btn" data-fix="1" title="Your turn and Fix it win this mission's 💎">🐞 Fix it +${f.coins} 🪙 · 💎</button>`;
 }
 function startFix() {
   remixOn = false;
@@ -712,7 +712,7 @@ function paintCoach() {
   $("runButton").classList.remove("nudge");
   box.hidden = !way;
   $("coachBack").hidden = !!way || !mode || !!view.free;
-  $("code").placeholder = way === "type" ? "" : "Type your code here";
+  $("code").placeholder = way === "type" ? (memAt() >= 0 ? "🧠 Type the line here" : "") : "Type your code here";
   if (way === "build") paintBuild(box);
   else if (way === "type") paintType(box);
 }

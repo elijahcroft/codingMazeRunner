@@ -2962,7 +2962,7 @@ PET_COLLARS = {"red": {"name": "Red collar", "price": 15}, "blue": {"name": "Blu
 # 🎁 A surprise to open once a day in the Hang out. Every DAILY_EVERY-th day it's a golden egg.
 # Missing a day loses nothing: it counts days you came, not days in a row.
 DAILY_EVERY = 5
-NEWS = 2                   # ✨ which "New in the Hang out!" card is up: 1 was night 4's, 2 is pets and the daily surprise
+NEWS = 3                   # ✨ which "New in the Hang out!" card is up: 1 was night 4's, 2 pets and the daily surprise, 3 Pip, the quiz, 🧠 and 💎
 DAILY_COINS = (10, 25)
 # 💕 Love: pats (from anyone), tricks and snacks. Each pet takes in PET_LOVE_DAY a day, and
 # wins something to wear at each step. The pictures are pixel_stage.js PET_DRESS.

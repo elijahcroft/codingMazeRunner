@@ -277,6 +277,8 @@ class Mastered(Room):
         self.assertEqual(last["coins"], pixel.FIX_COINS + pixel.MASTER_COINS)
         self.assertTrue(server.pixel_mastered(server.pixel_entry(self.mia), "h1"))
         self.assertTrue([f for f in server.pixel_feed if "mastered" in str(f)])
+        said = self.events("learned")
+        self.assertEqual([(e["what"], e["about"], e["by"]) for e in said], [("master", "Big wave", "Mia")])
 
     def test_the_fix_first_then_the_turn_works_too(self):
         self.record(self.mia, "h1", pixel.LEVEL_BY_KEY["h1"]["reference"])
