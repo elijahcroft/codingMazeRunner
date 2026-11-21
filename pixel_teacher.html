@@ -220,6 +220,7 @@ async function refresh() {
   }
   try { sessionStorage.setItem("pixelKey", key); } catch (_) {}
   $("gate").hidden = true;
+  fetch("/pixel/rush").then(r => r.json()).then(o => paintRush(o.left)).catch(() => {});
   $("page").hidden = false;
   $("address").textContent = data.address;
   const meter = data.meter;
@@ -435,15 +436,16 @@ $("shower").addEventListener("click", async () => {
     note.textContent = "🌠 " + out.message;
   }
 });
-// ⚡ Double coins: press again while it's on to stop it.
-let rushOn = false, rushTimer = 0;
+// ⚡ Double coins: press again while it's on to stop it. The page asks the server how long is left,
+// so a reload (or a second teacher tab) shows it right.
+let rushOn = false;
+function paintRush(left) {
+  rushOn = left > 0;
+  $("rush").textContent = rushOn ? `⚡ Double coins: ${Math.ceil(left / 60)} min left (press to stop)` : "⚡ Double coins (5 min)";
+}
 $("rush").addEventListener("click", async () => {
   const out = await call({action: "rush", on: !rushOn}).catch(() => null);
-  if (!out || !out.ok) return;
-  rushOn = out.left > 0;
-  $("rush").textContent = rushOn ? "⚡ Double coins is on: press to stop" : "⚡ Double coins (5 min)";
-  clearTimeout(rushTimer);
-  if (rushOn) rushTimer = setTimeout(() => { rushOn = false; $("rush").textContent = "⚡ Double coins (5 min)"; }, out.left * 1000);
+  if (out && out.ok) paintRush(out.left);
 });
 $("codeRace").addEventListener("click", async () => {
   const out = await call({action: "code_race"}).catch(() => null);
