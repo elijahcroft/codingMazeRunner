@@ -128,6 +128,13 @@ const PalStage = (() => {
       },
       /** A note that climbs with each one in a row, for stars and combos. */
       climb(n) { if (!muted && wake()) notes([1, 1.5].map(k => 523 * 2 ** (Math.min(n, 14) / 12) * k), .06, .16, "triangle"); },
+      /** 🪙 A coin landing, a little higher for each one in a burst. */
+      coinUp(i) {
+        if (muted || !wake()) return;
+        const k = 2 ** (Math.min(i, 12) / 12);
+        tone(1319 * k, 0, .06, "square", .022);
+        tone(1976 * k, .05, .14, "square", .022);
+      },
       /** 🎨 A soft bell for each square painted, up a happy five-note scale and back, so a stroke plays a tune. */
       plink(n) {
         if (muted || !wake()) return;

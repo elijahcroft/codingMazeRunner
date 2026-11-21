@@ -1056,6 +1056,8 @@
   @keyframes joy-wiggle { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-12deg) scale(1.08); } 86% { transform: rotate(12deg) scale(1.08); } 94% { transform: rotate(-6deg); } }
   .joy-pop { animation: joy-pop .45s ease-out; }
   @keyframes joy-pop { 35% { transform: scale(1.35); } }
+  #starCount.joy-pop, #coinBar.joy-pop { animation: joy-pop-small .35s ease-out; }     /* wide ones only nudge, so they don't cover their neighbours */
+  @keyframes joy-pop-small { 35% { transform: scale(1.08); } }
   .joy-coin { position: fixed; z-index: 80; font-size: 26px; line-height: 1; pointer-events: none; filter: drop-shadow(0 2px 0 rgba(27, 21, 48, .35)); }
   .joy-float { position: fixed; z-index: 81; transform: translateX(-50%); padding: 3px 10px; border: 2px solid var(--ink); border-radius: 10px;
                background: #fff6c9; font-size: 17px; font-weight: 900; white-space: nowrap; pointer-events: none; animation: joy-float 2.2s ease-out forwards; }
@@ -1080,6 +1082,7 @@
   .joy-star { display: grid; place-items: center; width: 62px; height: 62px; background: #ffd93b; border: 3px solid var(--ink);
               clip-path: polygon(50% 0, 63% 33%, 98% 35%, 71% 57%, 80% 92%, 50% 72%, 20% 92%, 29% 57%, 2% 35%, 37% 33%); animation: joy-pop .6s .3s ease-out both; }
   .joy-star b { margin-top: 6px; font-size: 22px; font-weight: 900; }
+  .joy-x { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); font-weight: 900; }
   .joy-tier { margin: 0; padding: 3px 12px; border: 2px solid var(--ink); border-radius: 10px; background: linear-gradient(#fff3b0, #ffd23f); font-size: 16px; font-weight: 900; }
   .joy-say { margin: 0; font-size: 16px; font-weight: 800; text-align: center; }
   .joy-wheel-box { position: relative; width: min(290px, 44vh); aspect-ratio: 1; }

@@ -3,7 +3,8 @@
 //   🎉 a LEVEL UP! card with the student's own pal, and a 🎡 prize wheel for each level,
 //   🪙 coins that fly from where you clicked into your coin counter,
 //   🎨 a soft bell for each square you paint, and pixel confetti for a finished picture.
-// It loads last and only reads the other scripts' names (S, me, post, showStars, paintCoins).
+// It loads right after stage.js, and only uses the other scripts' names (S, me, post, showStars,
+// paintCoins...) once the page is running, so they can call Joy from anywhere.
 // The wheel's slots must match pixel.py SPIN_SLOTS, in the same order.
 "use strict";
 
@@ -92,7 +93,7 @@ const Joy = (() => {
   function openCard(levelUp) {
     waitingLevel = 0;
     if (card.isConnected || !lv) return;
-    card.innerHTML = `<div class="joy-rays" aria-hidden="true"></div><div class="joy-card">
+    card.innerHTML = `<div class="joy-rays" aria-hidden="true"></div><div class="joy-card"><button class="joy-x joy-close" aria-label="Close">✕</button>
       ${levelUp ? `<p class="joy-word">${[..."LEVEL UP!"].map((c, i) => `<span style="animation-delay:${i * 60}ms">${c === " " ? "&nbsp;" : c}</span>`).join("")}</p>` : `<p class="joy-word small">🎡 Prize wheel!</p>`}
       <div class="joy-hero"><span class="joy-star"><b>${lv.level}</b></span></div>
       ${levelUp && TIERS[lv.level] ? `<p class="joy-tier">🏷️ New: ${TIERS[lv.level]} in the Hang out!</p>` : ""}
@@ -109,7 +110,7 @@ const Joy = (() => {
     setTimeout(() => { const b = card.querySelector(".joy-go"); b && b.focus(); }, 50);
   }
   function closeCard() {
-    if (turning) return;
+    if (turning) return;      // the wheel finishes first
     card.remove();
     SFX.play("click");
   }
@@ -183,7 +184,7 @@ const Joy = (() => {
   function won(out) {
     const p = out.prize, big = p.kind !== "coins" || p.coins >= 30;
     let words = "";
-    if (p.kind === "coins") words = `🪙 ${p.coins} coins!`;
+    if (p.kind === "coins") words = p.coins >= 50 ? `💰 JACKPOT! ${p.coins} coins! 💰` : `🪙 ${p.coins} coins!`;
     else if (p.kind === "wear") words = `🎁 ${esc(p.name)}! Put it on in 🧢 Me.`;
     else words = `🥚 A ${esc(p.name.toLowerCase())}! Hatch it in 🐾 Pets.`;
     const prize = card.querySelector(".joy-prize");
@@ -219,19 +220,28 @@ const Joy = (() => {
     if (typeof total !== "number") return;
     const was = coinsKnown;
     coinsKnown = total;
-    if (was !== null && total > was) coins(total - was);
+    if (was !== null && total > was) coins(total - was, was);
+  }
+  // The number in the counter goes up with each coin that lands.
+  function countTo(to, value) {
+    if (to.id === "coinBar") { const b = document.getElementById("coinCount"); if (b) b.textContent = value; }
+    else if (to.id === "studioCoins") to.textContent = value;
+    else if (to.id === "starCount") to.textContent = to.textContent.replace(/🪙 \d+$/, "🪙 " + value);
   }
   function coinTarget() {
     for (const id of ["coinBar", "studioCoins", "starCount", "lvBadge"]) { const e = document.getElementById(id); if (shown(e)) return e; }
     return null;
   }
-  function coins(n) {
+  function coins(n, was = null) {
     const to = coinTarget(), start = from();
     if (!to) return;
     floatText(`+${n} 🪙`, null, "joy-float-coins", start);
+    firstTip();
     if (calm()) { SFX.play("coin"); return; }
     const box = to.getBoundingClientRect(), tx = box.left + box.width / 2, ty = box.top + box.height / 2;
     const many = Math.max(3, Math.min(12, Math.ceil(n / 3)));
+    if (was !== null) countTo(to, was);
+    let landed = 0;
     for (let i = 0; i < many; i++) {
       const c = el("span", "joy-coin", "🪙");
       c.style.left = start.x + "px"; c.style.top = start.y + "px";
@@ -243,8 +253,21 @@ const Joy = (() => {
         {transform: `translate(calc(-50% + ${bx}px), calc(-50% + ${by}px)) scale(1.15)`, opacity: 1, offset: .3},
         {transform: `translate(calc(-50% + ${tx - start.x}px), calc(-50% + ${ty - start.y}px)) scale(.7)`, opacity: 1},
       ], {duration: 650 + i * 70, easing: "cubic-bezier(.5,0,.6,1)", delay: i * 35});
-      anim.onfinish = () => { c.remove(); SFX.play("coin"); pop(to); };
+      anim.onfinish = () => {
+        c.remove();
+        SFX.coinUp(landed++);
+        if (was !== null) countTo(to, was + Math.round(n * landed / many));
+        pop(to);
+      };
     }
+  }
+
+  // The first coins anyone earns come with one line about the ring, once per computer.
+  function firstTip() {
+    let seen = null;
+    try { seen = localStorage.getItem("pixelLevelTip"); localStorage.setItem("pixelLevelTip", "1"); } catch (_) {}
+    if (seen || !shown(badge)) return;
+    setTimeout(() => floatText("⭐ Every coin you earn fills your level ring. Fill it for a prize!", badge, "joy-float-tip"), 1200);
   }
 
   // ---- Words that float up -------------------------------------------------------------
@@ -258,7 +281,7 @@ const Joy = (() => {
     f.style.left = Math.max(90, Math.min(innerWidth - 90, at.x)) + "px";
     f.style.top = at.y + "px";
     document.body.appendChild(f);
-    setTimeout(() => f.remove(), calm() ? 1800 : 2200);
+    setTimeout(() => f.remove(), cls.includes("tip") ? 3200 : 2200);
   }
 
   // ---- 🎊 Pixel confetti over the whole page -------------------------------------------
