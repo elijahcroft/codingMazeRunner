@@ -231,7 +231,15 @@ const Joy = (() => {
     if (typeof total !== "number") return;
     const was = coinsKnown;
     coinsKnown = total;
-    if (was !== null && total > was) coins(total - was, was);
+    if (was !== null && total > was) {
+      coins(total - was, was);
+      const hundred = Math.floor(total / 100) * 100;            // 💰 past a round hundred: say so
+      if (hundred > was && hundred > 0) setTimeout(() => {
+        const to = coinTarget();
+        floatText(`💰 ${hundred} coins!`, to, "joy-float-coins");
+        SFX.play("tada");
+      }, calm() ? 0 : 1300);
+    }
   }
   // The number in the counter goes up with each coin that lands.
   function countTo(to, value) {
