@@ -989,10 +989,10 @@ def shop_me_art_home(a, b, c, p, report):
                  a.js("return roomInfo.home"))
     if a.js("return roomInfo.home && roomInfo.home.rooms.length >= 2"):
         click_room(a, '[data-goroom="1"]')
-        wait(a, "return (() => { const m = roomStage.state.room.find(m => m.me); return m && m.x > 300; })()", 6, "the walk into the new room")
-        report.check("walking into the new room works",
-                     (mine(a) or {}).get("x", 0) > 300,
-                     mine(a))
+        # The new room may be beside the first one or on top of it (the pal climbs up), so ask which room it's in.
+        wait(a, "return roomNow() === 1", 12, "the walk into the new room")
+        report.check("walking into the new room works", a.js("return roomNow() === 1"),
+                     [mine(a), a.js("return roomInfo.home.rooms.map(r => r.at)")])
     pane(a, "home")
     click_room(a, '[data-home="out"]')
     time.sleep(1)
