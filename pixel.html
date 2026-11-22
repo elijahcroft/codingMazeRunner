@@ -595,6 +595,13 @@
   .win-lines { margin: 0 0 6px; padding: 5px 10px; border-radius: 12px; font-size: 22px; font-weight: 900; text-align: center; color: #fff;
     background: linear-gradient(90deg, #2f6fe4, #7a3fe4, #ff5fa2); animation: joy-pop .5s .5s ease-out both; }
   body.calm .win-lines { animation: none; }
+  .talk-nudge { position: fixed; left: 50%; bottom: 14px; z-index: 55; display: grid; gap: 4px; width: min(420px, calc(100% - 32px)); padding: 10px 14px;
+    border: 3px solid var(--ink); border-radius: 18px; background: #fffdf6; box-shadow: 0 6px 0 var(--ink); text-align: center;
+    transform: translateX(-50%); animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
+  .talk-nudge b { font-size: 20px; }
+  .talk-nudge span { font-size: 15px; font-weight: 700; }
+  .talk-nudge div { display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
+  body.calm .talk-nudge { animation: none; }
   .win-more { margin: 0 0 6px; font-size: 15px; font-weight: 800; text-align: center; color: #2c5352; }
   #dailyGift { position: absolute; right: 10px; top: 10px; z-index: 26; display: grid; justify-items: center; gap: 0; padding: 7px 12px;
                border: 3px solid #fff; border-radius: 16px; background: #ff8fc7; color: #fff; font: inherit; font-size: 26px; line-height: 1.05;

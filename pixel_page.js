@@ -139,6 +139,29 @@ async function showView(name) {
 function drewSomething() {
   return shelfList.some(d => /[^.]/.test(d.frames[0])) || (!!art && /[^.]/.test(A.encode(art.frames[0])));
 }
+// 💬 A student who has drawn a real picture but never coded: once a visit, after a save,
+// their drawing "wants to talk", with one big button into the first mission.
+const TALK_SQUARES = 40;
+let talkNudged = false;
+function maybeTalkNudge() {
+  if (talkNudged || !S || S.stars || !art || $("drawView").hidden) return;
+  if ((A.encode(art.frames[0]).match(/[^.]/g) || []).length < TALK_SQUARES) return;
+  talkNudged = true;
+  const card = document.createElement("div");
+  card.className = "talk-nudge";
+  card.setAttribute("role", "dialog");
+  card.innerHTML = `<b>💬 Your drawing wants to talk!</b><span>Write one line of code and it comes alive on a stage.</span>
+    <div><button class="btn main" data-talk="go">▶ Make it talk!</button><button class="btn" data-talk="no">Not now</button></div>`;
+  document.body.appendChild(card);
+  StageSFX.play("pop");
+  card.addEventListener("click", async e => {
+    const t = e.target.closest("[data-talk]");
+    if (!t) return;
+    card.remove();
+    if (t.dataset.talk === "go") { await showView("stage"); openMission("a1"); }
+  });
+  setTimeout(() => card.remove(), 20000);
+}
 function missionsWord(n) { return `${n} more mission${n === 1 ? "" : "s"}`; }
 // The three steps along the top, and the one big button saying what's next.
 function paintSteps(name) {
@@ -728,6 +751,7 @@ function coachSpeech() {
 // The words and numbers it needs are shown, and say() takes any words. 👀 Peek turns
 // the line back into keys. Each line done without peeking pays a little on a first finish.
 let memLines = {}, memDone = new Set(), memPeeked = new Set(), memOops = "", memTries = 0;
+let memCombo = 0;          // 🧠 lines from memory in a row this visit, across missions; a 👀 Peek starts it again (quietly)
 function memReset() { memLines = {}; memDone = new Set(); memPeeked = new Set(); memOops = ""; memTries = 0; }
 // Coming back to a half-typed mission: lines already typed from memory still count as typed
 // (but aren't paid again), so the guide carries on from where they were.
@@ -805,8 +829,12 @@ function memCheck(mi) {
   memTries = 0;
   const target = coachTarget(), last = mi === view.coach.length - 1;
   const r = $("code").getBoundingClientRect();
-  StageSFX.climb(Math.min(14, memDone.size * 2));
-  memPop(`🧠 +${view.memory_coins}`, r);
+  memCombo++;
+  StageSFX.climb(Math.min(14, memCombo * 2));
+  memPop(memCombo >= 2 ? `🧠 x${memCombo}! +${view.memory_coins}` : `🧠 +${view.memory_coins}`, r);
+  if (memCombo % 5 === 0) {
+    setTimeout(() => { memPop(`🔥 ${memCombo} in a row from memory!`, r); StageSFX.play("jackpot"); Joy.party(60, {x: r.left + r.width / 2, y: r.top + 40}); }, 350);
+  }
   if (last) {
     StageSFX.play("tada");
     Joy.party(30, {x: r.left + r.width / 2, y: r.top + 40});
@@ -821,6 +849,7 @@ function memPeekLine() {
   const mi = memAt();
   if (mi < 0) return;
   memPeeked.add(mi);
+  memCombo = 0;
   memOops = "";
   memTries = 0;
   const upto = coachTarget().split("\n").slice(0, mi).join("\n");

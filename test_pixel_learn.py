@@ -381,6 +381,20 @@ class ThePage(unittest.TestCase):
         self.assertIn("memoryWin(r)", js)
         self.assertIn('data-coach="peek"', js)
 
+    def test_a_drawing_that_never_coded_asks_to_talk_once(self):
+        with open("pixel_page.js", encoding="utf-8") as f:
+            js = f.read()
+        with open("pixel_studio.js", encoding="utf-8") as f:
+            studio = f.read()
+        self.assertIn("function maybeTalkNudge()", js)
+        self.assertIn("if (talkNudged || !S || S.stars", js)
+        self.assertIn("maybeTalkNudge()", studio)
+
+    def test_a_peek_starts_the_memory_combo_again(self):
+        with open("pixel_page.js", encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn("memCombo = 0;", js[js.index("function memPeekLine"):])
+
 
 if __name__ == "__main__":
     unittest.main()

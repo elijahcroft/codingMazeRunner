@@ -150,6 +150,7 @@ async function saveNow() {
   saving = false;
   if (answer && answer.ok) {
     tellOtherTab(sent.drawing);
+    if (typeof maybeTalkNudge === "function") maybeTalkNudge();
     if (answer.badges && answer.badges.length) showRewards({badges: answer.badges});
     if (answer.coins && S && S.hang) {          // 🎨 drawing earns: the coins fly from the picture into the ⭐ level ring
       S.hang.coins += answer.coins;
