@@ -985,7 +985,7 @@ async function runShow() {
     $("caption").textContent = "The bug is still there.";
     verdict(`<p>The show ran, but the bug is still there: <b>${fmt(view.fix.ask)}</b></p><p>Look at the code again, fix it, then press Show time!</p>`, "bad");
   }
-  else if (out.stars[0]) { missStreak = 0; stage.cheer(); missionDone(out); }
+  else if (out.stars[0]) { missStreak = 0; stage.cheer(); missionDone(out); if (out.rewards.first) lineAskFor(out.steps); }
   else {
     stage.sigh();
     $("caption").textContent = "Not quite yet.";
@@ -1077,6 +1077,37 @@ function remixDone(out) {
   $("caption").textContent = "You changed the code yourself!";
   verdict(`<p><b>🎨 Your turn: done! You changed the code yourself. That's real coding!</b></p>
     <p class="next">${nextButton(next)}${fixButton()}</p>`, "good");
+}
+// 👆 After a first finish, one quick optional question that ties a line to what the pal did:
+// "Which line made your pal wave?" Tapping a line number lights that line up in the code.
+const LINE_ASK = {jump: () => "jump", wave: () => "wave", spin: () => "spin", dance: () => "dance", cheer: () => "cheer",
+                  say: s => `say "${s.text}"`, feel: s => `look ${s.mood}`, walk: () => "walk"};
+let lineAsk = null;
+function lineAskFor(steps) {
+  lineAsk = null;
+  const lines = $("code").value.split("\n").length;
+  if (lines < 3) return;
+  const byDo = {};
+  for (const s of steps || []) if (s.line && LINE_ASK[s.do]) (byDo[s.do + (s.do === "say" ? s.text : s.do === "feel" ? s.mood : "")] ||= new Set()).add(s.line);
+  const pick = (steps || []).filter(s => s.line && LINE_ASK[s.do] && byDo[s.do + (s.do === "say" ? s.text : s.do === "feel" ? s.mood : "")].size === 1);
+  if (!pick.length) return;
+  const s = pick[Math.floor(Math.random() * pick.length)];
+  lineAsk = {line: s.line, what: LINE_ASK[s.do](s)};
+  $("verdict").insertAdjacentHTML("beforeend", `<p class="line-ask">👆 Quick one: which line made your pal <b>${esc(lineAsk.what)}</b>? ${
+    Array.from({length: lines}, (_, i) => `<button class="btn" data-line-ask="${i + 1}">${i + 1}</button>`).join("")}</p>`);
+  const v = $("verdict");
+  if (v.scrollHeight > v.clientHeight + 2) { v.querySelector(".line-ask").remove(); lineAsk = null; }     // no room: skip it, never squash the buttons
+}
+function lineAskAnswer(n) {
+  const box = $("verdict").querySelector(".line-ask");
+  if (!lineAsk || !box) return;
+  const right = n === lineAsk.line;
+  setRunLine(lineAsk.line);
+  setTimeout(() => setRunLine(0), 1800);
+  if (right) { StageSFX.play("ding"); const r = box.getBoundingClientRect(); Joy.party(24, {x: r.left + r.width / 2, y: r.top}); }
+  else StageSFX.play("boing");
+  box.innerHTML = right ? `✅ Yes! Line ${lineAsk.line} did that. You can read code!` : `It was line ${lineAsk.line}: look, it's lit up in your code.`;
+  lineAsk = null;
 }
 function missionDone(out) {
   if (remixOn) {
@@ -1282,6 +1313,7 @@ document.addEventListener("click", e => {
   }
   else if (d.mission) { $("win").hidden = true; openMission(d.mission); }
   else if (d.quizOpen) { $("win").hidden = true; openQuiz(); }
+  else if (d.lineAsk) lineAskAnswer(Number(d.lineAsk));
   else if (d.rename) askMoveName();
   else if (d.copy) {
     const mine = $("code").value.trimEnd();       // on the Free stage an idea goes under their own show, never over it

@@ -390,6 +390,13 @@ class ThePage(unittest.TestCase):
         self.assertIn("if (talkNudged || !S || S.stars", js)
         self.assertIn("maybeTalkNudge()", studio)
 
+    def test_which_line_did_that_only_asks_about_one_line_and_never_squashes_the_box(self):
+        with open("pixel_page.js", encoding="utf-8") as f:
+            js = f.read()
+        ask = js[js.index("function lineAskFor"):js.index("function lineAskAnswer")]
+        self.assertIn(".size === 1", ask)
+        self.assertIn("scrollHeight > v.clientHeight", ask)
+
     def test_a_peek_starts_the_memory_combo_again(self):
         with open("pixel_page.js", encoding="utf-8") as f:
             js = f.read()
