@@ -890,6 +890,10 @@ function linesWin(r) {
   if (!r.lines_milestone) return "";
   return `<p class="win-lines">💻 ${r.lines_milestone} lines of code! You're a real coder!</p>`;
 }
+// 🔮 Today's quiz is waiting: say so on the win card too, not only by Pip in the Hang out.
+function quizButton() {
+  return S.quiz_left && !S.hang.needs ? ` <button class="btn" data-quiz-open="1">🔮 Pip's Quiz (${S.quiz_left})</button>` : "";
+}
 function playMoreWin(r) {
   return r.play_more && !S.hang.needs ? `<p class="win-more">🎮 Games in the Hang out pay +${r.play_more} more today!</p>` : "";
 }
@@ -1162,7 +1166,7 @@ function winButtons(r) {
   const hang = !S.hang.needs;
   if (r.hang_opened) return `<button class="btn main" data-view="hang">🎉 Go to the Hang out!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}`;
   if (mode === "m1") return `<button class="btn main" data-view="hang">🎉 Go show everyone!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${S.free_open ? ` <button class="btn" data-mission="free">🎬 Free stage</button>` : ""}`;
-  return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${remixButton()}${hang ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
+  return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${remixButton()}${quizButton()}${hang && !quizButton() ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
 }
 // 🔥 Missions finished one after another in this sitting. It only ever counts up, and
 // says nothing when it starts again, so nobody is told they broke a streak.
@@ -1277,6 +1281,7 @@ document.addEventListener("click", e => {
     addLine(d.chip);
   }
   else if (d.mission) { $("win").hidden = true; openMission(d.mission); }
+  else if (d.quizOpen) { $("win").hidden = true; openQuiz(); }
   else if (d.rename) askMoveName();
   else if (d.copy) {
     const mine = $("code").value.trimEnd();       // on the Free stage an idea goes under their own show, never over it
