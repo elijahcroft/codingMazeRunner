@@ -118,6 +118,36 @@ class NeedsYouNow(unittest.TestCase):
         need = self.row("Noa", 1000 + 7 * 60)["need"]
         self.assertEqual(need["text"], "🌱 No code run yet · on for 7 min")
 
+    def test_look_shows_the_open_mission_and_the_code_from_its_last_show_time(self):
+        p = self.kid("Ben", solved=["a1", "a2", "a3", "h1", "h3", "h4"], runs=["a1"])
+        entry = server.pixel_entry(p)
+        entry["code"]["b1"] = "for i in range(5):\njump()"
+        entry["runs"]["b1"], entry["misses"]["b1"] = 4, 3
+        entry["last_error"], entry["active"] = "Line 2: push it in", 1000
+        self.ask(p, "stage", 1100)
+        real = server.time.time
+        server.time.time = lambda: 1120
+        try:
+            out = server.pixel_teacher({"action": "look", "name": "Ben"})
+        finally:
+            server.time.time = real
+        look = out["look"]
+        self.assertEqual((look["mission"], look["number"]), (pixel.LEVEL_BY_KEY["b1"]["name"], pixel.LEVEL_ORDER.index("b1") + 1))
+        self.assertEqual(look["code"], "for i in range(5):\njump()")
+        self.assertEqual((look["runs"], look["misses"], look["ago"]), (4, 3, 120))
+        self.assertEqual(look["answer"], pixel.LEVEL_BY_KEY["b1"]["reference"])
+        self.assertEqual(look["hint"], pixel.LEVEL_BY_KEY["b1"]["hints"][0])
+        self.assertTrue(look["online"])
+        self.assertEqual(look["view"], "coding")
+
+    def test_look_for_someone_who_never_ran(self):
+        self.kid("Noa")
+        look = server.pixel_teacher({"action": "look", "name": "Noa"})["look"]
+        self.assertEqual(look["code"], "")
+        self.assertIsNone(look["ago"])
+        self.assertFalse(look["online"])
+        self.assertIn("error", server.pixel_teacher({"action": "look", "name": "Nobody"}))
+
 
 if __name__ == "__main__":
     unittest.main()

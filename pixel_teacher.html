@@ -48,8 +48,18 @@
   .need b { display: block; font-size: 16px; }
   .need small { display: block; font-size: 13px; color: var(--soft); font-weight: 700; }
   .on-dot { color: var(--mint); font-size: 11px; margin-right: 3px; }
-  tr.flash td { animation: flash 1.6s; }
-  @keyframes flash { 0%, 40% { background: var(--sun); } }
+  .look-btn { padding: 0 5px; margin-left: 4px; font-size: 13px; }
+  #look { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px; border: 3px solid var(--ink); border-radius: 12px; color: var(--ink); }
+  #look::backdrop { background: #1b153066; }
+  #look h3 { margin: 0; font-size: 20px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+  #look h3 canvas.pal { margin: 0; }
+  #look .sub { margin: 2px 0 10px; color: var(--soft); font-size: 14px; }
+  #look .job { margin: 0 0 10px; padding: 6px 10px; background: #fff8e1; border: 2px solid var(--ink); border-radius: 8px; }
+  #look pre { margin: 4px 0 10px; padding: 10px; background: #1b1530; color: #f4f0ff; border-radius: 8px; font: 600 15px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #look .label { font-size: 13px; color: var(--soft); font-weight: 800; }
+  #look .bad { color: var(--warn); }
+  #look details { margin-top: 8px; }
+  #look summary { cursor: pointer; font-weight: 800; }
   .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   #poster-page { display: none; }
   @media print {
@@ -92,6 +102,10 @@
   <p id="gateNote"></p>
 </form>
 
+<dialog id="look" aria-labelledby="lookName">
+  <div class="top"><h3 id="lookName"></h3><button class="btn" id="lookClose" aria-label="Close">✕</button></div>
+  <div id="lookBody"></div>
+</dialog>
 <div id="page" hidden>
   <div class="top">
     <h1>Pixel Pals class</h1>
@@ -101,7 +115,7 @@
   <h2>🙋 Needs you now</h2>
   <div class="card">
     <div id="needs" class="needs" aria-live="polite"></div>
-    <p id="needsHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Students on Pixel Pals right now who haven't run any code in 6 minutes, haven't finished a mission in 10, or got 3 tries in a row wrong. Tap a name to find their row.</p>
+    <p id="needsHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Students on Pixel Pals right now who haven't run any code in 6 minutes, haven't finished a mission in 10, or got 3 tries in a row wrong. Tap a name to see their mission and code.</p>
   </div>
 
   <h2>🎉 Class party meter</h2>
@@ -261,8 +275,8 @@ async function refresh() {
     : `<span style="color:var(--soft)">${online ? `Nobody looks stuck. ${online} on Pixel Pals right now 👍` : "Nobody is on Pixel Pals right now."}</span>`;
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
-    <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}" data-name="${esc(s.name)}">
-      <td><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}${esc(s.name)}</td>
+    <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}">
+      <td><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}${esc(s.name)}<button class="btn look-btn" data-look="${esc(s.name)}" title="Their mission and code" aria-label="Look at ${esc(s.name)}'s code">👀</button></td>
       <td>${esc(s.level_name)}<br><small style="color:var(--soft)">${esc(s.chapter)}</small></td>
       <td>${s.misses >= 3 ? `<b style="color:var(--warn)">${s.misses} misses</b>` : s.runs_here}</td>
       <td>${s.stars}</td><td>${s.turns}${s.fixes ? ` · 🐞 ${s.fixes}` : ""}</td><td>${learnCell(s)}</td><td>${s.drawings}</td>
@@ -327,13 +341,41 @@ async function showMuseum() {
   });
 }
 $("museumLook").addEventListener("click", showMuseum);
-// 🙋 Tap a name in Needs you now: scroll to that student's row and light it up.
+// 👀 One student's open mission and the code from their last Show time, to read before walking over.
+function ago(sec) {
+  if (sec == null) return "";
+  return sec < 60 ? "just now" : sec < 3600 ? `${Math.floor(sec / 60)} min ago` : "a while ago";
+}
+async function showLook(name) {
+  const out = await call({action: "look", name}).catch(() => null);
+  if (!out || out.error) return;
+  const L = out.look;
+  $("lookName").innerHTML = `<canvas class="pal" data-picture="${esc(JSON.stringify(L.picture || null))}"></canvas>${esc(L.name)}${L.online ? ` <span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}`;
+  paintPal($("lookName").querySelector("canvas"));
+  $("lookBody").innerHTML = `
+    <p class="sub">${esc(L.icon)} ${esc(L.chapter)} · Mission ${L.number} of ${L.of}: <b>${esc(L.mission)}</b>${L.online ? ` · ${esc(L.view || "on now")}` : " · not on now"}</p>
+    <p class="job">${esc(L.job)}</p>
+    <div class="label">${L.code ? `Their code at their last Show time here (${L.runs} ${L.runs === 1 ? "try" : "tries"}${L.misses ? `, <span class="bad">${L.misses} wrong in a row</span>` : ""}):` : "No Show time on this mission yet."}</div>
+    ${L.code ? `<pre>${esc(L.code)}</pre>` : ""}
+    ${L.last_error ? `<div class="label">Last problem Pip showed them (${esc(ago(L.ago))}):</div><p class="bad" style="margin:2px 0 8px">${esc(L.last_error)}</p>` : ""}
+    <div class="label">First hint:</div><p style="margin:2px 0 0">${esc(L.hint)}</p>
+    <details><summary>The answer, for you</summary><pre>${esc(L.answer)}</pre></details>
+    <p style="margin:10px 0 0"><button class="btn" data-look-again="${esc(L.name)}">↻ Look again</button></p>`;
+  if (!$("look").open) $("look").showModal();
+}
+$("lookClose").addEventListener("click", () => $("look").close());
+$("look").addEventListener("click", e => {
+  if (e.target === $("look")) $("look").close();          // a click on the dimmed page outside
+  const b = e.target.closest("[data-look-again]");
+  if (b) showLook(b.dataset.lookAgain);
+});
 $("needs").addEventListener("click", e => {
   const b = e.target.closest("[data-find]");
-  const tr = b && [...document.querySelectorAll("#rows tr")].find(t => t.dataset.name === b.dataset.find);
-  if (!tr) return;
-  tr.scrollIntoView({behavior: "smooth", block: "center"});
-  tr.classList.remove("flash"); void tr.offsetWidth; tr.classList.add("flash");
+  if (b) showLook(b.dataset.find);
+});
+$("rows").addEventListener("click", e => {
+  const b = e.target.closest("[data-look]");
+  if (b) showLook(b.dataset.look);
 });
 // ✏️ Names students typed for the things they made, newest first, to rename or hide.
 async function showMade() {

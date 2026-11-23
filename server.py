@@ -11450,6 +11450,26 @@ def pixel_recap_show():
             "stars": payload["stars"]}
 
 
+def pixel_look(q, now=None):
+    """👀 What the teacher needs walking over: the open mission, its job, the student's code from
+    their last Show time there, and the hint and answer to hand."""
+    now = time.time() if now is None else now
+    entry = pixel_entry(q)
+    at = pixel_frontier(entry)
+    key = pixel.LEVEL_ORDER[at]
+    lv = pixel.LEVEL_BY_KEY[key]
+    on = pixel_online.get(q["id"])
+    online = bool(on and now - on["seen"] <= ONLINE_GONE)
+    return {"name": q["name"], "mission": lv["name"], "number": at + 1, "of": len(pixel.LEVEL_ORDER),
+            "chapter": pixel.CHAPTERS[lv["chapter"]]["name"], "icon": pixel.CHAPTERS[lv["chapter"]]["icon"],
+            "job": lv["job"], "code": entry["code"].get(key, ""), "runs": entry["runs"].get(key, 0),
+            "misses": entry["misses"].get(key, 0), "last_error": entry["last_error"],
+            "ago": int(now - entry["active"]) if entry["active"] else None,
+            "hint": lv["hints"][0], "answer": lv["reference"],
+            "online": online, "view": ONLINE_VIEWS.get(on["view"], "") if online else "",
+            "picture": pixel_picture(entry)}
+
+
 def pixel_overview():
     """The teacher's page and the projector: where everyone is, who's stuck,
     the party meter and the recent moments."""
@@ -11569,6 +11589,11 @@ def pixel_teacher(data):
         room_unplace(lambda r: who is None or r["by"] == who)
         tree_unhang(lambda r: who is None or players.get(r["owner"], {}).get("name") == who)
         return {"ok": True}
+    if action == "look":               # 👀 one student's open mission and their code from its last Show time
+        q = next((q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")), None)
+        if not q:
+            return {"error": "No student with that name."}
+        return {"ok": True, "look": pixel_look(q)}
     if action == "let_in":             # the teacher opens the Hang out for one student early
         kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
         if not kids:
