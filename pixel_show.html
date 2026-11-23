@@ -72,6 +72,13 @@
   .label { margin: 0 0 4px; font-size: 14px; color: #5f7c75; }
   .address { font-size: 19px; color: #d9477e; overflow-wrap: anywhere; }
   .goal-card { border: 3px solid #f5b83d; }
+  #goalDone { position: fixed; inset: 0; z-index: 57; display: flex; align-items: center; justify-content: center; background: #1b153099; pointer-events: none; }
+  #goalDone[hidden] { display: none; }
+  #goalDone > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 50px; border-radius: 28px; background: #fffdf6; border: 6px solid #f5b83d;
+                    box-shadow: 0 18px 60px #0008; animation: goal-pop .6s cubic-bezier(.3,1.6,.5,1) both; }
+  #goalDone b { font-size: clamp(48px, 7vw, 120px); color: #d9477e; line-height: 1; }
+  #goalDoneWhat { font-size: clamp(22px, 2.6vw, 44px); font-weight: 900; color: #2c5352; text-align: center; }
+  @keyframes goal-pop { from { transform: scale(.4); opacity: 0; } }
   #goalName { font-size: 19px; font-weight: 900; color: #2c5352; }
   .goal-bar { height: 14px; margin: 6px 0 4px; border-radius: 7px; background: #f3e6c4; overflow: hidden; }
   .goal-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd27a, #f59e3d); transition: width .6s; }
@@ -197,6 +204,7 @@
     </div>
   </div>
 </div>
+<div id="goalDone" role="status" hidden><div><b>🎉 We did it!</b><span id="goalDoneWhat"></span></div></div>
 <div id="lesson" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" hidden>
   <div class="lesson-card">
     <div class="lesson-bar"><h2 id="lessonTitle">🧩 A tricky one!</h2><button id="lessonClose" type="button">✕ Close</button></div>
@@ -953,6 +961,7 @@ async function pollRecap() {
   setInterval(pollRecap, 1500);         // a fallback, so it works even with the Hang out closed
 })();
 
+const goalReached = {};
 async function refresh() {
   const over = await fetch("/pixel/overview").then(r => r.json()).catch(() => null);
   if (!over) return;
@@ -960,6 +969,13 @@ async function refresh() {
   $("feed").innerHTML = over.feed.slice().reverse().map(f => `<li>${esc(f.text)}</li>`).join("");
   rushEnd = over.rush ? Date.now() + over.rush * 1000 : 0;
   const goal = over.goal;            // 🎯 counts only: nobody is named
+  const reached = !!(goal && goal.of && goal.done >= goal.of), was = goalReached[goal ? goal.key : ""];
+  if (goal) goalReached[goal.key] = reached;
+  if (reached && was === false) {    // it just happened, while this page watched: a big moment for 8 s
+    $("goalDoneWhat").textContent = `All ${goal.of} of us finished ${goal.icon} ${goal.name}!`;
+    $("goalDone").hidden = false;
+    setTimeout(() => { $("goalDone").hidden = true; }, 8000);
+  }
   $("goalCard").hidden = !goal;
   if (goal) {
     $("goalName").textContent = `Everyone finishes ${goal.icon} ${goal.name}`;
