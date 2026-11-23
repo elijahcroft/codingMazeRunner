@@ -11483,13 +11483,19 @@ def pixel_same_problems(rows, now=None):
     return same[:3]
 
 
+def pixel_play_at(entry):
+    """Where a student really is: the first mission without its first star (the last one when all are done).
+    Not pixel_frontier, which jumps to the end when the teacher opens every mission."""
+    return next((i for i, k in enumerate(pixel.LEVEL_ORDER) if not (entry["solved"].get(k) or [False])[0]), len(pixel.LEVEL_ORDER) - 1)
+
+
 def pixel_open_key(q, now=None):
     """The mission open on a student's screen now (their page says), or else their furthest open one."""
     now = time.time() if now is None else now
     entry, on = pixel_entry(q), pixel_online.get(q["id"])
     if on and now - on["seen"] <= ONLINE_GONE and on.get("mission") and pixel_is_open(entry, on["mission"]):
         return on["mission"]
-    return pixel.LEVEL_ORDER[pixel_frontier(entry)]
+    return pixel.LEVEL_ORDER[pixel_play_at(entry)]
 
 
 def pixel_look(q, now=None):
@@ -11520,7 +11526,7 @@ def pixel_overview():
         if not q.get("pixel"):
             continue
         entry = pixel_entry(q)
-        at = pixel_frontier(entry)
+        at = pixel_play_at(entry)             # where they really are, whatever the teacher opened
         key = pixel.LEVEL_ORDER[at]
         lv = pixel.LEVEL_BY_KEY[key]
         rows.append({"name": q["name"], "level": key, "level_name": lv["name"], "at": at,

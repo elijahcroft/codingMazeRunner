@@ -89,6 +89,16 @@ class WhereTheClassIs(unittest.TestCase):
         self.assertEqual({tile["key"]: tile["count"] for tile in strip["chapters"]}["b"], 0)
         self.assertEqual(server.pixel_overview()["students"][0]["place"], "not")
 
+    def test_opening_every_mission_does_not_move_the_class_to_the_last_one(self):
+        self.kid("Mia", ["a1"], runs=["a1"])
+        self.kid("Cy", through(2), runs=["a1"])
+        server.pixel_teacher({"action": "open", "level": pixel.LEVEL_ORDER[-1]})
+        levels = {r["name"]: r["level"] for r in server.pixel_overview()["students"]}
+        self.assertEqual(levels["Mia"], "a2")
+        self.assertEqual(levels["Cy"], pixel.LEVEL_ORDER[len(through(2))])
+        counts = {tile["key"]: tile["count"] for tile in self.strip()["chapters"]}
+        self.assertEqual(counts[pixel.CHAPTERS[-1]["key"]], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
