@@ -2597,8 +2597,15 @@ QUIZ_COINS = 5             # each right answer
 QUIZ_ALL = 10              # and all of them right
 
 
+# Where the guide's code differs from Pip's on a line that isn't the bug: v2's  jumps = 7  is what
+# Pip wanted (the bug is range(4)), and s1's  for  line only moved because  points = 0  went inside it.
+QUIZ_BUG_LINES = {"v2": [1], "s1": [1]}
+
+
 def quiz_bug_lines(key):
     """The line numbers (from 0) where Pip's buggy code for a mission differs from the guide's."""
+    if key in QUIZ_BUG_LINES:
+        return QUIZ_BUG_LINES[key]
     bad, good = FIXES[key][1].split("\n"), LEVEL_BY_KEY[key]["reference"].split("\n")
     return [i for i, (a, b) in enumerate(zip(bad, good)) if a != b]
 
