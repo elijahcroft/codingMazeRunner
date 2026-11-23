@@ -6831,6 +6831,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
         day["squashed"] = day.get("squashed", 0) + 1
         kid["squashed"] = kid.get("squashed", 0) + 1
     entry["last_error"] = out["error"] or ""
+    entry["last_key"] = key                         # which mission that last problem was on, for 👀 Look
     entry["last_line"] = (code.split("\n")[out["line"] - 1].strip()[:80] if out["error"] and isinstance(out.get("line"), int) and 0 < out["line"] <= code.count("\n") + 1 else "")
     first = out["stars"][0] and not old[0]
     rewards = {"first": bool(first)}
@@ -11524,6 +11525,8 @@ def pixel_look(q, now=None):
             "chapter": pixel.CHAPTERS[lv["chapter"]]["name"], "icon": pixel.CHAPTERS[lv["chapter"]]["icon"],
             "job": lv["job"], "code": entry["code"].get(key, ""), "runs": entry["runs"].get(key, 0),
             "misses": entry["misses"].get(key, 0), "last_error": entry["last_error"],
+            "last_on": "" if entry.get("last_key") in (None, key) or entry.get("last_key") not in pixel.LEVEL_BY_KEY
+                       else pixel.LEVEL_BY_KEY[entry["last_key"]]["name"],
             "ago": int(now - entry["active"]) if entry["active"] else None,
             "hint": lv["hints"][0], "answer": lv["reference"],
             "online": online, "view": ONLINE_VIEWS.get(on["view"], "") if online else "",

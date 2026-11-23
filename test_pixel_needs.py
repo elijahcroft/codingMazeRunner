@@ -141,6 +141,13 @@ class NeedsYouNow(unittest.TestCase):
         self.assertTrue(look["online"])
         self.assertEqual(look["view"], "coding")
 
+    def test_look_says_when_the_last_problem_was_on_another_mission(self):
+        p = self.kid("Ana")
+        server.pixel_post("/pixel/run", {"id": p["id"], "level": "a1", "code": "say(Hello there)"})
+        self.assertEqual(server.pixel_teacher({"action": "look", "name": "Ana"})["look"]["last_on"], "")
+        server.pixel_entry(p)["last_key"] = "a2"            # as if that problem was on another mission
+        self.assertEqual(server.pixel_teacher({"action": "look", "name": "Ana"})["look"]["last_on"], pixel.LEVEL_BY_KEY["a2"]["name"])
+
     def test_look_for_someone_who_never_ran(self):
         self.kid("Noa")
         look = server.pixel_teacher({"action": "look", "name": "Noa"})["look"]
