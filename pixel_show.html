@@ -71,6 +71,18 @@
   .card { background: #fffdf6; border-radius: 18px; padding: 12px 14px; }
   .label { margin: 0 0 4px; font-size: 14px; color: #5f7c75; }
   .address { font-size: 19px; color: #d9477e; overflow-wrap: anywhere; }
+  .goal-card { border: 3px solid #f5b83d; }
+  #goalDone { position: fixed; inset: 0; z-index: 57; display: flex; align-items: center; justify-content: center; background: #1b153099; pointer-events: none; }
+  #goalDone[hidden] { display: none; }
+  #goalDone > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 50px; border-radius: 28px; background: #fffdf6; border: 6px solid #f5b83d;
+                    box-shadow: 0 18px 60px #0008; animation: goal-pop .6s cubic-bezier(.3,1.6,.5,1) both; }
+  #goalDone b { font-size: clamp(48px, 7vw, 120px); color: #d9477e; line-height: 1; }
+  #goalDoneWhat { font-size: clamp(22px, 2.6vw, 44px); font-weight: 900; color: #2c5352; text-align: center; }
+  @keyframes goal-pop { from { transform: scale(.4); opacity: 0; } }
+  #goalName { font-size: 19px; font-weight: 900; color: #2c5352; }
+  .goal-bar { height: 14px; margin: 6px 0 4px; border-radius: 7px; background: #f3e6c4; overflow: hidden; }
+  .goal-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd27a, #f59e3d); transition: width .6s; }
+  #goalCount { font-size: 16px; font-weight: 800; color: #7a6a40; }
   #feed { margin: 0; padding: 0; list-style: none; font-size: 15px; font-weight: 700; overflow: hidden; flex: 1; }
   #feed li { margin-bottom: 5px; }
   #raceCard { background: #f3ecff; color: #3b1f6b; }
@@ -100,6 +112,18 @@
   .show-line.run .ln { color: #5a4208; }
   .hl-k { color: #ff9ecb; font-weight: 700; } .hl-c { color: #8ee06b; } .hl-s { color: #ffd98a; } .hl-n { color: #9fd6ff; } .hl-h { color: #8f88ab; }
   .show-line.run .hl-k, .show-line.run .hl-c, .show-line.run .hl-s, .show-line.run .hl-n, .show-line.run .hl-h { color: #1b1530; }
+  /* 🧩 A problem several students have: one big card the teacher talks over. No names. */
+  #lesson { position: fixed; inset: 0; z-index: 56; display: flex; align-items: center; justify-content: center; padding: 16px; background: #1b1530dd; }
+  #lesson[hidden] { display: none; }
+  .lesson-card { width: min(92vw, 1400px); display: flex; flex-direction: column; gap: 18px; padding: 26px 36px 30px; background: #fffdf6; border-radius: 26px; box-shadow: 0 18px 60px #0008; }
+  .lesson-bar { display: flex; align-items: center; gap: 14px; }
+  .lesson-bar h2 { flex: 1; margin: 0; font-size: clamp(28px, 3.4vw, 60px); line-height: 1.05; color: #d9477e; }
+  #lessonClose { font: inherit; font-size: clamp(18px, 1.7vw, 30px); font-weight: 900; padding: 8px 20px; border: 3px solid #2c5352; border-radius: 14px; background: #ffd27a; color: #2c5352; cursor: pointer; }
+  #lessonText { margin: 0; font-size: clamp(30px, 3.6vw, 68px); font-weight: 900; line-height: 1.25; color: #1b1530; }
+  #lessonText code { padding: 0 .25em; border-radius: 10px; background: #1f1933; color: #ffd27a; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  #lessonLine { margin: 0; font-size: clamp(22px, 2.4vw, 44px); font-weight: 800; color: #57506e; }
+  #lessonLine code { padding: .1em .4em; border-radius: 10px; background: #1f1933; color: #f4efff; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  .lesson-foot { margin: 0; font-size: clamp(20px, 2vw, 36px); font-weight: 800; color: #2c5352; }
   /* 📋 Today's recap: the end-of-lesson celebration, full size over the world. */
   #recap { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 10px; background: #1b1530dd; }
   .recap-card { width: min(97vw, 1900px); height: min(94vh, 1040px); display: flex; flex-direction: column; gap: 8px; padding: 10px 18px 12px; background: #fffdf6; border-radius: 26px; box-shadow: 0 18px 60px #0008; }
@@ -159,6 +183,8 @@
   <aside class="side">
     <div id="rushPill" role="status" hidden></div>
     <div class="card"><p class="label">Join in at</p><div class="address" id="address"></div></div>
+    <div class="card goal-card" id="goalCard" hidden><p class="label">🎯 Class goal</p><div id="goalName"></div>
+      <div class="goal-bar"><i id="goalBar"></i></div><div id="goalCount"></div></div>
     <div class="card" id="raceCard" hidden><p class="label" id="raceLabel">💻 Code race</p><div id="raceJob"></div><pre id="raceCode" hidden></pre><div id="raceWho"></div></div>
     <div class="card"><p class="label">Look at</p><div id="places"></div><p class="label">Who's here (click to follow)</p><div id="people"></div></div>
     <div class="card" id="jobsCard" hidden><p class="label">🎯 Today's jobs (all 3 open a 🎁)<b id="jobsDone"></b></p><div id="jobs"></div><p class="label" id="chestLine" hidden></p><p class="label" id="snowLine" hidden></p><p class="label" id="muralLine" hidden></p><p class="label" id="petLine" hidden></p></div>
@@ -176,6 +202,15 @@
       <div class="bigshow-stage" id="bigShowHost"><canvas id="bigShowStage" aria-label="The student's show on the theatre stage"></canvas></div>
       <div class="bigshow-code" id="bigShowCode" aria-label="The show's code. The line that is running is lit up."></div>
     </div>
+  </div>
+</div>
+<div id="goalDone" role="status" hidden><div><b>🎉 We did it!</b><span id="goalDoneWhat"></span></div></div>
+<div id="lesson" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" hidden>
+  <div class="lesson-card">
+    <div class="lesson-bar"><h2 id="lessonTitle">🧩 A tricky one!</h2><button id="lessonClose" type="button">✕ Close</button></div>
+    <p id="lessonText"></p>
+    <p id="lessonLine" hidden>One of our lines: <code></code></p>
+    <p class="lesson-foot">🐣 Pip says: find that line in your code, fix it, and press Show time! again. Everyone gets this one at first. 💪</p>
   </div>
 </div>
 <div id="recap" role="dialog" aria-modal="true" aria-label="Today's recap" hidden>
@@ -800,6 +835,31 @@ async function pollBigShow() {
 
 // 📋 Today's recap: the end-of-lesson celebration, full size over the world.
 // The teacher's button posts it, and this is the same event + poll path as 🎬 Big screen.
+// 🧩 Same problem: the teacher's 📺 Show on the board. Code bits in Pip's words sit between two spaces.
+let lessonAfter = -1, lessonTimer = 0;
+function lessonHtml(text) {
+  const code = bit => !!bit && bit.length <= 40 && !bit.includes(". ") && /[()"'=:;+<>#\[\]]/.test(bit);
+  return text.split(/ {2,}/).map(bit => code(bit.trim()) ? ` <code>${esc(bit.trim())}</code> ` : esc(bit)).join("");
+}
+function closeLesson() { clearTimeout(lessonTimer); $("lesson").hidden = true; }
+$("lessonClose").addEventListener("click", closeLesson);
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("lesson").hidden) closeLesson(); });
+async function pollLesson() {
+  const data = await fetch(`/pixel/lesson?after=${Math.max(lessonAfter, 0)}`).then(r => r.json()).catch(() => null);
+  if (!data) return;
+  if (!data.lesson_id) { if (lessonAfter < 0 || data.n < lessonAfter) lessonAfter = data.n; return; }   // first ask, or the server restarted
+  if (lessonAfter < 0) { lessonAfter = data.lesson_id; return; }      // one from before this page opened: not now
+  lessonAfter = data.lesson_id;
+  $("lessonTitle").textContent = data.count > 1 ? `🧩 ${data.count} of us got this one!` : "🧩 A tricky one!";
+  $("lessonText").innerHTML = lessonHtml(data.text);
+  $("lessonLine").hidden = !data.line;
+  $("lessonLine").querySelector("code").textContent = data.line || "";
+  $("lesson").hidden = false;
+  clearTimeout(lessonTimer);
+  lessonTimer = setTimeout(closeLesson, 90000);
+}
+setInterval(pollLesson, 1500);
+pollLesson();
 let recapAfter = 0, recapLastId = 0, recapCloseTimer = 0;
 function recapDate(day) {
   const at = new Date(day + "T12:00:00");
@@ -831,6 +891,10 @@ function renderRecap(r) {
     if (r.fixes) bits.push(`${r.fixes} Fix it${r.fixes === 1 ? "" : "s"} 🐞`);
     tiles.push(recapTile("🎨", (r.turns || 0) + (r.fixes || 0), "code changes by the class", esc(bits.join(" · "))));
   }
+  if (r.goal && r.goal.of) tiles.push(recapTile("🎯", `${r.goal.done} of ${r.goal.of}`, `finished ${r.goal.icon} ${r.goal.name}`,
+    r.goal.done >= r.goal.of ? "Class goal done. Everyone! 🎉" : "Our class goal. Next time, everyone!"));
+  if (r.squashed) tiles.push(recapTile("🐞", r.squashed, r.squashed === 1 ? "bug squashed today" : "bugs squashed today",
+    "Every coder gets errors. You read them and fixed them! 💪"));
   if (r.memory || r.quizzes || r.mastered) {      // 🧠 what the class remembered and read, not just copied
     const bits = [];
     if (r.quizzes) bits.push(`${r.quizzes} quiz${r.quizzes === 1 ? "" : "zes"} 🔮${r.quiz_perfect ? ` (${r.quiz_perfect} perfect!)` : ""}`);
@@ -852,7 +916,9 @@ function renderRecap(r) {
   if (r.levels) tiles.push(recapTile("⭐", r.levels, r.levels === 1 ? "pal level up today" : "pal level ups today", ""));
   if (!tiles.length) tiles.push(`<div class="recap-tile empty"><span class="ic" aria-hidden="true">🌱</span>` +
     `<span class="nm">Nothing on the board yet today. Play a mission or a game, then press the recap button again!</span></div>`);
-  $("recapTiles").innerHTML = tiles.join("");
+  let cells = 0;                    // 3 by 3: on a busy day the last (lightest) tiles wait for another day
+  const fit = tiles.filter(t => (cells += t.includes("recap-tile games") ? 2 : 1) <= 9);
+  $("recapTiles").innerHTML = fit.join("");
 
   const party = r.party || {points: 0, goal: 1, next: null};
   const percent = Math.max(0, Math.min(100, party.goal ? party.points / party.goal * 100 : 0));
@@ -897,12 +963,28 @@ async function pollRecap() {
   setInterval(pollRecap, 1500);         // a fallback, so it works even with the Hang out closed
 })();
 
+const goalReached = {};
 async function refresh() {
   const over = await fetch("/pixel/overview").then(r => r.json()).catch(() => null);
   if (!over) return;
   $("address").textContent = over.address;
   $("feed").innerHTML = over.feed.slice().reverse().map(f => `<li>${esc(f.text)}</li>`).join("");
   rushEnd = over.rush ? Date.now() + over.rush * 1000 : 0;
+  const goal = over.goal;            // 🎯 counts only: nobody is named
+  const reached = !!(goal && goal.of && goal.done >= goal.of), was = goalReached[goal ? goal.key : ""];
+  if (goal) goalReached[goal.key] = reached;
+  if (reached && was === false) {    // it just happened, while this page watched: a big moment for 8 s
+    $("goalDoneWhat").textContent = `All ${goal.of} of us finished ${goal.icon} ${goal.name}!`;
+    $("goalDone").hidden = false;
+    setTimeout(() => { $("goalDone").hidden = true; }, 8000);
+  }
+  $("goalCard").hidden = !goal;
+  if (goal) {
+    $("goalName").textContent = `Everyone finishes ${goal.icon} ${goal.name}`;
+    $("goalBar").style.width = (goal.of ? Math.min(100, goal.done / goal.of * 100) : 0) + "%";
+    $("goalCount").textContent = !goal.of ? "It starts when the first of us plays today."
+      : goal.done >= goal.of ? `🎉 We did it! All ${goal.of} of us!` : `${goal.done} of ${goal.of} there. Help a friend!`;
+  }
 }
 // ⚡ The teacher's Double coins: a big countdown for the whole class.
 let rushEnd = 0;

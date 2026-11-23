@@ -514,6 +514,26 @@ def plain_syntax(code, e):
             return 'There is an extra  }  in this f-string. Every  {  needs one  } , like  say(f"Hi {name}")'
         if "valid expression required" in msg or "empty expression" in msg:
             return 'Put something inside the curly brackets of the f-string, like  say(f"Hi {name}")'
+    if re.search(r"U\+20(1C|1D|18|19)", msg):        # “ ” from a phone, a tablet or a copied page
+        return 'This line has curly quotes  “ ”  . Delete them and type plain ones: hold Shift and press the  "  key'
+    code_only = re.sub(r'"[^"]*"|\'[^\']*\'', '""', line)
+    if re.match(r"(if|elif|while)\b", line) and re.search(r"!(?!=)", code_only):      # if !x:  from other languages
+        fixed = re.sub(r"!(?!=)\s*", "not ", line)
+        return f"Python writes the word  not  instead of  !  . Write  {fixed}"
+    braced = re.fullmatch(r"(if|elif|while|for)\s*\((.*)\)\s*\{", line) or re.fullmatch(r"(if|elif|while|for)\s+(.*?)\s*\{", line)
+    if braced:
+        return (f"Python doesn't use  {{ }}  . End the line with a  :  and push the lines under it in, "
+                f"like  {braced[1]} {braced[2].strip()}:")
+    made = re.fullmatch(r"function\s+(\w+)\s*\(([^)]*)\)\s*\{?", line)
+    if made:
+        return f"To make a new command in Python, write  def {made[1]}({made[2]}):  and push its lines in under it"
+    if line in ("{", "}"):
+        return "Python doesn't use  { }  . Delete it: the lines pushed in under the  :  line are the inside"
+    declared = re.fullmatch(r"(let|var|const)\s+(\w+\s*=.*)", line)
+    if declared:
+        return f"Python doesn't need  {declared[1]}  . Just write  {declared[2]}"
+    if re.match(r"(for|if|elif|else|while|def)\b", line) and line.endswith(";"):      # same words as the loop agent's rule (round 6)
+        return "The last thing on this line should be a  :  not a  ;  . Hold Shift and press the ; key"
     if re.match(r"print\b", line) and not re.match(r"print\s*=", line):
         return 'Your pal talks with say(), not print(). Try  say("Hello")'
     bare = re.fullmatch(r"([A-Za-z_]+)\s+(\w+)", line)
@@ -524,9 +544,19 @@ def plain_syntax(code, e):
     said = re.fullmatch(r"say\s+(.+)", line)
     if said:
         return 'Words go inside brackets and quotes. Write  say("Hello")'
+    unquoted = re.fullmatch(r"(\w+)\((.+)\)", line)
+    if unquoted and not re.search("[\"']", line) and (unquoted[1] == "say" or '"' in USAGE.get(unquoted[1], "")):
+        cmd, inner = unquoted[1], unquoted[2].strip()
+        if re.match(r"f\{", inner):
+            return f'An f-string needs quotes too, right after the f. Write  {cmd}(f"{inner[1:]}")'
+        parts = re.split(r"\s*\+\s*", inner)
+        fixed = [part if re.fullmatch(r"\d+|[A-Za-z_][\w.]*(\(.*\)|\[.*\])?", part)
+                 else '"' + part + (" " if i < len(parts) - 1 else "") + '"' for i, part in enumerate(parts)]
+        if fixed != parts:
+            return f'Words need a  "  at both ends. Write  {cmd}({" + ".join(fixed)})'
     if re.match(r"say\([^\"']*\"?[^\"']*$", line) and line.count('"') == 1:
         return 'Words need a  "  at both ends. Add the missing one. Hold Shift and press the  "  key.'
-    if re.search(r"""["'][^"']*["']\s+[A-Za-z_]\w*\s*\)|[A-Za-z_]\w*\s+["']""", line) and "(" in line:
+    if re.search(r"""["']["']\s+[A-Za-z_]\w*\s*\)|[A-Za-z_]\w*\s+["']""", re.sub(r'"[^"]*"|\'[^\']*\'', '""', line)) and "(" in line:
         return 'To join words and a name, put a  +  between them, like  say("I am " + name)'
     twice = re.fullmatch(r"([A-Za-z_]\w*)\s*(--|\+\+)", line)
     if twice:
@@ -579,6 +609,7 @@ def plain_syntax(code, e):
     if "rover" in hint or "compass" in hint or hint.startswith("Python couldn't read it"):
         hint = (f"Your pal doesn't understand  {line}  . Commands look like  jump()  or  "
                 f"right(3) : a word with brackets straight after it. Check the spelling")
+    hint = hint[:1].upper() + hint[1:]          # Light Cycles' rules start small: "write  >=  (not  =>)"
     return hint + ("" if hint[-1] in ':)"' else ".")
 
 
@@ -694,8 +725,12 @@ class Director(Brain):
         node = self.at_name if self.at_name is not None and self.at_name.id == name else None
         up = self.parent.get(id(node))
         if isinstance(up, ast.List):
-            return f'Words in a list need quotes round each one, like  ["{name}", "Ben"]'
+            items = [f'"{e.id}"' if isinstance(e, ast.Name) else f'"{e.value}"' if isinstance(e, ast.Constant) and isinstance(e.value, str)
+                     else ast.unparse(e) for e in up.elts[:4]]
+            return f'Words in a list need quotes round each one, like  [{", ".join(items)}{", ..." if len(up.elts) > 4 else ""}]'
 
+        if isinstance(up, ast.Call) and isinstance(up.func, ast.Attribute) and node in up.args:
+            return f'Words need quotes round them, like  {ast.unparse(up.func)}("{name}")'
         if isinstance(up, ast.Call) and isinstance(up.func, ast.Name) and up.func.id in USAGE \
                 and up.func.id != "say":
             command = up.func.id
@@ -911,6 +946,12 @@ class Director(Brain):
                            'like  say("Hello")')
         if name == "range":
             raise BotError("range() goes in a for loop, like  for i in range(4):")
+        held = frame.vars.get(name, self.globals.vars.get(name)) if name not in self.funcs else None
+        if isinstance(held, list):
+            raise BotError(f"{name} is a list, not a command. To get one thing from it, use square brackets:  {name}[0]")
+        if isinstance(held, (str, int)) and not isinstance(held, bool):
+            raise BotError(f"{name} holds {'words' if isinstance(held, str) else 'a number'}, not a command, so it can't have  ( )  after it. "
+                           f"To show it, write  say({name})")
         if name in ("random", "rand", "dice") and name not in self.funcs:
             raise BotError("For a surprise number, use  randint(1, 6)  : the two numbers are the smallest and biggest it can be.")
         if name in ("walk", "move", "go"):
@@ -939,6 +980,13 @@ class Director(Brain):
                        f"and, on a list, .append()")
 
     def run_statement(self, node, frame):
+        if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and frame.module \
+                and node.target.id not in self.globals.vars and node.target.id not in self.sensors and node.target.id not in self.funcs:
+            name = node.target.id
+            raise BotError(f"{name} has nothing in it yet. Start it on a line above this one, like  {name} = 0")
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.BinOp) and not frame.module:
+            raise BotError(f"This line works out  {ast.unparse(node.value)}  and then forgets it. "
+                           f"To hand the answer back from your def, write  return {ast.unparse(node.value)}")
         if isinstance(node, ast.Return) and frame.module:
             raise_at(node.lineno, "return only works inside a def. Put the def line above it, "
                                   "then push the return in under the def.")
@@ -1052,7 +1100,8 @@ class Report:
         self.defs = [d.name for d in defs if not d.name.startswith("on_")]
         self.events = sorted(d.name[3:] for d in defs if d.name.startswith("on_"))
         self.params = sum(len(d.args.args) for d in defs if not d.name.startswith("on_"))
-        self.fstrings = count(ast.JoinedStr)
+        self.fstrings = sum(1 for n in nodes if isinstance(n, ast.JoinedStr)
+                            and any(isinstance(v, ast.FormattedValue) for v in n.values))      # f"jumps jumps!" fills nothing in
         self.lists = count(ast.List)
         self.changes = count(ast.AugAssign) + sum(
             1 for n in nodes if isinstance(n, ast.Assign) and any(
@@ -1625,7 +1674,8 @@ LEVELS = [
                ('    if i == 3:', 'if asks a question. == means "is it the same?" So this asks: is i 3?'),
                ('        jump()', 'This line is pushed in under the if, so it only runs when i is 3.'),
      ],
-     "goals": [("Your pal counts to 5", lambda r: all(str(n) in r.said for n in range(1, 6)), "Try  for i in range(1, 6):  and  say(i)  pushed in."),
+     "goals": [("Your pal counts to 5", lambda r: all(str(n) in r.said for n in range(1, 6)),
+                lambda r: (f"Your pal said {', '.join(r.said[:7])}. I want 1, 2, 3, 4, 5. " if r.said else "") + "Try  for i in range(1, 6):  and  say(i)  pushed in."),
                ("It jumps only once, right after saying 3", lambda r: r.n("jump") == 1 and _after_three(r), "Try  if i == 3:  with  jump()  pushed in under it."),
                ("You use if in a loop", lambda r: r.ifs >= 1 and r.fors >= 1, None)],
      "hints": ["range(1, 6) counts 1, 2, 3, 4, 5.", "for i in range(1, 6):\n    say(i)\n    if i == 3:\n        jump()"],
@@ -1993,7 +2043,8 @@ LEVELS = [
                ('note("C", 2)', "One long C at the end, held for 2 beats. Not pushed in: it plays once. I moved it back for you."),
      ],
      "goals": [("Your pal plays the beat 3 times", lambda r: sum(r.own_calls.values()) >= 3,
-                "Put  for i in range(3):  after the def, not pushed in. Then push  beat()  in under it."),
+                lambda r: (f"I heard the beat {sum(r.own_calls.values())} time{'' if sum(r.own_calls.values()) == 1 else 's'}. I need 3. "
+                           if r.own_calls else "") + "Put  for i in range(3):  after the def, not pushed in. Then push  beat()  in under it."),
                ("You make a beat with def", lambda r: len(r.defs) >= 1,
                 "Start with  def beat():  and push C, rest and G in under it."),
                ("It plays C, rest, G three times, then a long C", lambda r: [n for n, _ in _notes(r)] == ["C", "rest", "G"] * 3 + ["C"] and _notes(r)[-1] == ("C", 2),
@@ -2013,7 +2064,8 @@ LEVELS = [
                ('cheer()', "Last, cheer. You made a name chant!"),
      ],
      "goals": [("Your pal says the name 3 times", lambda r: bool(_word(r)) and r.said[:1] == [_word(r) * 3],
-                "Keep the name in a variable, then  say(name * 3)  . That says the name 3 times."),
+                lambda r: (f"Your pal said {r.said[0]}. I want the name 3 times, all in one go. " if r.said and _word(r) and r.said[0] != _word(r) * 3 else "")
+                + "Keep the name in a variable, then  say(name * 3)  . That says the name 3 times."),
                ("The name comes in one speech bubble", lambda r: r.n("say") == 1,
                 "One say() line makes one bubble. Try  say(name * 3)  instead of 3 say lines."),
                ("Your pal cheers at the end", lambda r: bool(r.log) and r.n("cheer") == 1 and r.log[-1][0] == "cheer", None)],
@@ -2138,7 +2190,7 @@ REMIXES = {
            "From spot 7 to spot 10 is 3 steps: add  right(3)  under the say line. Then change the number in  left(5)  so your pal gets back to spot 2."),
     "h1": ("Wave 3 times, then jump.", lambda r: r.n("wave") >= 3 and r.first("wave", "wave", "wave", "jump"),
            "Add one more  wave()  line, then  jump()  at the bottom."),
-    "h3": ("Use a feeling you haven't used yet: angry, sleepy, silly, cool or calm.",
+    "h3": ("Change the middle feeling to a new one: angry, sleepy, silly, cool or calm.",
            lambda r: any(c == "feel" and a and a[0] in ("angry", "sleepy", "silly", "cool", "calm") for c, a in r.log),
            'Change the middle feeling, like  feel("silly")'),
     "h4": ("Dance two times before you cheer.", lambda r: r.first("dance", "dance", "cheer"),
@@ -2165,8 +2217,8 @@ REMIXES = {
            'Add  pet_trick("nap")  inside the loop, under the spin.'),
     "t1": ("Grow two times, then shrink two times.", lambda r: r.n("grow") >= 2 and r.n("shrink") >= 2,
            "Add one more  grow()  and one more  shrink()"),
-    "t2": ("Make your pal look up, then down.", lambda r: _in_order(r, ("look", ("up",)), ("look", ("down",))),
-           'Try  look("up")  and then  look("down")'),
+    "t2": ("Keep left and right, and add a look up, then a look down.", lambda r: _in_order(r, ("look", ("up",)), ("look", ("down",))),
+           'Add  look("up")  and  look("down")  just above  look("front")'),
     "l1": ("Count all the way to 10.", lambda r: all(str(n) in r.said for n in range(1, 11)),
            "Change only one thing: the number in  range(5)"),
     "l2": ("Add a 4th name to the list. Try your own name!", lambda r: len(set(r.said)) >= 4 and r.lists >= 1,
@@ -2228,10 +2280,10 @@ REMIXES = {
     "p3": ("Say the whole word at the end too, before you cheer.",
            lambda r: bool(_word(r)) and r.said[-1:] == [_word(r)] and r.fors >= 1,
            "Add  say(word)  just above  cheer()"),
-    "g1": ("Say double(2) as well, so your pal also says 4.",
+    "g1": ("At the bottom, say double(2) as well, so your pal also says 4.",
            lambda r: r.said[:3] == ["6", "10", "4"] and r.return_values >= 1 and r.call_in_call["double"] >= 3,
            "Add one more line at the bottom:  say(double(2))"),
-    "g2": ('Say the number of letters in Pip after the jumps. Just the number!',
+    "g2": ('After the jumps, use jumps_for again to say how many letters Pip has. Just the number!',
            lambda r: r.said == ["3"] and r.n("jump") == 3 and r.return_values >= 1
            and r.call_in_call["jumps_for"] >= 2,
            'Add  say(jumps_for("Pip"))  under the jump line.'),
@@ -2552,8 +2604,15 @@ QUIZ_COINS = 5             # each right answer
 QUIZ_ALL = 10              # and all of them right
 
 
+# Where the guide's code differs from Pip's on a line that isn't the bug: v2's  jumps = 7  is what
+# Pip wanted (the bug is range(4)), and s1's  for  line only moved because  points = 0  went inside it.
+QUIZ_BUG_LINES = {"v2": [1], "s1": [1]}
+
+
 def quiz_bug_lines(key):
     """The line numbers (from 0) where Pip's buggy code for a mission differs from the guide's."""
+    if key in QUIZ_BUG_LINES:
+        return QUIZ_BUG_LINES[key]
     bad, good = FIXES[key][1].split("\n"), LEVEL_BY_KEY[key]["reference"].split("\n")
     return [i for i, (a, b) in enumerate(zip(bad, good)) if a != b]
 
@@ -3353,7 +3412,7 @@ def race_check(job, code, wants="The job wants"):
     out = perform(code, PIP, commands=RACE_COMMANDS + (("pet", "pet_trick") if job.get("pets") else ()))
     r, error = out["report"], out["error"]
     did = [f"pet_{str(args[0]).lower()}" if name == "pet_trick" and args else name for name, args in r.log]
-    did_notes = [args[0] for name, args in r.log if name == "note" and args]
+    did_notes = [n for n, _ in r.notes]          # as sung: note("c") sings a C, like on stage
     want_notes = list(job.get("notes") or ())
     if error:
         closed = re.search(r"(\w+)\(\) isn't open yet.*", error)
@@ -3593,6 +3652,13 @@ def run_level(lv, code, pal, seed=0, surprise=None):
     if reply and quoted:             # if i == "3": runs, but a word is never the same as a number
         reply = (f"Your code asks if something is the same as {quoted[1]}{quoted[2]}{quoted[1]} with quotes, which is a word, "
                  f"not a number. Take the quotes off:  == {quoted[2]}")
+    if reply:
+        no_f = re.search(r'(?<![fF\w])"([^"]*\{(\w+)\}[^"]*)"', code)
+        no_braces = re.search(r'\bf"([^"{}]*)"', code)
+        if no_f and no_f[2] in code.split(no_f[0])[0]:        # say("{jumps} jumps!") after jumps = 4
+            reply = f'Your pal said the {{ }} out loud. Put an f just before the quotes:  f"{no_f[1]}"  Then {{{no_f[2]}}} is filled in.'
+        elif no_braces:
+            reply = f'An f-string fills in names inside  {{ }}  , like  f"{{jumps}} jumps!"  Yours has no {{ }} yet:  f"{no_braces[1]}"'
     out = public(main)
     if not main["error"] and good is False:
         bad = next(r for r in runs if r["error"])

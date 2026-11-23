@@ -229,6 +229,7 @@ class TodayJobs(unittest.TestCase):
         mia, ben = self.kids[:2]
         jobs = self.jobs(mia, ["apples", "clap", "visit"])
         coins = server.pixel_entry(mia)["coins"]
+        server.random.seed(5)          # apples land at random: two side by side were one grab, so 4 != 3 now and then
         game = self.begin("apples")
         far = game["motion"][self.seat(ben)]        # keep Ben away, so only Mia grabs the test apples
         far.update(x=600, y=.9, tx=600, ty=.9)

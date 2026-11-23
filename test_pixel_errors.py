@@ -99,5 +99,84 @@ class MistakesSayWhatToType(unittest.TestCase):
             self.assertEqual(error(lv["reference"]), "", lv["key"])
 
 
+class NightSixMistakes(unittest.TestCase):
+    """Found by breaking every mission's answer the way beginners do (Nov 23)."""
+
+    def test_an_exclamation_mark_without_quotes_asks_for_quotes_not_the_word_not(self):
+        e = error("say(Wheee!)")
+        self.assertIn('say("Wheee!")', e)
+        self.assertNotIn("not", e)
+
+    def test_curly_quotes_are_named_even_round_an_exclamation_mark(self):
+        e = error("say(\u201cWheee!\u201d)")
+        self.assertIn("curly quotes", e)
+        self.assertTrue(e.startswith("Line 1: This line"))
+
+    def test_a_sentence_with_no_quotes_gets_them_back(self):
+        self.assertIn('say("I am so happy to be here")', error("say(I am so happy to be here)"))
+        self.assertIn('say("I am " + name)', error('name = "Luna"\nsay(I am + name)'))
+        self.assertIn('say("First: " + moods[0])', error('moods = ["a"]\nsay(First: + moods[0])'))
+        self.assertIn('feel("very happy")', error("feel(very happy)"))
+
+    def test_an_f_string_with_no_quotes(self):
+        self.assertIn('say(f"{i} x {j}")', error("i = 1\nj = 2\nsay(f{i} x {j})"))
+
+    def test_a_semicolon_where_the_colon_goes(self):
+        for code in ("for i in range(5);\n    jump()", "if 1 == 1;\n    jump()", "while x() < 3;\n    right(1)"):
+            e = error(code)
+            self.assertRegex(e, r"needs a  :|should be a  :", code)          # the loop agent's words or mine
+            self.assertNotIn("doesn't understand", e)
+
+    def test_a_missing_bracket_after_words_is_not_taken_for_a_missing_plus(self):
+        e = error('for name in ["Ana", "Ben"]:\n    say("Hi " + name\n    jump()')
+        self.assertIn("never closes", e)
+        self.assertIn('To join words and a name', error('say("I am" name)'))
+
+    def test_a_list_example_uses_the_students_own_list(self):
+        self.assertIn('["cake", "apple", "pie"]', error('snacks = [cake, "apple", "pie"]\nsay(snacks)'))
+
+    def test_a_word_handed_to_append_keeps_the_append(self):
+        self.assertIn('guests.append("Ben")', error('guests = ["Ana"]\nguests.append(Ben)'))
+
+
+    def test_a_list_or_words_with_brackets_after_them(self):
+        e = error('snacks = ["cake"]\nsay(snacks(0))')
+        self.assertIn("snacks is a list", e)
+        self.assertIn("snacks[0]", e)
+        self.assertNotIn("further down", e)
+        self.assertIn("say(name)", error('name = "Luna"\nname()'))
+        self.assertIn("further down", error("boogie()\ndef boogie():\n    jump()"))
+
+    def test_adding_to_a_name_that_has_nothing_yet(self):
+        e = error("points += 2")
+        self.assertIn("points = 0", e)
+        self.assertNotIn("point()", e)
+
+    def test_an_answer_worked_out_in_a_def_and_dropped_asks_for_return(self):
+        self.assertIn("return n * 2", error("def double(n):\n    n * 2\nsay(double(3))"))
+        self.assertIn("n = n + 1", error("n = 1\nn + 1"))          # outside a def it's still about keeping it
+
+    def test_a_near_miss_says_what_the_pal_did_first(self):
+        reply = lambda k, c: pixel.run_level(pixel.LEVEL_BY_KEY[k], c, pixel.PIP)["reply"]
+        self.assertIn("Your pal said 2, 3, 4, 5. I want 1, 2, 3, 4, 5.", reply("w2", "for i in range(2, 6):\n    say(i)\n    if i == 3:\n        jump()"))
+        self.assertIn("I heard the beat 2 times. I need 3.", reply("u3", 'def beat():\n    note("C")\n    note("rest")\n    note("G")\nfor i in range(2):\n    beat()\nnote("C", 2)'))
+        self.assertIn("Your pal said LunaLuna.", reply("p1", 'name = "Luna"\nsay(name * 2)\ncheer()'))
+
+    def test_habits_from_other_languages(self):
+        self.assertIn("if not (i == 3):", error("i = 1\nif !(i == 3):\n    jump()"))
+        self.assertNotIn("wall_ahead", error("i = 1\nif !(i == 3):\n    jump()"))
+        self.assertIn("like  if i == 3:", error("i = 3\nif (i == 3) {\n    jump()\n}"))
+        self.assertIn("def boogie():", error("function boogie() {\n    jump()\n}"))
+        self.assertIn('Just write  name = "Luna"', error('let name = "Luna"\nsay(name)'))
+
+    def test_an_f_string_missing_its_f_or_its_braces(self):
+        reply = lambda c: pixel.run_level(pixel.LEVEL_BY_KEY["v2"], c, pixel.PIP)
+        out = reply('jumps = 4\nfor i in range(jumps):\n    jump()\ngrow()\nsay("{jumps} jumps!")')
+        self.assertIn("Put an f just before the quotes", out["reply"])
+        out = reply('jumps = 4\nfor i in range(jumps):\n    jump()\ngrow()\nsay(f"jumps jumps!")')
+        self.assertFalse(out["stars"][1])               # an f with nothing filled in is not the f-string star
+        self.assertIn("Yours has no { } yet", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

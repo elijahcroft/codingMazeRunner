@@ -39,6 +39,35 @@
   .tile .nm { flex: 1; font-size: 13px; line-height: 1.15; }
   .tile b { font-size: 18px; font-weight: 900; }
   .err { color: var(--warn); font-size: 13px; }
+  .needs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .need { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 5px; border: 2px solid var(--ink); border-radius: 10px;
+          background: #fff8e1; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .need:hover { background: #ffefb8; }
+  .need.misses { background: #fff1f3; }
+  .need canvas.pal { width: 34px; height: 34px; margin: 0; }
+  .need b { display: block; font-size: 16px; }
+  .need small { display: block; font-size: 13px; color: var(--soft); font-weight: 700; }
+  .same { display: grid; gap: 6px; margin-top: 8px; }
+  .same:empty { display: none; }
+  .same p { margin: 0; padding: 6px 10px; border: 2px dashed var(--ink); border-radius: 8px; background: #f3fbfa; }
+  .same b { color: var(--mint); }
+  .same .btn { margin-top: 4px; }
+  .on-dot { color: var(--mint); font-size: 11px; margin-right: 3px; }
+  .who { display: flex; align-items: center; min-width: 150px; }
+  .look-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted #57506e88; text-underline-offset: 3px; }
+  .look-name:hover { color: var(--pop); }
+  .look-name span { font-size: 12px; opacity: .6; }
+  #look { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px; border: 3px solid var(--ink); border-radius: 12px; color: var(--ink); }
+  #look::backdrop { background: #1b153066; }
+  #look h3 { margin: 0; font-size: 20px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+  #look h3 canvas.pal { margin: 0; }
+  #look .sub { margin: 2px 0 10px; color: var(--soft); font-size: 14px; }
+  #look .job { margin: 0 0 10px; padding: 6px 10px; background: #fff8e1; border: 2px solid var(--ink); border-radius: 8px; }
+  #look pre { margin: 4px 0 10px; padding: 10px; background: #1b1530; color: #f4f0ff; border-radius: 8px; font: 600 15px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #look .label { font-size: 13px; color: var(--soft); font-weight: 800; }
+  #look .bad { color: var(--warn); }
+  #look details { margin-top: 8px; }
+  #look summary { cursor: pointer; font-weight: 800; }
   .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   #poster-page { display: none; }
   @media print {
@@ -81,10 +110,33 @@
   <p id="gateNote"></p>
 </form>
 
+<dialog id="look" aria-labelledby="lookName">
+  <div class="top"><h3 id="lookName"></h3><button class="btn" id="lookClose" aria-label="Close">✕</button></div>
+  <div id="lookBody"></div>
+</dialog>
 <div id="page" hidden>
   <div class="top">
     <h1>Pixel Pals class</h1>
     <span class="address" id="address"></span>
+  </div>
+
+  <h2>🙋 Needs you now</h2>
+  <div class="card">
+    <div id="needs" class="needs" aria-live="polite"></div>
+    <div id="same" class="same"></div>
+    <p id="away" style="margin:8px 0 0;font-size:14px" hidden></p>
+    <p id="needsHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Students on Pixel Pals right now who haven't run any code in 6 minutes, haven't finished a mission in 10, or got 3 tries in a row wrong. Tap a name to see their mission and code. 🧩 is a problem 2 or more students got in the last 10 minutes.
+  </div>
+
+  <h2>📣 A note for everyone</h2>
+  <div class="card row">
+    <button class="btn" data-all="⏰ 5 minutes left! Finish what you're doing.">⏰ 5 minutes left</button>
+    <button class="btn" data-all="👀 Eyes on the board, please!">👀 Eyes on the board</button>
+    <button class="btn" data-all="💾 Time to stop. Your work is saved. Great job today!">💾 Time to stop</button>
+    <button class="btn" data-all="🎉 Great work today, everyone!">🎉 Great work</button>
+    <input id="allText" maxlength="140" placeholder="Or type your own" aria-label="Your own note for everyone" style="flex:1;min-width:160px;padding:5px 8px;border:2px solid var(--ink);border-radius:8px">
+    <button class="btn" id="allSend">📣 Send</button>
+    <span id="allNote" style="font-size:14px;color:var(--mint)" aria-live="polite"></span>
   </div>
 
   <h2>🎉 Class party meter</h2>
@@ -110,12 +162,22 @@
 
   <h2>Who's where</h2>
   <div class="card scroll">
+    <label class="row" style="gap:6px;margin-bottom:6px;font-size:14px"><input type="checkbox" id="onlyOn"> Only students on Pixel Pals right now <span class="on-dot">●</span></label>
     <table>
       <thead><tr><th>Name</th><th>Mission</th><th>Tries here</th><th>Stars</th><th title="Missions where they changed the code themselves, and 🐞 bugs they fixed">🎨 Your turns</th><th title="🧠 guide lines typed from memory (not copied key by key) · 💎 missions mastered (3 stars, Your turn and Fix it) · 🔮 today's quiz, right of answered">🧠 Learning</th><th>Drawings</th><th>🎬 Show</th><th>Trophies</th><th>Hang out</th><th>Last problem</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <p id="none" style="margin:8px 0 0;color:var(--soft)" hidden>Nobody has opened Pixel Pals yet.</p>
     <p id="bigShowNote" style="margin:8px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
+  </div>
+
+  <h2>🎯 Class goal</h2>
+  <div class="card row">
+    <span>Everyone finishes:</span>
+    <select id="goalPick"></select>
+    <button class="btn" id="goalSet">🎯 Set the goal</button>
+    <button class="btn" id="goalClear">Clear it</button>
+    <span id="goalNow" style="font-size:14px;color:var(--soft)">The projector shows how many of today's students are there, with no names.</span>
   </div>
 
   <h2>Open missions for everyone</h2>
@@ -188,6 +250,14 @@
     <table class="made-list" id="madeList"></table>
   </div>
 
+  <h2>📝 Today, student by student</h2>
+  <div class="card">
+    <p class="row" style="margin:0"><button class="btn" id="todayLook">👀 Show today</button><button class="btn" id="todayCsv">⬇️ Download as a spreadsheet (CSV)</button>
+      <span style="font-size:14px;color:var(--soft)">For you after class: who did what today. Only on this page.</span></p>
+    <div class="scroll"><table id="todayTable" hidden><thead><tr><th>Name</th><th>Missions today</th><th>Stars today</th><th>🐞 Bugs squashed</th><th>🎨 Your turns + 🐞 Fix its</th><th>Now on</th></tr></thead><tbody id="todayRows"></tbody></table></div>
+    <p id="todayNote" style="margin:6px 0 0;font-size:14px;color:var(--soft)" hidden></p>
+  </div>
+
   <h2>Just now</h2>
   <div class="card"><ul class="feed" id="feed"></ul></div>
 </div>
@@ -237,10 +307,22 @@ async function refresh() {
     return bits.join(" · ");
   }
   classRows = data.students;
+  const needs = data.students.filter(s => s.need).sort((a, b) => (b.need.why === "misses") - (a.need.why === "misses") || b.need.min - a.need.min);
+  const online = data.students.filter(s => s.online).length;
+  const away = data.students.filter(s => s.away).sort((a, b) => b.away - a.away);
+  $("away").hidden = !away.length;
+  $("away").innerHTML = away.length ? `📴 <b>Away from Pixel Pals</b> (page closed or hidden): ` + away.map(s =>
+    `<button class="look-name" data-find="${esc(s.name)}">${esc(s.name)}</button> ${s.away} min`).join(" · ") : "";
+  document.title = needs.length ? `(${needs.length}) 🙋 Pixel Pals Class` : "Pixel Pals Class";      // seen from another tab
+  $("needs").innerHTML = needs.length ? needs.map(s => `<button type="button" class="need ${esc(s.need.why)}" data-find="${esc(s.name)}">
+      <canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas><span><b>${esc(s.name)}</b><small>${esc(s.need.text)}</small></span></button>`).join("")
+    : `<span style="color:var(--soft)">${online ? `Nobody looks stuck. ${online} on Pixel Pals right now 👍` : "Nobody is on Pixel Pals right now."}</span>`;
+  $("same").innerHTML = (data.same || []).map(g => `<p>🧩 <b>Same problem for ${g.names.length}:</b> ${esc(g.names.join(", "))}<br><small>“${esc(g.text)}”${g.line ? `<br>The board shows this line too, with no name: <code>${esc(g.line)}</code>` : ""}</small>
+    <button class="btn" data-lesson="${esc(g.text)}" data-count="${g.names.length}" data-line="${esc(g.line || "")}" title="A big card on the projector, with no names">📺 Show on the board</button></p>`).join("");
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
-    <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}">
-      <td><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${esc(s.name)}</td>
+    <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}"${s.online ? " data-on" : ""}${$("onlyOn").checked && !s.online ? " hidden" : ""}>
+      <td><div class="who"><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}<button class="look-name" data-look="${esc(s.name)}" title="See their mission and code">${esc(s.name)} <span aria-hidden="true">👀</span></button></div></td>
       <td>${esc(s.level_name)}<br><small style="color:var(--soft)">${esc(s.chapter)}</small></td>
       <td>${s.misses >= 3 ? `<b style="color:var(--warn)">${s.misses} misses</b>` : s.runs_here}</td>
       <td>${s.stars}</td><td>${s.turns}${s.fixes ? ` · 🐞 ${s.fixes}` : ""}</td><td>${learnCell(s)}</td><td>${s.drawings}</td>
@@ -254,6 +336,10 @@ async function refresh() {
     + stripTile("not", "🌱", "Not started", "Not started", strip.not_started)
     + stripTile("done", "🏁", "All done", "All done", strip.all_done);
   applyStrip();
+  if (!$("goalPick").options.length)
+    $("goalPick").innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
+  $("goalNow").textContent = data.goal ? `Now: ${data.goal.icon} ${data.goal.name}, ${data.goal.of ? `${data.goal.done} of ${data.goal.of} there.` : "nobody has played today yet."}`
+    : "No goal yet. The projector shows how many of today's students are there, with no names.";
   const pick = $("openTo");
   if (!pick.options.length) {
     pick.innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
@@ -305,6 +391,105 @@ async function showMuseum() {
   });
 }
 $("museumLook").addEventListener("click", showMuseum);
+// 📣 A note for everyone on Pixel Pals right now: it shows on their screens within 15 s.
+async function sendAll(text) {
+  const out = await call({action: "note_all", text}).catch(() => null);
+  $("allNote").textContent = !out ? "Couldn't reach the server." : out.error || (out.sent
+    ? `📣 Sent to ${out.sent} student${out.sent === 1 ? "" : "s"} on now. It shows within 15 seconds.` : "Nobody is on Pixel Pals right now.");
+}
+document.querySelectorAll("[data-all]").forEach(b => b.addEventListener("click", () => sendAll(b.dataset.all)));
+$("allSend").addEventListener("click", () => { if ($("allText").value.trim()) { sendAll($("allText").value); $("allText").value = ""; } });
+$("allText").addEventListener("keydown", e => { if (e.key === "Enter") $("allSend").click(); });
+$("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
+$("goalClear").addEventListener("click", () => call({action: "goal", level: ""}).then(refresh).catch(() => null));
+// 📝 Today, student by student: a table here, or a CSV to keep.
+async function getToday() {
+  const out = await call({action: "today"}).catch(() => null);
+  if (!out || out.error) { $("todayNote").hidden = false; $("todayNote").textContent = "Couldn't reach the server."; return null; }
+  return out;
+}
+$("todayLook").addEventListener("click", async () => {
+  const out = await getToday();
+  if (!out) return;
+  $("todayTable").hidden = !out.students.length;
+  $("todayNote").hidden = !!out.students.length;
+  $("todayNote").textContent = "Nobody has played today yet.";
+  $("todayRows").innerHTML = out.students.map(s => `<tr><td>${esc(s.name)}</td><td>${s.missions}</td><td>${s.stars}</td><td>${s.squashed}</td><td>${s.turns}</td>
+    <td>${esc(s.now)}${s.coded ? "" : ' <small style="color:var(--warn)">(no code yet)</small>'}</td></tr>`).join("");
+});
+$("todayCsv").addEventListener("click", async () => {
+  const out = await getToday();
+  if (!out) return;
+  const cell = v => {
+    let t = String(v);
+    if (/^[=+\-@]/.test(t)) t = "'" + t;          // a name like =1+2 stays a name in a spreadsheet
+    return /[",\n']/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const lines = [["Name", "Missions today", "Stars today", "Bugs squashed", "Your turns + Fix its", "Now on", "Has run code"]]
+    .concat(out.students.map(s => [s.name, s.missions, s.stars, s.squashed, s.turns, s.now, s.coded ? "yes" : "no"]));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
+  a.download = `pixel-pals-${out.day}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+// 👀 One student's open mission and the code from their last Show time, to read before walking over.
+function ago(sec) {
+  if (sec == null) return "";
+  return sec < 60 ? "just now" : sec < 3600 ? `${Math.floor(sec / 60)} min ago` : "a while ago";
+}
+async function showLook(name) {
+  const out = await call({action: "look", name}).catch(() => null);
+  if (!out || out.error) return;
+  const L = out.look;
+  $("lookName").innerHTML = `<canvas class="pal" data-picture="${esc(JSON.stringify(L.picture || null))}"></canvas>${esc(L.name)}${L.online ? ` <span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}`;
+  paintPal($("lookName").querySelector("canvas"));
+  $("lookBody").innerHTML = `
+    <p class="sub">${esc(L.icon)} ${esc(L.chapter)} · Mission ${L.number} of ${L.of}: <b>${esc(L.mission)}</b>${L.online ? ` · ${esc(L.view || "on now")}` : " · not on now"}</p>
+    <p class="job">${esc(L.job)}</p>
+    <div class="label">${L.code ? `Their code at their last Show time here (${L.runs} ${L.runs === 1 ? "try" : "tries"}${L.misses ? `, <span class="bad">${L.misses} wrong in a row</span>` : ""}):` : "No Show time on this mission yet."}</div>
+    ${L.code ? `<pre>${esc(L.code)}</pre>` : ""}
+    ${L.last_error ? `<div class="label">Last problem Pip showed them (${esc(ago(L.ago))}${L.last_on ? `, on ${esc(L.last_on)}` : ""}):</div><p class="bad" style="margin:2px 0 8px">${esc(L.last_error)}</p>` : ""}
+    <div class="label">First hint:</div><p style="margin:2px 0 0">${esc(L.hint)}</p>
+    <details><summary>The answer, for you</summary><pre>${esc(L.answer)}</pre></details>
+    <p class="row" style="margin:10px 0 0"><button class="btn" data-look-again="${esc(L.name)}">↻ Look again</button>
+      <button class="btn" data-note="hint" data-who="${esc(L.name)}">💡 Send them the first hint</button>
+      <button class="btn" data-note="coming" data-who="${esc(L.name)}">🙋 Tell them I'm coming</button>
+      <button class="btn" data-note="praise" data-who="${esc(L.name)}">🌟 Well done!</button></p>
+    <p id="noteSent" style="margin:6px 0 0;font-size:14px;color:var(--mint)" aria-live="polite"></p>`;
+  if (!$("look").open) $("look").showModal();
+}
+$("lookClose").addEventListener("click", () => $("look").close());
+$("look").addEventListener("click", e => {
+  if (e.target === $("look")) $("look").close();          // a click on the dimmed page outside
+  const b = e.target.closest("[data-look-again]");
+  if (b) showLook(b.dataset.lookAgain);
+  const n = e.target.closest("[data-note]");
+  if (n) call({action: "note", name: n.dataset.who, kind: n.dataset.note}).catch(() => null).then(out => {
+    $("noteSent").textContent = !out ? "Couldn't reach the server." : out.error ||
+      (out.online ? "📣 Sent. It shows on their screen within 15 seconds." : "📣 Sent. They're not on right now, so it shows when they come back (for 10 minutes).");
+  });
+});
+$("same").addEventListener("click", async e => {
+  const b = e.target.closest("[data-lesson]");
+  if (!b) return;
+  b.disabled = true;
+  const out = await call({action: "lesson", text: b.dataset.lesson, count: +b.dataset.count, line: b.dataset.line}).catch(() => null);
+  b.textContent = !out ? "Couldn't reach the server" : out.error || "📺 On the board now";
+});
+$("away").addEventListener("click", e => {
+  const b = e.target.closest("[data-find]");
+  if (b) showLook(b.dataset.find);
+});
+$("needs").addEventListener("click", e => {
+  const b = e.target.closest("[data-find]");
+  if (b) showLook(b.dataset.find);
+});
+$("onlyOn").addEventListener("change", () => document.querySelectorAll("#rows tr").forEach(tr => tr.hidden = $("onlyOn").checked && !tr.hasAttribute("data-on")));
+$("rows").addEventListener("click", e => {
+  const b = e.target.closest("[data-look]");
+  if (b) showLook(b.dataset.look);
+});
 // ✏️ Names students typed for the things they made, newest first, to rename or hide.
 async function showMade() {
   const out = await call({action: "made_list"}).catch(() => null);

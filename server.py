@@ -5893,6 +5893,54 @@ def pixel_rush_left():
     return max(0, int(pixel_rush["until"] - time.time() + .999))
 
 
+# 🙋 Who is on Pixel Pals right now, for the teacher's "Needs you now" card. In memory only.
+# Every open page asks /pixel/rush every 15 s; that ask says who it is and which view is showing.
+pixel_online = {}               # id -> {"seen", "since", "view", "firsts", "firsts_since"}
+ONLINE_GONE = 60                # no word from a page for this long and they've gone
+NEED_NO_CODE = 6 * 60           # on this long and not one run yet
+NEED_NO_STAR = 10 * 60          # on this long without finishing a new mission
+ONLINE_VIEWS = {"draw": "drawing", "stage": "coding", "hang": "in the Hang out"}
+pixel_notes = {}                # 📣 id -> a note from the teacher, handed over with that page's next /pixel/rush ask
+NOTE_KEEP = 10 * 60             # a note nobody picked up in this long is dropped
+AWAY_SHOWN = 10 * 60            # 📴 a page that went quiet is listed as away for this long
+
+
+def pixel_firsts(entry):
+    return sum(1 for key in pixel.LEVEL_ORDER if (entry["solved"].get(key) or [False])[0])
+
+
+def pixel_online_touch(p, view, mission="", now=None):
+    """A page said hello: start (or keep) the clocks the Needs you card reads."""
+    now = time.time() if now is None else now
+    firsts = pixel_firsts(pixel_entry(p))
+    on = pixel_online.get(p["id"])
+    if not on or now - on["seen"] > ONLINE_GONE:          # back after a gap: the clocks start again
+        on = pixel_online[p["id"]] = {"since": now, "firsts": firsts, "firsts_since": now}
+    if on["firsts"] != firsts:
+        on["firsts"], on["firsts_since"] = firsts, now
+    on["seen"], on["view"] = now, view if view in ONLINE_VIEWS else ""
+    on["mission"] = mission if mission in pixel.LEVEL_BY_KEY else ""
+
+
+def pixel_need(p, row, now=None):
+    """Why the teacher might walk over to someone online now, or None.
+    One reason each: 3 misses, then no code yet, then a long time without a new mission."""
+    now = time.time() if now is None else now
+    on = pixel_online.get(p["id"])
+    if not on or now - on["seen"] > ONLINE_GONE:
+        return None
+    view = ONLINE_VIEWS.get(on["view"], "")
+    if row["misses"] >= 3:
+        return {"why": "misses", "min": 0, "text": f"🔴 {row['misses']} tries in a row went wrong on {row['level_name']}"}
+    if row["place"] == "not" and now - on["since"] >= NEED_NO_CODE:
+        mins = int((now - on["since"]) // 60)
+        return {"why": "nocode", "min": mins, "text": f"🌱 No code run yet · on for {mins} min" + (f", {view}" if view else "")}
+    if row["place"] not in ("not", "done") and now - on["firsts_since"] >= NEED_NO_STAR:
+        mins = int((now - on["firsts_since"]) // 60)
+        return {"why": "slow", "min": mins, "text": f"🐢 {mins} min without finishing a mission · on {row['level_name']}" + (f", {view}" if view else "")}
+    return None
+
+
 def pixel_level_view(entry):
     """⭐ The pal's level, how far into it, and how many 🎡 spins are waiting."""
     level, into, need = pixel.pal_level(entry["earned"])
@@ -6780,7 +6828,12 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
     was_mastered = pixel_mastered(entry, key)
     entry["solved"][key] = [a or b for a, b in zip(old, out["stars"])]
     entry["code"][key] = code
+    if entry["last_error"] and not out["error"]:      # 🐞 an error, then code that runs: a bug squashed, for the recap
+        day["squashed"] = day.get("squashed", 0) + 1
+        kid["squashed"] = kid.get("squashed", 0) + 1
     entry["last_error"] = out["error"] or ""
+    entry["last_key"] = key                         # which mission that last problem was on, for 👀 Look
+    entry["last_line"] = (code.split("\n")[out["line"] - 1].strip()[:80] if out["error"] and isinstance(out.get("line"), int) and 0 < out["line"] <= code.count("\n") + 1 else "")
     first = out["stars"][0] and not old[0]
     rewards = {"first": bool(first)}
     if not out["stars"][0]:
@@ -6941,6 +6994,7 @@ def room_empty():
 pixel_room = dict(room_empty(), open=True, words=False)
 pixel_bigshow = {"n": 0, "show": None}     # 🎬 the last show the teacher put on the projector
 pixel_recap = {"n": 0, "recap": None}      # 📋 the last end-of-lesson recap the teacher put on it
+pixel_lesson = {"n": 0, "lesson": None}    # 🧩 the last Same problem the teacher put on it, with no names
 
 # ---- 🖼️ The class mural: one picture the whole class paints together -------------
 # It lives in the class state, so it survives a restart. Each square keeps the
@@ -11301,6 +11355,9 @@ def pixel_recap_shoutouts(day, kids):
     best = most("memory")
     if best and best[1].get("memory", 0) >= 2:
         offer("🧠", best[0], "{name} typed " + str(best[1]["memory"]) + " lines from memory today 🧠")
+    best = most("squashed")
+    if best and best[1].get("squashed", 0) >= 3:        # 🐞 kept going after errors: the most worth cheering
+        offer("🐞", best[0], "{name} squashed " + str(best[1]["squashed"]) + " bugs today. Never gave up! 🐞")
     best = most("quiz_perfect")
     if best and best[1].get("quiz_perfect", 0):
         offer("🔮", best[0], "{name} got every question right in Pip's Quiz 🔮")
@@ -11391,7 +11448,7 @@ def pixel_recap_view():
             "games": games, "shows": day.get("shows", 0), "fish": day.get("fish", 0),
             "gems": day.get("gems", 0), "drawings": day.get("drawings", 0), "hatched": day.get("hatched", 0),
             "levels": day.get("levels", 0), "memory": day.get("memory", 0), "quizzes": day.get("quizzes", 0),
-            "quiz_perfect": day.get("quiz_perfect", 0), "mastered": day.get("mastered", 0), "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
+            "quiz_perfect": day.get("quiz_perfect", 0), "mastered": day.get("mastered", 0), "squashed": day.get("squashed", 0), "goal": pixel_goal_view(), "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
             "shoutouts": pixel_recap_shoutouts(day, kids)}
 
 
@@ -11406,6 +11463,81 @@ def pixel_recap_show():
             "stars": payload["stars"]}
 
 
+SAME_PROBLEM_SECONDS = 10 * 60     # a last Show time this recent, that went wrong, counts as "right now"
+# 🧩 The idea behind a message, so different words for one lesson count together. First match wins.
+SAME_PROBLEM_KINDS = (("quotes", r'quote|  "  at both ends|Words need'), ("indent", r"pushed in|line up|too far to the right|Tab"), ("colon", r"  :  "),
+                      ("brackets", r"bracket|  \( \)  |  \)  "), ("small", r"small letters|Capital letters"), ("spelling", r"Did you mean|I don't know"))
+
+
+def pixel_same_problems(rows, now=None):
+    """🧩 Problems several students have right now: the teacher can explain one to everyone.
+    Messages are grouped with their own words and code left out, so  jmup  and  Jump  count together."""
+    now = time.time() if now is None else now
+    groups = {}
+    for r in rows:
+        if r["last_error"] and r["active"] and now - r["active"] <= SAME_PROBLEM_SECONDS:
+            text = re.sub(r"^Line \d+: ", "", r["last_error"])
+            shape = next((kind for kind, pattern in SAME_PROBLEM_KINDS if re.search(pattern, text)),
+                         re.sub(r"(?<!\w)'[^']*'|\"[^\"]*\"|\w+\([^)]*\)|\d+", "_", text))
+            group = groups.setdefault(shape, {"text": text, "names": [], "line": ""})
+            group["names"].append(r["name"])
+            line = r.get("last_line", "")
+            if not group["line"] and line and pixel.made_name_ok(line):      # it goes on the projector: no rude words
+                group["line"] = line
+    same = [g for g in groups.values() if len(g["names"]) >= 2]
+    same.sort(key=lambda g: -len(g["names"]))
+    return same[:3]
+
+
+def pixel_play_at(entry):
+    """Where a student really is: the first mission without its first star (the last one when all are done).
+    Not pixel_frontier, which jumps to the end when the teacher opens every mission."""
+    return next((i for i, k in enumerate(pixel.LEVEL_ORDER) if not (entry["solved"].get(k) or [False])[0]), len(pixel.LEVEL_ORDER) - 1)
+
+
+def pixel_goal_view():
+    """🎯 The teacher's class goal: a mission, and how many of today's students are past it. Counts only, no names."""
+    key = pixel_class.get("goal")
+    if key not in pixel.LEVEL_BY_KEY:
+        return None
+    at = pixel.LEVEL_ORDER.index(key)
+    kids = [players[pid] for pid in (pixel_day().get("kids") or {}) if pid in players and players[pid].get("pixel")]
+    done = sum(1 for q in kids if (pixel_entry(q)["solved"].get(key) or [False])[0] or pixel_play_at(pixel_entry(q)) > at)
+    lv = pixel.LEVEL_BY_KEY[key]
+    return {"key": key, "name": lv["name"], "icon": pixel.CHAPTERS[lv["chapter"]]["icon"], "number": at + 1, "done": done, "of": len(kids)}
+
+
+def pixel_open_key(q, now=None):
+    """The mission open on a student's screen now (their page says), or else their furthest open one."""
+    now = time.time() if now is None else now
+    entry, on = pixel_entry(q), pixel_online.get(q["id"])
+    if on and now - on["seen"] <= ONLINE_GONE and on.get("mission") and pixel_is_open(entry, on["mission"]):
+        return on["mission"]
+    return pixel.LEVEL_ORDER[pixel_play_at(entry)]
+
+
+def pixel_look(q, now=None):
+    """👀 What the teacher needs walking over: the open mission, its job, the student's code from
+    their last Show time there, and the hint and answer to hand."""
+    now = time.time() if now is None else now
+    entry = pixel_entry(q)
+    on = pixel_online.get(q["id"])
+    online = bool(on and now - on["seen"] <= ONLINE_GONE)
+    key = pixel_open_key(q, now)
+    at = pixel.LEVEL_ORDER.index(key)
+    lv = pixel.LEVEL_BY_KEY[key]
+    return {"name": q["name"], "mission": lv["name"], "number": at + 1, "of": len(pixel.LEVEL_ORDER),
+            "chapter": pixel.CHAPTERS[lv["chapter"]]["name"], "icon": pixel.CHAPTERS[lv["chapter"]]["icon"],
+            "job": lv["job"], "code": entry["code"].get(key, ""), "runs": entry["runs"].get(key, 0),
+            "misses": entry["misses"].get(key, 0), "last_error": entry["last_error"],
+            "last_on": "" if entry.get("last_key") in (None, key) or entry.get("last_key") not in pixel.LEVEL_BY_KEY
+                       else pixel.LEVEL_BY_KEY[entry["last_key"]]["name"],
+            "ago": int(now - entry["active"]) if entry["active"] else None,
+            "hint": lv["hints"][0], "answer": lv["reference"],
+            "online": online, "view": ONLINE_VIEWS.get(on["view"], "") if online else "",
+            "picture": pixel_picture(entry)}
+
+
 def pixel_overview():
     """The teacher's page and the projector: where everyone is, who's stuck,
     the party meter and the recent moments."""
@@ -11414,14 +11546,14 @@ def pixel_overview():
         if not q.get("pixel"):
             continue
         entry = pixel_entry(q)
-        at = pixel_frontier(entry)
+        at = pixel_play_at(entry)             # where they really are, whatever the teacher opened
         key = pixel.LEVEL_ORDER[at]
         lv = pixel.LEVEL_BY_KEY[key]
         rows.append({"name": q["name"], "level": key, "level_name": lv["name"], "at": at,
                      "chapter": pixel.CHAPTERS[lv["chapter"]]["name"], "stars": pixel_stars(entry),
                      "place": pixel_where_class(entry, at),
                      "drawings": len(entry["drawings"]), "misses": entry["misses"].get(key, 0),
-                     "runs_here": entry["runs"].get(key, 0), "last_error": entry["last_error"],
+                     "runs_here": entry["runs"].get(key, 0), "last_error": entry["last_error"], "last_line": entry.get("last_line", ""),
                      "turns": len(entry["remixed"]),
                      "fixes": len(entry["fixed"]),
                      "memory": entry.get("memory", 0), "mastered": sum(pixel_mastered(entry, k) for k in entry["solved"] if k in pixel.LEVEL_BY_KEY),
@@ -11432,12 +11564,17 @@ def pixel_overview():
                      "chests": len(chests_today(entry)["open"]),
                      "active": entry["active"], "picture": pixel_picture(entry),
                      "pet": pet_row(entry) or (pet_public(entry["pets"][0]) if entry["pets"] else None)})
+        on = pixel_online.get(q["id"])
+        rows[-1]["online"] = bool(on and time.time() - on["seen"] <= ONLINE_GONE)
+        gone = time.time() - on["seen"] if on else 0          # 📴 their page went quiet a little while ago (tab closed or hidden)
+        rows[-1]["away"] = int(gone // 60) or 1 if ONLINE_GONE < gone <= AWAY_SHOWN else None
+        rows[-1]["need"] = pixel_need(q, rows[-1])
     rows.sort(key=lambda r: (r["at"], -r["misses"], r["name"].lower()))
     said = []
     for e in pixel_room["events"]:
         said += [e["text"]] if e["kind"] == "say" else [s["text"] for s in e["steps"] if s["do"] == "say"] if e["kind"] == "mymove" else []
     return {"students": rows, "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
-            "strip": pixel_class_strip(rows),
+            "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(),
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],
                      "said": said[-8:], "game": game_brief(), "birthday": birthday_view(), "jobs": [" ".join(DAY_JOBS[k][:2]) for k in day_pick(day_order()[1])],
@@ -11522,6 +11659,64 @@ def pixel_teacher(data):
         room_unplace(lambda r: who is None or r["by"] == who)
         tree_unhang(lambda r: who is None or players.get(r["owner"], {}).get("name") == who)
         return {"ok": True}
+    if action == "goal":               # 🎯 a class goal on the projector: everyone past one mission. "" clears it
+        key = data.get("level")
+        if key in (None, ""):
+            pixel_class.pop("goal", None)
+            return {"ok": True, "goal": None}
+        if key not in pixel.LEVEL_BY_KEY:
+            return {"error": "Pick a mission."}
+        pixel_class["goal"] = key
+        lv = pixel.LEVEL_BY_KEY[key]
+        pixel_feed_add(f"🎯 Class goal: everyone finishes {pixel.CHAPTERS[lv['chapter']]['icon']} {lv['name']}! Help a friend get there.")
+        return {"ok": True, "goal": pixel_goal_view()}
+    if action == "today":              # 📝 today, student by student, for the teacher after class
+        kids = pixel_day().get("kids") or {}
+        rows = []
+        for pid, kid in kids.items():
+            q = players.get(pid)
+            if not q or not q.get("pixel"):
+                continue
+            entry = pixel_entry(q)
+            rows.append({"name": q["name"], "missions": kid.get("missions", 0), "stars": kid.get("stars", 0),
+                         "squashed": kid.get("squashed", 0), "turns": kid.get("turns", 0) + kid.get("fixes", 0),
+                         "now": next((pixel.LEVEL_BY_KEY[k]["name"] for k in pixel.LEVEL_ORDER       # their first unfinished one,
+                                      if not (entry["solved"].get(k) or [False])[0]), "All done! 🏁"),       # whatever the teacher opened
+                         "coded": bool(any(entry["runs"].values()))})
+        rows.sort(key=lambda r: r["name"].lower())
+        return {"ok": True, "day": pixel_day_name(), "students": rows}
+    if action == "look":               # 👀 one student's open mission and their code from its last Show time
+        q = next((q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")), None)
+        if not q:
+            return {"error": "No student with that name."}
+        return {"ok": True, "look": pixel_look(q)}
+    if action == "note_all":           # 📣 a word for everyone on Pixel Pals now: "5 minutes left!" and so on
+        text = data.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return {"error": "Write a few words first."}
+        text = re.sub(r"\s+", " ", text).strip()[:140]
+        now, sent = time.time(), 0
+        for pid, on in pixel_online.items():
+            if now - on["seen"] <= ONLINE_GONE and pid in players:
+                pixel_notes[pid] = {"text": text, "at": now}
+                sent += 1
+        return {"ok": True, "sent": sent}
+    if action == "note":               # 📣 a word from the teacher on one student's screen: the first hint, or "I'm coming"
+        q = next((q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")), None)
+        if not q:
+            return {"error": "No student with that name."}
+        if data.get("kind") == "hint":
+            lv = pixel.LEVEL_BY_KEY[pixel_open_key(q)]
+            text = f"💡 A hint for {lv['name']}: {lv['hints'][0]}"
+        elif data.get("kind") == "coming":
+            text = "🙋 Your teacher is coming over to help. Great trying!"
+        elif data.get("kind") == "praise":
+            text = "🌟 Your teacher saw your work. Well done! Keep going!"
+        else:
+            return {"error": "Pick a note."}
+        pixel_notes[q["id"]] = {"text": text, "at": time.time()}
+        on = pixel_online.get(q["id"])
+        return {"ok": True, "online": bool(on and time.time() - on["seen"] <= ONLINE_GONE)}
     if action == "let_in":             # the teacher opens the Hang out for one student early
         kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
         if not kids:
@@ -11604,6 +11799,15 @@ def pixel_teacher(data):
         return pixel_big_show(data)
     if action == "recap":              # 📋 the end-of-lesson recap, full size on the projector
         return pixel_recap_show()
+    if action == "lesson":             # 🧩 a problem several students have, big on the projector, with no names
+        text = data.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return {"error": "Pick a problem first."}
+        count = data.get("count") if isinstance(data.get("count"), int) and not isinstance(data.get("count"), bool) else 0
+        pixel_lesson["n"] += 1
+        line = data.get("line") if isinstance(data.get("line"), str) and pixel.made_name_ok(data.get("line")) else ""
+        pixel_lesson["lesson"] = {"lesson_id": pixel_lesson["n"], "text": text.strip()[:300], "count": max(0, min(count, 99)), "line": line.strip()[:80]}
+        return {"ok": True}
     if action == "end_game":           # no prizes: nobody finished the round
         game_finish("The teacher ended this game.")
         return {"ok": True}
@@ -11633,8 +11837,14 @@ def pixel_get(path, query):
         if path == "/pixel/overview":       # the projector has no login, so no student rows
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
-                    "rush": pixel_rush_left()}
+                    "rush": pixel_rush_left(), "goal": over["goal"]}
         if path == "/pixel/rush":           # ⚡ how long the teacher's Double coins has left, for every page to ask now and then
+            p = players.get(query.get("id", [""])[0])
+            if p and p.get("pixel"):        # and 🙋 who is online, for the teacher
+                pixel_online_touch(p, query.get("v", [""])[0], query.get("m", [""])[0])
+                note = pixel_notes.pop(p["id"], None)
+                if note and time.time() - note["at"] <= NOTE_KEEP:
+                    return {"left": pixel_rush_left(), "note": note["text"]}
             return {"left": pixel_rush_left()}
         if path == "/pixel/bigshow":        # the projector asks for the next 🎬 Big screen show
             if query.get("now"):
@@ -11647,6 +11857,13 @@ def pixel_get(path, query):
             if not show or show["show_id"] <= after:
                 return {"n": pixel_bigshow["n"]}
             return show
+        if path == "/pixel/lesson":         # and for the next 🧩 Same problem
+            try:
+                after = int(query.get("after", ["0"])[0])
+            except ValueError:
+                after = 0
+            lesson = pixel_lesson["lesson"]
+            return lesson if lesson and lesson["lesson_id"] > after else {"n": pixel_lesson["n"]}
         if path == "/pixel/recap":          # and for the next 📋 Today's recap
             if query.get("now"):
                 return {"n": pixel_recap["n"]}

@@ -4,6 +4,29 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: helping the right student, and plainer error messages (night of Nov 23)
+
+| What | Where | Your part |
+|---|---|---|
+| 🙋 **Needs you now** | Top of `/pixel/teacher`. Lists students **on Pixel Pals right now** who got 3 tries in a row wrong, ran no code in 6 minutes, or finished no mission in 10. Says what they're on and whether they're drawing, coding or in the Hang out. The tab title shows the count, like "(3) 🙋 Pixel Pals Class" | Walk over to the top name. "Nobody looks stuck" means nobody is |
+| 👀 **Look** | Tap a name in Needs you now, or any student's name in Who's where | Before you walk over: their mission and job, their code from their last Show time, the last message Pip showed them, the first hint, and the answer (folded away) |
+| 📣 **A note to one student** | In 👀 Look: **💡 Send them the first hint**, **🙋 Tell them I'm coming** or **🌟 Well done!**. A "📣 From your teacher" card shows on their screen within 15 s and stays until they press OK (or 30 s) | For the student who won't ask. If they're not on, it waits 10 minutes |
+| 📣 **A note for everyone** | Near the top of the teacher page: ⏰ 5 minutes left · 👀 Eyes on the board · 💾 Time to stop · 🎉 Great work, or type your own (140 letters). It shows on every student screen that's open, within 15 s | A gentle, visible warning before a change, which helps students who find stopping hard |
+| 🧩 **Same problem** | Inside Needs you now, when 2 or more students' last Show time in 10 minutes hit the same kind of message | Explain it once to everyone. **📺 Show on the board** puts a big card on the projector: "3 of us got this one!", Pip's message and one of the class's own wrong lines. **No names.** It closes after 90 s, or with ✕ |
+| 🎯 **Class goal** | The projector's side: "Everyone finishes 🔁 Bounce! · 14 of 22 there. Help a friend!" Counts today's students only, no names. "🎉 We did it!" when all are there | Teacher page 🎯 Class goal: pick a mission, 🎯 Set the goal (it's also cheered in Just now), Clear it when you like |
+| 📝 Today, student by student | Bottom of the teacher page: 👀 Show today, or ⬇️ download a CSV: missions, stars, 🐞 bugs squashed, Your turns + Fix its, the mission each is on | For after class, or your records. Only on your page |
+| 📴 Away from Pixel Pals | Under Needs you now: students whose page went quiet in the last 10 minutes (tab closed or hidden, screen off), with how long. Tap a name for 👀 Look | They may be on another game: just a nudge to look up |
+| ● Online dot | Who's where: a green dot by students on Pixel Pals now. "Only students on Pixel Pals right now" hides the rest | Nothing |
+| 🐞 Bugs squashed, 🎯 in the recap | 📋 Today's recap on the projector: every error followed by code that runs (and a "never gave up" shout-out for whoever squashed most), and the class goal if you set one. "Every coder gets errors. You read them and fixed them!" | Nothing. Worth saying out loud: errors are normal |
+| Plainer messages | `say(Wheee!)`, curly quotes, `for i in range(5);`, `feel("Happy")`, `snacks(0)`, `points += 2` before `points = 0`, `n * 2` without return, `if !x:`, `{ }`, `let`/`var` now each get the exact line to type | Nothing |
+| 🎨 Your turn words | h3, t2, g1 and g2 now say where the change goes, so a right idea doesn't break the mission | Nothing |
+
+Online means the student's page is open and showing (it says hello every 15 s). Who's online and the 📣 notes live in memory only;
+the class goal and today's 🐞 counts are saved with the class.
+
+**Fixed:** after **Open missions for everyone**, Who's where and the chapter strip showed every student on the last mission. They now
+show the first mission each student hasn't finished.
+
 ## New: lucky missions, ⚡ Double coins and more cheering (night of Nov 20)
 
 | What | Where students see it | Your part |
