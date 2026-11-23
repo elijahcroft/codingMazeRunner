@@ -159,6 +159,15 @@
     <p id="bigShowNote" style="margin:8px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
   </div>
 
+  <h2>🎯 Class goal</h2>
+  <div class="card row">
+    <span>Everyone finishes:</span>
+    <select id="goalPick"></select>
+    <button class="btn" id="goalSet">🎯 Set the goal</button>
+    <button class="btn" id="goalClear">Clear it</button>
+    <span id="goalNow" style="font-size:14px;color:var(--soft)">The projector shows how many of today's students are there, with no names.</span>
+  </div>
+
   <h2>Open missions for everyone</h2>
   <div class="card row">
     <span>Everyone can reach:</span>
@@ -311,6 +320,10 @@ async function refresh() {
     + stripTile("not", "🌱", "Not started", "Not started", strip.not_started)
     + stripTile("done", "🏁", "All done", "All done", strip.all_done);
   applyStrip();
+  if (!$("goalPick").options.length)
+    $("goalPick").innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
+  $("goalNow").textContent = data.goal ? `Now: ${data.goal.icon} ${data.goal.name}, ${data.goal.done} of ${data.goal.of} there.`
+    : "No goal yet. The projector shows how many of today's students are there, with no names.";
   const pick = $("openTo");
   if (!pick.options.length) {
     pick.innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
@@ -362,6 +375,8 @@ async function showMuseum() {
   });
 }
 $("museumLook").addEventListener("click", showMuseum);
+$("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
+$("goalClear").addEventListener("click", () => call({action: "goal", level: ""}).then(refresh).catch(() => null));
 // 📝 Today, student by student: a table here, or a CSV to keep.
 async function getToday() {
   const out = await call({action: "today"}).catch(() => null);

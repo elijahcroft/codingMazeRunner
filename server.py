@@ -11489,6 +11489,18 @@ def pixel_play_at(entry):
     return next((i for i, k in enumerate(pixel.LEVEL_ORDER) if not (entry["solved"].get(k) or [False])[0]), len(pixel.LEVEL_ORDER) - 1)
 
 
+def pixel_goal_view():
+    """🎯 The teacher's class goal: a mission, and how many of today's students are past it. Counts only, no names."""
+    key = pixel_class.get("goal")
+    if key not in pixel.LEVEL_BY_KEY:
+        return None
+    at = pixel.LEVEL_ORDER.index(key)
+    kids = [players[pid] for pid in (pixel_day().get("kids") or {}) if pid in players and players[pid].get("pixel")]
+    done = sum(1 for q in kids if (pixel_entry(q)["solved"].get(key) or [False])[0] or pixel_play_at(pixel_entry(q)) > at)
+    lv = pixel.LEVEL_BY_KEY[key]
+    return {"key": key, "name": lv["name"], "icon": pixel.CHAPTERS[lv["chapter"]]["icon"], "number": at + 1, "done": done, "of": len(kids)}
+
+
 def pixel_open_key(q, now=None):
     """The mission open on a student's screen now (their page says), or else their furthest open one."""
     now = time.time() if now is None else now
@@ -11552,7 +11564,7 @@ def pixel_overview():
     for e in pixel_room["events"]:
         said += [e["text"]] if e["kind"] == "say" else [s["text"] for s in e["steps"] if s["do"] == "say"] if e["kind"] == "mymove" else []
     return {"students": rows, "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
-            "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows),
+            "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(),
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],
                      "said": said[-8:], "game": game_brief(), "birthday": birthday_view(), "jobs": [" ".join(DAY_JOBS[k][:2]) for k in day_pick(day_order()[1])],
@@ -11637,6 +11649,17 @@ def pixel_teacher(data):
         room_unplace(lambda r: who is None or r["by"] == who)
         tree_unhang(lambda r: who is None or players.get(r["owner"], {}).get("name") == who)
         return {"ok": True}
+    if action == "goal":               # 🎯 a class goal on the projector: everyone past one mission. "" clears it
+        key = data.get("level")
+        if key in (None, ""):
+            pixel_class.pop("goal", None)
+            return {"ok": True, "goal": None}
+        if key not in pixel.LEVEL_BY_KEY:
+            return {"error": "Pick a mission."}
+        pixel_class["goal"] = key
+        lv = pixel.LEVEL_BY_KEY[key]
+        pixel_feed_add(f"🎯 Class goal: everyone finishes {pixel.CHAPTERS[lv['chapter']]['icon']} {lv['name']}! Help a friend get there.")
+        return {"ok": True, "goal": pixel_goal_view()}
     if action == "today":              # 📝 today, student by student, for the teacher after class
         kids = pixel_day().get("kids") or {}
         rows = []
@@ -11791,7 +11814,7 @@ def pixel_get(path, query):
         if path == "/pixel/overview":       # the projector has no login, so no student rows
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
-                    "rush": pixel_rush_left()}
+                    "rush": pixel_rush_left(), "goal": over["goal"]}
         if path == "/pixel/rush":           # ⚡ how long the teacher's Double coins has left, for every page to ask now and then
             p = players.get(query.get("id", [""])[0])
             if p and p.get("pixel"):        # and 🙋 who is online, for the teacher

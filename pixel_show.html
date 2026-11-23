@@ -71,6 +71,11 @@
   .card { background: #fffdf6; border-radius: 18px; padding: 12px 14px; }
   .label { margin: 0 0 4px; font-size: 14px; color: #5f7c75; }
   .address { font-size: 19px; color: #d9477e; overflow-wrap: anywhere; }
+  .goal-card { border: 3px solid #f5b83d; }
+  #goalName { font-size: 19px; font-weight: 900; color: #2c5352; }
+  .goal-bar { height: 14px; margin: 6px 0 4px; border-radius: 7px; background: #f3e6c4; overflow: hidden; }
+  .goal-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd27a, #f59e3d); transition: width .6s; }
+  #goalCount { font-size: 16px; font-weight: 800; color: #7a6a40; }
   #feed { margin: 0; padding: 0; list-style: none; font-size: 15px; font-weight: 700; overflow: hidden; flex: 1; }
   #feed li { margin-bottom: 5px; }
   #raceCard { background: #f3ecff; color: #3b1f6b; }
@@ -171,6 +176,8 @@
   <aside class="side">
     <div id="rushPill" role="status" hidden></div>
     <div class="card"><p class="label">Join in at</p><div class="address" id="address"></div></div>
+    <div class="card goal-card" id="goalCard" hidden><p class="label">🎯 Class goal</p><div id="goalName"></div>
+      <div class="goal-bar"><i id="goalBar"></i></div><div id="goalCount"></div></div>
     <div class="card" id="raceCard" hidden><p class="label" id="raceLabel">💻 Code race</p><div id="raceJob"></div><pre id="raceCode" hidden></pre><div id="raceWho"></div></div>
     <div class="card"><p class="label">Look at</p><div id="places"></div><p class="label">Who's here (click to follow)</p><div id="people"></div></div>
     <div class="card" id="jobsCard" hidden><p class="label">🎯 Today's jobs (all 3 open a 🎁)<b id="jobsDone"></b></p><div id="jobs"></div><p class="label" id="chestLine" hidden></p><p class="label" id="snowLine" hidden></p><p class="label" id="muralLine" hidden></p><p class="label" id="petLine" hidden></p></div>
@@ -952,6 +959,14 @@ async function refresh() {
   $("address").textContent = over.address;
   $("feed").innerHTML = over.feed.slice().reverse().map(f => `<li>${esc(f.text)}</li>`).join("");
   rushEnd = over.rush ? Date.now() + over.rush * 1000 : 0;
+  const goal = over.goal;            // 🎯 counts only: nobody is named
+  $("goalCard").hidden = !goal;
+  if (goal) {
+    $("goalName").textContent = `Everyone finishes ${goal.icon} ${goal.name}`;
+    $("goalBar").style.width = (goal.of ? Math.min(100, goal.done / goal.of * 100) : 0) + "%";
+    $("goalCount").textContent = goal.of && goal.done >= goal.of ? `🎉 We did it! All ${goal.of} of us!`
+      : `${goal.done} of ${goal.of} there. Help a friend!`;
+  }
 }
 // ⚡ The teacher's Double coins: a big countdown for the whole class.
 let rushEnd = 0;

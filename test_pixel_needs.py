@@ -267,6 +267,21 @@ class NeedsYouNow(unittest.TestCase):
         rows = {r["name"]: r for r in server.pixel_teacher({"action": "today"})["students"]}
         self.assertEqual(rows["Ana"]["now"], pixel.LEVEL_BY_KEY["a2"]["name"])
 
+    def test_a_class_goal_counts_todays_students_past_it(self):
+        ana, ben, cy = self.kid("Ana"), self.kid("Ben"), self.kid("Cy")
+        for p, keys in ((ana, ["a1", "a2", "a3"]), (ben, ["a1"])):
+            for k in keys:
+                server.pixel_post("/pixel/run", {"id": p["id"], "level": k, "code": pixel.LEVEL_BY_KEY[k]["reference"]})
+        server.pixel_day_touch(cy)
+        self.assertIsNone(server.pixel_overview()["goal"])
+        out = server.pixel_teacher({"action": "goal", "level": "a2"})
+        self.assertEqual((out["goal"]["done"], out["goal"]["of"]), (1, 3))
+        self.assertEqual(server.pixel_get("/pixel/overview", {})["goal"]["done"], 1)
+        self.assertNotIn("Ana", str(server.pixel_get("/pixel/overview", {})["goal"]))
+        self.assertIn("error", server.pixel_teacher({"action": "goal", "level": "zz"}))
+        server.pixel_teacher({"action": "goal", "level": ""})
+        self.assertIsNone(server.pixel_get("/pixel/overview", {})["goal"])
+
 
 if __name__ == "__main__":
     unittest.main()
