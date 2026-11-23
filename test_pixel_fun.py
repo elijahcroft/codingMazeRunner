@@ -138,7 +138,7 @@ class Homes(Fun):
         self.assertIn("members", mine)          # the screen starts again in the new place
         self.assertEqual([m["name"] for m in mine["members"]], ["Mia"])
         self.assertEqual(mine["places"][0], "home")                    # one screen for each spot in the house plan
-        self.assertEqual(len(mine["places"]), pixel.HOUSE_W * pixel.HOUSE_H)
+        self.assertEqual(len(mine["places"]), pixel.HOUSE_SLOTS)
         self.assertEqual([p for p in mine["places"] if p], ["home"])
         self.assertTrue(mine["home"]["mine"])
         self.assertEqual({m["name"] for m in self.view(self.ben)["members"]}, {"Ben", "Alex"})

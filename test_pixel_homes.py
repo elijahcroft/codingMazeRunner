@@ -109,7 +109,7 @@ class Homes(Fun):
         self.do(self.mia, "home")
         self.assertIn("error", self.do(self.mia, "furnish", key="unicornpal", x=100, y=.5))
         self.assertIn("error", self.do(self.mia, "look", key="f_gold"))
-        self.assertEqual({item["prize"] for item in {**pixel.FURNITURE, **pixel.HOME_FLOORS}.values() if item.get("prize")},
+        self.assertEqual({item["prize"] for item in {**pixel.FURNITURE, **pixel.HOME_WALLS, **pixel.HOME_FLOORS}.values() if item.get("prize")},
                          set(range(1, len(pixel.HOME_LEVELS))))                              # a prize for every level
 
     def test_a_visitor_gives_one_heart_and_the_owner_gets_coins(self):
@@ -176,7 +176,7 @@ class Homes(Fun):
         self.assertFalse(view["more"])
         self.assertEqual([r["wall"] for r in view["rooms"][1:-1]], [r["wall"] for r in pixel.HOME_ROOMS.values()])
         entry = self.entry(self.mia)
-        for i, key in enumerate(k for k in pixel.FURNITURE if pixel.FURNITURE[k]["price"]):
+        for i, key in enumerate([k for k in pixel.FURNITURE if pixel.FURNITURE[k]["price"]] + ["lamp"] * 80):     # lamps: enough for the top level
             entry["stuff"].append(key)
             self.assertTrue(self.do(self.mia, "furnish", key=key, x=40 + (i // 12) * pixel.PLACE_W + i % 12 * 20, y=.5)["ok"], key)
         self.assertEqual(self.entry(self.mia)["home"]["level"], len(pixel.HOME_LEVELS) - 1)
