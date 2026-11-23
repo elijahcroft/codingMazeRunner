@@ -6531,6 +6531,15 @@ def pixel_frontier(entry):
     return frontier
 
 
+def pixel_current(entry, frontier):
+    """The mission 💻 Keep coding opens: where they reached, unless that one is done (missions
+    added before it are still to do), then the first open one without its first star."""
+    key = pixel.LEVEL_ORDER[frontier]
+    if not (entry["solved"].get(key) or [False])[0]:
+        return key
+    return next((k for k in pixel.LEVEL_ORDER[:frontier] if not (entry["solved"].get(k) or [False])[0]), key)
+
+
 FREE_SHOWS = 6            # shows a student can keep on the Free stage, besides the one they're making
 FREE_FEED_STEPS = 5        # a Free stage show this long goes on the class's list of moments
 FREE_FEED_GAP = 300        # seconds, at most once in this long for each student
@@ -6681,7 +6690,7 @@ def pixel_state(p):
                  "fixed": lv["key"] in entry["fixed"] if lv["fix"] else None,
                  "open": pixel.LEVEL_ORDER.index(lv["key"]) <= frontier}
                 for lv in pixel.LEVELS if lv["chapter"] == i]) for i, ch in enumerate(pixel.CHAPTERS)],
-            "current": pixel.LEVEL_ORDER[frontier], "free_open": pixel_free_open(entry),
+            "current": pixel_current(entry, frontier), "free_open": pixel_free_open(entry),
             "stars": pixel_stars(entry), "max_stars": 3 * len(pixel.LEVELS),
             "badges": [dict(zip(("icon", "name", "how"), b), key=k, got=k in entry["badges"])
                        for k, b in PIXEL_BADGES.items()],

@@ -67,7 +67,7 @@ const Joy = (() => {
 
   // ---- Something else on screen? Then the level up waits its turn ---------------------
   function busy() {
-    if (document.querySelector(".sheet:not([hidden]), .daily-shake") || card.isConnected) return true;
+    if (document.querySelector(".sheet:not([hidden]), .daily-shake, .quiz-sheet") || card.isConnected) return true;     // 🔮 a quiz answer can level up: wait till it's closed
     for (const id of ["giftCard", "hangNews"]) { const e = document.getElementById(id); if (e && !e.hidden) return true; }
     const game = typeof currentGame === "function" && currentGame();
     if (game && (game.joined || []).includes(roomInfo.you)) return true;      // in a game: its lobby, round and results come first

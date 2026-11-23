@@ -1159,7 +1159,8 @@
   .lv-badge.spin-ready i { display: block; }
   @media (max-width: 1180px) { .lv-badge { width: 34px; height: 34px; } .lv-badge b { font-size: 15px; }     /* 1024 wide: room for the ring */
                                #title { min-width: 58px; } #palSelect { max-width: 104px; } .bar { gap: 3px; }
-                               #hangNote { white-space: normal; font-size: 13px; line-height: 1.1; max-width: 104px; } }     /* two short lines, not cut off */
+                               #hangNote { white-space: normal; font-size: 13px; line-height: 1.1; max-width: 104px; }     /* two short lines, not cut off */
+                               #hangNote:has(+ #goNext:not([hidden])) { display: none; } }     /* the Next button says where to go; squeezed, the note was 3 lines */
   .lv-badge[hidden] { display: none; }
   @keyframes joy-wiggle { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-12deg) scale(1.08); } 86% { transform: rotate(12deg) scale(1.08); } 94% { transform: rotate(-6deg); } }
   .joy-pop { animation: joy-pop .45s ease-out; }

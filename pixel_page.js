@@ -116,6 +116,7 @@ async function showView(name) {
   }
   settle();
   dropRun();
+  if (name !== "draw") document.querySelectorAll(".talk-nudge").forEach(c => c.remove());
   document.querySelectorAll("nav [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === (name === "life" ? "draw" : name)));
   $("drawView").hidden = name !== "draw";
   $("stageView").hidden = name !== "stage";
@@ -141,11 +142,15 @@ function drewSomething() {
 }
 // 💬 A student who has drawn a real picture but never coded: once a visit, after a save,
 // their drawing "wants to talk", with one big button into the first mission.
-const TALK_SQUARES = 40;
-let talkNudged = false;
+// It waits until they've been drawing a couple of minutes, so picking a starter pal doesn't
+// pop it up straight away, and it goes away when they leave Draw.
+const TALK_SQUARES = 40, TALK_AFTER_MS = 2 * 60 * 1000;
+let talkNudged = false, drawingSince = 0;
 function maybeTalkNudge() {
   if (talkNudged || !S || S.stars || !art || $("drawView").hidden) return;
   if ((A.encode(art.frames[0]).match(/[^.]/g) || []).length < TALK_SQUARES) return;
+  drawingSince = drawingSince || Date.now();
+  if (Date.now() - drawingSince < TALK_AFTER_MS) return;
   talkNudged = true;
   const card = document.createElement("div");
   card.className = "talk-nudge";
@@ -869,7 +874,7 @@ function memPop(text, r) {
 function memClues(line) {
   const seen = new Set(), clues = [];
   for (const t of memTokens(line.trim())) {
-    const c = t.kind === "text" ? (t.inSay ? "any words you like" : t.text.replace(/'/g, '"'))
+    const c = t.kind === "text" ? (t.inSay ? '"any words you like"' : t.text.replace(/'/g, '"'))
       : t.kind === "num" ? t.text
       : t.kind === "name" && !KNOWN.has(t.text) && !KEYWORDS.has(t.text) && !MEM_PYTHON.has(t.text) ? t.text : "";
     if (c && !seen.has(c)) { seen.add(c); clues.push(c); }
@@ -985,7 +990,7 @@ async function runShow() {
     $("caption").textContent = "The bug is still there.";
     verdict(`<p>The show ran, but the bug is still there: <b>${fmt(view.fix.ask)}</b></p><p>Look at the code again, fix it, then press Show time!</p>`, "bad");
   }
-  else if (out.stars[0]) { missStreak = 0; stage.cheer(); missionDone(out); if (out.rewards.first) lineAskFor(out.steps); }
+  else if (out.stars[0]) { missStreak = 0; stage.cheer(); missionDone(out); }
   else {
     stage.sigh();
     $("caption").textContent = "Not quite yet.";
@@ -995,6 +1000,8 @@ async function runShow() {
   paintYourTurn();
   paintCoach();
   if (out.rewards.guess) $("verdict").insertAdjacentHTML("afterbegin", guessLine(out.rewards.guess));
+  // 👆 last, once everything else is in the box, so its "does it fit?" check sees the whole box
+  if (out.stars[0] && out.rewards.first && !out.rewards.fixed && !out.rewards.remixed && !fixOn) lineAskFor(out.steps);
   guessPick = null;
   if (out.rewards.mastered) setTimeout(masteredCard, PalStage.calm ? 0 : 900);
   if (out.rewards.first) celebrate(out.rewards);
