@@ -53,7 +53,10 @@
   .same b { color: var(--mint); }
   .same .btn { margin-top: 4px; }
   .on-dot { color: var(--mint); font-size: 11px; margin-right: 3px; }
-  .look-btn { padding: 0 5px; margin-left: 4px; font-size: 13px; }
+  .who { display: flex; align-items: center; min-width: 150px; }
+  .look-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted #57506e88; text-underline-offset: 3px; }
+  .look-name:hover { color: var(--pop); }
+  .look-name span { font-size: 12px; opacity: .6; }
   #look { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px; border: 3px solid var(--ink); border-radius: 12px; color: var(--ink); }
   #look::backdrop { background: #1b153066; }
   #look h3 { margin: 0; font-size: 20px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
@@ -284,7 +287,7 @@ async function refresh() {
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
     <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}">
-      <td><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}${esc(s.name)}<button class="btn look-btn" data-look="${esc(s.name)}" title="Their mission and code" aria-label="Look at ${esc(s.name)}'s code">👀</button></td>
+      <td><div class="who"><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}<button class="look-name" data-look="${esc(s.name)}" title="See their mission and code">${esc(s.name)} <span aria-hidden="true">👀</span></button></div></td>
       <td>${esc(s.level_name)}<br><small style="color:var(--soft)">${esc(s.chapter)}</small></td>
       <td>${s.misses >= 3 ? `<b style="color:var(--warn)">${s.misses} misses</b>` : s.runs_here}</td>
       <td>${s.stars}</td><td>${s.turns}${s.fixes ? ` · 🐞 ${s.fixes}` : ""}</td><td>${learnCell(s)}</td><td>${s.drawings}</td>
