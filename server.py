@@ -11631,6 +11631,21 @@ def pixel_teacher(data):
         room_unplace(lambda r: who is None or r["by"] == who)
         tree_unhang(lambda r: who is None or players.get(r["owner"], {}).get("name") == who)
         return {"ok": True}
+    if action == "today":              # 📝 today, student by student, for the teacher after class
+        kids = pixel_day().get("kids") or {}
+        rows = []
+        for pid, kid in kids.items():
+            q = players.get(pid)
+            if not q or not q.get("pixel"):
+                continue
+            entry = pixel_entry(q)
+            rows.append({"name": q["name"], "missions": kid.get("missions", 0), "stars": kid.get("stars", 0),
+                         "squashed": kid.get("squashed", 0), "turns": kid.get("turns", 0) + kid.get("fixes", 0),
+                         "now": next((pixel.LEVEL_BY_KEY[k]["name"] for k in pixel.LEVEL_ORDER       # their first unfinished one,
+                                      if not (entry["solved"].get(k) or [False])[0]), "All done! 🏁"),       # whatever the teacher opened
+                         "coded": bool(any(entry["runs"].values()))})
+        rows.sort(key=lambda r: r["name"].lower())
+        return {"ok": True, "day": pixel_day_name(), "students": rows}
     if action == "look":               # 👀 one student's open mission and their code from its last Show time
         q = next((q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")), None)
         if not q:

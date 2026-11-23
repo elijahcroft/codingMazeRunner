@@ -253,6 +253,20 @@ class NeedsYouNow(unittest.TestCase):
         shouts = [s["text"] for s in server.pixel_recap_view()["shoutouts"]]
         self.assertTrue(any("squashed 3 bugs" in t and "Ana" in t for t in shouts), shouts)
 
+    def test_today_student_by_student_for_the_teacher(self):
+        ana, ben = self.kid("Ana"), self.kid("Ben")
+        server.pixel_post("/pixel/run", {"id": ana["id"], "level": "a1", "code": "say(Hello there)"})
+        server.pixel_post("/pixel/run", {"id": ana["id"], "level": "a1", "code": pixel.LEVEL_BY_KEY["a1"]["reference"]})
+        server.pixel_day_touch(ben)
+        out = server.pixel_teacher({"action": "today"})
+        rows = {r["name"]: r for r in out["students"]}
+        self.assertEqual((rows["Ana"]["missions"], rows["Ana"]["squashed"], rows["Ana"]["coded"]), (1, 1, True))
+        self.assertEqual((rows["Ben"]["missions"], rows["Ben"]["coded"]), (0, False))
+        self.assertEqual(rows["Ben"]["now"], pixel.LEVEL_BY_KEY["a1"]["name"])
+        server.pixel_class["open"] = len(pixel.LEVEL_ORDER) - 1            # the teacher opened everything
+        rows = {r["name"]: r for r in server.pixel_teacher({"action": "today"})["students"]}
+        self.assertEqual(rows["Ana"]["now"], pixel.LEVEL_BY_KEY["a2"]["name"])
+
 
 if __name__ == "__main__":
     unittest.main()
