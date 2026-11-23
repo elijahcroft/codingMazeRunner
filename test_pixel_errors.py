@@ -161,6 +161,12 @@ class NightSixMistakes(unittest.TestCase):
         self.assertIn("return n * 2", error("def double(n):\n    n * 2\nsay(double(3))"))
         self.assertIn("n = n + 1", error("n = 1\nn + 1"))          # outside a def it's still about keeping it
 
+    def test_a_near_miss_says_what_the_pal_did_first(self):
+        reply = lambda k, c: pixel.run_level(pixel.LEVEL_BY_KEY[k], c, pixel.PIP)["reply"]
+        self.assertIn("Your pal said 2, 3, 4, 5. I want 1, 2, 3, 4, 5.", reply("w2", "for i in range(2, 6):\n    say(i)\n    if i == 3:\n        jump()"))
+        self.assertIn("I heard the beat 2 times. I need 3.", reply("u3", 'def beat():\n    note("C")\n    note("rest")\n    note("G")\nfor i in range(2):\n    beat()\nnote("C", 2)'))
+        self.assertIn("Your pal said LunaLuna.", reply("p1", 'name = "Luna"\nsay(name * 2)\ncheer()'))
+
 
 if __name__ == "__main__":
     unittest.main()
