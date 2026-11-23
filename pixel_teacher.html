@@ -127,6 +127,17 @@
     <p id="needsHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Students on Pixel Pals right now who haven't run any code in 6 minutes, haven't finished a mission in 10, or got 3 tries in a row wrong. Tap a name to see their mission and code. 🧩 is a problem 2 or more students got in the last 10 minutes.
   </div>
 
+  <h2>📣 A note for everyone</h2>
+  <div class="card row">
+    <button class="btn" data-all="⏰ 5 minutes left! Finish what you're doing.">⏰ 5 minutes left</button>
+    <button class="btn" data-all="👀 Eyes on the board, please!">👀 Eyes on the board</button>
+    <button class="btn" data-all="💾 Time to stop. Your work is saved. Great job today!">💾 Time to stop</button>
+    <button class="btn" data-all="🎉 Great work today, everyone!">🎉 Great work</button>
+    <input id="allText" maxlength="140" placeholder="Or type your own" aria-label="Your own note for everyone" style="flex:1;min-width:160px;padding:5px 8px;border:2px solid var(--ink);border-radius:8px">
+    <button class="btn" id="allSend">📣 Send</button>
+    <span id="allNote" style="font-size:14px;color:var(--mint)" aria-live="polite"></span>
+  </div>
+
   <h2>🎉 Class party meter</h2>
   <div class="card">
     <div class="row"><b id="classStars" style="white-space:nowrap"></b><div class="bar" style="flex:1"><i id="classBar"></i></div></div>
@@ -375,6 +386,15 @@ async function showMuseum() {
   });
 }
 $("museumLook").addEventListener("click", showMuseum);
+// 📣 A note for everyone on Pixel Pals right now: it shows on their screens within 15 s.
+async function sendAll(text) {
+  const out = await call({action: "note_all", text}).catch(() => null);
+  $("allNote").textContent = !out ? "Couldn't reach the server." : out.error || (out.sent
+    ? `📣 Sent to ${out.sent} student${out.sent === 1 ? "" : "s"} on now. It shows within 15 seconds.` : "Nobody is on Pixel Pals right now.");
+}
+document.querySelectorAll("[data-all]").forEach(b => b.addEventListener("click", () => sendAll(b.dataset.all)));
+$("allSend").addEventListener("click", () => { if ($("allText").value.trim()) { sendAll($("allText").value); $("allText").value = ""; } });
+$("allText").addEventListener("keydown", e => { if (e.key === "Enter") $("allSend").click(); });
 $("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
 $("goalClear").addEventListener("click", () => call({action: "goal", level: ""}).then(refresh).catch(() => null));
 // 📝 Today, student by student: a table here, or a CSV to keep.

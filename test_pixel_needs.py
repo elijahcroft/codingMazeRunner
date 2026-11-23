@@ -219,6 +219,19 @@ class NeedsYouNow(unittest.TestCase):
         self.assertIn("Well done", server.pixel_get("/pixel/rush", {"id": [ana["id"]]})["note"])
         self.assertIn("error", server.pixel_teacher({"action": "note", "name": "Ana", "kind": "anything"}))
 
+    def test_a_note_for_everyone_on_now(self):
+        ana, ben, cy = self.kid("Ana"), self.kid("Ben"), self.kid("Cy")
+        for p in (ana, ben):
+            server.pixel_get("/pixel/rush", {"id": [p["id"]], "v": ["stage"]})
+        self.assertIn("error", server.pixel_teacher({"action": "note_all", "text": "  "}))
+        out = server.pixel_teacher({"action": "note_all", "text": "⏰ 5 minutes   left!" + "x" * 300})
+        self.assertEqual(out["sent"], 2)
+        got = server.pixel_get("/pixel/rush", {"id": [ana["id"]]})["note"]
+        self.assertTrue(got.startswith("⏰ 5 minutes left!"))
+        self.assertLessEqual(len(got), 140)
+        self.assertIn("note", server.pixel_get("/pixel/rush", {"id": [ben["id"]]}))
+        self.assertNotIn("note", server.pixel_get("/pixel/rush", {"id": [cy["id"]]}))          # wasn't on
+
     def test_an_old_note_is_dropped(self):
         ana = self.kid("Ana")
         server.pixel_teacher({"action": "note", "name": "Ana", "kind": "coming"})

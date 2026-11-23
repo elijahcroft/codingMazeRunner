@@ -11680,6 +11680,17 @@ def pixel_teacher(data):
         if not q:
             return {"error": "No student with that name."}
         return {"ok": True, "look": pixel_look(q)}
+    if action == "note_all":           # 📣 a word for everyone on Pixel Pals now: "5 minutes left!" and so on
+        text = data.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return {"error": "Write a few words first."}
+        text = re.sub(r"\s+", " ", text).strip()[:140]
+        now, sent = time.time(), 0
+        for pid, on in pixel_online.items():
+            if now - on["seen"] <= ONLINE_GONE and pid in players:
+                pixel_notes[pid] = {"text": text, "at": now}
+                sent += 1
+        return {"ok": True, "sent": sent}
     if action == "note":               # 📣 a word from the teacher on one student's screen: the first hint, or "I'm coming"
         q = next((q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")), None)
         if not q:
