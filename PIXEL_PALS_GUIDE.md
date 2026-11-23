@@ -124,7 +124,7 @@ Each student sees a one-time **✨ New in the Hang out!** card with Show me butt
 |---|---|
 | `/pixel` | Students: 🎨 Draw, 💻 Code, 🎉 Hang out |
 | `/pixel/teacher` | You: who's stuck, opening missions, the Hang out. Needs the admin key |
-| `/pixel/show` | The projector: the Hang out, the party meter, the class's recent moments, and 🎬 Big screen shows |
+| `/pixel/show` | The projector: 💻 Our coders (everyone here, their mission and how far through it they are), 🎬 shows from everyone's missions with the code, the Hang out, where the class is, the party meter, recent moments, and 🎬 Big screen shows. ✨ Auto, 🌳 Hang out and 🎬 Shows at the top pick what is big, and 💻 Code hides the code |
 
 Both teacher pages are linked from `/admin`.
 

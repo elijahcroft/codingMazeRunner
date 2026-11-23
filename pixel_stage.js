@@ -551,7 +551,9 @@ const PalStage = (() => {
   }
 
   // ---- One stage on the page -----------------------------------------------------------
-  function create(canvas, host) {
+  const SOUND = SFX, HUSH = {play() {}, note() {}, climb() {}, voiceAt() {}};
+  function create(canvas, host, {quiet = false} = {}) {
+    const SFX = quiet ? HUSH : SOUND;          // a quiet stage, for the projector's small one that plays all lesson
     let sharp = 1;
     canvas.width = W; canvas.height = H;
     const g = canvas.getContext("2d");

@@ -5943,7 +5943,7 @@ def pixel_firsts(entry):
     return sum(1 for key in pixel.LEVEL_ORDER if (entry["solved"].get(key) or [False])[0])
 
 
-def pixel_online_touch(p, view, mission="", now=None):
+def pixel_online_touch(p, view, mission="", now=None, lines=0):
     """A page said hello: start (or keep) the clocks the Needs you card reads."""
     now = time.time() if now is None else now
     firsts = pixel_firsts(pixel_entry(p))
@@ -5954,6 +5954,7 @@ def pixel_online_touch(p, view, mission="", now=None):
         on["firsts"], on["firsts_since"] = firsts, now
     on["seen"], on["view"] = now, view if view in ONLINE_VIEWS else ""
     on["mission"] = mission if mission in pixel.LEVEL_BY_KEY else ""
+    on["free"], on["lines"] = mission == "free", lines
 
 
 def pixel_need(p, row, now=None):
@@ -11627,6 +11628,106 @@ def pixel_overview():
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
 
+# ---- 💻 The projector's board: everyone who is here, and their newest shows -------
+# In memory only. It cheers and never shames: no errors, no misses and no tries that
+# went wrong are sent, only that the code ran. A hidden name stays hidden.
+pixel_shows = {"n": 0, "list": [], "ran": {}}     # list: the newest show of each student. ran: id -> the last time they pressed Show time!
+SHOWS_KEPT = 16
+SHOW_STEPS_MAX = 120
+SHOW_STRING = re.compile(r"""#.*|f?"(?:[^"\\]|\\.)*"|f?'(?:[^'\\]|\\.)*'""")
+# Every string and # note the missions teach with. Those are fine on the projector.
+SHOW_KNOWN = {m for lv in pixel.LEVELS
+              for text in (lv["reference"], *lv["hints"], *(line for line, _ in lv["coach"]), lv["remix"][2], (lv["fix"] or ("", ""))[1])
+              for m in SHOW_STRING.findall(text)} | \
+             {f'"{w}"' for w in (*pixel.ROOM_SAYS, *pixel.SCENES, *pixel.SOUNDS, *pixel.FRIENDS, *pixel.PROPS)}
+
+
+def pixel_show_code(code):
+    """(the code for the projector, whether any words were covered up), or None when it shouldn't go up.
+    Words a student typed follow the Hang out's rule: they show only when the teacher lets students type
+    their own. Until then they read "..." and the code around them still shows."""
+    covered = False
+
+    def words(m):
+        nonlocal covered
+        text = m.group()
+        if text.replace("'", '"') in SHOW_KNOWN or text in SHOW_KNOWN or (pixel_room["words"] and pixel.made_name_ok(text)):
+            return text
+        covered = True
+        return "# ..." if text[0] == "#" else '"..."'
+
+    out = SHOW_STRING.sub(words, code)
+    if not all(pixel.made_name_ok(line) for line in out.split("\n")):     # names of variables and functions
+        return None
+    return out, covered
+
+
+def pixel_show_add(p, key, code, out, rewards):
+    """Remember that a student pressed Show time!, and keep the show if it worked."""
+    pixel_shows["n"] += 1
+    stars = sum(map(bool, out["stars"])) if key != "free" else 0
+    worked = not out["error"] and (key == "free" or out["stars"][0])
+    what = "free" if key == "free" else "first" if rewards.get("first") else "fix" if rewards.get("fixed") else "turn" if rewards.get("remixed") else "again"
+    pixel_shows["ran"][p["id"]] = {"n": pixel_shows["n"], "stars": stars if worked else 0, "what": what if worked else ""}
+    shown = pixel_show_code(code[:pixel.MAX_CODE]) if worked and out["steps"] else None
+    if not shown:
+        return
+    text, covered = shown
+    steps = [dict(s) for s in out["steps"][:SHOW_STEPS_MAX]
+             if "text" not in s or s["text"] in pixel.ROOM_SAYS
+             or (pixel_room["words"] or not covered) and pixel.made_name_ok(str(s["text"]))]
+    pixel_shows["list"] = [s for s in pixel_shows["list"] if s["pid"] != p["id"]][-(SHOWS_KEPT - 1):]
+    pixel_shows["list"].append({"n": pixel_shows["n"], "pid": p["id"], "what": what, "stars": stars, "code": text.rstrip(), "steps": steps,
+                                "mission": pixel.FREE["name"] if key == "free" else pixel.LEVEL_BY_KEY[key]["name"],
+                                "icon": "🎬" if key == "free" else pixel.CHAPTERS[pixel.LEVEL_BY_KEY[key]["chapter"]]["icon"],
+                                "pal": room_compact(pixel_pal(pixel_entry(p)))})
+
+
+def pixel_class_board(after, have):
+    """Everyone on Pixel Pals right now, the class's way through the chapters, and shows newer than `after`.
+    `have` is the pal pictures the projector holds already, so each one travels once."""
+    now, day, kids, pals = time.time(), pixel_day(), [], {}
+
+    def who(pid):                   # a player id works as a login, so it never travels
+        return hashlib.sha1(pid.encode()).hexdigest()[:12]
+
+    for q in players.values():
+        if not q.get("pixel"):
+            continue
+        on, spot = pixel_online.get(q["id"]), pixel_room["here"].get(q["id"])
+        online = bool(on and now - on["seen"] <= ONLINE_GONE)
+        if not online and not spot:
+            continue
+        entry = pixel_entry(q)
+        view = on["view"] if online and on["view"] else "hang" if spot else "draw"
+        key = pixel_open_key(q, now)
+        lv = pixel.LEVEL_BY_KEY[key]
+        chapter = [x["key"] for x in pixel.LEVELS if x["chapter"] == lv["chapter"]]
+        free = view == "stage" and bool(online and on.get("free"))
+        pal = room_compact(pixel_pal(entry))
+        look = hashlib.sha1(json.dumps(pal).encode()).hexdigest()[:10]
+        if look not in have:
+            pals[look] = pal
+        ran = pixel_shows["ran"].get(q["id"])
+        today = (day.get("kids") or {}).get(q["id"]) or {}
+        kids.append({"who": who(q["id"]), "name": hang_name(q), "look": look, "view": view, "seat": spot["seat"] if spot else None,
+                     "mission": pixel.FREE["name"] if free else lv["name"], "icon": "🎬" if free else pixel.CHAPTERS[lv["chapter"]]["icon"],
+                     "chapter": None if free else [bool((entry["solved"].get(k) or [False])[0]) for k in chapter],
+                     "here": None if free else chapter.index(key),
+                     "lines": [on.get("lines", 0), pixel.code_lines(lv["reference"])] if view == "stage" and online and not free else None,
+                     "at": pixel.LEVEL_BY_KEY[pixel.LEVEL_ORDER[pixel_play_at(entry)]]["chapter"],
+                     "all": pixel_firsts(entry) == len(pixel.LEVEL_ORDER),
+                     "level": pixel_level_view(entry)["level"],
+                     "stars": today.get("stars", 0), "missions": today.get("missions", 0),
+                     "ran": ran})
+    kids.sort(key=lambda k: (k["name"].lower(), k["who"]))       # always the same order, so it's never a ranking
+    shows = [{k: v for k, v in s.items() if k != "pid"} | {"name": hang_name(players[s["pid"]]), "who": who(s["pid"])}
+             for s in pixel_shows["list"] if s["n"] > after and s["pid"] in players]
+    return {"n": pixel_shows["n"], "kids": kids, "pals": pals, "shows": shows,
+            "chapters": [{"icon": ch["icon"], "short": pixel.CHAPTER_SHORT.get(ch["key"], ch["name"])} for ch in pixel.CHAPTERS],
+            "today": {k: day.get(k, 0) for k in ("missions", "stars", "squashed", "turns", "fixes", "memory", "mastered")}}
+
+
 def class_photo():
     """Lines everyone outside up in the Park: up to three rows, back to front, in name order."""
     here = sorted((s for s in pixel_room["here"].values() if not s["loc"]), key=lambda s: s["name"].lower())
@@ -11879,10 +11980,18 @@ def pixel_get(path, query):
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
                     "rush": pixel_rush_left(), "goal": over["goal"]}
+        if path == "/pixel/class":          # 💻 the projector's board: everyone here, and the newest shows
+            try:
+                after = int(query.get("after", ["0"])[0])
+            except ValueError:
+                after = 0
+            return pixel_class_board(after, set(query.get("have", [""])[0].split(",")))
         if path == "/pixel/rush":           # ⚡ how long the teacher's Double coins has left, for every page to ask now and then
             p = players.get(query.get("id", [""])[0])
             if p and p.get("pixel"):        # and 🙋 who is online, for the teacher
-                pixel_online_touch(p, query.get("v", [""])[0], query.get("m", [""])[0])
+                lines = query.get("l", [""])[0]
+                pixel_online_touch(p, query.get("v", [""])[0], query.get("m", [""])[0],
+                                   lines=min(int(lines), pixel.LINES_MAX) if lines.isascii() and lines.isdigit() else 0)
                 note = pixel_notes.pop(p["id"], None)
                 if note and time.time() - note["at"] <= NOTE_KEEP:
                     return {"left": pixel_rush_left(), "note": note["text"]}
@@ -12081,6 +12190,7 @@ def pixel_post(path, data):
                         and time.time() - entry.get("free_fed", 0) >= FREE_FEED_GAP:
                     entry["free_fed"] = int(time.time())
                     pixel_feed_add(f"🎬 {p['name']} made a show on the Free stage")
+                pixel_show_add(p, "free", code, out, {})
                 pixel_save_soon()
                 return dict(out, rewards={"badges": earned} if earned else {}, state=pixel_state(p))
         lv = pixel.LEVEL_BY_KEY[key]
@@ -12088,6 +12198,7 @@ def pixel_post(path, data):
         with lock:
             rewards = pixel_record(p, key, code[:pixel.MAX_CODE], out, data.get("guess"), data.get("fixing"),
                                    data.get("memory", 0))
+            pixel_show_add(p, key, code, out, rewards)
             pixel_save_soon()
             return dict(out, rewards=rewards, state=pixel_state(p))
     return {"error": "not found"}
