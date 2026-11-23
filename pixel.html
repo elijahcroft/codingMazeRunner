@@ -516,6 +516,7 @@
               animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
   body.calm #giftCard { animation: none; }
   #giftCard[hidden] { display: none; }
+  #roomHost:has(> #giftCard:not([hidden])) > #hangBanner { visibility: hidden; }     /* news under a present would only peek out round its edges */
   #giftCard h3 { margin: 0 0 4px; font-size: 21px; line-height: 1.1; color: #d9477e; }
   .hang-screen #giftCard canvas { position: static; display: block; width: auto; height: auto; margin: 2px auto; image-rendering: pixelated; }
   #giftCard p { margin: 4px 0 7px; font-size: 15px; font-weight: 800; line-height: 1.25; }
@@ -526,6 +527,9 @@
   #giftCard button:active { transform: translateY(2px); box-shadow: none; }
   #giftCard button[disabled] { opacity: .55; cursor: default; }
   #giftCard .gift-row button:nth-child(2):last-child { grid-column: 1 / -1; }     /* a second, last button: full width too */
+  @media (max-height: 680px) {      /* a short screen (1024x600): buttons side by side, so the card needs no scrollbar */
+    #giftCard button.gift-use, #giftCard .gift-row button:nth-child(2):last-child { grid-column: auto; }
+  }
   /* 🎁 Today's surprise: a present in the corner of the Hang out, once a day. */
   /* 📜 Pip waits in the Hang out with the next mission */
   #pipQuest { position: absolute; right: 8px; bottom: 6px; z-index: 25; display: grid; justify-items: center; padding: 0 4px 2px; border: 0; border-radius: 14px;
