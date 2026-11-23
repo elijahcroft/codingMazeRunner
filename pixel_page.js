@@ -310,6 +310,7 @@ async function openMission(key) {
   coachOops = "";
   coachEarly = false;
   memReset();
+  graspReset();
   $("levelName").textContent = `${data.chapter.icon} ${data.name}`;
   const n = S.chapters.flatMap(c => c.levels).findIndex(l => l.key === key) + 1;
   $("levelWhere").textContent = data.free ? "No stars, no rules" : `Mission ${n} of ${S.max_stars / 3}`;
@@ -351,7 +352,7 @@ function askGuess() {
 }
 function guessLine(g) {
   return g.right ? `<p class="guess-said">🔮 You guessed right! +${view.guess.coins} 🪙</p>`
-    : `<p class="guess-said">🔮 Good guess! It was really: <b>${esc(g.answer)}</b>${/[.!?]$/.test(g.answer) ? "" : "."} Look at the code to see why.</p>`;
+    : `<p class="guess-said">🔮 Good try! It was: <b>${esc(g.answer)}</b>${/[.!?]$/.test(g.answer) ? "" : "."} ${slowButton()}</p>`;
 }
 
 // ---- 📼 My shows: on the Free stage, shows kept to come back to ------------------------------------
@@ -464,7 +465,7 @@ function remixButton() {
 }
 // On the win card the button says the job itself, so it's plain how small it is.
 function winTurnButton() {
-  return view.remix.done || remixOn ? "" : ` <button class="btn win-turn" data-remix="1"><b>🎨 Your turn: +${view.remix.coins} 🪙 · 💎</b><small>${fmt(view.remix.ask)}</small></button>`;
+  return view.remix.done || remixOn ? "" : ` <button class="btn win-turn${view.try_first ? " main" : ""}" data-remix="1"><b>🎨 Your turn: +${view.remix.coins} 🪙 · 💎</b><small>${fmt(view.remix.ask)}</small></button>`;
 }
 // One extra button after a mission: Your turn first, then Fix it.
 function extraButton() {
@@ -692,6 +693,7 @@ function coachPut(text) {
 }
 /** One key press while being walked through. True if the guide dealt with it. */
 function coachKey(e) {
+  if (graspHolds(e)) return true;
   if (!coachTyping() || e.ctrlKey || e.metaKey || e.altKey) return false;
   const mi = memAt();
   if (mi >= 0) {                     // 🧠 their own typing: only Enter is the guide's, to check the line
@@ -734,12 +736,13 @@ function coachKey(e) {
   return true;
 }
 function coachGhost() {
-  if (!coachTyping() || memAt() >= 0) return "";
+  if (!coachTyping() || memAt() >= 0 || tryShowing() || pickShowing()) return "";
   const code = $("code").value, target = coachTarget(), end = target.indexOf("\n", code.length);
   return `<span class="hl-ghost">${esc(target.slice(code.length, end < 0 ? target.length : end))}</span>`;
 }
 // Show time! only goes once the typing is done, so there's one thing to do at a time.
 function coachBlocks() {
+  if (graspHolds()) return true;
   const mi = memAt();
   if (mi >= 0 && mi === view.coach.length - 1 && $("code").value.split("\n")[mi].trim() && memCheck(mi)) return false;
   if (!coachTyping() || $("code").value === coachTarget()) return false;
@@ -767,6 +770,11 @@ const coachActions = {
   own() { coachWay = "own"; updateEditor(); $("code").focus(); },
   more() { easeDown(memAt()); coachFocus(); },
   steps() { showSteps(); },
+  try(n) { tryTap(n); },
+  tryDone() { tryEnd(); },
+  pick(n) { pickTap(n); },
+  hear() { readAloud([...$("coach").querySelectorAll(".coach-say, .coach-next, .coach-mem, .coach-oops")].map(p => p.textContent.replace("🔈", "")).join(". ")); },
+  pickSkip() { pickEnd(""); },
 };
 function showSteps() {
   remixOn = false;
@@ -790,9 +798,10 @@ function paintBuild(box) {
     `<div class="coach-row"><button class="btn" data-coach="steps">🖐 Show me step by step, with a sparkle trail</button></div>`;
 }
 function paintType(box) {
+  if (tryShowing()) { paintTry(box); return; }
   const code = $("code").value, target = coachTarget(), lines = view.coach;
   if (!target.startsWith(code) && memAt() < 0) {
-    box.innerHTML = `<p class="coach-say">Your code is different from the steps.</p>
+    box.innerHTML = `<p class="coach-say">Your code is different now.</p>
       <div class="coach-row"><button class="btn main" data-coach="back">↩ Go back to where it was right</button><button class="btn" data-coach="own">✋ Keep my code</button></div>`;
     return;
   }
@@ -802,25 +811,25 @@ function paintType(box) {
     const won = !!view.best[0] && !guessWaiting && !running;
     if (!won && !running) $("runButton").classList.add("nudge");
     box.innerHTML = stepList(names, won ? lines.length + 1 : lines.length) + (guessWaiting
-      ? `<p class="coach-say">🔮 Before you watch: guess what will happen!</p><p class="coach-next">👉 Pick your guess under the stage, on the right.</p>`
-      : running ? `<p class="coach-say">👀 Watch your code run!</p><p class="coach-next">The lit-up line is the one your pal is doing now.</p>`
-      : won ? `<p class="coach-say">✅ Mission done! Your code works.</p><p class="coach-next">👉 Pick what's next under the stage, on the right.</p>`
-      : `<p class="coach-say">🎉 You typed it all!</p><p class="coach-next">👇 Now press the pink <b>▶ Show time!</b> button.</p>`);
+      ? `<p class="coach-say">🔮 What will happen?</p><p class="coach-next">👉 Guess on the right.</p>`
+      : running ? `<p class="coach-say">👀 Watch!</p><p class="coach-next">The lit-up line is happening now.</p>`
+      : won ? `<p class="coach-say">✅ You did it!</p><p class="coach-next">👉 Pick what's next.</p>`
+      : `<p class="coach-say">🎉 You typed it all!</p><p class="coach-next">👇 Press <b>▶ Show time!</b> button.</p>`);
     return;
   }
+  if (pickShowing()) { paintPick(box, names); return; }
   if (memAt() === at) { paintMemory(box, names, at); return; }
   const whole = lines[at][0], indent = /^ */.exec(whole)[0].length, line = whole.slice(indent);
   const typed = Math.max(0, code.length - (code.lastIndexOf("\n") + 1) - indent), last = at === lines.length - 1;
-  const tiles = [...line].map((ch, i) => `<kbd class="${i < typed ? "got" : i === typed ? "next" : ""}${ch === " " ? " gap" : ""}">${ch === " " ? "␣" : esc(ch)}</kbd>`).join("") +
+  const tiles = pieceKeys(line, typed, (ch, i) => `<kbd class="${i < typed ? "got" : i === typed ? "next" : ""}${ch === " " ? " gap" : ""}">${ch === " " ? "␣" : esc(ch)}</kbd>`) +
     (last ? "" : `<kbd class="enter${typed === line.length ? " next" : ""}">Enter ↵</kbd>`);
   const want = target[code.length];
   box.innerHTML = stepList(names, at) +
     (easeSaid ? `<p class="coach-mem">${fmt(easeSaid)}</p>` : "") +
-    `<p class="coach-say">${esc(lines[at][1])}</p>
-     <p class="coach-do">Type this, one key at a time:</p>
+    `<p class="coach-say">${esc(lines[at][1])} <button class="hear" data-coach="hear" title="Read this to me" aria-label="Read this to me">🔈</button></p>
      <div class="coach-keys">${tiles}</div>
      <p class="coach-next">👉 Next key: <b>${esc(keyName(want))}</b> ${esc(keyHelp(want))}</p>` +
-    (coachEarly ? `<p class="coach-oops" role="status">Not yet! Finish typing first, then press Show time!</p>` : "") +
+    (coachEarly ? `<p class="coach-oops" role="status">Not yet! Finish typing first.</p>` : "") +
     (coachOops ? `<p class="coach-oops" role="status">Not that key. Find the ${esc(keyName(coachOops))} key.</p>` : "") +
     `<div class="coach-row"><button class="btn" data-coach="own">✋ I can type it myself</button></div>`;
 }
@@ -829,15 +838,18 @@ function paintCoach() {
   clearTimeout(easeTimer);
   document.body.classList.toggle("coaching", !!way);
   document.body.classList.toggle("building", way === "build");
+  document.body.classList.toggle("one-thing", tryShowing() || pickShowing());
+  document.body.classList.toggle("trying", tryShowing());
   $("runButton").classList.remove("nudge");
   box.hidden = !way;
   $("coachBack").hidden = !!way || !mode || !!view.free;
-  $("code").placeholder = way === "type" ? (memAt() >= 0 ? "Type the line here" : "") : "Type your code here";
+  $("code").placeholder = way === "type" ? (memAt() >= 0 && !tryShowing() && !pickShowing() ? "Type the line here" : "") : "Type your code here";
   if (way === "build") paintBuild(box);
   else if (way === "type") paintType(box);
 }
 function coachSpeech() {
   const code = $("code").value;
+  if (tryShowing() || pickShowing()) return [...$("coach").querySelectorAll(".coach-say, .coach-mem, .coach-oops")].map(p => p.textContent).join(" ");
   if (coachMode() !== "type" || !coachTyping() || code === coachTarget()) return "";
   return `${$("job").textContent} ${view.coach[code.split("\n").length - 1][1]}`;
 }
@@ -862,7 +874,7 @@ function easeDown(i) {
   if (i < 0) return;
   easeNow[i] = easeAt(i) - 1;
   memOops = "";
-  easeSaid = ["🖐 That's a tricky one! Let's do it together, one key at a time.", "👀 Here's the whole line. Take your time!", "✏️ Here's a bit more help."][easeNow[i]];
+  easeSaid = ["🖐 Let's do it together!", "👀 Here is the line.", "✏️ Here is some help."][easeNow[i]];
   if (easeNow[i] === 0) {
     easeDone[i] = 0;
     easeOff = 1;
@@ -1017,11 +1029,11 @@ function paintMemory(box, names, at) {
   const line = view.coach[at][0].trim(), clues = memClues(line), last = at === view.coach.length - 1, step = easeAt(at);
   const enter = last ? "Enter or ▶ Show time!" : "Enter ↵", mine = $("code").value.split("\n")[at].trim();
   box.innerHTML = stepList(names, at) +
-    `<p class="coach-say">${esc(view.coach[at][1])}</p>
-     <p class="coach-mem">${easeSaid ? `${fmt(easeSaid)} Press <b>${enter}</b> when it's typed.`
-       : step === 1 ? `👀 <b>Look and type!</b> You've done one like this. Type the line, then press <b>${enter}</b>`
-       : step === 2 ? `✏️ <b>Fill the gaps!</b> Each <b>_</b> is a missing letter. Type the whole line, then press <b>${enter}</b>`
-       : `🧠 <b>From memory!</b> You're good at these. Type it yourself, then press <b>${enter}</b>`}</p>` +
+    `<p class="coach-say">${esc(view.coach[at][1])} <button class="hear" data-coach="hear" title="Read this to me" aria-label="Read this to me">🔈</button></p>
+     <p class="coach-mem">${easeSaid ? `${fmt(easeSaid)} Then press <b>${enter}</b>`
+       : step === 1 ? `👀 <b>Look and type.</b> Then press <b>${enter}</b>`
+       : step === 2 ? `✏️ <b>_</b> is a missing letter. Type the line. Then press <b>${enter}</b>`
+       : `🧠 <b>From memory!</b> Then press <b>${enter}</b>`}</p>` +
     (step < 3 ? `<div class="ease-line">${easeLine(line, mine, step === 2)}</div>`
       : clues.length ? `<p class="coach-clues">Use: ${clues.map(c => `<kbd>${esc(c)}</kbd>`).join(" ")}</p>` : "") +
     (memOops ? `<p class="coach-oops soft" role="status">Almost! ${fmt(memOops)}</p>` : "") +
@@ -1102,6 +1114,7 @@ async function runShow() {
     return;
   }
   resetStage();
+  keepShow(out);
   await playSteps(out.steps);
   if (ticket !== runTicket) return;
   finishRun();
@@ -1501,6 +1514,7 @@ document.addEventListener("click", e => {
   }
   else if (d.guess) { guessPick = d.guess === "skip" ? null : Number(d.guess); runShow(); }
   else if (d.remix) { $("win").hidden = true; startRemix(); }
+  else if (d.whySlow) showSlowly();
   else if (d.remixHint) { remixHint = true; paintYourTurn(); }
   else if (d.fix) { $("win").hidden = true; startFix(); }
   else if (d.fixHint) { fixHint = true; paintYourTurn(); }
@@ -1586,7 +1600,7 @@ addEventListener("keydown", e => {
 $("coachBack").addEventListener("click", () => showSteps());
 $("coach").addEventListener("click", e => {
   const b = e.target.closest("button");
-  if (b) coachActions[b.dataset.coach]();
+  if (b) coachActions[b.dataset.coach](Number(b.dataset.n));
 });
 
 boot();

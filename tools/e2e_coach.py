@@ -291,6 +291,8 @@ def wait_mission_ready(driver, key):
                 30, f"mission {key} to open")
     driver.wait("return ((document.getElementById('coach') || {}).innerText || '').trim().length > 0",
                 20, f"mission {key}'s guide")
+    if driver.exists("#coach [data-coach='tryDone']"):         # 👀 Try it first has its own checks
+        driver.click("#coach [data-coach='tryDone']")
 
 
 def open_mission(driver, key):
@@ -366,6 +368,9 @@ def type_coach(driver, target, stop_at=None):
             i = end
             continue
         ch = target[i]
+        if driver.exists("#coach [data-coach='pickSkip']"):    # 🤔 Which line? too
+            driver.click("#coach [data-coach='pickSkip']")
+            focus_code(driver)
         driver.send("#code", ENTER if ch == "\n" else ch)
         i += 1
         want = expected_after(target, i)
@@ -822,7 +827,7 @@ def main():
                 if result.get("guess"):
                     entry["guess"] = result["guess"]
                     if key == "a2":
-                        ok = "Good guess! It was really" in result["verdict"]
+                        ok = "Good try! It was:" in result["verdict"]
                         record(report, "a wrong Guess first answer", "a2", ok,
                                result["verdict"].strip()[:500],
                                "it says what the answer really was and still runs the show")

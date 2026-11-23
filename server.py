@@ -106,6 +106,7 @@ from urllib.parse import parse_qs, urlsplit
 import cake
 import cycles
 import pixel
+import pixel_grasp
 import planet
 import planet_farm
 import planet_predict
@@ -5909,7 +5910,7 @@ def pixel_entry(p):
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
                        ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
-                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {})):     # 🐾 everyone starts with one free egg
+                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("grasp", {})):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "designs" not in entry:      # 🖼️ kept drawings came later: start from the things this student drew and still has
         entry["designs"] = []
@@ -7038,7 +7039,7 @@ def pixel_level(entry, key):
             "python": sorted({w for x in pixel.LEVELS[:pixel.LEVEL_ORDER.index(key) + 1] for w in x["python"]}),
             "fresh_python": lv["python"], "number": lv["chapter"],
             "code": entry["code"].get(key, ""), "coach": lv["coach"], "build": lv.get("build", False),
-            "ease": pixel_ease(entry, key),
+            "ease": pixel_ease(entry, key), "try_first": None, "pick": None, "grasp": False, **pixel_meaning(entry, key),
             "remix": {"ask": lv["remix"][0], "hint": lv["remix"][2], "done": key in entry["remixed"],
                       "coins": pixel.REMIX_COINS},
             "fix": None if not lv["fix"] else
@@ -7070,6 +7071,34 @@ def pixel_ease(entry, key):
         return [0] * len(pixel.LEVEL_BY_KEY[key]["coach"])
     finished = [k for k, stars in entry["solved"].items() if (stars or [False])[0]]
     return pixel.ease_steps(key, finished, entry["ease"])
+
+
+def pixel_meaning(entry, key):
+    """💡 👀 Try it first and 🤔 Which line?: only on the way to a first finish, and only when the teacher has them on."""
+    if pixel_class.get("grasp_off") or (entry["solved"].get(key) or [False])[0]:
+        return {}
+    return {"grasp": True, "try_first": pixel_grasp.try_card(key), "pick": pixel_grasp.pick_for(key, pixel_ease(entry, key))}
+
+
+def pixel_grasp_note(entry, key, what, right):
+    """Keep the first answer only: it's what the student thought before anything was explained."""
+    entry["grasp"].setdefault(key, {}).setdefault(what, bool(right))
+
+
+def pixel_grasp_row(entry):
+    """For the teacher: [meaning questions right first time, asked, the missions with a wrong one]."""
+    asked = [(k, right) for k in pixel.LEVEL_ORDER for right in entry["grasp"].get(k, {}).values()]
+    return [sum(right for _, right in asked), len(asked), list(dict.fromkeys(pixel.LEVEL_BY_KEY[k]["name"] for k, right in asked if not right))]
+
+
+def pixel_grasp_class():
+    """For the teacher: ideas worth going over together, hardest first. [mission, wrong, asked]; no names."""
+    out = []
+    for k in pixel.LEVEL_ORDER:
+        tries = [all(g.values()) for q in players.values() if q.get("pixel") for g in [pixel_entry(q)["grasp"].get(k)] if g]
+        if tries.count(False) >= 2:
+            out.append([pixel.LEVEL_BY_KEY[k]["name"], tries.count(False), len(tries)])
+    return sorted(out, key=lambda row: -row[1] / row[2])[:4]
 
 
 @functools.lru_cache(None)
@@ -7195,6 +7224,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     if lv["guess"] and type(guess) is int and key not in entry["guessed"]:     # only the first guess counts
         entry["guessed"].append(key)
         right = guess == lv["guess"][2]
+        pixel_grasp_note(entry, key, "guess", right)
         rewards["guess"] = {"right": right, "answer": lv["guess"][1][lv["guess"][2]]}
     mastered = not was_mastered and pixel_mastered(entry, key)
     if mastered:
@@ -11906,7 +11936,7 @@ def pixel_overview():
                      "turns": len(entry["remixed"]),
                      "fixes": len(entry["fixed"]),
                      "memory": entry.get("memory", 0), "mastered": sum(pixel_mastered(entry, k) for k in entry["solved"] if k in pixel.LEVEL_BY_KEY),
-                     "quiz": pixel_quiz_teacher(entry),
+                     "quiz": pixel_quiz_teacher(entry), "grasp": pixel_grasp_row(entry),
                      "badges": len(entry["badges"]), "hang": not pixel_hang_needs(entry), "let_in": bool(entry.get("hang_let_in")), "move": bool(entry["move"]),
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
                      "jobs": sum(j["have"] >= j["need"] for j in day_jobs_view(entry)["list"]),
@@ -11934,6 +11964,7 @@ def pixel_overview():
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "memory": not pixel_class.get("memory_off"),
             "lesson": (pixel_class.get("lesson") or {}).get("need", 0),
+            "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
 
@@ -12202,6 +12233,12 @@ def pixel_teacher(data):
             pixel_class.pop("memory_off", None)
         else:
             pixel_class["memory_off"] = True
+        return {"ok": True}
+    if action == "grasp":              # 💡 👀 Try it first and 🤔 Which line? on or off for the whole class
+        if data.get("on"):
+            pixel_class.pop("grasp_off", None)
+        else:
+            pixel_class["grasp_off"] = True
         return {"ok": True}
     if action == "room_words":
         pixel_room["words"] = bool(data.get("on"))
@@ -12499,6 +12536,25 @@ def pixel_post(path, data):
         seed = data.get("seed")
         seed = seed % 10 ** 7 if isinstance(seed, int) and not isinstance(seed, bool) else 0
         return pixel.poke(code, pal, events, commands, seed=seed, setup=setup)
+    if path in ("/pixel/try", "/pixel/picked"):       # 💡 nothing is paid, and nothing here counts as a run or a miss
+        key, n = str(data.get("level", "")), data.get("n")
+        with lock:
+            if key == "free" or not pixel_is_open(entry, key):
+                return {"error": "🔒 That mission isn't open yet."}
+            meaning = pixel_meaning(entry, key)
+            if path == "/pixel/picked":
+                pick = meaning.get("pick")
+                if not pick or type(n) is not int or not 0 <= n < 2:
+                    return {"error": "bad"}
+                pixel_grasp_note(entry, key, "pick", n == pick["right"])
+                entry["active"] = int(time.time())
+                pixel_save_soon()
+                return {"ok": True}
+            card = meaning.get("try_first")
+            if not card or type(n) is not int or not 0 <= n < len(card["choices"]):
+                return {"error": "bad"}
+            entry["active"] = int(time.time())
+        return pixel_grasp.try_run(key, n, pal, random.randrange(10 ** 6))
     if path == "/pixel/run":
         key = str(data.get("level", ""))
         with lock:
@@ -12923,6 +12979,7 @@ PAGES = {
     "/pixel/room.js": ("pixel_room.js", "text/javascript; charset=utf-8"),
     "/pixel/make.js": ("pixel_make.js", "text/javascript; charset=utf-8"),
     "/pixel/pets.js": ("pixel_pets.js", "text/javascript; charset=utf-8"),
+    "/pixel/grasp.js": ("pixel_grasp.js", "text/javascript; charset=utf-8"),
     "/pixel/joy.js": ("pixel_joy.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
     "/pixel/page.js": ("pixel_page.js", "text/javascript; charset=utf-8"),

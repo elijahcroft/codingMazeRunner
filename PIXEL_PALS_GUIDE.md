@@ -10,6 +10,27 @@ On the teacher page, pick how many missions and press **📚 Start lesson time**
 Hang out and the Free stage stay locked until they've done that many. New missions, Your turns and Fix its count. The page shows
 who's still working; **🔓 Let go** opens everything for one student. It stays on until you press **⏹ Stop**.
 
+## New: 💡 understanding the code, not just typing it (Nov 23)
+
+Every line in the guide is now 9 words or fewer (it was up to 26). 🔈 next to the words reads them out.
+
+Following the guide key by key can be done without thinking about what a line means. These add meaning, in the same
+order every time. No marks, no timer, no coins to lose, and a Skip on each card.
+
+| What | What they do | Why |
+|---|---|---|
+| 👀 **Try it first** | Before a new idea (34 of the 48 missions): tap one value, then another, and watch the pal change. Then one sentence says what they just saw | They meet the idea with their eyes before their fingers. Nothing can be wrong |
+| **Labels under the keys** | Each piece says what it's for as they reach it: `for` repeat, `(5)` 5 times | Copying letters turns into building a sentence |
+| 🤔 **Which code will…?** | On one line of a kind they know: pick the code by what it does. Mostly "in the loop, or once after it?", because the guide pushes lines in for them | A wrong pick says what that code would do, then they tap the other one |
+| 🐢 **Show me slowly** | After a guess that wasn't it: the show again at half speed, each action counted | "It was 5" becomes something they can watch |
+| 🎨 **Your turn** | On the win card of those missions, as bright as Next mission | Changing it themselves is where the idea sticks. Next is still one tap |
+
+- **🧠 Learning** has a new 💡 2/3: meaning questions right the **first** time (guesses and Which code). Hover for what to go over.
+  A student with lots of stars and a low 💡 is copying. It's a reason to sit with them, not a grade.
+- **💡 Worth going over together** shows an idea that 2 or more students weren't sure of. Only you see it.
+- A good question to ask at their desk: "What would change if this number was 2?"
+- Off switch: **💡 Help students see what code means** on the teacher page.
+
 ## New: 🪜 easing in to typing it themselves (Nov 23)
 
 The guide used to light up every key, then show nothing at all the next time. Now its help comes off one step at a time,
