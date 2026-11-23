@@ -514,6 +514,10 @@ def plain_syntax(code, e):
             return 'There is an extra  }  in this f-string. Every  {  needs one  } , like  say(f"Hi {name}")'
         if "valid expression required" in msg or "empty expression" in msg:
             return 'Put something inside the curly brackets of the f-string, like  say(f"Hi {name}")'
+    if re.search(r"U\+20(1C|1D|18|19)", msg):        # “ ” from a phone, a tablet or a copied page
+        return 'This line has curly quotes  “ ”  . Delete them and type plain ones: hold Shift and press the  "  key'
+    if re.match(r"(for|if|elif|else|while|def)\b", line) and line.endswith(";"):
+        return "This line ends with a  ;  but it needs a  :  . Change the  ;  to a  :  (hold Shift and press the ; key)"
     if re.match(r"print\b", line) and not re.match(r"print\s*=", line):
         return 'Your pal talks with say(), not print(). Try  say("Hello")'
     bare = re.fullmatch(r"([A-Za-z_]+)\s+(\w+)", line)
@@ -524,9 +528,19 @@ def plain_syntax(code, e):
     said = re.fullmatch(r"say\s+(.+)", line)
     if said:
         return 'Words go inside brackets and quotes. Write  say("Hello")'
+    unquoted = re.fullmatch(r"(\w+)\((.+)\)", line)
+    if unquoted and not re.search("[\"']", line) and (unquoted[1] == "say" or '"' in USAGE.get(unquoted[1], "")):
+        cmd, inner = unquoted[1], unquoted[2].strip()
+        if re.match(r"f\{", inner):
+            return f'An f-string needs quotes too, right after the f. Write  {cmd}(f"{inner[1:]}")'
+        parts = re.split(r"\s*\+\s*", inner)
+        fixed = [part if re.fullmatch(r"\d+|[A-Za-z_][\w.]*(\(.*\)|\[.*\])?", part)
+                 else '"' + part + (" " if i < len(parts) - 1 else "") + '"' for i, part in enumerate(parts)]
+        if fixed != parts:
+            return f'Words need a  "  at both ends. Write  {cmd}({" + ".join(fixed)})'
     if re.match(r"say\([^\"']*\"?[^\"']*$", line) and line.count('"') == 1:
         return 'Words need a  "  at both ends. Add the missing one. Hold Shift and press the  "  key.'
-    if re.search(r"""["'][^"']*["']\s+[A-Za-z_]\w*\s*\)|[A-Za-z_]\w*\s+["']""", line) and "(" in line:
+    if re.search(r"""["']["']\s+[A-Za-z_]\w*\s*\)|[A-Za-z_]\w*\s+["']""", re.sub(r'"[^"]*"|\'[^\']*\'', '""', line)) and "(" in line:
         return 'To join words and a name, put a  +  between them, like  say("I am " + name)'
     twice = re.fullmatch(r"([A-Za-z_]\w*)\s*(--|\+\+)", line)
     if twice:
@@ -694,8 +708,12 @@ class Director(Brain):
         node = self.at_name if self.at_name is not None and self.at_name.id == name else None
         up = self.parent.get(id(node))
         if isinstance(up, ast.List):
-            return f'Words in a list need quotes round each one, like  ["{name}", "Ben"]'
+            items = [f'"{e.id}"' if isinstance(e, ast.Name) else f'"{e.value}"' if isinstance(e, ast.Constant) and isinstance(e.value, str)
+                     else ast.unparse(e) for e in up.elts[:4]]
+            return f'Words in a list need quotes round each one, like  [{", ".join(items)}{", ..." if len(up.elts) > 4 else ""}]'
 
+        if isinstance(up, ast.Call) and isinstance(up.func, ast.Attribute) and node in up.args:
+            return f'Words need quotes round them, like  {ast.unparse(up.func)}("{name}")'
         if isinstance(up, ast.Call) and isinstance(up.func, ast.Name) and up.func.id in USAGE \
                 and up.func.id != "say":
             command = up.func.id

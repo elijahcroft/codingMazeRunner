@@ -99,5 +99,45 @@ class MistakesSayWhatToType(unittest.TestCase):
             self.assertEqual(error(lv["reference"]), "", lv["key"])
 
 
+class NightSixMistakes(unittest.TestCase):
+    """Found by breaking every mission's answer the way beginners do (Nov 23)."""
+
+    def test_an_exclamation_mark_without_quotes_asks_for_quotes_not_the_word_not(self):
+        e = error("say(Wheee!)")
+        self.assertIn('say("Wheee!")', e)
+        self.assertNotIn("not", e)
+
+    def test_curly_quotes_are_named_even_round_an_exclamation_mark(self):
+        e = error("say(\u201cWheee!\u201d)")
+        self.assertIn("curly quotes", e)
+        self.assertTrue(e.startswith("Line 1: This line"))
+
+    def test_a_sentence_with_no_quotes_gets_them_back(self):
+        self.assertIn('say("I am so happy to be here")', error("say(I am so happy to be here)"))
+        self.assertIn('say("I am " + name)', error('name = "Luna"\nsay(I am + name)'))
+        self.assertIn('say("First: " + moods[0])', error('moods = ["a"]\nsay(First: + moods[0])'))
+        self.assertIn('feel("very happy")', error("feel(very happy)"))
+
+    def test_an_f_string_with_no_quotes(self):
+        self.assertIn('say(f"{i} x {j}")', error("i = 1\nj = 2\nsay(f{i} x {j})"))
+
+    def test_a_semicolon_where_the_colon_goes(self):
+        for code in ("for i in range(5);\n    jump()", "if 1 == 1;\n    jump()", "while x() < 3;\n    right(1)"):
+            e = error(code)
+            self.assertIn("needs a  :", e, code)
+            self.assertNotIn("doesn't understand", e)
+
+    def test_a_missing_bracket_after_words_is_not_taken_for_a_missing_plus(self):
+        e = error('for name in ["Ana", "Ben"]:\n    say("Hi " + name\n    jump()')
+        self.assertIn("never closes", e)
+        self.assertIn('To join words and a name', error('say("I am" name)'))
+
+    def test_a_list_example_uses_the_students_own_list(self):
+        self.assertIn('["cake", "apple", "pie"]', error('snacks = [cake, "apple", "pie"]\nsay(snacks)'))
+
+    def test_a_word_handed_to_append_keeps_the_append(self):
+        self.assertIn('guests.append("Ben")', error('guests = ["Ana"]\nguests.append(Ben)'))
+
+
 if __name__ == "__main__":
     unittest.main()
