@@ -4,6 +4,28 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: 🪜 easing in to typing it themselves (Nov 23)
+
+The guide used to light up every key, then show nothing at all the next time. Now its help comes off one step at a time,
+for each kind of line (each student climbs at their own speed):
+
+| Step | What they see | Coins a line |
+|---|---|---|
+| 🖐 One key at a time | Every key lit up. Always for a new kind of line, and for the whole of mission 1 | 0 |
+| 👀 Look and type | The whole line. They type it themselves; right pieces turn green | 1 |
+| ✏️ Fill the gaps | `s__("Hello")`: only the first letter of each command and Python word | 2 |
+| 🧠 From memory | Only the words and numbers to use | 3 |
+
+- A line typed well goes **up** a step next mission. One that needed help **stays**. One that went back to the keys goes **down**.
+- **Help comes back by itself.** The first miss says what to look at, and each one after that brings back a step, down to the
+  keys. There's always a button for more help, and it lights up after 20 seconds of no typing. After a hard line, the lines
+  after it start a step easier.
+- **Your turn and Fix it:** the hint opens by itself after 2 misses. After 3, Fix it lights up the bug's line and Your turn offers
+  code that works. After 4, Fix it shows the line. **😌 Leave it for later** is always there after 3. Running Pip's bug to see
+  what it does isn't counted as a miss.
+- Students who had already finished missions start by looking (👀).
+- To switch it off for the class: **🪜 Ease students into typing lines themselves** on the teacher page. Off means every key, every line.
+
 ## New: helping the right student, and plainer error messages (night of Nov 23)
 
 | What | Where | Your part |

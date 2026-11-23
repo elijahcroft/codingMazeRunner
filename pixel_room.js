@@ -1059,11 +1059,11 @@ async function openPipQuest() {
   else if (next.turn || next.fix) prize.push(`🪙 +15`);
   else {
     const giftLeft = Object.entries(S.hang.catalog).some(([k, g]) => !g.class && !g.price && !g.goal && !S.hang.gifts.includes(k));
-    const mem = level && level.memory ? level.memory.length * level.memory_coins : 0;
+    const own = (level && level.ease || []).filter(Boolean), mem = own.reduce((a, n) => a + n, 0);
     prize.push(`🪙 up to ${(S.pay ? S.pay[0] + 3 * S.pay[1] : 50) + mem}`);
     if (giftLeft) prize.push("🎁 a gift box");
     prize.push(`🎮 games pay +${more} more today`);
-    if (level && level.memory && level.memory.length) prize.push(`🧠 ${level.memory.length} line${level.memory.length === 1 ? "" : "s"} from memory`);
+    if (own.length) prize.push(`🧠 ${own.length} line${own.length === 1 ? "" : "s"} to type yourself`);
   }
   const what = next.free ? "Make a show on the Free stage!" : next.fix ? `🐞 Fix the bug in ${esc(next.name)}` : next.turn ? `🎨 Your turn: ${esc(next.name)}` : `💻 ${esc(next.name)}`;
   const job = next.free ? "Use everything you know, with stage toys." : next.fix ? "Pip's code has a bug. Can you find it?" : next.turn ? (level ? fmt(level.remix.ask) : "") : (level ? fmt(level.job) : "");

@@ -2602,14 +2602,18 @@ def code_lines(code):
     """How many lines of real code: not blank, not only a # note."""
     return min(LINES_MAX, sum(1 for line in str(code).split("\n") if line.strip() and not line.strip().startswith("#")))
 
-# 🧠 From memory: once a student has finished a mission whose guide had a line of the
-# same shape (the same commands, Python words and pushed-in depth; any words, numbers
-# and names), the guide stops showing the keys for that line. They type it themselves
-# (the words and numbers it needs are shown), and each line done without peeking pays
-# MEMORY_COINS on the mission's first finish. A mission's new idea is never a new shape
-# twice, so the guide still walks them through it. Lines with an f-string always get the keys.
-MEMORY_AFTER = 1
-MEMORY_COINS = 3
+# 🪜 Easing in: the guide takes its help away one step at a time, for each kind of line (the same
+# commands, Python words and pushed-in depth; any words, numbers and names).
+#   0  🖐 one key at a time: a kind of line the student hasn't typed before
+#   1  👀 look and type: the whole line is shown, and they type it themselves
+#   2  ✏️ fill the gaps: each command and Python word shows only its first letter
+#   3  🧠 from memory: only the words and numbers it needs are shown
+# A line typed without extra help goes up a step in the next mission, one that needed help stays,
+# and one that went back to the keys goes down. The page gives more help by itself after a miss or
+# two. Each line pays as many coins as the step it was typed at, on the mission's first finish.
+# A mission's new idea is never a kind they've typed, so the guide still walks them through it.
+# Lines with an f-string always get the keys.
+EASE_TOP = 3
 MEMORY_KEYWORDS = ("for", "in", "if", "elif", "else", "while", "def", "return", "and", "or", "not",
                    "True", "False", "break", "range")
 _SHAPE_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|\d+|[A-Za-z_]\w*|\S')
@@ -2633,14 +2637,58 @@ def line_shape(line):
     return f"{(len(line) - len(line.lstrip(' '))) // 4}|{' '.join(out)}"
 
 
-def memory_lines(key, finished):
-    """Which lines of a mission's guide a student can type from memory, by number."""
-    seen = Counter()
-    for k in set(finished):
-        if k != key and k in LEVEL_BY_KEY:
-            seen.update({line_shape(c[0]) for c in LEVEL_BY_KEY[k]["coach"]} - {None})
-    return [i for i, (line, _) in enumerate(LEVEL_BY_KEY[key]["coach"])
-            if line_shape(line) and seen[line_shape(line)] >= MEMORY_AFTER]
+def ease_steps(key, finished, ease):
+    """The step (0 to EASE_TOP) each line of a mission's guide starts at. `ease` is {kind of line: step}."""
+    seen = {line_shape(c[0]) for k in set(finished) if k != key and k in LEVEL_BY_KEY
+            for c in LEVEL_BY_KEY[k]["coach"]}
+    out, here = [], set()
+    for line, _ in LEVEL_BY_KEY[key]["coach"]:
+        shape = line_shape(line)
+        if not shape:
+            out.append(0)
+        elif shape in seen:
+            out.append(ease.get(shape, 1))
+        else:
+            out.append(1 if seen and shape in here else 0)      # its second time in this mission: never in the very first
+        here.add(shape)
+    return out
+
+
+def ease_clean(steps, eased):
+    """What the page says each line was typed at: None, or 0 to the step the line started at."""
+    if not isinstance(eased, list):
+        return [None] * len(steps)
+    return [done if type(done) is int and 0 <= done <= step and step else None
+            for step, done in zip(steps, eased[:len(steps)] + [None] * len(steps))]
+
+
+def ease_after(key, steps, eased, ease):
+    """Move each kind of line this run typed up, down, or leave it. `eased` is from ease_clean."""
+    runs = {}
+    for (line, _), step, done in zip(LEVEL_BY_KEY[key]["coach"], steps, eased):
+        if done is not None:
+            runs.setdefault(line_shape(line), []).append((step, done))
+    for shape, tries in runs.items():
+        step = tries[0][0]
+        if any(done == 0 for _, done in tries):
+            ease[shape] = max(1, step - 1)
+        elif all(done == start for start, done in tries):
+            ease[shape] = min(EASE_TOP, step + 1)
+        else:
+            ease[shape] = step
+
+
+def fix_lines(key):
+    """Fix it's last bit of help: the bug's line (from 1), and the line that fixes it, or the whole code if one line won't do."""
+    bad, good, lines = FIXES[key][1].split("\n"), LEVEL_BY_KEY[key]["reference"].split("\n"), quiz_bug_lines(key)
+    if not lines:
+        return None
+    at, answer = lines[0], LEVEL_BY_KEY[key]["reference"]
+    if len(lines) == 1 and len(bad) == len(good):
+        bad[at] = good[at]
+        if run_level(LEVEL_BY_KEY[key], "\n".join(bad), PIP).get("fix"):
+            answer = good[at]
+    return {"line": at + 1, "answer": answer}
 
 
 # 🔮 Pip's Quiz: once a day, quick questions about code from missions the student has

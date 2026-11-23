@@ -85,6 +85,7 @@ No installing anything — this uses only the Python standard library.
 """
 
 import ast
+import functools
 import json
 import math
 import os
@@ -5908,7 +5909,7 @@ def pixel_entry(p):
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
                        ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
-                       ("paintings", []), ("paint_news", []), ("market_news", [])):     # 🐾 everyone starts with one free egg
+                       ("paintings", []), ("paint_news", []), ("market_news", []), ("ease", {})):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "coins" not in entry:        # coins came later: pay for the stars and gems already earned
         firsts = sum(1 for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY and stars[0])
@@ -6822,11 +6823,12 @@ def pixel_level(entry, key):
             "python": sorted({w for x in pixel.LEVELS[:pixel.LEVEL_ORDER.index(key) + 1] for w in x["python"]}),
             "fresh_python": lv["python"], "number": lv["chapter"],
             "code": entry["code"].get(key, ""), "coach": lv["coach"], "build": lv.get("build", False),
-            "memory": pixel_memory_lines(entry, key), "memory_coins": pixel.MEMORY_COINS,
+            "ease": pixel_ease(entry, key),
             "remix": {"ask": lv["remix"][0], "hint": lv["remix"][2], "done": key in entry["remixed"],
                       "coins": pixel.REMIX_COINS},
             "fix": None if not lv["fix"] else
                    {"ask": lv["fix"][0], "code": lv["fix"][1], "hint": lv["fix"][3], "done": key in entry["fixed"],
+                    "where": pixel_fix_lines(key),
                     "coins": pixel.FIX_COINS},
             "guess": None if not lv["guess"] or key in entry["guessed"] else
                      {"ask": lv["guess"][0], "choices": lv["guess"][1], "coins": pixel.GUESS_COINS}}
@@ -6847,15 +6849,20 @@ def pixel_mastered(entry, key):
             and (not lv["fix"] or key in entry["fixed"]))
 
 
-def pixel_memory_lines(entry, key):
-    """🧠 The lines of this mission's guide the student types from memory."""
+def pixel_ease(entry, key):
+    """🪜 The step each line of this mission's guide starts at: 0 is every key, 3 is from memory."""
     if pixel_class.get("memory_off"):
-        return []
+        return [0] * len(pixel.LEVEL_BY_KEY[key]["coach"])
     finished = [k for k, stars in entry["solved"].items() if (stars or [False])[0]]
-    return pixel.memory_lines(key, finished)
+    return pixel.ease_steps(key, finished, entry["ease"])
 
 
-def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
+@functools.lru_cache(None)
+def pixel_fix_lines(key):
+    return pixel.fix_lines(key)
+
+
+def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     """Keep a mission run: the best stars, any badges, and on a first finish
     a gift, some of the class's party meter, and maybe the Hang out."""
     entry = pixel_entry(p)
@@ -6865,6 +6872,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
     entry["runs"][key] = entry["runs"].get(key, 0) + 1
     before = pixel_stars(entry)
     needed = pixel_hang_needs(entry)
+    steps = pixel_ease(entry, key)
+    eased = pixel.ease_clean(steps, eased)
     old = entry["solved"].get(key, [False] * 3)
     was_mastered = pixel_mastered(entry, key)
     entry["solved"][key] = [a or b for a, b in zip(old, out["stars"])]
@@ -6881,6 +6890,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
         entry["misses"][key] = entry["misses"].get(key, 0) + 1
     else:
         entry["misses"].pop(key, None)
+        pixel.ease_after(key, steps, eased, entry["ease"])
         pixel_badge(p, "first", earned)
         if pixel.LEVEL_BY_KEY[key]["chapter"] >= 1 and "for i in" in code:
             pixel_badge(p, "loop", earned)
@@ -6900,10 +6910,12 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
             if ch["key"] not in day["chapters"]:
                 day["chapters"].append(ch["key"])
             day["first_chapter"].setdefault(ch["key"], p["id"])
-        # 🧠 Lines typed from memory on the way to a first finish (the page counts them; never
-        # more than the guide has).
-        if type(memory) is int and memory > 0 and pixel_memory_lines(entry, key):
-            rewards["memory"] = min(memory, len(pixel_memory_lines(entry, key)))
+        # 🪜 Lines typed without the keys on the way to a first finish, and how many of them from memory.
+        typed = [done for done in eased if done]
+        if typed:
+            rewards["typed"], rewards["typed_coins"] = len(typed), sum(typed)
+        if pixel.EASE_TOP in typed:
+            rewards["memory"] = typed.count(pixel.EASE_TOP)
             entry["memory"] = entry.get("memory", 0) + rewards["memory"]
             kid["memory"] = kid.get("memory", 0) + rewards["memory"]
             day["memory"] = day.get("memory", 0) + rewards["memory"]
@@ -6983,7 +6995,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
     kid["stars"] += gained
     pay = (pixel.COINS_STAR * gained + (pixel.COINS_FIRST if first else 0)
            + (pixel.REMIX_COINS if remixed else 0) + (pixel.GUESS_COINS if right else 0)
-           + (pixel.FIX_COINS if fixed else 0) + pixel.MEMORY_COINS * rewards.get("memory", 0)
+           + (pixel.FIX_COINS if fixed else 0) + rewards.get("typed_coins", 0)
            + (pixel.MASTER_COINS if mastered else 0))
     if pay and random.random() < pixel.LUCKY_CHANCE:
         pay *= 2
@@ -11765,7 +11777,7 @@ def pixel_teacher(data):
         for q in kids:
             pixel_entry(q)["hang_let_in"] = bool(data.get("on"))
         return {"ok": True}
-    if action == "memory":             # 🧠 lines from memory on or off for the whole class
+    if action == "memory":             # 🪜 easing in to typing on or off for the whole class
         if data.get("on"):
             pixel_class.pop("memory_off", None)
         else:
@@ -12087,7 +12099,7 @@ def pixel_post(path, data):
         out = pixel.run_level(lv, code, pal, surprise=random.randrange(1000, 10 ** 6))
         with lock:
             rewards = pixel_record(p, key, code[:pixel.MAX_CODE], out, data.get("guess"), data.get("fixing"),
-                                   data.get("memory", 0))
+                                   data.get("eased"))
             pixel_save_soon()
             return dict(out, rewards=rewards, state=pixel_state(p))
     return {"error": "not found"}

@@ -414,6 +414,7 @@ function masteredCard() {
 function startRemix() {
   fixOn = false;
   remixOn = true;
+  missStreak = 0;
   coachWay = "own";
   if (!$("code").value.trim()) setCode(view.code || view.coach.map(c => c[0]).join("\n"));
   paintYourTurn();
@@ -450,6 +451,7 @@ function startFix() {
   remixOn = false;
   fixOn = true;
   fixHint = false;
+  missStreak = 0;
   coachWay = "own";
   setCode(view.fix.code);
   paintYourTurn();
@@ -466,6 +468,17 @@ function fixDone() {
   $("caption").textContent = "Bug fixed!";
   verdict(`<p><b>🐞 Bug fixed! You found it and fixed it. Real coders do that every day!</b></p>
     <p class="next">${nextButton(next)}</p>`, "good");
+}
+
+// 😌 Out of a Your turn or Fix it, with code that works on the page and the next thing to do.
+function turnLater() {
+  if (fixOn) { setCode(view.coach.map(c => c[0]).join("\n")); saveCode(); }
+  remixOn = fixOn = false;
+  missStreak = 0;
+  paintYourTurn();
+  updateEditor();
+  const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
+  verdict(`<p><b>😌 No problem!</b> It will be here whenever you want to try again.</p><p class="next">${nextButton(next)}</p>`);
 }
 
 // ---- Chips -----------------------------------------------------------------------------
@@ -672,6 +685,7 @@ function coachKey(e) {
   coachOops = "";
   let next = code + want;
   if (want === "\n") next += /^ */.exec(target.slice(next.length))[0];   // pushed in for them
+  if (want === "\n" || next === target) easeSaid = "";
   // 🎵 Each right key rings the next note up the scale, so typing a line plays a little tune.
   if (next === target) {
     StageSFX.play("tada");
@@ -714,7 +728,7 @@ function goodPrefix() {
 const coachActions = {
   back() { coachOops = ""; coachPut(goodPrefix()); coachFocus(); },
   own() { coachWay = "own"; updateEditor(); $("code").focus(); },
-  peek() { memPeekLine(); },
+  more() { easeDown(memAt()); coachFocus(); },
   steps() { showSteps(); },
 };
 function showSteps() {
@@ -746,7 +760,7 @@ function paintType(box) {
     return;
   }
   const at = code.split("\n").length - 1, done = code === target;
-  const names = [...lines.map((c, i) => memOn(i) ? `🧠 Line ${i + 1}` : `Line ${i + 1}`), "▶ Show time!"];
+  const names = [...lines.map((c, i) => `${EASE_ICON[easeAt(i)]}Line ${i + 1}`), "▶ Show time!"];
   if (done) {
     const won = !!view.best[0] && !guessWaiting && !running;
     if (!won && !running) $("runButton").classList.add("nudge");
@@ -764,6 +778,7 @@ function paintType(box) {
     (last ? "" : `<kbd class="enter${typed === line.length ? " next" : ""}">Enter ↵</kbd>`);
   const want = target[code.length];
   box.innerHTML = stepList(names, at) +
+    (easeSaid ? `<p class="coach-mem">${fmt(easeSaid)}</p>` : "") +
     `<p class="coach-say">${esc(lines[at][1])}</p>
      <p class="coach-do">Type this, one key at a time:</p>
      <div class="coach-keys">${tiles}</div>
@@ -774,12 +789,13 @@ function paintType(box) {
 }
 function paintCoach() {
   const box = $("coach"), way = coachMode();
+  clearTimeout(easeTimer);
   document.body.classList.toggle("coaching", !!way);
   document.body.classList.toggle("building", way === "build");
   $("runButton").classList.remove("nudge");
   box.hidden = !way;
   $("coachBack").hidden = !!way || !mode || !!view.free;
-  $("code").placeholder = way === "type" ? (memAt() >= 0 ? "🧠 Type the line here" : "") : "Type your code here";
+  $("code").placeholder = way === "type" ? (memAt() >= 0 ? "Type the line here" : "") : "Type your code here";
   if (way === "build") paintBuild(box);
   else if (way === "type") paintType(box);
 }
@@ -789,18 +805,39 @@ function coachSpeech() {
   return `${$("job").textContent} ${view.coach[code.split("\n").length - 1][1]}`;
 }
 
-// ---- 🧠 From memory ----------------------------------------------------------------------
-// A guide line the student has typed the shape of before (view.memory, from the server)
-// shows no keys: they type it themselves and press Enter, and the guide checks it.
-// The words and numbers it needs are shown, and say() takes any words. 👀 Peek turns
-// the line back into keys. Each line done without peeking pays a little on a first finish.
-let memLines = {}, memDone = new Set(), memPeeked = new Set(), memOops = "", memTries = 0;
-let memCombo = 0;          // 🧠 lines from memory in a row this visit, across missions; a 👀 Peek starts it again (quietly)
-function memReset() { memLines = {}; memDone = new Set(); memPeeked = new Set(); memOops = ""; memTries = 0; }
+// ---- 🪜 Easing in ------------------------------------------------------------------------
+// The guide takes its help away one step at a time (view.ease, from the server, says where each
+// line starts): 🖐 every key, 👀 the whole line to look at, ✏️ gaps, 🧠 from memory. From 👀 on
+// they type the line themselves and press Enter, and the guide checks it. The first miss gets a
+// pointer, and each one after that brings back a step of help, down to the keys, so nobody stays
+// stuck. After a line that went back to the keys, the lines after it start a step easier too.
+const EASE_ICON = ["", "👀 ", "✏️ ", "🧠 "];
+const EASE_IDLE_MS = 20000;
+let memLines = {}, memOops = "", memTries = 0, easeNow = {}, easeDone = {}, easeOff = 0, easeSaid = "", easeTimer = 0;
+let memCombo = 0;          // 🧠 lines typed themselves in a row this visit, across missions; back to the keys starts it again (quietly)
+function memReset() { memLines = {}; memOops = ""; memTries = 0; easeNow = {}; easeDone = {}; easeOff = 0; easeSaid = ""; }
+function easeAt(i) {
+  const start = view.ease ? view.ease[i] || 0 : 0;
+  return i in easeNow ? easeNow[i] : start && Math.max(1, start - easeOff);
+}
+/** A step more help on this line. Down at the keys, what's right so far stays. */
+function easeDown(i) {
+  if (i < 0) return;
+  easeNow[i] = easeAt(i) - 1;
+  memOops = "";
+  easeSaid = ["🖐 That's a tricky one! Let's do it together, one key at a time.", "👀 Here's the whole line. Take your time!", "✏️ Here's a bit more help."][easeNow[i]];
+  if (easeNow[i] === 0) {
+    easeDone[i] = 0;
+    easeOff = 1;
+    memCombo = 0;
+    memTries = 0;
+    coachPut(goodPrefix());
+  } else paintCoach();
+}
 // Coming back to a half-typed mission: lines already typed from memory still count as typed
 // (but aren't paid again), so the guide carries on from where they were.
 function memRestore() {
-  if (!view.coach || !view.memory) return;
+  if (!view.coach || !view.ease) return;
   const lines = $("code").value.split("\n");
   for (let i = 0; i < Math.min(lines.length, view.coach.length); i++) {
     const want = view.coach[i][0], indent = /^ */.exec(want)[0], done = i < lines.length - 1 || i === view.coach.length - 1;
@@ -809,8 +846,8 @@ function memRestore() {
   }
   updateEditor();
 }
-function memOn(i) { return !!view.memory && view.memory.includes(i) && !memPeeked.has(i); }
-/** The guide line being typed from memory right now, or -1. */
+function memOn(i) { return easeAt(i) > 0; }
+/** The guide line the student is typing themselves right now, or -1. */
 function memAt() {
   if (coachMode() !== "type") return -1;
   const lines = $("code").value.split("\n"), at = lines.length - 1;
@@ -868,27 +905,28 @@ function memMatch(mine, want) {
 function memCheck(mi) {
   const lines = $("code").value.split("\n"), whole = view.coach[mi][0], indent = /^ */.exec(whole)[0];
   const mine = lines[mi].trim();
-  if (!mine) { memOops = "Type the line first, then press Enter."; coachShake(); paintCoach(); return false; }
+  if (!mine) { memOops = "Type the line first, then press Enter."; paintCoach(); return false; }
   const why = memMatch(mine, whole.trim());
   if (why) {
-    memOops = why;
     memTries++;
-    StageSFX.play("boing");
-    coachShake();
+    StageSFX.play("pop");
+    if (memTries >= 2) easeDown(mi);
+    if (easeAt(mi)) memOops = why;
     paintCoach();
     return false;
   }
   memLines[mi] = indent + mine;
-  memDone.add(mi);
-  memOops = "";
+  easeDone[mi] = easeAt(mi);
+  easeOff = 0;
+  memOops = easeSaid = "";
   memTries = 0;
   const target = coachTarget(), last = mi === view.coach.length - 1;
-  const r = $("code").getBoundingClientRect();
+  const r = $("code").getBoundingClientRect(), pay = view.best[0] ? "" : ` +${easeDone[mi]}`;
   memCombo++;
   StageSFX.climb(Math.min(14, memCombo * 2));
-  memPop(memCombo >= 2 ? `🧠 x${memCombo}! +${view.memory_coins}` : `🧠 +${view.memory_coins}`, r);
+  memPop(memCombo >= 2 ? `🧠 x${memCombo}!${pay}` : `🧠${pay || " Yes!"}`, r);
   if (memCombo % 5 === 0) {
-    setTimeout(() => { memPop(`🔥 ${memCombo} in a row from memory!`, r); StageSFX.play("jackpot"); Joy.party(60, {x: r.left + r.width / 2, y: r.top + 40}); }, 350);
+    setTimeout(() => { memPop(`🔥 ${memCombo} in a row by yourself!`, r); StageSFX.play("jackpot"); Joy.party(60, {x: r.left + r.width / 2, y: r.top + 40}); }, 350);
   }
   if (last) {
     StageSFX.play("tada");
@@ -899,17 +937,6 @@ function memCheck(mi) {
     coachPut(upto + "\n" + /^ */.exec(view.coach[mi + 1][0])[0]);
   }
   return true;
-}
-function memPeekLine() {
-  const mi = memAt();
-  if (mi < 0) return;
-  memPeeked.add(mi);
-  memCombo = 0;
-  memOops = "";
-  memTries = 0;
-  const upto = coachTarget().split("\n").slice(0, mi).join("\n");
-  coachPut((mi ? upto + "\n" : "") + /^ */.exec(view.coach[mi][0])[0]);
-  coachFocus();
 }
 function memPop(text, r) {
   if (PalStage.calm) return;
@@ -931,14 +958,42 @@ function memClues(line) {
   }
   return clues;
 }
+/** How many of the line's pieces are right so far, so they turn green as they're typed. */
+function memGot(mine, want) {
+  const a = memTokens(mine), b = memTokens(want);
+  let n = 0;
+  while (n < b.length && a[n] && (b[n].inSay && b[n].kind === "text" ? /^(["']).*\S.*\1$/.test(a[n].text)
+    : b[n].kind === "text" ? /^(["']).*\1$/.test(a[n].text) && memWords(a[n]).toLowerCase() === memWords(b[n]).toLowerCase() : a[n].text === b[n].text)) n++;
+  return n;
+}
+/** The line to look at: all of it, or with gaps in its commands and Python words. */
+function easeLine(line, mine, gaps) {
+  const got = memGot(mine, line);
+  let n = 0;
+  return line.replace(/\s+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\d+|[A-Za-z_]\w*|\S/g, t => {
+    if (!t.trim()) return t;
+    const done = n++ < got;
+    return `<span class="${done ? "got" : ""}">${esc(gaps && !done && memFixed(t) ? t[0] + "_".repeat(t.length - 1) : t)}</span>`;
+  });
+}
 function paintMemory(box, names, at) {
-  const clues = memClues(view.coach[at][0]), last = at === view.coach.length - 1;
+  const line = view.coach[at][0].trim(), clues = memClues(line), last = at === view.coach.length - 1, step = easeAt(at);
+  const enter = last ? "Enter or ▶ Show time!" : "Enter ↵", mine = $("code").value.split("\n")[at].trim();
   box.innerHTML = stepList(names, at) +
     `<p class="coach-say">${esc(view.coach[at][1])}</p>
-     <p class="coach-mem">🧠 <b>From memory!</b> You've typed one like this before. Type it yourself, then press <b>${last ? "Enter or ▶ Show time!" : "Enter ↵"}</b></p>` +
-    (clues.length ? `<p class="coach-clues">Use: ${clues.map(c => `<kbd>${esc(c)}</kbd>`).join(" ")}</p>` : "") +
-    (memOops ? `<p class="coach-oops" role="status">${fmt(memOops)}</p>` : "") +
-    `<div class="coach-row"><button class="btn${memTries >= 2 ? " main" : ""}" data-coach="peek">👀 Peek at the keys</button><span class="mem-pay">+${view.memory_coins} 🪙 a line if you don't peek</span></div>`;
+     <p class="coach-mem">${easeSaid ? `${fmt(easeSaid)} Press <b>${enter}</b> when it's typed.`
+       : step === 1 ? `👀 <b>Look and type!</b> You've done one like this. Type the line, then press <b>${enter}</b>`
+       : step === 2 ? `✏️ <b>Fill the gaps!</b> Each <b>_</b> is a missing letter. Type the whole line, then press <b>${enter}</b>`
+       : `🧠 <b>From memory!</b> You're good at these. Type it yourself, then press <b>${enter}</b>`}</p>` +
+    (step < 3 ? `<div class="ease-line">${easeLine(line, mine, step === 2)}</div>`
+      : clues.length ? `<p class="coach-clues">Use: ${clues.map(c => `<kbd>${esc(c)}</kbd>`).join(" ")}</p>` : "") +
+    (memOops ? `<p class="coach-oops soft" role="status">Almost! ${fmt(memOops)}</p>` : "") +
+    `<div class="coach-row"><button class="btn" id="easeMore" data-coach="more">${step === 1 ? "🖐 Show me each key" : "👀 A bit more help"}</button><span class="mem-pay" id="easePay">${view.best[0] ? "" : `+${step} 🪙 for this line`}</span></div>`;
+  easeTimer = setTimeout(() => {
+    if (!$("easeMore")) return;
+    $("easeMore").classList.add("main");
+    $("easePay").textContent = "Not sure? That's OK! Press this for help.";
+  }, EASE_IDLE_MS);
 }
 // 💻 Passing 10, 25, 50, 100... lines of code written in missions.
 function linesWin(r) {
@@ -953,8 +1008,8 @@ function playMoreWin(r) {
   return r.play_more && !S.hang.needs ? `<p class="win-more">🎮 Games in the Hang out pay +${r.play_more} more today!</p>` : "";
 }
 function memoryWin(r) {
-  if (!r.memory) return "";
-  return `<p class="win-memory">🧠 ${r.memory} line${r.memory === 1 ? "" : "s"} from memory! +${r.memory * view.memory_coins} 🪙</p>`;
+  if (!r.typed) return "";
+  return `<p class="win-memory">🧠 ${r.typed} line${r.typed === 1 ? "" : "s"} by yourself! +${r.typed_coins} 🪙</p>`;
 }
 
 // ---- Show time --------------------------------------------------------------------------
@@ -996,7 +1051,7 @@ async function runShow() {
   setBand(0);
   $("caption").textContent = "The curtain goes up...";
   let out = null;
-  try { out = await post("/pixel/run", {id: me, level: mode, code: $("code").value, guess: guessPick, fixing: fixOn, memory: memDone.size}); } catch (_) {}
+  try { out = await post("/pixel/run", {id: me, level: mode, code: $("code").value, guess: guessPick, fixing: fixOn, eased: view.coach ? view.coach.map((_, i) => easeDone[i] ?? null) : null}); } catch (_) {}
   if (ticket !== runTicket) return;
   if (!out) {
     finishRun();
@@ -1019,7 +1074,8 @@ async function runShow() {
     stage.sigh();
     $("caption").textContent = out.line ? `The show stopped on line ${out.line}.` : "The show stopped.";
     missed();
-    verdict(`<p>${fmt(out.error)}</p><p>Fix that line, then press Show time! again.</p>${stuckOffer()}`, "bad");
+    const help = stuckOffer(), turn = help && (remixOn || fixOn);       // the help says what to do, and it has to fit
+    verdict(`<p>${fmt(out.error)}</p>${turn ? "" : "<p>Fix that line, then press Show time! again.</p>"}${help}`, "bad");
     return;
   }
   if (view.free) {
@@ -1031,16 +1087,20 @@ async function runShow() {
     listenForPokes(out);
     return;
   }
+  if (out.stars[0]) easeDone = {};          // counted: each line's step moves once a finish
   drawGoals(out.stars.map((g, i) => g || view.best[i]));
   view.best = out.stars.map((g, i) => g || view.best[i]);
   if (out.rewards.fixed) { stage.cheer(); fixDone(); }
   else if (out.rewards.remixed) { stage.cheer(); remixDone(out); }
   else if (fixOn) {
     stage.sigh();
-    $("caption").textContent = "The bug is still there.";
-    verdict(`<p>The show ran, but the bug is still there: <b>${fmt(view.fix.ask)}</b></p><p>Look at the code again, fix it, then press Show time!</p>`, "bad");
+    const looking = $("code").value === view.fix.code;        // the first look at what goes wrong isn't a miss
+    $("caption").textContent = looking ? "Did you see the bug?" : "The bug is still there.";
+    missed();
+    if (looking) verdict(`<p>👀 Did you see it? <b>${fmt(view.fix.ask)}</b></p><p>Now find the line that does it, change it, then press Show time!</p>`);
+    else verdict(stuckOffer() || `<p>The show ran, but the bug is still there: <b>${fmt(view.fix.ask)}</b></p><p>Look at the code again, fix it, then press Show time!</p>`, "bad");
   }
-  else if (out.stars[0]) { missStreak = 0; stage.cheer(); missionDone(out); }
+  else if (out.stars[0]) { if (remixOn) missed(); else missStreak = 0; stage.cheer(); missionDone(out); }
   else {
     stage.sigh();
     $("caption").textContent = "Not quite yet.";
@@ -1106,11 +1166,31 @@ async function sendPoke(event) {
   await stage.play(out.steps, {onStep(s) { if (poke === mine && ticket === mine.ticket) setRunLine(s.line); }});
   if (poke === mine && ticket === mine.ticket) setRunLine(0);
 }
-// Three misses in a row with the guide off: offer the guide back, right where they're looking.
+// Misses in a row. With the guide off, three bring an offer of the guide back, right where they're
+// looking. In Your turn and Fix it each miss brings more help: the hint, then (Fix it) which line,
+// then that line fixed, and a way to leave it for later.
 let missStreak = 0;
-function missed() { if (!remixOn && !fixOn && !view.free) missStreak++; }
+function missed() {
+  if (view.free || (fixOn && $("code").value === view.fix.code)) return;      // Pip's bug running is how a Fix it starts
+  missStreak++;
+  if (missStreak < 2 || !(remixOn || fixOn)) return;
+  if (remixOn) remixHint = true;
+  else fixHint = true;
+  paintYourTurn();
+}
 function stuckOffer() {
-  if (missStreak < 3 || coachMode() || view.build || remixOn || fixOn) return "";
+  if (remixOn || fixOn) {
+    if (missStreak < 3) return "";
+    const where = fixOn && view.fix.where;
+    if (where) setBand(where.line);
+    const later = `<button class="btn" data-turn-later="1">😌 Leave it for later</button>`;
+    if (!where) return `<p>😌 A tricky one! That's OK. Look at the 💡 hint on the left, or pick one:</p>
+      <p class="next">${fixOn ? "" : `<button class="btn main" data-turn-again="1">↩ Start again from code that works</button> `}${later}</p>`;
+    const answer = missStreak >= 4 ? where.answer : "";
+    return `<p class="fix-later">${later}</p><p>😌 A tricky one! That's OK. 🔦 The bug is on <b>line ${where.line}</b>.${!answer ? "" : answer.includes("\n") ? " Here is code that works:" : " It should be:"}</p>` +
+      (answer ? `<pre class="fix-answer">${esc(answer)}</pre>` : "");
+  }
+  if (missStreak < 3 || coachMode() || view.build) return "";
   return `<p class="next"><button class="btn main" data-steps="1">🖐 Show me step by step</button> Stuck? That's OK. The guide shows every key.</p>`;
 }
 function finishRun() {
@@ -1169,7 +1249,7 @@ function lineAskAnswer(n) {
 function missionDone(out) {
   if (remixOn) {
     $("caption").textContent = "The show works!";
-    verdict(`<p>The show works! But Your turn wants: <b>${fmt(view.remix.ask)}</b></p><p>Change the code a bit more, then press Show time! again.</p>`, "bad");
+    verdict(stuckOffer() || `<p>The show works! But Your turn wants: <b>${fmt(view.remix.ask)}</b></p><p>Change the code a bit more, then press Show time! again.</p>`, "bad");
     return;
   }
   const all = out.stars.every(Boolean), order = S.chapters.flatMap(c => c.levels), at = order.findIndex(l => l.key === mode);
@@ -1392,6 +1472,8 @@ document.addEventListener("click", e => {
   else if (d.showDel !== undefined) { deletingShow = d.showDel === "1"; paintShows(); }
   else if (d.read) readAloud([...$("verdict").querySelectorAll("p")].map(p => p.textContent).join(" "));
   else if (d.steps) { missStreak = 0; verdict(null); showSteps(); }
+  else if (d.turnAgain) { setCode(view.coach.map(c => c[0]).join("\n")); saveCode(); verdict(null); $("code").focus(); }
+  else if (d.turnLater) turnLater();
   else if (d.fixReset) { setCode(view.fix.code); $("code").focus(); }
 });
 new ResizeObserver(fitScreen).observe($("stageHost").parentElement);
