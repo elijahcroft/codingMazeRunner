@@ -141,6 +141,16 @@
     <p id="lessonWho" style="margin:8px 0 0;font-size:14px" hidden></p>
   </div>
 
+  <h2>🔋 Pal power</h2>
+  <div class="card">
+    <div class="row">
+      <span>Students code to keep playing in the Hang out:</span>
+      <select id="powerSpeed" aria-label="How long power lasts"><option value="off">Off</option><option value="relaxed">Relaxed (full lasts 20 min)</option><option value="normal">Normal (15 min)</option><option value="lots">Lots of coding (10 min)</option></select>
+    </div>
+    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">Changing a toy's code adds a third, a chest or a Code race about half, and a mission fills it. A sleepy pal can still walk and talk. Press Fill for someone having a hard day.</p>
+    <p id="powerWho" style="margin:8px 0 0;font-size:14px" hidden></p>
+  </div>
+
   <h2>📣 A note for everyone</h2>
   <div class="card row">
     <button class="btn" data-all="⏰ 5 minutes left! Finish what you're doing.">⏰ 5 minutes left</button>
@@ -375,6 +385,10 @@ async function refresh() {
   $("lessonWho").innerHTML = `<b>On now (${data.lesson} to do).</b> ` + (busy.length ? "Still working: " + busy.map(s =>
     `${esc(s.name)} ${s.lesson.done}/${s.lesson.need} <button class="btn" data-let-go="${esc(s.name)}" title="Opens everything for this student now">🔓 Let go</button>`).join(" ") : "Nobody here is still working.")
     + (through.length ? `<br>✅ Done: ${through.map(s => esc(s.name)).join(", ")}` : "");
+  $("powerSpeed").value = data.power;
+  const powered = data.power === "off" ? [] : data.students.filter(s => s.online || s.power.in);
+  $("powerWho").hidden = !powered.length;
+  $("powerWho").innerHTML = powered.map(s => `${s.power.sleepy ? "😴" : "🔋"} <b>${esc(s.name)}</b> ${s.power.bars}/5 · coded ${s.power.coded} today <button class="btn" data-power-fill="${esc(s.name)}">🔋 Fill</button>`).join("<br>");
   const placed = Object.entries(data.placed);
   $("roomPlaced").innerHTML = placed.length ? "<b>Drawings left in the world:</b> " + placed.map(([name, count]) => {
     const safe = name.replace(/[&<>"']/g, ch => "&#" + ch.charCodeAt(0) + ";");
@@ -753,6 +767,11 @@ $("lessonOff").addEventListener("click", async () => { await call({action: "less
 $("lessonWho").addEventListener("click", async e => {
   const b = e.target.closest("[data-let-go]");
   if (b) { await call({action: "lesson_let_go", name: b.dataset.letGo}); refresh(); }
+});
+$("powerSpeed").addEventListener("change", async e => { await call({action: "power", speed: e.target.value}); refresh(); });
+$("powerWho").addEventListener("click", async e => {
+  const b = e.target.closest("[data-power-fill]");
+  if (b) { await call({action: "power_fill", name: b.dataset.powerFill}); refresh(); }
 });
 $("graspOn").addEventListener("change", async e => { await call({action: "grasp", on: e.target.checked}); refresh(); });
 $("memoryOn").addEventListener("change", async e => { await call({action: "memory", on: e.target.checked}); refresh(); });

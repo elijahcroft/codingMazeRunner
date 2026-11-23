@@ -301,6 +301,7 @@ $("roomButtons").addEventListener("click", e => {
   else if (e.target.closest("[data-ink]")) { drawInk = +e.target.closest("[data-ink]").dataset.ink; buildRoomButtons(); }
   else if (e.target.closest("[data-drawwipe]")) { drawPending.clear(); tap("game", {action: "paint", wipe: true}); }
   else if (e.target.closest("[data-guess]")) drawGuess(e.target.closest("[data-guess]"));
+  else if (e.target.closest("[data-tinkerleave]")) leaveTinker();
   else if (e.target.closest("[data-chestleave]")) {     // the chest stays shut; click it again, or walk back, to code it
     chestWanted = chestNear = null;
     roomPane = "do"; buildRoomButtons();
@@ -405,6 +406,7 @@ async function raceButton(what) {
   if (!code.trim()) { raceSay("Tap a green command first!", false); return; }
   raceSay("Running...", false);
   if (roomPane === "chest") return chestRun(code);
+  if (roomPane === "tinker") return tinkerRun(code);
   const out = await tap("game", {action: "run", code});
   if (!out) raceSay("Couldn't reach the game. Please try again.", false);
   else if (out.error) raceSay(out.error, false);

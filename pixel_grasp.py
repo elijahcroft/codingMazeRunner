@@ -33,7 +33,7 @@ TRY_FIRST = {
     "v2": ("hops = {}\nfor i in range(hops):\n    jump()", ["2", "3"], "hops keeps the number."),
     "w1": ("def hop_spin():\n    jump()\n    spin()\nsay(\"Ready\")\n{}",
            [("don't use it", ""), ("use it 1 time", "hop_spin()"), ("use it 2 times", "hop_spin()\nhop_spin()")],
-           "def makes a move. Use its name to do it."),
+           "def makes a move. Its name does it."),
     "w2": ("for i in range(1, 5):\n    say(i)\n    if i == {}:\n        spin()", ["2", "4"], "Yes? Spin! No? No spin."),
     "r1": ("feel(choice({}))", [("sad or cool", '["sad", "cool"]'), ("angry or sleepy", '["angry", "sleepy"]')],
            "🎲 A surprise! Tap the same one again."),

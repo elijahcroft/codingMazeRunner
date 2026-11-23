@@ -4,6 +4,19 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: 🔋 Pal power and 🔧 toy code (Nov 23)
+
+The Hang out runs on a battery, and only coding charges it. It starts full each day, at **Normal (15 min)**.
+
+- **What charges it:** changing a toy's code (a third), a 🧰 chest or a Code race solve (about half), a new mission, Your turn or Fix it (full).
+- **Empty:** the pal is 😴 sleepy. It can walk, sit, talk, wave, visit and high-five. Games, toys, dancing, the Shop, Make, fishing
+  and decorating wait. A Code race is still open. A game, show or wedding that's already going finishes first, and a drawing has 15 more minutes.
+- **🔧 Toy code:** click a toy in the Hang out, then 🔧 See its code. Any code that runs plays for everyone for 5 minutes, with the
+  student's name on the toy. Running the same code again adds no power, and number changes alone add power only twice a day.
+  After two misses, code to copy shows.
+- **You:** 🔋 Pal power on the teacher page: Off, Relaxed, Normal or Lots, how often each student has coded today, and **🔋 Fill** for one student.
+- **Not covered:** the battery doesn't run down in Draw or the Free stage. Lesson time still locks those.
+
 ## New: 📚 Lesson time (Nov 23)
 
 On the teacher page, pick how many missions and press **📚 Start lesson time**. Every student is brought to Code, and Draw, the

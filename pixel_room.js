@@ -80,7 +80,7 @@ function fitRoomScreen() {
 }
 
 function tap(what, more = {}) {
-  return post("/pixel/room/do", Object.assign({id: me, what}, more)).catch(() => null);
+  return post("/pixel/room/do", Object.assign({id: me, what}, more)).then(out => { powerSaw(out); return out; }).catch(() => null);
 }
 
 // ---- 💒 Weddings: pick a friend, one-tap yes, then watch the ceremony -------------------
@@ -230,7 +230,7 @@ function buildRoomButtons() {
   const box = $("roomButtons"), keepScroll = box.scrollTop;
   box.classList.remove("games-pane");
   box.classList.toggle("words", roomPane === "say");
-  $("hangView").classList.toggle("chesting", roomPane === "chest");
+  $("hangView").classList.toggle("chesting", roomPane === "chest" || roomPane === "tinker");
   $("hangView").classList.toggle("decorating", roomPane === "shop" || roomPane === "home");     // fewer cards above the buttons
   box.classList.toggle("me-pane", ["me", "art", "shop", "home", "mural", "pets"].includes(roomPane));
   const big = ([icon, word, what, name]) => {
@@ -241,6 +241,8 @@ function buildRoomButtons() {
     buildGamePane(box);
   } else if (roomPane === "chest") {
     buildChestPane(box);
+  } else if (roomPane === "tinker") {
+    buildTinkerPane(box);
   } else if (roomPane === "tree") {
     buildTreePane(box);
   } else if (roomPane === "say") {
@@ -995,6 +997,7 @@ function buildMuralPane(box) {
     }
     PalStage.SFX.play("click");
     post("/pixel/room/do", {id: me, what: "mural", action: "paint", cell: p.i, ink: muralInk}).then(out => {
+      powerSaw(out);
       if (!out) return;
       if (out.error) { tipFor(out.error === "wait" ? "Slow down a little! Wait a moment, then paint again." : out.error, 3500); return; }
       applyMuralCell(out.cell, out.ink, out.by);
@@ -1369,7 +1372,7 @@ async function pressPerform() {
 // While a student codes at a shut 🧰 chest, nothing covers the world: small news is skipped,
 // and big news waits until they open it or leave. The teacher's class photo still shows.
 let bannerHeld = null;
-const chestBusy = () => roomPane === "chest" && chestNow() && !chestNow().open;
+const chestBusy = () => (roomPane === "chest" && chestNow() && !chestNow().open) || (roomPane === "tinker" && !tinkerDone);
 function banner(html, ms, big = false, now = false) {
   // 🎂 A teacher-started birthday keeps the big banner on every screen for its 20 seconds.
   if (!now && performance.now() < birthdayBannerUntil && !/Happy birthday|birthday party/i.test(html)) return;
@@ -1517,7 +1520,9 @@ function roomState(data) {
   paintMeter(data.meter);
   paintCoins(data);
   paintJobs(data.jobs);
+  paintPower(open ? data.power : null);
   if (roomStage) {
+    roomStage.state.tinkers = data.tinkers || [];
     roomStage.state.snowman = data.snowman || null;
     roomStage.state.wedding = data.wedding || null;
     roomStage.state.birthday = data.birthday || null;
@@ -2292,7 +2297,7 @@ $("roomCanvas").addEventListener("click", async e => {
     return;
   }
   if (toy && (toy.fx === "hoop" || toy.fx === "fetch")) { petParkToy(toy, mine); return; }     // 🐾 Pet Park: your pet plays
-  if (toy) { tap("toy", {name: toy.fx, x: toy.x, y: toy.y}); return; }
+  if (toy) { playToyHere(toy); return; }
   walkTo(Math.max(8, Math.min(worldEnd(), x)), y < PalStage.GROUND_TOP - 8 ? mine.ty : PalStage.depthAt(y));
 });
 addEventListener("keydown", e => {

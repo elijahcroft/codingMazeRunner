@@ -1542,6 +1542,8 @@ const PalHang = (() => {
     const hit = at && TOYS[at.scene].find(([tx, deep, tall]) => Math.abs(x - at.left - tx) < 24 && y > seatFeet(deep) - tall && y < seatFeet(deep) + 9);
     return hit ? {x: at.left + hit[0], y: hit[1], fx: hit[3]} : null;
   }
+  /** Every toy outside, for 🔧 finding the nearest one. */
+  const toysOf = places => places.flatMap((place, i) => (TOYS[place] || []).map(([x, y, , fx]) => ({x: i * W + x, y, fx, place})));
   /** The key of a gem this pal is standing on and hasn't got yet. */
   function gemAt(places, x, deep, found) {
     const at = placeAt(places, x);
@@ -3721,6 +3723,11 @@ const PalHang = (() => {
         if (onScreen(rx - 30)) sign(g, rx - 34, "Blue goal →", 70, 6);
       }
       if (hiding) for (const c of covers) sign(g, Math.round(c.x) - cam, c.name, Math.min(coverFeet(c) + 7, H - 13), 6);     // the name stays on the screen
+      // 🔧 A toy that runs a student's own code says whose it is.
+      if (!playing) for (const t of state.tinkers || []) {
+        const i = places.indexOf(t.place), toy = i >= 0 && TOYS[t.place].find(row => row[3] === t.name), x = toy ? i * W + toy[0] - cam : -1;
+        if (x > 0 && x < W) sign(g, x, `🔧 ${t.by}'s ${t.of}`, Math.max(12, seatFeet(toy[1]) - Math.max(toy[2], 46) - 18), 6);
+      }
       // On the class screen, each chest says what it asks for and how many have opened it today.
       if (!playing) for (const c of state.chests || []) {
         const i = places.indexOf(c.place), x = i * W + c.x - cam;
@@ -3741,5 +3748,5 @@ const PalHang = (() => {
   /** Hides the part of a pal (already drawn on the stage, at world x) that stands behind a
       piece of scenery. */
   const cutScenery = (g, piece) => g.drawImage(piece.mask, piece.x, piece.top);
-  return {start, cutScenery, placePicture, seatAt, toyAt, gemAt, chestAt, presentAt, villageAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, digAt, secretAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, marketAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
+  return {start, cutScenery, placePicture, seatAt, toyAt, toysOf, gemAt, chestAt, presentAt, villageAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, digAt, secretAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, marketAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
 })();

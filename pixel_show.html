@@ -583,6 +583,7 @@ watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(
   $("jobsCard").hidden = !jobs || !data.open;
   $("jobsDone").textContent = data.jobs_done ? ` · ✅ ${data.jobs_done} done` : "";
   // 🧰 Code chests: drawn in the world with what each asks for, and how many opened each today.
+  stage.state.tinkers = data.tinkers || [];
   stage.state.chests = (data.chests || []).filter(c => (data.world || []).includes(c.place));
   const opened = stage.state.chests.reduce((n, c) => n + c.count, 0);
   $("chestLine").hidden = !opened;

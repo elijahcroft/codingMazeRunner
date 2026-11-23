@@ -781,7 +781,7 @@ const PalStage = (() => {
     function makeMember(m, you) {
       return {seat: m.seat, name: m.name, x: m.x, y: m.y, tx: m.x, ty: m.y, flip: false, mood: m.mood, move: null, moveFrom: 0, until: 0,
               talkUntil: 0, me: m.seat === you, rest: m.rest || null, restNext: null, wear: m.wear || {}, wearArt: m.wear_art || {}, holdArt: m.hold || null, size: m.pal.size, queue: null, spotUntil: 0, trail: false, sparked: 0,
-              crown: !!m.crown, lv: m.lv || 1, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
+              crown: !!m.crown, lv: m.lv || 1, sleepy: !!m.sleepy, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
     }
     function roomStart(data, you) {
       roomStop();
@@ -852,6 +852,8 @@ const PalStage = (() => {
     // One step of a My Move, played by this pal on every screen.
     function moveStep(m, s, now, sound) {
       if (s.do === "walk") { m.tx = s.x; }
+      else if (s.do === "play") { playToy(m, m.toyPlays, now); }
+      else if (s.do === "sound") { if (sound) SFX.play(s.name); }
       else if (s.do === "say") { say(m, s.text, now, sound); }
       else if (s.do === "note") {
         bubble("s" + m.seat, "🎵 " + s.name, Math.max(500, s.ms || 400));
@@ -904,7 +906,13 @@ const PalStage = (() => {
         }
         if (m.eat) eatStep(m, now);
         if (far <= 1 && m.restNext) { m.rest = m.restNext; m.restNext = null; }
-        if (far <= 1 && m.toyNext) { playToy(m, m.toyNext, now); m.toyNext = null; }
+        if (far <= 1 && m.toyNext) {
+          if (m.toySteps) {        // 🔧 someone's own code for this toy
+            m.moodBefore = m.mood; m.queue = m.toySteps.slice(); m.queueAt = now + 150; m.qSound = m.toySound;
+            m.trail = m.bigFinish = m.perform = false; m.toyPlays = m.toyNext;
+          } else playToy(m, m.toyNext, now);
+          m.toyNext = null;
+        }
         if (m.move && now > m.until) m.move = null;
         if (m.queue && now >= m.queueAt) {
           const s = m.queue.shift();
@@ -1384,7 +1392,7 @@ const PalStage = (() => {
       if (m.tag.style.display === "none") m.tag.style.display = "";
       const team = m.team === "blue" ? "🔵 " : m.team === "orange" ? "🟠 " : "";
       const level = m.lv > 1 ? `⭐${m.lv} ` : "";        // ⭐ the pal's level (pixel_joy.js)
-      const words = m.tucked && m.me ? "You · Hidden" : m.hid && m.me ? "You · Name hidden" : team + level + m.name + (m.role ? " · " + m.role : "");
+      const words = m.tucked && m.me ? "You · Hidden" : m.hid && m.me ? "You · Name hidden" : (m.sleepy ? "😴 " : "") + team + level + m.name + (m.role ? " · " + m.role : "");
       if (m.tagText !== words) {
         m.tag.textContent = words; m.tagText = words;
         const tier = TAG_TIERS.filter(([at]) => m.lv >= at).pop();
@@ -1499,7 +1507,7 @@ const PalStage = (() => {
         m.tx = e.x; m.ty = e.y; m.fiveWith = 0; m.rest = m.restNext = m.toyNext = null;
         if (m.queue) endMove(m, now);
       } else if (e.kind === "toy" && m) {
-        m.tx = e.x; m.ty = e.y; m.fiveWith = 0; m.rest = m.restNext = null; m.toyNext = e.name; m.toySound = sound;
+        m.tx = e.x; m.ty = e.y; m.fiveWith = 0; m.rest = m.restNext = null; m.toyNext = e.name; m.toySteps = e.steps || null; m.toySound = sound;
         if (m.queue) endMove(m, now);
       } else if (e.kind === "go" && m) {
         m.x = m.tx = e.x; m.y = m.ty = e.y; m.rest = m.restNext = m.toyNext = null;
@@ -1549,6 +1557,9 @@ const PalStage = (() => {
         if (sound) SFX.play("pop");
       } else if (e.kind === "say" && m) {
         say(m, e.text, now, sound);
+      } else if (e.kind === "sleepy" && m) {       // 🔋 its battery is empty, or coding woke it up
+        if (m.sleepy && !e.on) { pop(m.x, roomBase(m) - 30, ["#ffd93b", "#58c27d", "#ffffff"], 20); floatUp("🔋 Awake!", m.x, roomBase(m) - 70, "combo"); }
+        m.sleepy = e.on;
       } else if (e.kind === "levelup" && m) {      // ⭐ a level up: stars for everyone, and the new number on the tag
         m.lv = e.level;
         roomFx("stars", m.x);

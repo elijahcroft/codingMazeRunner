@@ -107,6 +107,7 @@ import cake
 import cycles
 import pixel
 import pixel_grasp
+import pixel_power
 import planet
 import planet_farm
 import planet_predict
@@ -5910,7 +5911,7 @@ def pixel_entry(p):
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
                        ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
-                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("grasp", {})):     # 🐾 everyone starts with one free egg
+                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("grasp", {}), ("power", {}), ("toy_code", {})):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "designs" not in entry:      # 🖼️ kept drawings came later: start from the things this student drew and still has
         entry["designs"] = []
@@ -5980,6 +5981,168 @@ def lesson_start(need):
             room_leave(pid)
     game_tick(time.time())
     room_event("lesson", loc=None)
+
+
+# ---- 🔋 Pal power: the Hang out runs on a battery that only coding charges -------------------------
+# It runs down only while the pal is in the Hang out, and a new day starts full. An empty one makes the
+# pal sleepy: it can still walk, sit, talk and visit. It's kept on the student's record, so a reload,
+# another laptop or leaving and coming back never fills it.
+POWER_TICK = 30            # the most seconds one look at the clock can take, so a server pause costs nobody
+POWER_GRACE = {"make": 900, "paint": 900, "sew": 900, "design": 900, "mural": 60}     # a drawing in progress can be finished
+POWER_STOPS = {"fx", "fish", "dig", "snowball", "ornament", "mural", "paint", "market", "buy", "mystery", "furnish",
+               "unfurnish", "look", "style", "place", "unplace", "poke", "mymove", "perform", "wear", "sew", "unsew", "make",
+               "make_again", "eat", "hold", "unmake", "pet", "toss", "prop", "toy", "wedding", "openhouse", "give"}
+POWER_WORDS = "😴 Your pal is sleepy. Code something to wake it up!"
+
+
+def power_full():
+    """How many seconds a full battery lasts, or 0 when the teacher has Pal power off."""
+    return pixel_power.SPEEDS.get(pixel_class.get("power", "normal"), 0)
+
+
+def power_mine(entry):
+    today = time.strftime("%Y-%m-%d", time.localtime(time.time()))
+    mine = entry["power"]
+    if mine.get("day") != today:
+        mine.clear()
+        mine.update(day=today, left=1.0, coded=0, shapes={}, seen=[], misses=0, empty_at=0)
+    return mine
+
+
+def power_bars(mine):
+    return min(pixel_power.BARS, math.ceil(mine["left"] * pixel_power.BARS - 1e-9))
+
+
+def power_touch(p, now=None):
+    """Takes off the time this pal has been in the Hang out since the last look."""
+    now = time.time() if now is None else now
+    mine, spot, full = power_mine(pixel_entry(p)), pixel_room["here"].get(p["id"]), power_full()
+    if not spot:
+        return mine
+    gone = max(0, min(POWER_TICK, now - spot.get("power_at", now)))
+    spot["power_at"] = now
+    if full and pixel_room["open"] and gone:
+        was = power_bars(mine)
+        mine["left"] = max(0.0, mine["left"] - gone / full)
+        if not mine["left"] and was:
+            mine["empty_at"] = now
+        if power_bars(mine) != was:
+            pixel_save_soon()
+    sleepy = bool(full and not mine["left"])
+    if sleepy != bool(spot.get("sleepy")):
+        spot["sleepy"] = sleepy
+        room_event("sleepy", seat=spot["seat"], on=sleepy)
+    return mine
+
+
+def power_view(p):
+    if not power_full():
+        return None
+    mine = power_touch(p)
+    return {"bars": power_bars(mine), "sleepy": not mine["left"]}
+
+
+def power_charge(p, kind):
+    """Coding charges the battery. Returns the bars there are now, or None with Pal power off."""
+    mine = power_touch(p)
+    mine["coded"] += 1
+    mine["left"] = min(1.0, mine["left"] + pixel_power.CHARGE[kind])
+    mine["empty_at"] = 0
+    power_touch(p)
+    pixel_save_soon()
+    return power_bars(mine) if power_full() else None
+
+
+def power_stops(p, spot, what, data):
+    """Whether a sleepy pal has to code before it can do this. Walking, sitting, talking, visiting,
+    high-fives and a game, show or wedding that's already going are never stopped."""
+    if not power_full():
+        return False
+    mine = power_touch(p)
+    if mine["left"]:
+        return False
+    game = pixel_room.get("game")
+    if game and spot["seat"] in game["joined"] and game["phase"] in ("hiding", "playing", "dressing", "runway"):
+        return False
+    if what == "game":
+        kind = data.get("kind") if data.get("action") == "create" else (game or {}).get("kind")
+        return data.get("action") in ("create", "join") and kind != "code"
+    if what == "openhouse" and data.get("action") not in ("start", None):
+        return False
+    if what == "move":
+        return data.get("name") != "wave"
+    if data.get("action") in ("undo", "list", "seen"):       # looking, and taking your own square back
+        return False
+    if what not in POWER_STOPS:
+        return False
+    return time.time() - mine["empty_at"] > POWER_GRACE.get(what, 0)
+
+
+# ---- 🔧 Tinker tags: change a toy's code, and everyone gets your version for a few minutes ----------
+def tinkers_now():
+    now = time.time()
+    for key in [k for k, t in pixel_room["tinkers"].items() if t["until"] <= now]:
+        del pixel_room["tinkers"][key]
+    return pixel_room["tinkers"]
+
+
+def tinkers_view():
+    return [{"place": place, "name": name, "by": hang_name(players[t["pid"]]), "of": t["of"]}
+            for (place, name), t in tinkers_now().items() if t["pid"] in players]
+
+
+def room_tinker(p, spot, data):
+    """Opens a toy's code ("look"), or runs a student's version of it for everyone."""
+    toy, place, code, now = data.get("toy"), data.get("place"), data.get("code"), time.time()
+    if toy not in pixel.HANG_TOYS or not isinstance(place, str) or place not in hang_places() or spot["loc"]:
+        return {"error": "bad"}
+    entry = pixel_entry(p)
+    mine, lv = power_mine(entry), pixel_power.level(entry["solved"])
+    if code is None:
+        return {"ok": True, "code": entry["toy_code"].get(toy) or pixel_power.starter(toy, lv), "loops": lv,
+                "chips": [f"{pixel_power.own(toy)}()", *pixel_power.CHIPS]}
+    if not isinstance(code, str) or len(code) > pixel_power.CODE_MAX:
+        return {"error": "That code is too long for a toy."}
+    if now - spot.get("tinkered", 0) < pixel_power.TINKER_GAP:
+        return {"error": "One moment..."}
+    spot["tinkered"] = now
+    steps, error = pixel_power.run(toy, code)
+    steps, hushed = pixel_power.steps_for(steps, pixel_room["words"])
+
+    def miss(message, **more):
+        mine["misses"] += 1
+        show = mine["misses"] >= pixel_power.ANSWER_AFTER
+        return dict(more, ok=True, message=message, answer=pixel_power.answer(mine, toy, lv) if show else None)
+
+    if error:
+        return miss("🐞 " + error, ran=False)
+    if not steps:
+        return miss("Only words from 💬 Say can show. Try  say(\"Wow!\")" if hushed else f"Nothing happens yet. Add  {pixel_power.own(toy)}()", ran=False)
+    entry["toy_code"][toy] = code
+    pixel_room["tinkers"][(place, toy)] = {"pid": p["id"], "steps": steps, "until": now + pixel_power.TINKER_FOR, "of": TOY_WORDS[toy]}
+    room_toy(spot, toy, steps)
+    pixel_save_soon()
+    why = pixel_power.charges(mine, toy, code)
+    if why:
+        return miss(f"It works! {why}", ran=True, charged=False)
+    mine["misses"] = 0
+    pixel_power.keep(mine, toy, code)
+    bars = power_charge(p, "tinker")
+    coins = pixel_pay(p, TINKER_COINS, play=False) if mine["coded"] <= TINKER_PAID else 0
+    return {"ok": True, "ran": True, "charged": True, "bars": bars, "coins": coins,
+            "message": f"⭐ It's your {TOY_WORDS[toy]} now! Everyone gets your version." + (f" +{coins} 🪙" if coins else "")
+                       + (" Some words are hidden: only words from 💬 Say can show." if hushed else "")}
+
+
+TINKER_COINS, TINKER_PAID = 3, 10      # coins for a new version of a toy, for the first few things coded each day
+TOY_WORDS = {"splash": "fountain", "bounce": "bouncer", "apples": "apple tree", "bells": "bells", "cake": "cake", "petals": "flowers",
+             "sand": "sand castle", "coconut": "palm tree", "sparks": "campfire", "fireflies": "fireflies", "stars": "stars",
+             "snow": "snow tree", "candy": "candy tree", "rocket": "rocket", "bubbles": "bubbles"}
+
+
+def room_toy(spot, name, steps=None):
+    more = {"steps": steps} if steps else {}
+    room_event("toy", seat=spot["seat"], name=name, x=spot["x"], y=spot["y"], **more)
 
 
 def pixel_online_touch(p, view, mission="", now=None, lines=0):
@@ -7226,6 +7389,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         right = guess == lv["guess"][2]
         pixel_grasp_note(entry, key, "guess", right)
         rewards["guess"] = {"right": right, "answer": lv["guess"][1][lv["guess"][2]]}
+    if first or remixed or fixed:
+        power_charge(p, "mission")
     mastered = not was_mastered and pixel_mastered(entry, key)
     if mastered:
         rewards["mastered"] = True
@@ -7286,7 +7451,7 @@ room_news = threading.Condition()
 def room_empty():
     return {"seq": 0, "seats": 0, "here": {}, "events": [], "shower": None, "next_shower": 0,
             "shower_after_birthday": False, "game": None, "game_serial": 0,
-            "wedding": None, "wedding_serial": 0, "birthday": None, "birthday_serial": 0, "openhouses": []}
+            "wedding": None, "wedding_serial": 0, "birthday": None, "birthday_serial": 0, "openhouses": [], "tinkers": {}}
 
 
 pixel_room = dict(room_empty(), open=True, words=False)
@@ -7537,7 +7702,7 @@ def hang_name(p):
 def room_row(spot):
     return ({k: spot[k] for k in ("seat", "name", "x", "y", "mood", "rest", "pal", "buddies", "wear", "prop")}
             | {"hid": bool(spot.get("hid")), "wear_art": spot.get("wear_art", {}), "crown": bool(spot.get("crown")),
-               "hold": spot.get("hold"), "pet": spot.get("pet"), "lv": spot.get("lv", 1)})
+               "hold": spot.get("hold"), "pet": spot.get("pet"), "lv": spot.get("lv", 1), "sleepy": bool(spot.get("sleepy"))})
 
 
 def wear_art(entry):
@@ -8282,6 +8447,7 @@ def code_run(p, spot, game, data, now):
     code_spotlight(spot, game["job"], out["steps"], now, "⚡ Solved it first!" if fastest else "⭐ Solved it!", fastest)
     room_event("game", message=f"⚡ {spot['name']} solved it first!" if fastest else f"⭐ {spot['name']} solved it!")
     coins = pixel_pay(p, CODE_SOLVE_COINS, play=False)
+    power_charge(p, "code")
     day_job(p, "code")
     pixel_save_soon()
     code_tick(game, game_seats(), now)
@@ -8938,6 +9104,7 @@ def room_view(p, after, watch=0):
            "cover": [] if loc else GAME_COVER, "home": home_view(owner, p) if owner else None, "world": hang_places(),
            "people": [room_person(s) for s in room["here"].values()], "loc": loc,
            "class_jobs": [DAY_JOBS[k][:2] for k in day_pick(day_order()[1], lambda k: k != "hoop" or "petpark" in hang_places())]}
+    out["tinkers"] = [] if loc else tinkers_view()
     house = openhouse_at(loc) if loc else None
     out["openhouse"] = openhouse_public(house, spot["seat"] if spot else None) if house else None
     out["house_invite"] = openhouse_invite(spot)
@@ -8956,7 +9123,7 @@ def room_view(p, after, watch=0):
         out.update(coins=entry["coins"], play_left=pixel_play_cap(entry) - pixel_play_today(entry),
                    owned=pixel_owned(entry), progress=pixel_progress(entry), jobs=day_jobs_view(entry),
                    stuff=entry["stuff"], news=int(entry.get("news", 0) >= pixel.NEWS), shop_nudge=pixel_shop_nudge(entry),
-                   lv=pixel_level_view(entry))
+                   lv=pixel_level_view(entry), power=power_view(p))
         if entry["paint_news"]:
             out["paint_news"] = entry["paint_news"]
         if entry["market_news"]:
@@ -9524,6 +9691,7 @@ def room_chest(p, spot, data):
     mine["open"].append(place)
     entry["chest_count"] += 1
     coins = pixel_pay(p, pixel.CHEST_COINS, play=False)
+    power_charge(p, "code")
     day_job(p, "chest")
     code_spotlight(spot, job, out["steps"], now, "🧰 Opened a chest!", False)
     if job.get("pets") and spot.get("pet"):        # 🐾 the pet does the job's first trick too
@@ -11435,7 +11603,8 @@ def room_do(p, data):
                 "mood": None, "rest": None, "seen": time.time(), "pal": room_compact(pixel_pal(entry)), "buddies": room_buddies(entry), "wear": dict(entry["wear"]),
                 "wear_art": wear_art(entry), "hold": hold_art(entry), "loc": 0, "prop": False, "hid": bool(entry.get("hide_name")),
                 "crown": bool(entry.get("birthday_crown_day") == pixel_day_name()), "pet": pet_row(entry),
-                "lv": pixel.pal_level(entry["earned"])[0]}
+                "lv": pixel.pal_level(entry["earned"])[0], "power_at": time.time()}
+            power_touch(p)
             room_event("join", loc=0, member=room_row(spot))
         return {"ok": True, "you": spot["seat"]}
     if not spot:
@@ -11443,6 +11612,8 @@ def room_do(p, data):
     spot["seen"] = time.time()
     seat = spot["seat"]
     label = data.get("name") if what == "move" else what
+    if power_stops(p, spot, what, data):
+        return {"error": POWER_WORDS, "sleepy": True}
     did = DOING.get(label) if isinstance(label, str) else None
     if did:
         spot["did"] = [did, spot["seen"]]
@@ -11555,7 +11726,9 @@ def room_do(p, data):
         if now - spot.get("toyed", 0) < pixel.TOY_GAP:
             return {"error": "wait"}
         spot["toyed"], spot["x"], spot["y"], spot["rest"] = now, round(x), round(y, 2), None
-        room_event("toy", seat=seat, name=data["name"], x=spot["x"], y=spot["y"])
+        place = hang_places()[max(0, min(len(hang_places()) - 1, spot["x"] // pixel.PLACE_W))]
+        theirs = None if spot["loc"] else tinkers_now().get((place, data["name"]))
+        room_toy(spot, data["name"], theirs and theirs["steps"])
     elif what == "place":
         return room_place(p, spot, data)
     elif what == "unplace":
@@ -11566,6 +11739,8 @@ def room_do(p, data):
             room_unplace(lambda r: r["id"] == data.get("piece") and r["owner"] == p["id"])
     elif what == "find":
         return room_find(p, spot, data.get("key"))
+    elif what == "tinker":
+        return room_tinker(p, spot, data)
     elif what == "chest":
         return room_chest(p, spot, data)
     elif what == "present":
@@ -11949,6 +12124,8 @@ def pixel_overview():
         rows[-1]["away"] = int(gone // 60) or 1 if ONLINE_GONE < gone <= AWAY_SHOWN else None
         rows[-1]["need"] = pixel_need(q, rows[-1])
         rows[-1]["lesson"] = lesson_of(q)
+        mine = power_touch(q)
+        rows[-1]["power"] = {"bars": power_bars(mine), "sleepy": not mine["left"], "coded": mine["coded"], "in": q["id"] in pixel_room["here"]}
     rows.sort(key=lambda r: (r["at"], -r["misses"], r["name"].lower()))
     said = []
     for e in pixel_room["events"]:
@@ -11963,7 +12140,7 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "memory": not pixel_class.get("memory_off"),
-            "lesson": (pixel_class.get("lesson") or {}).get("need", 0),
+            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "normal"),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
@@ -12220,6 +12397,23 @@ def pixel_teacher(data):
         else:
             pixel_class.pop("lesson", None)
             room_event("lesson", loc=None)
+        return {"ok": True}
+    if action == "power":              # 🔋 how long a full battery lasts, or off
+        speed = data.get("speed")
+        if speed != "off" and speed not in pixel_power.SPEEDS:
+            return {"error": "Pick how long power lasts."}
+        pixel_class["power"] = speed
+        for pid in list(pixel_room["here"]):
+            if pid in players:
+                power_touch(players[pid])
+        return {"ok": True}
+    if action == "power_fill":         # 🔋 a full battery for one student, on a hard day
+        kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
+        if not kids:
+            return {"error": "No student with that name."}
+        for q in kids:
+            power_mine(pixel_entry(q)).update(left=1.0, empty_at=0)
+            power_touch(q)
         return {"ok": True}
     if action == "lesson_let_go":      # 📚 the teacher says this student has done enough
         lesson = pixel_class.get("lesson")
@@ -12981,6 +13175,7 @@ PAGES = {
     "/pixel/pets.js": ("pixel_pets.js", "text/javascript; charset=utf-8"),
     "/pixel/grasp.js": ("pixel_grasp.js", "text/javascript; charset=utf-8"),
     "/pixel/joy.js": ("pixel_joy.js", "text/javascript; charset=utf-8"),
+    "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
     "/pixel/page.js": ("pixel_page.js", "text/javascript; charset=utf-8"),
     "/leaderboard": ("leaderboard.html", "text/html; charset=utf-8"),

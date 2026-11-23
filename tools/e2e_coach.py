@@ -568,7 +568,7 @@ def probe_b1(driver, report):
     driver.click("#coachBack")
     driver.wait("return document.body.classList.contains('coaching')", 10, "the guide back")
     s = driver.state()
-    mismatch = "Your code is different from the steps." in s["coach"]
+    mismatch = "Your code is different now." in s["coach"]
     record(report, "Show me step by step after removing the indent", "b1", mismatch,
            s["coach"].strip()[:400], "the mismatch card appears")
     driver.click("#coach [data-coach='back']")
@@ -614,7 +614,7 @@ def probe_c2(driver, report):
     driver.click("#coachBack")
     driver.wait("return document.body.classList.contains('coaching')", 10, "the guide back")
     s = driver.state()
-    mismatch = "Your code is different from the steps." in s["coach"]
+    mismatch = "Your code is different now." in s["coach"]
     record(report, "Show me step by step notices the code differs", "c2", mismatch,
            s["coach"].strip()[:500], "the card offers Go back and Keep my code")
 
