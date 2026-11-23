@@ -812,6 +812,31 @@ its stars, 🔒 for what's still locked,
 and **▶ Play next**. The ◀ ▶ arrows beside a level's name go to the level
 before or after.
 
+## Schools: easy levels right before the hard part
+
+Twenty-five levels in three zones that every class has, with easy mode on or off:
+
+| Zone | Levels | Comes before | What it teaches |
+|---|---|---|---|
+| 📡 Radio School | R1–R6 | Ice Field | `report()`: send a number, count, read x, take away, `report(x())`, before and after |
+| 🍃 Breezy Park | W1–W8 | Wind Canyon | the wind, driven by hand first: let it push you, then ⏳ wait it out |
+| 🪁 Kite School | W9–W19 | Wind Canyon | `wait()` in a loop, `tick()`, `%`, `guard()`, then finding a gust with no clock |
+
+**The wind clock** (a row of dots ending in 💨, at the top of the map) fills up by one dot
+for every move and blows when it's full. In Kite School it also shows the sum the code does, like
+"tick() % 5 is 3". It's on 3A1, 3A2 and 3B too, where the card already says every 5 ticks. It's
+off on W19, 3A and 3C, where finding the number is the job.
+
+The **Next level** button goes through a school before the zone it's for, and **Wind Canyon** and
+the **Ice Field** open at the same time as their schools, so a quick student can go
+straight there from 🗺 Levels. Anyone already inside Wind Canyon or the Ice Field isn't sent back, but can go
+and play them. Radio School and Breezy Park give one star a level, Kite School three.
+
+**On a 📡 report() level** there's a line above the map with the question mission control is
+asking and the steps, with the next one lit up. After a run it also says what the rover saw (like
+"started on x 1 and stopped on x 9"), so the sum is the student's job but the
+reading isn't a hunt. A wrong number says which number was sent.
+
 ## 🚀 Star Voyage: new levels for everyone
 
 Twenty-four new levels that **every student can open straight away**, wherever they are on the
