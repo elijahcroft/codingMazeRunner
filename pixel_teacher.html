@@ -333,7 +333,7 @@ async function refresh() {
   applyStrip();
   if (!$("goalPick").options.length)
     $("goalPick").innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
-  $("goalNow").textContent = data.goal ? `Now: ${data.goal.icon} ${data.goal.name}, ${data.goal.done} of ${data.goal.of} there.`
+  $("goalNow").textContent = data.goal ? `Now: ${data.goal.icon} ${data.goal.name}, ${data.goal.of ? `${data.goal.done} of ${data.goal.of} there.` : "nobody has played today yet."}`
     : "No goal yet. The projector shows how many of today's students are there, with no names.";
   const pick = $("openTo");
   if (!pick.options.length) {

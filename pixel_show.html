@@ -982,8 +982,8 @@ async function refresh() {
   if (goal) {
     $("goalName").textContent = `Everyone finishes ${goal.icon} ${goal.name}`;
     $("goalBar").style.width = (goal.of ? Math.min(100, goal.done / goal.of * 100) : 0) + "%";
-    $("goalCount").textContent = goal.of && goal.done >= goal.of ? `🎉 We did it! All ${goal.of} of us!`
-      : `${goal.done} of ${goal.of} there. Help a friend!`;
+    $("goalCount").textContent = !goal.of ? "It starts when the first of us plays today."
+      : goal.done >= goal.of ? `🎉 We did it! All ${goal.of} of us!` : `${goal.done} of ${goal.of} there. Help a friend!`;
   }
 }
 // ⚡ The teacher's Double coins: a big countdown for the whole class.
