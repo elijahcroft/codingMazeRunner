@@ -1,0 +1,123 @@
+"""🙋 The teacher's "Needs you now" card: who is on Pixel Pals right now (every page asks
+/pixel/rush every 15 s, with its id), and which of them look stuck."""
+import unittest
+
+import pixel
+import server
+
+
+class NeedsYouNow(unittest.TestCase):
+    def setUp(self):
+        self.saved = server.players, server.pixel_room, server.pixel_class, server.pixel_feed, server.pixel_online
+        server.players = {}
+        server.pixel_room = dict(server.room_empty(), open=False, words=False)
+        server.pixel_class = {"open": 0}
+        server.pixel_feed = []
+        server.pixel_online = {}
+        self.addCleanup(self.restore)
+
+    def restore(self):
+        server.players, server.pixel_room, server.pixel_class, server.pixel_feed, server.pixel_online = self.saved
+
+    def kid(self, name, solved=(), runs=()):
+        p = {"id": "kid-" + name, "name": name}
+        server.players[p["id"]] = p
+        entry = server.pixel_entry(p)
+        for key in solved:
+            entry["solved"][key] = [True, False, False]
+        for key in runs:
+            entry["runs"][key] = entry["runs"].get(key, 0) + 1
+        return p
+
+    def ask(self, p, view, at):
+        """The page's 15 s ask, at a made-up time."""
+        server.pixel_online_touch(p, view, now=at)
+
+    def row(self, name, now):
+        real = server.time.time
+        server.time.time = lambda: now
+        try:
+            return next(r for r in server.pixel_overview()["students"] if r["name"] == name)
+        finally:
+            server.time.time = real
+
+    def stay(self, p, view, start, minutes):
+        for t in range(0, minutes * 60 + 1, 15):
+            self.ask(p, view, start + t)
+
+    def test_the_rush_ask_with_an_id_marks_the_student_online(self):
+        p = self.kid("Noa")
+        out = server.pixel_get("/pixel/rush", {"id": [p["id"]], "v": ["draw"]})
+        self.assertIn("left", out)
+        row = self.row("Noa", server.time.time())
+        self.assertTrue(row["online"])
+        self.assertIsNone(row["need"])          # only just arrived
+
+    def test_the_ask_without_an_id_or_a_made_up_id_changes_nothing(self):
+        server.pixel_get("/pixel/rush", {})
+        server.pixel_get("/pixel/rush", {"id": ["nobody"]})
+        self.assertEqual(server.pixel_online, {})
+
+    def test_drawing_for_six_minutes_without_running_code(self):
+        p = self.kid("Noa")
+        self.stay(p, "draw", 1000, 5)
+        self.assertIsNone(self.row("Noa", 1000 + 5 * 60)["need"])
+        self.stay(p, "draw", 1000 + 5 * 60, 2)
+        need = self.row("Noa", 1000 + 7 * 60)["need"]
+        self.assertEqual(need["why"], "nocode")
+        self.assertEqual(need["min"], 7)
+        self.assertIn("drawing", need["text"])
+
+    def test_gone_quiet_is_not_online_and_not_listed(self):
+        p = self.kid("Noa")
+        self.stay(p, "draw", 1000, 8)
+        row = self.row("Noa", 1000 + 8 * 60 + server.ONLINE_GONE + 1)
+        self.assertFalse(row["online"])
+        self.assertIsNone(row["need"])
+
+    def test_coming_back_after_a_gap_starts_the_clock_again(self):
+        p = self.kid("Noa")
+        self.stay(p, "draw", 1000, 8)
+        back = 1000 + 8 * 60 + 5 * 60
+        self.stay(p, "draw", back, 1)
+        self.assertIsNone(self.row("Noa", back + 60)["need"])
+
+    def test_ten_minutes_without_a_new_mission(self):
+        p = self.kid("Mia", solved=["a1", "a2", "a3"], runs=["a1", "a2", "a3"])
+        self.stay(p, "hang", 1000, 9)
+        self.assertIsNone(self.row("Mia", 1000 + 9 * 60)["need"])
+        self.stay(p, "hang", 1000 + 9 * 60, 2)
+        need = self.row("Mia", 1000 + 11 * 60)["need"]
+        self.assertEqual(need["why"], "slow")
+        self.assertIn("in the Hang out", need["text"])
+        self.assertIn(pixel.LEVEL_BY_KEY["h1"]["name"], need["text"])
+
+    def test_finishing_a_mission_resets_the_slow_clock(self):
+        p = self.kid("Mia", solved=["a1", "a2"], runs=["a1", "a2"])
+        self.stay(p, "stage", 1000, 9)
+        server.pixel_entry(p)["solved"]["a3"] = [True, False, False]
+        self.stay(p, "stage", 1000 + 9 * 60, 3)
+        self.assertIsNone(self.row("Mia", 1000 + 12 * 60)["need"])
+
+    def test_three_misses_come_first_and_right_away(self):
+        p = self.kid("Ben", solved=["a1"], runs=["a1"])
+        server.pixel_entry(p)["misses"]["a2"] = 3
+        self.ask(p, "stage", 1000)
+        need = self.row("Ben", 1000)["need"]
+        self.assertEqual(need["why"], "misses")
+        self.assertIn("3 tries", need["text"])
+
+    def test_every_mission_done_is_never_slow(self):
+        p = self.kid("Eli", solved=pixel.LEVEL_ORDER, runs=["a1"])
+        self.stay(p, "stage", 1000, 20)
+        self.assertIsNone(self.row("Eli", 1000 + 20 * 60)["need"])
+
+    def test_a_strange_view_is_not_repeated_back(self):
+        p = self.kid("Noa")
+        self.stay(p, "<b>hi</b>", 1000, 7)
+        need = self.row("Noa", 1000 + 7 * 60)["need"]
+        self.assertEqual(need["text"], "🌱 No code run yet · on for 7 min")
+
+
+if __name__ == "__main__":
+    unittest.main()

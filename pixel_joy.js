@@ -381,7 +381,9 @@ const Joy = (() => {
   function askRush() {
     const app = document.getElementById("app");
     if (document.hidden || !app || app.hidden) return;
-    fetch("/pixel/rush").then(r => r.json()).then(o => rush(o.left)).catch(() => {});
+    const view = document.querySelector("nav [data-view].on");      // 🙋 and says who's here, for the teacher's Needs you card
+    const who = typeof me === "string" && me ? `?id=${encodeURIComponent(me)}&v=${view ? view.dataset.view : ""}` : "";
+    fetch("/pixel/rush" + who).then(r => r.json()).then(o => rush(o.left)).catch(() => {});
   }
   setInterval(paintRush, 1000);
   setInterval(askRush, 15000);

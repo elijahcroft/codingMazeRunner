@@ -5893,6 +5893,50 @@ def pixel_rush_left():
     return max(0, int(pixel_rush["until"] - time.time() + .999))
 
 
+# 🙋 Who is on Pixel Pals right now, for the teacher's "Needs you now" card. In memory only.
+# Every open page asks /pixel/rush every 15 s; that ask says who it is and which view is showing.
+pixel_online = {}               # id -> {"seen", "since", "view", "firsts", "firsts_since"}
+ONLINE_GONE = 60                # no word from a page for this long and they've gone
+NEED_NO_CODE = 6 * 60           # on this long and not one run yet
+NEED_NO_STAR = 10 * 60          # on this long without finishing a new mission
+ONLINE_VIEWS = {"draw": "drawing", "stage": "coding", "hang": "in the Hang out"}
+
+
+def pixel_firsts(entry):
+    return sum(1 for key in pixel.LEVEL_ORDER if (entry["solved"].get(key) or [False])[0])
+
+
+def pixel_online_touch(p, view, now=None):
+    """A page said hello: start (or keep) the clocks the Needs you card reads."""
+    now = time.time() if now is None else now
+    firsts = pixel_firsts(pixel_entry(p))
+    on = pixel_online.get(p["id"])
+    if not on or now - on["seen"] > ONLINE_GONE:          # back after a gap: the clocks start again
+        on = pixel_online[p["id"]] = {"since": now, "firsts": firsts, "firsts_since": now}
+    if on["firsts"] != firsts:
+        on["firsts"], on["firsts_since"] = firsts, now
+    on["seen"], on["view"] = now, view if view in ONLINE_VIEWS else ""
+
+
+def pixel_need(p, row, now=None):
+    """Why the teacher might walk over to someone online now, or None.
+    One reason each: 3 misses, then no code yet, then a long time without a new mission."""
+    now = time.time() if now is None else now
+    on = pixel_online.get(p["id"])
+    if not on or now - on["seen"] > ONLINE_GONE:
+        return None
+    view = ONLINE_VIEWS.get(on["view"], "")
+    if row["misses"] >= 3:
+        return {"why": "misses", "min": 0, "text": f"🔴 {row['misses']} tries in a row went wrong on {row['level_name']}"}
+    if row["place"] == "not" and now - on["since"] >= NEED_NO_CODE:
+        mins = int((now - on["since"]) // 60)
+        return {"why": "nocode", "min": mins, "text": f"🌱 No code run yet · on for {mins} min" + (f", {view}" if view else "")}
+    if row["place"] not in ("not", "done") and now - on["firsts_since"] >= NEED_NO_STAR:
+        mins = int((now - on["firsts_since"]) // 60)
+        return {"why": "slow", "min": mins, "text": f"🐢 {mins} min without finishing a mission · on {row['level_name']}" + (f", {view}" if view else "")}
+    return None
+
+
 def pixel_level_view(entry):
     """⭐ The pal's level, how far into it, and how many 🎡 spins are waiting."""
     level, into, need = pixel.pal_level(entry["earned"])
@@ -11432,6 +11476,9 @@ def pixel_overview():
                      "chests": len(chests_today(entry)["open"]),
                      "active": entry["active"], "picture": pixel_picture(entry),
                      "pet": pet_row(entry) or (pet_public(entry["pets"][0]) if entry["pets"] else None)})
+        on = pixel_online.get(q["id"])
+        rows[-1]["online"] = bool(on and time.time() - on["seen"] <= ONLINE_GONE)
+        rows[-1]["need"] = pixel_need(q, rows[-1])
     rows.sort(key=lambda r: (r["at"], -r["misses"], r["name"].lower()))
     said = []
     for e in pixel_room["events"]:
@@ -11635,6 +11682,9 @@ def pixel_get(path, query):
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
                     "rush": pixel_rush_left()}
         if path == "/pixel/rush":           # ⚡ how long the teacher's Double coins has left, for every page to ask now and then
+            p = players.get(query.get("id", [""])[0])
+            if p and p.get("pixel"):        # and 🙋 who is online, for the teacher
+                pixel_online_touch(p, query.get("v", [""])[0])
             return {"left": pixel_rush_left()}
         if path == "/pixel/bigshow":        # the projector asks for the next 🎬 Big screen show
             if query.get("now"):

@@ -39,6 +39,17 @@
   .tile .nm { flex: 1; font-size: 13px; line-height: 1.15; }
   .tile b { font-size: 18px; font-weight: 900; }
   .err { color: var(--warn); font-size: 13px; }
+  .needs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .need { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 5px; border: 2px solid var(--ink); border-radius: 10px;
+          background: #fff8e1; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .need:hover { background: #ffefb8; }
+  .need.misses { background: #fff1f3; }
+  .need canvas.pal { width: 34px; height: 34px; margin: 0; }
+  .need b { display: block; font-size: 16px; }
+  .need small { display: block; font-size: 13px; color: var(--soft); font-weight: 700; }
+  .on-dot { color: var(--mint); font-size: 11px; margin-right: 3px; }
+  tr.flash td { animation: flash 1.6s; }
+  @keyframes flash { 0%, 40% { background: var(--sun); } }
   .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   #poster-page { display: none; }
   @media print {
@@ -85,6 +96,12 @@
   <div class="top">
     <h1>Pixel Pals class</h1>
     <span class="address" id="address"></span>
+  </div>
+
+  <h2>🙋 Needs you now</h2>
+  <div class="card">
+    <div id="needs" class="needs" aria-live="polite"></div>
+    <p id="needsHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Students on Pixel Pals right now who haven't run any code in 6 minutes, haven't finished a mission in 10, or got 3 tries in a row wrong. Tap a name to find their row.</p>
   </div>
 
   <h2>🎉 Class party meter</h2>
@@ -237,10 +254,15 @@ async function refresh() {
     return bits.join(" · ");
   }
   classRows = data.students;
+  const needs = data.students.filter(s => s.need).sort((a, b) => (b.need.why === "misses") - (a.need.why === "misses") || b.need.min - a.need.min);
+  const online = data.students.filter(s => s.online).length;
+  $("needs").innerHTML = needs.length ? needs.map(s => `<button type="button" class="need ${esc(s.need.why)}" data-find="${esc(s.name)}">
+      <canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas><span><b>${esc(s.name)}</b><small>${esc(s.need.text)}</small></span></button>`).join("")
+    : `<span style="color:var(--soft)">${online ? `Nobody looks stuck. ${online} on Pixel Pals right now 👍` : "Nobody is on Pixel Pals right now."}</span>`;
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
-    <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}">
-      <td><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${esc(s.name)}</td>
+    <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}" data-name="${esc(s.name)}">
+      <td><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}${esc(s.name)}</td>
       <td>${esc(s.level_name)}<br><small style="color:var(--soft)">${esc(s.chapter)}</small></td>
       <td>${s.misses >= 3 ? `<b style="color:var(--warn)">${s.misses} misses</b>` : s.runs_here}</td>
       <td>${s.stars}</td><td>${s.turns}${s.fixes ? ` · 🐞 ${s.fixes}` : ""}</td><td>${learnCell(s)}</td><td>${s.drawings}</td>
@@ -305,6 +327,14 @@ async function showMuseum() {
   });
 }
 $("museumLook").addEventListener("click", showMuseum);
+// 🙋 Tap a name in Needs you now: scroll to that student's row and light it up.
+$("needs").addEventListener("click", e => {
+  const b = e.target.closest("[data-find]");
+  const tr = b && [...document.querySelectorAll("#rows tr")].find(t => t.dataset.name === b.dataset.find);
+  if (!tr) return;
+  tr.scrollIntoView({behavior: "smooth", block: "center"});
+  tr.classList.remove("flash"); void tr.offsetWidth; tr.classList.add("flash");
+});
 // ✏️ Names students typed for the things they made, newest first, to rename or hide.
 async function showMade() {
   const out = await call({action: "made_list"}).catch(() => null);
