@@ -876,6 +876,8 @@ function renderRecap(r) {
     if (r.fixes) bits.push(`${r.fixes} Fix it${r.fixes === 1 ? "" : "s"} 🐞`);
     tiles.push(recapTile("🎨", (r.turns || 0) + (r.fixes || 0), "code changes by the class", esc(bits.join(" · "))));
   }
+  if (r.squashed) tiles.push(recapTile("🐞", r.squashed, r.squashed === 1 ? "bug squashed today" : "bugs squashed today",
+    "Every coder gets errors. You read them and fixed them! 💪"));
   if (r.memory || r.quizzes || r.mastered) {      // 🧠 what the class remembered and read, not just copied
     const bits = [];
     if (r.quizzes) bits.push(`${r.quizzes} quiz${r.quizzes === 1 ? "" : "zes"} 🔮${r.quiz_perfect ? ` (${r.quiz_perfect} perfect!)` : ""}`);
@@ -897,7 +899,9 @@ function renderRecap(r) {
   if (r.levels) tiles.push(recapTile("⭐", r.levels, r.levels === 1 ? "pal level up today" : "pal level ups today", ""));
   if (!tiles.length) tiles.push(`<div class="recap-tile empty"><span class="ic" aria-hidden="true">🌱</span>` +
     `<span class="nm">Nothing on the board yet today. Play a mission or a game, then press the recap button again!</span></div>`);
-  $("recapTiles").innerHTML = tiles.join("");
+  let cells = 0;                    // 3 by 3: on a busy day the last (lightest) tiles wait for another day
+  const fit = tiles.filter(t => (cells += t.includes("recap-tile games") ? 2 : 1) <= 9);
+  $("recapTiles").innerHTML = fit.join("");
 
   const party = r.party || {points: 0, goal: 1, next: null};
   const percent = Math.max(0, Math.min(100, party.goal ? party.points / party.goal * 100 : 0));

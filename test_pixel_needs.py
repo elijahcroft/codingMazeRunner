@@ -194,6 +194,16 @@ class NeedsYouNow(unittest.TestCase):
         server.pixel_post("/pixel/run", {"id": p["id"], "level": "a1", "code": 'say("Hi")'})
         self.assertEqual(server.pixel_entry(p)["last_line"], "")
 
+    def test_an_error_then_a_run_that_works_is_a_bug_squashed_for_the_recap(self):
+        p = self.kid("Ana")
+        before = server.pixel_recap_view()["squashed"]
+        server.pixel_post("/pixel/run", {"id": p["id"], "level": "a1", "code": "say(Hello there)"})
+        self.assertEqual(server.pixel_recap_view()["squashed"], before)
+        server.pixel_post("/pixel/run", {"id": p["id"], "level": "a1", "code": pixel.LEVEL_BY_KEY["a1"]["reference"]})
+        self.assertEqual(server.pixel_recap_view()["squashed"], before + 1)
+        server.pixel_post("/pixel/run", {"id": p["id"], "level": "a1", "code": pixel.LEVEL_BY_KEY["a1"]["reference"]})
+        self.assertEqual(server.pixel_recap_view()["squashed"], before + 1)        # only after an error
+
 
 if __name__ == "__main__":
     unittest.main()

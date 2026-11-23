@@ -6824,6 +6824,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
     was_mastered = pixel_mastered(entry, key)
     entry["solved"][key] = [a or b for a, b in zip(old, out["stars"])]
     entry["code"][key] = code
+    if entry["last_error"] and not out["error"]:      # 🐞 an error, then code that runs: a bug squashed, for the recap
+        day["squashed"] = day.get("squashed", 0) + 1
     entry["last_error"] = out["error"] or ""
     entry["last_line"] = (code.split("\n")[out["line"] - 1].strip()[:80] if out["error"] and isinstance(out.get("line"), int) and 0 < out["line"] <= code.count("\n") + 1 else "")
     first = out["stars"][0] and not old[0]
@@ -11437,7 +11439,7 @@ def pixel_recap_view():
             "games": games, "shows": day.get("shows", 0), "fish": day.get("fish", 0),
             "gems": day.get("gems", 0), "drawings": day.get("drawings", 0), "hatched": day.get("hatched", 0),
             "levels": day.get("levels", 0), "memory": day.get("memory", 0), "quizzes": day.get("quizzes", 0),
-            "quiz_perfect": day.get("quiz_perfect", 0), "mastered": day.get("mastered", 0), "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
+            "quiz_perfect": day.get("quiz_perfect", 0), "mastered": day.get("mastered", 0), "squashed": day.get("squashed", 0), "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
             "shoutouts": pixel_recap_shoutouts(day, kids)}
 
 
