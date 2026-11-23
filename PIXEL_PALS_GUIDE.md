@@ -16,11 +16,15 @@ your own character do something fun, and show the class.
 | 🎯 **Class goal** | The projector's side: "Everyone finishes 🔁 Bounce! · 14 of 22 there. Help a friend!" Counts today's students only, no names. "🎉 We did it!" when all are there | Teacher page 🎯 Class goal: pick a mission, 🎯 Set the goal (it's also cheered in Just now), Clear it when you like |
 | 📝 Today, student by student | Bottom of the teacher page: 👀 Show today, or ⬇️ download a CSV: missions, stars, 🐞 bugs squashed, Your turns + Fix its, the mission each is on | For after class, or your records. Only on your page |
 | ● Online dot | Who's where: a green dot by students on Pixel Pals now. "Only students on Pixel Pals right now" hides the rest | Nothing |
-| 🐞 Bugs squashed | 📋 Today's recap on the projector: every error followed by code that runs. "Every coder gets errors. You read them and fixed them!" | Nothing. Worth saying out loud: errors are normal |
+| 🐞 Bugs squashed, 🎯 in the recap | 📋 Today's recap on the projector: every error followed by code that runs (and a "never gave up" shout-out for whoever squashed most), and the class goal if you set one. "Every coder gets errors. You read them and fixed them!" | Nothing. Worth saying out loud: errors are normal |
 | Plainer messages | `say(Wheee!)`, curly quotes, `for i in range(5);`, `feel("Happy")`, `snacks(0)`, `points += 2` before `points = 0`, `n * 2` without return, `if !x:`, `{ }`, `let`/`var` now each get the exact line to type | Nothing |
 | 🎨 Your turn words | h3, t2, g1 and g2 now say where the change goes, so a right idea doesn't break the mission | Nothing |
 
-Online means the student's page is open and showing (it says hello every 15 s). Nothing about this is saved.
+Online means the student's page is open and showing (it says hello every 15 s). Who's online and the 📣 notes live in memory only;
+the class goal and today's 🐞 counts are saved with the class.
+
+**Fixed:** after **Open missions for everyone**, Who's where and the chapter strip showed every student on the last mission. They now
+show the first mission each student hasn't finished.
 
 ## New: lucky missions, ⚡ Double coins and more cheering (night of Nov 20)
 
