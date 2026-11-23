@@ -6182,6 +6182,14 @@ def pixel_has(entry, key):
     return bool(item) and (pixel.home_free(item) or key in entry["stuff"])
 
 
+def pixel_cap(entry, which):
+    """(how many this student can have, what to say to get more). The limit grows with their
+    ⭐ level, which coding missions fill up."""
+    level = pixel.pal_level(entry["earned"])[0]
+    more = pixel.cap_at(which, level + 1)
+    return pixel.cap_at(which, level), f"Get to ⭐ level {level + 1} with coding missions and you can have {more}!"
+
+
 def pixel_copies(entry, key):
     """How many of this piece of furniture a student has. Free things come one each."""
     return entry["stuff"].count(key) or int(pixel_has(entry, key))
@@ -7006,14 +7014,14 @@ def pixel_state(p):
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
                      "names": pixel.MOVE_NAMES, "coins": entry["coins"], "shop": pixel.SHOP, "stuff": entry["stuff"],
                      "furniture": pixel.FURNITURE, "walls": pixel.HOME_WALLS, "floors": pixel.HOME_FLOORS,
-                     "rooms": dict(pixel.HOME_ROOMS, r_treetop=pixel.TREETOP), "levels": pixel.HOME_LEVELS, "item_max": pixel.HOME_ITEMS,
+                     "rooms": dict(pixel.HOME_ROOMS, r_treetop=pixel.TREETOP), "levels": pixel.HOME_LEVELS, "item_max": pixel_cap(entry, "items")[0], "bag_more": pixel_cap(entry, "items")[1], "copy_max": pixel_cap(entry, "copies")[0], "copy_more": pixel_cap(entry, "copies")[1],
                      "fish": entry["fish"], "fish_book": pixel.FISH, "mystery_price": pixel.MYSTERY_PRICE,
-                     "mystery_left": sum(k not in pixel_owned(entry) for k in pixel.BOX_GIFTS), "art_max": pixel.HOME_ART,
+                     "mystery_left": sum(k not in pixel_owned(entry) for k in pixel.BOX_GIFTS), "art_max": pixel_cap(entry, "art")[0],
                      "things": entry["things"], "thing_usage": {c: "pose(2)" if c == "pose" else pixel.USAGE[c] for c in pixel.THING_COMMANDS if c in pixel.USAGE},
                      "thing_start": pixel.THING_START,
                      "mywear": entry["mywear"], "my_wear_price": pixel.MY_WEAR_PRICE, "my_wear_max": pixel.MY_WEAR_MAX,
                      "made": entry["made"], "holding": entry["holding"], "made_kinds": pixel.MADE_KINDS, "made_names": pixel.MADE_NAMES,
-                     "made_max": pixel.MADE_MAX, "made_grid": pixel.MADE_GRID, "made_name_max": pixel.MADE_NAME_MAX, "made_colours": pixel.DRAW_COLOURS, "give_near": pixel.GIVE_NEAR,
+                     "made_max": pixel_cap(entry, "bag")[0], "made_grid": pixel.MADE_GRID, "made_name_max": pixel.MADE_NAME_MAX, "made_colours": pixel.DRAW_COLOURS, "give_near": pixel.GIVE_NEAR,
                      "designs": entry["designs"], "copy_price": pixel.MADE_COPY_PRICE,
                      "market_prices": pixel.MARKET_PRICES, "market_each": pixel.MARKET_EACH,
                      "market_min": pixel.MARKET_MIN, "market_max": pixel.MARKET_MAX,
@@ -7023,7 +7031,7 @@ def pixel_state(p):
                      "pet_steps": pixel.PET_LOVE_STEPS, "collars": entry["collars"], "collar_kinds": pixel.PET_COLLARS, "chapter_eggs": pixel.CHAPTER_EGGS, "pet_love_day": pixel.PET_LOVE_DAY, "today": pixel_day_name(), "daily": daily_view(entry), "wish": entry.get("wish"),
                      "shop_nudge": pixel_shop_nudge(entry),
                      "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES, "dig": {"finds": pixel.DIG_FINDS, "day": pixel.DIG_DAY}, "secret_max": pixel.SECRET_MAX,
-                     "paintings": paintings_out(p), "paint": paint_kit()}}
+                     "paintings": paintings_out(p), "paint": paint_kit(entry)}}
 
 
 def pixel_level(entry, key):
@@ -9149,12 +9157,20 @@ def room_furnish(p, spot, data):
             else:
                 home["item_seq"] += 1
                 item = {"id": home["item_seq"], "key": key}
-        if sum(i is not item for i in rooms[n]["items"]) >= pixel.HOME_ITEMS:
-            return {"error": f"This room is full! {pixel.HOME_ITEMS} things is the most. Put it in another room."}
+        most, more = pixel_cap(entry, "items")
+        if sum(i is not item for i in rooms[n]["items"]) >= most:
+            return {"error": f"This room is full! It holds {most} things. Put it in another room. {more}"}
         for room in rooms:
             room["items"] = [i for i in room["items"] if i is not item]
         if item.get("wall"):            # a frame stays all on the wall
             x = max(22, min(pixel.PLACE_W - 22, x))
+        elif data.get("wall") is True:  # 🧱 furniture or a drawn thing hung on the wall: y is how high up it is
+            if made_code(entry, item["key"]):
+                return {"error": "A thing with 💻 code stays on the floor, so you can click it. Put it on the floor."}
+            item["onwall"] = True
+            x = max(22, min(pixel.PLACE_W - 22, x))
+        else:
+            item.pop("onwall", None)
         item.update(x=round(x), y=round(y, 2))
         rooms[n]["items"].append(item)
     room_event("home", loc=home["id"])
@@ -9170,6 +9186,10 @@ def room_buy(p, key):
     entry, item = pixel_entry(p), pixel.SHOP.get(key)
     if not item or key in entry["gifts"] or item["kind"] != "furniture" and key in entry["stuff"]:
         return {"error": "bad"}
+    if item["kind"] == "furniture":      # 🛋️ as many as the ⭐ level allows of each thing
+        most, more = pixel_cap(entry, "copies")
+        if entry["stuff"].count(key) >= most:
+            return {"error": f"You have {most} {item['name']}s, the most for your level! {more}"}
     if item.get("needs") and item["needs"] not in entry["stuff"]:
         need = pixel.HOME_ROOMS[item["needs"]]
         return {"error": f"{item['name']} is underground! Build a {need['icon']} {need['name']} first."}
@@ -9746,7 +9766,7 @@ def room_place(p, spot, data):
         if n is None:
             return {"error": "bad"}
         room, left = home_rooms(home)[n], room_left(home, n)
-        if len(room["art"]) >= pixel.HOME_ART:
+        if len(room["art"]) >= pixel_cap(entry, "art")[0]:
             home_unplace(p, lambda r: r["id"] == room["art"][0]["id"])
         every = [r["id"] for each in home_rooms(home) for r in each["art"]]       # numbered across the whole home
         x = max(8, min(pixel.PLACE_W - 8, x - left))
@@ -9930,8 +9950,9 @@ def made_full(entry, kind):
     """What to say when there's no room for another thing of this kind, or None."""
     if kind in pixel.MY_WEAR_SLOTS and len(entry["mywear"]) >= pixel.MY_WEAR_MAX:
         return f"You have {pixel.MY_WEAR_MAX} things to wear already! Give one away, or throw one away in 🧢 Me."
-    if kind not in pixel.MY_WEAR_SLOTS and len(entry["made"]) >= pixel.MADE_MAX:
-        return f"Your bag is full! {pixel.MADE_MAX} things is the most. Give one away, or eat a snack."
+    most, more = pixel_cap(entry, "bag")
+    if kind not in pixel.MY_WEAR_SLOTS and len(entry["made"]) >= most:
+        return f"Your bag is full! It holds {most} things. Give one away, or eat a snack. {more}"
     return None
 
 
@@ -10062,7 +10083,7 @@ def room_give(p, spot, data):
     theirs, wearing = pixel_entry(friend), item in entry["mywear"]
     if wearing and len(theirs["mywear"]) >= pixel.MY_WEAR_MAX:
         return {"error": f"{other['name']} has lots to wear already! Give them something else."}
-    if not wearing and len(theirs["made"]) >= pixel.MADE_MAX:
+    if not wearing and len(theirs["made"]) >= pixel_cap(theirs, "bag")[0]:
         return {"error": f"{other['name']}'s bag is full! Give them something else."}
     if now - spot.get("gave", 0) < pixel.GIVE_GAP:
         return {"error": "wait"}
@@ -10118,11 +10139,11 @@ def room_hold(p, spot, key):
 # Museum, put it there with a price. Anyone else can buy a copy of it once: the coins go to
 # the painter, who keeps the painting. A copy remembers which painting it came from ("of"),
 # so the teacher can take a painting down everywhere at once.
-def paint_kit():
+def paint_kit(entry=None):
     return {"w": pixel.PAINT_W, "h": pixel.PAINT_H, "colours": list(pixel.PAINT_COLOURS), "inks": pixel.PAINT_INKS,
             "paper": pixel.PAINT_PAPER, "frames": list(pixel.PAINT_FRAMES), "titles": list(pixel.PAINT_TITLES),
             "prices": list(pixel.PAINT_PRICES), "price": pixel.PAINT_PRICE, "max": pixel.PAINT_MAX,
-            "bought_max": pixel.PAINT_BOUGHT_MAX, "each": pixel.MUSEUM_EACH, "min": pixel.PAINT_MIN}
+            "bought_max": pixel_cap(entry, "bought")[0] if entry else pixel.PAINT_BOUGHT_MAX, "each": pixel.MUSEUM_EACH, "min": pixel.PAINT_MIN}
 
 
 def paint_art_ok(art):
@@ -10284,8 +10305,9 @@ def paint_buy(p, spot, data):
         return {"error": "That's your own painting! Hang it up from 🖼️ My paintings."}
     if p["id"] in t["buyers"]:
         return {"error": "You have a copy of this one already! Look in 🖼️ My paintings."}
-    if sum(1 for x in entry["paintings"] if x.get("of")) >= pixel.PAINT_BOUGHT_MAX:
-        return {"error": f"You have {pixel.PAINT_BOUGHT_MAX} paintings from the Museum already! Throw one away to buy another."}
+    most, more = pixel_cap(entry, "bought")
+    if sum(1 for x in entry["paintings"] if x.get("of")) >= most:
+        return {"error": f"You have {most} paintings from the Museum already! Throw one away to buy another. {more}"}
     if entry["coins"] < t["price"]:
         return {"error": f"You need {t['price'] - entry['coins']} more coins. A coding mission pays the most!"}
     entry["coins"] -= t["price"]
@@ -10441,8 +10463,9 @@ def market_buy(p, spot, data):
     kind = t.get("kind") or t["slot"]
     if kind in pixel.MY_WEAR_SLOTS and len(entry["mywear"]) >= pixel.MY_WEAR_MAX:
         return {"error": f"You have {pixel.MY_WEAR_MAX} things to wear already! Give one away, or throw one away in ✏️ Make."}
-    if kind not in pixel.MY_WEAR_SLOTS and len(entry["made"]) >= pixel.MADE_MAX:
-        return {"error": f"Your bag is full! {pixel.MADE_MAX} things is the most. Give one away, or eat a snack."}
+    most, more = pixel_cap(entry, "bag")
+    if kind not in pixel.MY_WEAR_SLOTS and len(entry["made"]) >= most:
+        return {"error": f"Your bag is full! It holds {most} things. Give one away, or eat a snack. {more}"}
     price = t["sale"]["price"]
     if entry["coins"] < price:
         return {"error": f"You need {price - entry['coins']} more coins. A coding mission pays the most!"}
