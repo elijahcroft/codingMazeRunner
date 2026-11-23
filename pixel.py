@@ -620,6 +620,7 @@ def plain_syntax(code, e):
     if "rover" in hint or "compass" in hint or hint.startswith("Python couldn't read it"):
         hint = (f"Your pal doesn't understand  {line}  . Commands look like  jump()  or  "
                 f"right(3) : a word with brackets straight after it. Check the spelling")
+    hint = hint[:1].upper() + hint[1:]          # Light Cycles' rules start small: "write  >=  (not  =>)"
     return hint + ("" if hint[-1] in ':)"' else ".")
 
 
