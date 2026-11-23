@@ -5902,6 +5902,7 @@ NEED_NO_STAR = 10 * 60          # on this long without finishing a new mission
 ONLINE_VIEWS = {"draw": "drawing", "stage": "coding", "hang": "in the Hang out"}
 pixel_notes = {}                # 📣 id -> a note from the teacher, handed over with that page's next /pixel/rush ask
 NOTE_KEEP = 10 * 60             # a note nobody picked up in this long is dropped
+AWAY_SHOWN = 10 * 60            # 📴 a page that went quiet is listed as away for this long
 
 
 def pixel_firsts(entry):
@@ -11561,6 +11562,8 @@ def pixel_overview():
                      "pet": pet_row(entry) or (pet_public(entry["pets"][0]) if entry["pets"] else None)})
         on = pixel_online.get(q["id"])
         rows[-1]["online"] = bool(on and time.time() - on["seen"] <= ONLINE_GONE)
+        gone = time.time() - on["seen"] if on else 0          # 📴 their page went quiet a little while ago (tab closed or hidden)
+        rows[-1]["away"] = int(gone // 60) or 1 if ONLINE_GONE < gone <= AWAY_SHOWN else None
         rows[-1]["need"] = pixel_need(q, rows[-1])
     rows.sort(key=lambda r: (r["at"], -r["misses"], r["name"].lower()))
     said = []

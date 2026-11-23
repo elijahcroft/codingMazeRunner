@@ -76,6 +76,14 @@ class NeedsYouNow(unittest.TestCase):
         self.assertFalse(row["online"])
         self.assertIsNone(row["need"])
 
+    def test_a_page_that_went_quiet_is_away_for_ten_minutes(self):
+        p = self.kid("Noa")
+        self.ask(p, "draw", 1000)
+        self.assertIsNone(self.row("Noa", 1030)["away"])                       # still on
+        self.assertEqual(self.row("Noa", 1000 + 4 * 60 + 5)["away"], 4)
+        self.assertEqual(self.row("Noa", 1000 + server.ONLINE_GONE + 5)["away"], 1)
+        self.assertIsNone(self.row("Noa", 1000 + server.AWAY_SHOWN + 60)["away"])   # long gone: not listed
+
     def test_coming_back_after_a_gap_starts_the_clock_again(self):
         p = self.kid("Noa")
         self.stay(p, "draw", 1000, 8)
