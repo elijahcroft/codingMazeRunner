@@ -532,8 +532,8 @@ def plain_syntax(code, e):
     declared = re.fullmatch(r"(let|var|const)\s+(\w+\s*=.*)", line)
     if declared:
         return f"Python doesn't need  {declared[1]}  . Just write  {declared[2]}"
-    if re.match(r"(for|if|elif|else|while|def)\b", line) and line.endswith(";"):
-        return "This line ends with a  ;  but it needs a  :  . Change the  ;  to a  :  (hold Shift and press the ; key)"
+    if re.match(r"(for|if|elif|else|while|def)\b", line) and line.endswith(";"):      # same words as the loop agent's rule (round 6)
+        return "The last thing on this line should be a  :  not a  ;  . Hold Shift and press the ; key"
     if re.match(r"print\b", line) and not re.match(r"print\s*=", line):
         return 'Your pal talks with say(), not print(). Try  say("Hello")'
     bare = re.fullmatch(r"([A-Za-z_]+)\s+(\w+)", line)

@@ -124,7 +124,7 @@ class NightSixMistakes(unittest.TestCase):
     def test_a_semicolon_where_the_colon_goes(self):
         for code in ("for i in range(5);\n    jump()", "if 1 == 1;\n    jump()", "while x() < 3;\n    right(1)"):
             e = error(code)
-            self.assertIn("needs a  :", e, code)
+            self.assertRegex(e, r"needs a  :|should be a  :", code)          # the loop agent's words or mine
             self.assertNotIn("doesn't understand", e)
 
     def test_a_missing_bracket_after_words_is_not_taken_for_a_missing_plus(self):
