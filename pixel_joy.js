@@ -378,12 +378,23 @@ const Joy = (() => {
     rushPill.style.left = b ? `${b.left + b.width / 2}px` : "50%";
     rushPill.style.top = b ? `${b.bottom - 4}px` : "4px";
   }
+  // 🙋 What the server is told with each ask: the view showing, the mission open in Code (for the teacher's
+  // Needs you and 👀 Look), and 💻 the lines of code so far (for the projector's board).
+  let asked = "";
+  function rushNews() {
+    const view = document.querySelector("nav [data-view].on"), open = typeof mode === "string" ? mode : "", code = document.getElementById("code");
+    const typed = open && code ? code.value.split("\n").filter(l => l.trim() && !l.trim().startsWith("#")).length : 0;
+    return `&v=${view ? view.dataset.view : ""}&m=${encodeURIComponent(open)}&l=${typed}`;
+  }
+  // 📽️ Say so soon when they change view, open a mission or write another line, so the projector keeps up.
+  function askIfNew() {
+    if (rushNews() !== asked) askRush();
+  }
   function askRush() {
     const app = document.getElementById("app");
     if (document.hidden || !app || app.hidden) return;
-    const view = document.querySelector("nav [data-view].on");      // 🙋 and says who's here, for the teacher's Needs you card
-    const open = typeof mode === "string" ? mode : "";          // the mission open in Code, for the teacher's 👀 Look
-    const who = typeof me === "string" && me ? `?id=${encodeURIComponent(me)}&v=${view ? view.dataset.view : ""}&m=${encodeURIComponent(open)}` : "";
+    asked = rushNews();
+    const who = typeof me === "string" && me ? `?id=${encodeURIComponent(me)}${asked}` : "";
     fetch("/pixel/rush" + who).then(r => r.json()).then(o => { rush(o.left); if (o.note) teacherNote(o.note); }).catch(() => {});
   }
   // 📣 A word from the teacher (a hint, or "I'm coming"): stays until OK, or 30 s.
@@ -408,6 +419,7 @@ const Joy = (() => {
   }
   setInterval(paintRush, 1000);
   setInterval(askRush, 15000);
+  setInterval(askIfNew, 4000);
   setTimeout(askRush, 1500);
 
   const burst = n => party(n, from());      // a little burst where the last click was

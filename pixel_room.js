@@ -362,13 +362,15 @@ function buildShopPane(box) {
   const tile = ([key, item]) => {
     const have = stuff.filter(k => k === key).length, own = mine(key, item), dear = !own && coins < item.price;
     const short = item.price - coins;
-    const word = own ? (item.kind === "room" ? "✔ Built" : "✔ Yours") : buyArmed === key ? "Click again to buy!"
+    const locked = !own && item.needs && !stuff.includes(item.needs);
+    const word = own ? (item.kind === "room" ? "✔ Built" : "✔ Yours") : locked ? `🔒 ${S.hang.rooms[item.needs].name} first` : buyArmed === key ? "Click again to buy!"
       : wish === key && short > 0 ? `⭐ ${short} more` : `🪙 ${item.price}${have ? ` · you have ${have}` : ""}`;
     const fancy = item.kind === "wear" && item.price >= S.hang.fancy ? "✨ " : "", star = wish === key ? "⭐ " : "";
-    return `<button data-buy="${key}" ${own ? "disabled" : ""} class="${dear ? "dear" : ""}${item.kind === "room" ? " room-tile" : ""}" aria-pressed="${buyArmed === key || wish === key}">` +
+    return `<button data-buy="${key}" ${own ? "disabled" : ""} class="${dear ? "dear" : ""}${locked ? " locked" : ""}${item.kind === "room" ? " room-tile" : ""}" aria-pressed="${buyArmed === key || wish === key}">` +
       `${picture(key, item)}${star}${fancy}${item.icon && item.kind === "room" ? item.icon + " " : ""}${esc(item.name)}<small>${word}</small></button>`;
   };
-  const now = all.filter(([key, item]) => !mine(key, item) && coins >= item.price), later = all.filter(([key, item]) => !mine(key, item) && coins < item.price);
+  const dreams = all.filter(([, item]) => item.dream);      // 🌟 big things to save up for, on their own shelf
+  const now = all.filter(([key, item]) => !item.dream && !mine(key, item) && coins >= item.price), later = all.filter(([key, item]) => !item.dream && !mine(key, item) && coins < item.price);
   const done = all.filter(([key, item]) => mine(key, item));
   // 🎁 The Mystery box: something to wear from the gift boxes, but which? Only while there's one left to find.
   const mystery = shopTab === "wear" && S.hang.mystery_left > 0 ? `<button class="wide mystery-box${coins < S.hang.mystery_price ? " dear" : ""}" data-mystery="1" aria-pressed="${buyArmed === "mystery"}">` +
@@ -376,6 +378,7 @@ function buildShopPane(box) {
   box.innerHTML = tabs + mystery +
     (now.length ? `<h4>🪙 You can buy these now</h4>` + now.map(tile).join("") : "") +
     (later.length ? `<h4>💰 Save up: click one to ⭐ wish for it</h4>` + later.map(tile).join("") : "") +
+    (dreams.length ? `<h4>🌟 Dream buys: big things to save up for!</h4>` + dreams.map(tile).join("") : "") +
     (shopTab === "wear" ? `<button class="wide" data-pane="me"><span>✏️</span>Wear my drawing<small>🪙 ${S.hang.my_wear_price} · Make it in 🧢 Me</small></button>` : "") +
     (done.length ? `<h4>✔ Yours already</h4>` + done.map(tile).join("") : "");
   paintPanePictures(box);
@@ -405,6 +408,11 @@ async function wishFor(key) {
 }
 async function buy(key) {
   const item = S.hang.shop[key];
+  if (item.needs && !S.hang.stuff.includes(item.needs)) {
+    const need = S.hang.rooms[item.needs];
+    tipFor(`🔒 The ${item.name} is underground! Build a ${need.icon} ${need.name} first.`, 5000);
+    return;
+  }
   if (S.hang.coins < item.price) { wishFor(S.hang.wish === key ? null : key); return; }
   if (buyArmed !== key) { buyArmed = key; buildRoomButtons(); return; }
   buyArmed = null;
@@ -418,7 +426,7 @@ async function buy(key) {
   if (S.hang.wish === key) S.hang.wish = null;
   const here = myHome() && item.kind === "furniture";
   if (item.kind === "room" && myHome()) planAfterBuy = key;     // the 🏗️ house plan opens to put it where you like
-  tipFor(item.kind === "room" ? `You built a ${item.name.toLowerCase()}! ${myHome() ? "🏗️ Pick where it goes in your house!" : "Go to 🏠 Home and press 🏗️ My house plan to see it."}${key === "r_tree" ? " It has a ladder up to a Treetop!" : ""}`
+  tipFor(item.kind === "room" ? `You built a ${item.name.toLowerCase()}! ${myHome() ? "🏗️ Pick where it goes in your house!" : "Go to 🏠 Home and press 🏗️ My house plan to see it."}${key === "r_tree" ? " It has a ladder up to a Treetop!" : key === "r_basement" ? " ⛏️ Go down the stairs and click the dirt wall to dig for treasure!" : ""}`
     : here ? `🛍️ Got it: ${item.name}! 👉 Now click the floor to put it there.`
     : `🛍️ Got it: ${item.name}! ${item.kind === "wear" ? "Put it on in 🧢 Me." : "Put it out in 🏠 Home."}`, 5000);
   if (here) { roomPane = "home"; furnArmed = {key}; moving = false; }     // straight to putting it out
@@ -462,10 +470,153 @@ $("giftCard").addEventListener("click", e => {
   PalStage.SFX.play("click");
 });
 
+// ⛏️ Digging at the dirt wall in your own Basement: a few times a day, and each time something
+// comes out of the ground. Something new goes into 🛋️ My things, to put out like furniture.
+let digBusy = false;
+async function dig(spot) {
+  if (!myHome()) { tipFor("⛏️ This is a friend's basement. Dig in your own! Build one in the 🛍️ Shop, under 🔨 Rooms.", 5000); return; }
+  if (digBusy) return;
+  digBusy = true;
+  walkTo(spot.x, spot.y);
+  PalStage.SFX.wake();
+  const out = await tap("dig");
+  if (!out || !out.ok) { digBusy = false; if (out && out.error) tipFor(out.error, 5000); return; }
+  Object.assign(S.hang, {coins: out.coins_now, stuff: out.stuff});
+  if (roomInfo.home) roomInfo.home.digs_left = out.left;
+  const el = $("giftCard"), wait = PalStage.calm ? 0 : 1000;
+  el.innerHTML = `<h3>⛏️ Dig, dig, dig...</h3><div class="mystery-shake">⛏️</div>`;
+  el.hidden = false;
+  [0, 330, 660].forEach((t, i) => setTimeout(() => PalStage.SFX.plink(2 + i * 2), wait ? t : 0));
+  setTimeout(() => {
+    digBusy = false;
+    const more = out.left ? `You can dig ${out.left} more time${out.left === 1 ? "" : "s"} today.` : "That's all the digging for today. Come back tomorrow!";
+    el.innerHTML = `<h3>${out.new ? "🎉 You found something new!" : "You found another one"}</h3><canvas id="mysteryPic"></canvas>
+      <p><b>${out.icon} ${esc(out.name)}</b><br>${out.new ? `It's your ${out.found} of ${out.of} treasures!` : `You have one already, so here are 🪙 ${out.coins} coins.`}<br>${more}</p>
+      <div class="gift-row">${out.new ? `<button class="gift-use" data-dig-go="${out.key}"><span>👉</span> Put it out</button>` : ""}<button data-dig-go="">Yay! 🎉</button></div>`;
+    const img = PalHang.furniturePicture(out.key), cv = $("mysteryPic");
+    cv.width = img.width * 2; cv.height = img.height * 2;
+    const g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, cv.width, cv.height);
+    PalStage.SFX.play(out.new ? "gift" : "ding");
+    if (out.new) Joy.party(out.found === out.of ? 200 : 90); else Joy.burst(20);
+    paintCoins();
+    buildRoomButtons();
+  }, wait);
+}
+$("giftCard").addEventListener("click", e => {
+  const b = e.target.closest("[data-dig-go]");
+  if (!b) return;
+  e.stopPropagation();
+  $("giftCard").hidden = true;
+  PalStage.SFX.play("click");
+  if (!b.dataset.digGo) return;
+  roomPane = "home"; homeTab = "things"; furnArmed = {key: b.dataset.digGo}; moving = false;
+  tipFor(`👉 Click the floor to put out your ${S.hang.furniture[b.dataset.digGo].name.toLowerCase()}!`, 5000);
+  buildRoomButtons();
+  $("roomButtons").scrollTop = 0;
+});
+// 🗝️ The Secret room: its owner can give it a password. A friend clicks the shut door and types it.
+function secretAsk(n) {
+  const home = roomInfo && roomInfo.home, room = home && home.rooms[n];
+  if (!room) return;
+  const el = $("giftCard");
+  el.innerHTML = `<h3>🗝️ A secret door!</h3><p>The ${esc(room.name.toLowerCase())} is locked. Type the password to go in:</p>
+    <form class="secret-form" data-secret-room="${n}"><input id="secretWord" maxlength="${S.hang.secret_max}" autocomplete="off" spellcheck="false" aria-label="Password" placeholder="Password">
+    <p class="secret-msg" id="secretMsg" role="status"></p>
+    <div class="gift-row"><button class="gift-use" type="submit"><span>🔑</span> Open</button><button type="button" data-secret-close="1">Not now</button></div></form>`;
+  el.hidden = false;
+  PalStage.SFX.wake(); PalStage.SFX.play("click");
+  $("secretWord").focus();
+}
+$("giftCard").addEventListener("submit", async e => {
+  const form = e.target.closest("[data-secret-room]");
+  if (!form) return;
+  e.preventDefault();
+  const word = $("secretWord").value;
+  if (!word.trim()) { $("secretMsg").textContent = "Type the password first!"; return; }
+  const out = await tap("secret", {try: true, password: word});
+  if (!out || out.error) {
+    $("secretMsg").textContent = (out && out.error) || "Try again!";
+    PalStage.SFX.play("nope");
+    $("secretWord").select();
+    return;
+  }
+  $("giftCard").hidden = true;
+  PalStage.SFX.play("tada");
+  Joy.party(90);
+  tipFor(`🗝️ It opened! Welcome to the ${out.name}!`, 5000);
+});
+$("giftCard").addEventListener("click", e => {
+  if (!e.target.closest("[data-secret-close]")) return;
+  e.stopPropagation();
+  $("giftCard").hidden = true;
+  PalStage.SFX.play("click");
+});
+function secretSetHtml(home) {
+  const room = home.rooms.find(r => r.kind === "r_secret");
+  if (!room) return "";
+  return `<h4>🗝️ Secret room password</h4><p class="me-note">${room.password
+      ? `Friends have to type <b>${esc(room.password)}</b> to go in. Only you can see it! Tell it to friends you trust. 🤫`
+      : "Anyone can go in now. Give it a password, and friends have to type it to get in!"}</p>` +
+    `<form class="secret-set" data-secret-set="1"><input id="secretSet" maxlength="${S.hang.secret_max}" autocomplete="off" spellcheck="false" aria-label="New password" placeholder="${room.password ? "A new password" : "Type a password"}">` +
+    `<button type="submit"><span>🔒</span>Save</button></form>` +
+    (room.password ? `<button class="wide" data-secret-off="1"><span>🔓</span>Take the password off</button>` : "");
+}
+async function secretSet(word) {
+  const out = await tap("secret", {password: word});
+  if (!out || !out.ok) { if (out && out.error) tipFor(out.error, 5000); return; }
+  const room = roomInfo.home.rooms.find(r => r.kind === "r_secret");
+  if (room) { if (out.password) room.password = out.password; else delete room.password; }
+  if ($("secretSet")) { $("secretSet").value = ""; $("secretSet").blur(); }      // saved: the box starts empty again
+  PalStage.SFX.play(out.password ? "pop" : "click");
+  tipFor(out.password ? `🔒 Your Secret room's password is “${out.password}”. Shh! 🤫` : "🔓 Your Secret room is open to everyone now.", 5000);
+  buildRoomButtons();
+}
+$("roomButtons").addEventListener("submit", e => {
+  if (!e.target.closest("[data-secret-set]")) return;
+  e.preventDefault();
+  const word = $("secretSet").value;
+  if (word.trim()) secretSet(word);
+  else tipFor("Type a password first!");
+});
+
+// 🎯 The Home goals book: a finished goal's coins (and maybe a prize) are collected with a press.
+async function claimGoal(key) {
+  const out = await tap("goal", {key});
+  if (!out || !out.ok) { if (out && out.error) tipFor(out.error, 5000); return; }
+  Object.assign(S.hang, {coins: out.coins_now, stuff: out.stuff});
+  if (roomInfo && roomInfo.home) roomInfo.home.goals = out.goals;
+  PalStage.SFX.play("gift");
+  Joy.party(out.prize ? 160 : 70);
+  const prize = out.prize && S.hang.furniture[out.prize];
+  tipFor(`🎯 Goal done! +🪙 ${out.coins}${prize ? ` and a ${prize.name}! Put it out from 🛋️ My things.` : ""}`, 6000);
+  paintCoins();
+  buildRoomButtons();
+}
+function goalsHtml(home) {
+  const goals = home.goals || [], ready = goals.filter(g => g.done && !g.got), going = goals.filter(g => !g.done), got = goals.filter(g => g.got);
+  going.sort((a, b) => b.have / b.need - a.have / a.need);
+  const row = g => {
+    const part = Math.round(g.have / g.need * 100), prize = g.prize && S.hang.furniture[g.prize];
+    const word = g.got ? "✔ Done" : g.done ? `🎁 Get 🪙 ${g.coins}${prize ? " + a prize" : ""}!` : `${g.have} of ${g.need} · 🪙 ${g.coins}${prize ? ` + ${prize.name}` : ""}`;
+    return `<button class="goal-row${g.done && !g.got ? " ready" : ""}${g.got ? " got" : ""}" data-goal="${g.key}" ${g.done && !g.got ? "" : "disabled"}>` +
+      `<span>${g.icon}</span>${esc(g.words)}<small>${word}</small>${g.done ? "" : `<i class="goal-bar"><i style="width:${part}%"></i></i>`}</button>`;
+  };
+  const finds = Object.keys(S.hang.dig.finds), have = finds.filter(k => S.hang.stuff.includes(k));
+  const dug = (home.house || [])[2] > 0;
+  const treasure = `<h4>⛏️ Treasures: ${have.length} of ${finds.length}</h4>` +
+    (dug ? `<p class="me-note">Click the dirt wall in your ⛏️ Basement to dig. ${home.digs_left > 0 ? `${home.digs_left} dig${home.digs_left === 1 ? "" : "s"} left today!` : "No digs left today. Come back tomorrow!"}</p>`
+         : `<button class="wide" data-pane="shop" data-roomshop="1"><span>⛏️</span>Dig a basement to find treasure<small>in the 🛍️ Shop, under 🔨 Rooms</small></button>`) +
+    `<div class="dig-shelf">` + finds.map(k => have.includes(k) ? `<span title="${esc(S.hang.furniture[k].name)}"><canvas data-furnpic="${k}"></canvas></span>` : `<span class="dig-unknown" title="Still in the ground">❓</span>`).join("") + `</div>`;
+  return `<p class="me-note">🎯 Do these for your home to win coins! When one is done, press it to get them.</p>` +
+    (ready.length ? `<h4>🎁 Done! Press to get your coins</h4>` + ready.map(row).join("") : "") +
+    `<h4>🎯 Goals to work on</h4>` + going.map(row).join("") + treasure +
+    (got.length ? `<h4>✔ Goals you finished: ${got.length}</h4>` + got.map(row).join("") : "");
+}
+
 // ---- A home of your own -----------------------------------------------------------------------
 // It's a row of rooms to walk through, and it grows by levels as it fills up (pixel.py
 // HOME_LEVELS). Each level wins a prize.
-const homeFree = item => !item.price && !item.prize && !item.room;
+const homeFree = item => !item.price && !item.prize && !item.room && !item.goal && !item.dig;
 function homeLevelCard(home) {
   const levels = S.hang.levels, now = levels[home.level], after = levels[home.level + 1];
   const part = after ? Math.max(0, Math.min(100, Math.round((home.points - now[1]) / (after[1] - now[1]) * 100))) : 100;
@@ -482,7 +633,7 @@ function homeLevelLine(home) {
     `<button data-home="out"><span>🚪</span>Outside</button></div>`;
 }
 let homeTab = "things";
-const HOME_TABS = [["things", "🛋️", "My things"], ["rooms", "🚪", "Rooms"], ["look", "🎨", "Walls & floors"], ["prizes", "🏆", "Prizes"]];
+const HOME_TABS = [["things", "🛋️", "My things"], ["rooms", "🚪", "Rooms"], ["look", "🎨", "Walls & floors"], ["goals", "🎯", "Goals"], ["prizes", "🏆", "Prizes"]];
 function homeGrew(name) {
   if (!name) return;
   banner(`🏡 YOUR HOME GREW! 🏡<small>It's a ${esc(name)} now! Look in 🏠 Home for your prize.</small>`, 6000, true);
@@ -509,11 +660,17 @@ function openHouseCard(home) {
   return `<button class="wide house-open" data-openhouse="1"><span>🎉</span>Open house<small>Invite everyone in the Hang out · 2 minutes</small></button>`;
 }
 function buildHomePane(box) {
+  const typing = document.activeElement && document.activeElement.id === "secretSet" ? document.activeElement.value : null;
+  try { buildHomePaneNow(box); } finally {
+    if (typing !== null && $("secretSet")) { $("secretSet").value = typing; $("secretSet").focus(); }
+  }
+}
+function buildHomePaneNow(box) {
   const {furniture, walls, floors, stuff, levels} = S.hang, home = roomInfo && roomInfo.home;
   const others = ((roomInfo && roomInfo.people) || []).filter(m => m.seat !== roomInfo.you);
   const rooms = home ? `<h4>🚪 ${home.mine ? "Your rooms" : "Rooms"}</h4>` +
     `<button class="wide plan-open" data-plan="1"><span>🏗️</span>${home.mine ? "My house plan<small>See every room, and move them where you like</small>" : "See the whole house"}</button>` + home.rooms.map((r, i) =>
-    `<button data-goroom="${i}" aria-pressed="${i === roomNow()}"><span>${(S.hang.rooms[r.kind] || {icon: "🛋️"}).icon}</span>${esc(r.name)}</button>`).join("") +
+    `<button data-goroom="${i}" aria-pressed="${i === roomNow()}"><span>${r.locked ? "🔒" : (S.hang.rooms[r.kind] || {icon: "🛋️"}).icon}</span>${esc(r.name)}${r.locked ? "<small>Locked: click to type the password</small>" : ""}</button>`).join("") +
     (home.mine && home.more ? `<button data-pane="shop" data-roomshop="1"><span>🔨</span>Build a room<small>in the 🛍️ Shop</small></button>` : "") : "";
   const visit = others.length ? `<h4>🚪 Visit a friend's home</h4>` + others.map(m => `<button data-home="${m.seat}"><span>🏡</span>${esc(m.name)}</button>`).join("") : "";
   if (!home || !home.mine) {
@@ -554,9 +711,11 @@ function buildHomePane(box) {
   }
   // Your own home has small tabs, like the Shop, so each part is short.
   const houseOn = roomInfo && roomInfo.openhouse && roomInfo.openhouse.mine;
+  const ready = (home.goals || []).filter(g => g.done && !g.got).length;      // 🎯 a goal waiting to be collected shows on its tab
   const tabs = `<div class="shop-tabs">` + HOME_TABS.map(([tab, icon, word]) =>
-      `<button data-hometab="${tab}" aria-pressed="${homeTab === tab}"><span>${icon}</span>${word}</button>`).join("") + `</div>`;
+      `<button data-hometab="${tab}" aria-pressed="${homeTab === tab}"><span>${icon}</span>${word}${tab === "goals" && ready ? ` 🎁${ready}` : ""}</button>`).join("") + `</div>`;
   const body = {
+    goals: goalsHtml(home),
     things: doing +
       `<h4>🛋️ Your things</h4>` + Object.keys(furniture).filter(have).map(key =>
         `<button data-furn="${key}" aria-pressed="${!!furnArmed && !furnArmed.piece && furnArmed.key === key}"><canvas data-furnpic="${key}"></canvas>${esc(furniture[key].name)}<small>${outOf(key)} of ${copies(key)} out</small></button>`).join("") +
@@ -565,7 +724,7 @@ function buildHomePane(box) {
       `<h4>🛠️ Make your own furniture</h4>
        <button class="wide" data-drawthing="1"><span>✏️</span>Draw new furniture</button>
        <button class="wide" data-pane="art"><span>🖼️</span>Put a drawing in my home</button>` + thingTiles(),
-    rooms: rooms + (houseOn ? "" : openHouseCard(home)) + visit,
+    rooms: rooms + secretSetHtml(home) + (houseOn ? "" : openHouseCard(home)) + visit,
     look: `<h4>🎨 Walls and floors for the ${esc(room.name.toLowerCase())}</h4>` + [...Object.keys(walls), ...Object.keys(floors)].filter(have).map(key =>
       `<button data-look="${key}" aria-pressed="${room.wall === key || room.floor === key}"><i class="swatch" style="background:${PalHang.lookColour(key)}"></i>${esc(kindOf(key).name)}</button>`).join("") +
       `<button class="wide" data-pane="shop" data-lookshop="1"><span>🛍️</span>More walls and floors in the Shop</button>`,
@@ -1059,11 +1218,11 @@ async function openPipQuest() {
   else if (next.turn || next.fix) prize.push(`🪙 +15`);
   else {
     const giftLeft = Object.entries(S.hang.catalog).some(([k, g]) => !g.class && !g.price && !g.goal && !S.hang.gifts.includes(k));
-    const mem = level && level.memory ? level.memory.length * level.memory_coins : 0;
+    const own = (level && level.ease || []).filter(Boolean), mem = own.reduce((a, n) => a + n, 0);
     prize.push(`🪙 up to ${(S.pay ? S.pay[0] + 3 * S.pay[1] : 50) + mem}`);
     if (giftLeft) prize.push("🎁 a gift box");
     prize.push(`🎮 games pay +${more} more today`);
-    if (level && level.memory && level.memory.length) prize.push(`🧠 ${level.memory.length} line${level.memory.length === 1 ? "" : "s"} from memory`);
+    if (own.length) prize.push(`🧠 ${own.length} line${own.length === 1 ? "" : "s"} to type yourself`);
   }
   const what = next.free ? "Make a show on the Free stage!" : next.fix ? `🐞 Fix the bug in ${esc(next.name)}` : next.turn ? `🎨 Your turn: ${esc(next.name)}` : `💻 ${esc(next.name)}`;
   const job = next.free ? "Use everything you know, with stage toys." : next.fix ? "Pip's code has a bug. Can you find it?" : next.turn ? (level ? fmt(level.remix.ask) : "") : (level ? fmt(level.job) : "");
@@ -1653,7 +1812,8 @@ function walkSpan(x) {
 /** Up or down the stairs ({way: "up"} or "down"), or straight to a room of this home ({room: n}). */
 async function climb(how) {
   const out = await tap("climb", how);
-  if (out && out.error) tipFor(out.error);
+  if (out && out.secret !== undefined) secretAsk(out.secret);
+  else if (out && out.error) tipFor(out.error);
   else if (out && out.ok) {
     PalStage.SFX.play(how.way ? "jump" : "whoosh");
     tipFor(how.way === "up" ? `⬆️ Up the stairs to the ${out.name}!` : how.way === "down" ? `⬇️ Down the stairs to the ${out.name}!` : `🚪 The ${out.name}!`, 4000);
@@ -1676,26 +1836,47 @@ let planOpen = false, planMoving = false, planPicked = null, planAfterBuy = null
 function planSettle(spots) {
   spots = spots.map(s => s.slice());
   for (const column of new Set(spots.map(s => s[0]))) {
-    spots.map((s, n) => [s[1], n]).filter(([, n]) => spots[n][0] === column).sort((a, b) => a[0] - b[0])
-      .forEach(([, n], floor) => { spots[n][1] = floor; });
+    const here = spots.map((s, n) => [s[1], n]).filter(([, n]) => spots[n][0] === column);
+    here.filter(([f]) => f >= 0).sort((a, b) => a[0] - b[0]).forEach(([, n], floor) => { spots[n][1] = floor; });
+    here.filter(([f]) => f < 0).sort((a, b) => b[0] - a[0]).forEach(([, n], floor) => { spots[n][1] = -1 - floor; });     // ⛏️ up under the ground
   }
   const columns = [...new Set(spots.map(s => s[0]))].sort((a, b) => a - b);
   for (const s of spots) s[0] = columns[0] + columns.indexOf(s[0]);
   return spots;
 }
-/** Where every room ends up if room n goes to `at` (swapping with a room there), or null if it can't. */
-function planWith(n, at) {
+// ⛏️ A room that has to stay in the basement (pixel.py HOME_ROOMS "deep"), and whether there is one.
+const planDeep = n => !!(S.hang.rooms[roomInfo.home.rooms[n].kind] || {}).deep;
+const planDug = () => (roomInfo.home.house || [])[2] > 0;
+/** Why rooms at these spots can't make a house, or null: server.py home_plan_problem. */
+function planProblem(spots) {
+  const [cols, most] = roomInfo.home.house || [6, 4], low = planDug() ? -1 : 0, key = s => s.join(","), taken = new Set(spots.map(key));
+  if (spots.some(([c, f]) => c < 0 || c >= cols || f < low || f >= most)) return "That's past the edge of your house.";
+  if (taken.size < spots.length) return "Two rooms can't be in the same spot.";
+  if (spots[0][1]) return "The Living room has the front door, so it stays on the ground.";
+  if (spots.some(([c, f]) => f < 0 && !taken.has(key([c, f + 1])))) return "A room in the basement has to be under a room on the ground.";
+  const ground = spots.filter(s => s[1] === 0).map(s => s[0]).sort((a, b) => a - b);
+  if (ground.some((c, i) => c !== ground[0] + i)) return "Rooms on the ground have to touch each other, side by side.";
+  if (spots.some(([c, f]) => f > 0 && !taken.has(key([c, f - 1])))) return "A room upstairs needs a room under it to stand on.";
+  if (spots.some((s, n) => s[1] >= 0 && planDeep(n))) return "That room is underground. It has to stay in the basement.";
+  return null;
+}
+/** Where every room ends up if room n goes to `at` (swapping with a room there): the spots, or the problem. */
+function planTry(n, at) {
   const spots = roomInfo.home.rooms.map(r => r.at.slice()), other = spots.findIndex(s => s[0] === at[0] && s[1] === at[1]);
   const old = spots[n];
   spots[n] = at.slice();
   if (other >= 0) spots[other] = old;
-  return spots[0][1] ? null : planSettle(spots);
+  if (spots[0][1]) return {problem: "The Living room has the front door, so it stays on the ground."};
+  const settled = planSettle(spots), problem = planProblem(settled);
+  return problem ? {problem} : {spots: settled};
 }
-/** Whether room n can go to the empty spot [c, f]: next to a room on the ground, or on top of one. */
+const planWith = (n, at) => planTry(n, at).spots || null;
+/** Whether room n can go to the empty spot [c, f]: next to a room on the ground, on top of one, or under one in the basement. */
 function planTarget(n, c, f) {
-  const home = roomInfo.home, [cols, floors] = home.house || [6, 4], other = (c2, f2) => { const k = PalHang.roomAtSpot(home, c2, f2); return k >= 0 && k !== n; };
-  if (c < 0 || c >= cols || f < 0 || f >= floors || PalHang.roomAtSpot(home, c, f) >= 0 || (n === 0 && f > 0)) return false;     // the Living room stays on the ground
-  return f ? other(c, f - 1) : other(c - 1, 0) || other(c + 1, 0);
+  const home = roomInfo.home, other = (c2, f2) => { const k = PalHang.roomAtSpot(home, c2, f2); return k >= 0 && k !== n; };
+  if (PalHang.roomAtSpot(home, c, f) >= 0) return false;
+  const near = f > 0 ? other(c, f - 1) : f < 0 ? other(c, f + 1) : other(c - 1, 0) || other(c + 1, 0);
+  return near && !!planWith(n, [c, f]);
 }
 function openPlan(pick = null) {
   if (!atHome() || !roomInfo.home) return;
@@ -1718,11 +1899,12 @@ function paintPlan() {
   // Only the floors in use, and one more to build on, so the rooms come out as big as they can.
   // Only the floors and columns in use, and one more each way to build on, so the rooms come
   // out as big as they can.
-  const [cols, most] = home.house || [6, 4], W = PalStage.W, floors = Math.min(most, Math.max(...home.rooms.map(r => r.at[1])) + 2), row = f => floors - f + 1;
+  const [cols, most, deep = 0] = home.house || [6, 4], W = PalStage.W, floors = Math.min(most, Math.max(...home.rooms.map(r => r.at[1])) + 2), row = f => floors - f + 1;
   const c0 = Math.max(0, Math.min(...home.rooms.map(r => r.at[0])) - 1), c1 = Math.min(cols - 1, Math.max(...home.rooms.map(r => r.at[0])) + 1), col = c => c - c0 + 1;
-  const box = $("planHouse").getBoundingClientRect(), tall = Math.max(40, Math.min(box.height / (floors + .9), box.width / (c1 - c0 + 1) * 9 / 16));
+  const box = $("planHouse").getBoundingClientRect(), tall = Math.max(40, Math.min(box.height / (floors + deep + .9), box.width / (c1 - c0 + 1) * 9 / 16));
   $("planHouse").style.gridTemplateColumns = `repeat(${c1 - c0 + 1}, ${Math.floor(tall * 16 / 9)}px)`;
-  $("planHouse").style.gridTemplateRows = `${Math.floor(tall * .55)}px repeat(${floors}, ${Math.floor(tall)}px) ${Math.floor(tall * .3)}px`;
+  $("planHouse").style.gridTemplateRows = `${Math.floor(tall * .55)}px repeat(${floors + deep}, ${Math.floor(tall)}px) ${Math.floor(tall * .3)}px`;
+  $("planHouse").classList.toggle("dug", deep > 0);      // ⛏️ the ground line goes over the basement, with dirt round it
   if (!home.mine) planMoving = false;
   const picked = planMoving && planPicked !== null ? home.rooms[planPicked] : null;
   $("planTitle").textContent = home.mine ? "🏗️ My house" : `🏠 ${home.name}'s house`;
@@ -1739,10 +1921,12 @@ function paintPlan() {
   html += home.rooms.map((r, n) => {
     const slot = PalHang.slotOf(r), swap = picked && n !== planPicked && !!planWith(planPicked, r.at);
     const icon = (S.hang.rooms[r.kind] || {icon: "🛋️"}).icon;
+    if (r.locked) return `<button class="plan-room plan-secret" data-plan-room="${n}" style="grid-column:${col(r.at[0])};grid-row:${row(r.at[1])}">` +
+      `<b>🔒</b><em>🗝️ ${esc(r.name)}</em></button>`;
     return `<button class="plan-room${n === planPicked && planMoving ? " picked" : ""}${swap ? " target" : ""}" data-plan-room="${n}" style="grid-column:${col(r.at[0])};grid-row:${row(r.at[1])}">` +
       `<canvas data-plan-pic="${slot}"></canvas><em>${icon} ${esc(r.name)}</em>${slot === mySlot ? "<i>📍 You</i>" : counts[slot] ? `<i>👫 ${counts[slot]}</i>` : ""}</button>`;
   }).join("");
-  if (picked) for (let f = 0; f < floors; f++) for (let c = c0; c <= c1; c++) {
+  if (picked) for (let f = -deep; f < floors; f++) for (let c = c0; c <= c1; c++) {
     if (planTarget(planPicked, c, f))
       html += `<button class="plan-spot" data-plan-at="${c},${f}" style="grid-column:${col(c)};grid-row:${row(f)}" aria-label="Put it here">➕</button>`;
   }
@@ -1774,7 +1958,8 @@ $("planHouse").addEventListener("click", e => {
   const n = +room.dataset.planRoom;
   if (!planMoving) { closePlan(); goToRoom(n); return; }
   if (planPicked === null || planPicked === n) { planPicked = planPicked === n ? null : n; PalStage.SFX.play("click"); paintPlan(); return; }
-  if (!planWith(planPicked, roomInfo.home.rooms[n].at)) { PalStage.SFX.play("nope"); tipFor("The Living room has the front door, so it stays on the ground.", 5000); return; }
+  const tried = planTry(planPicked, roomInfo.home.rooms[n].at);
+  if (tried.problem) { PalStage.SFX.play("nope"); tipFor(tried.problem, 5000); return; }
   movePlan(planPicked, roomInfo.home.rooms[n].at);
 });
 function walkTo(x, y) {
@@ -1871,6 +2056,8 @@ $("roomButtons").addEventListener("click", e => {
   if (pick("mystery")) { mysteryBox(); return; }
   if (pick("shoptab")) { shopTab = pick("shoptab"); buyArmed = null; buildRoomButtons(); $("roomButtons").scrollTop = 0; return; }
   if (pick("hometab")) { homeTab = pick("hometab"); buildRoomButtons(); $("roomButtons").scrollTop = 0; return; }
+  if (pick("goal")) { claimGoal(pick("goal")); return; }
+  if (pick("secret-off")) { secretSet(""); return; }
   if (furnArmed && furnArmed.piece && (pick("paint") || pick("size") || pick("flip"))) {
     const held = roomInfo.home.items.find(i => i.id === furnArmed.piece);
     if (!held) return;
@@ -2059,6 +2246,10 @@ $("roomCanvas").addEventListener("click", async e => {
   if (atHome() && PalHang.doorAt(roomInfo.home, x, y)) { goHome("out"); return; }
   const stairs = atHome() && PalHang.stairsAt(roomInfo.home, x, y);
   if (stairs) { climb({way: stairs}); return; }
+  const secret = atHome() ? PalHang.secretAt(roomInfo.home, x, y) : -1;
+  if (secret >= 0) { secretAsk(secret); return; }
+  const dirt = atHome() && PalHang.digAt(roomInfo.home, x, y);
+  if (dirt) { dig(dirt); return; }
   const chestHere = !atHome() && PalHang.chestAt(roomStage.state.places, x, depth, S.hang.chests);
   chestWanted = chestHere ? chestHere.place : null;     // a click on a chest asks for it; a click anywhere else walks past chests
   const pier = !atHome() && PalHang.fishAt(roomStage.state.places, x, y);

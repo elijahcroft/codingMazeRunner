@@ -85,6 +85,7 @@ No installing anything — this uses only the Python standard library.
 """
 
 import ast
+import functools
 import json
 import math
 import os
@@ -5945,7 +5946,7 @@ def pixel_entry(p):
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
                        ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
-                       ("paintings", []), ("paint_news", []), ("market_news", [])):     # 🐾 everyone starts with one free egg
+                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {})):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "coins" not in entry:        # coins came later: pay for the stars and gems already earned
         firsts = sum(1 for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY and stars[0])
@@ -5980,7 +5981,7 @@ def pixel_firsts(entry):
     return sum(1 for key in pixel.LEVEL_ORDER if (entry["solved"].get(key) or [False])[0])
 
 
-def pixel_online_touch(p, view, mission="", now=None):
+def pixel_online_touch(p, view, mission="", now=None, lines=0):
     """A page said hello: start (or keep) the clocks the Needs you card reads."""
     now = time.time() if now is None else now
     firsts = pixel_firsts(pixel_entry(p))
@@ -5991,6 +5992,7 @@ def pixel_online_touch(p, view, mission="", now=None):
         on["firsts"], on["firsts_since"] = firsts, now
     on["seen"], on["view"] = now, view if view in ONLINE_VIEWS else ""
     on["mission"] = mission if mission in pixel.LEVEL_BY_KEY else ""
+    on["free"], on["lines"] = mission == "free", lines
 
 
 def pixel_need(p, row, now=None):
@@ -6220,31 +6222,44 @@ def home_of(entry):
 
 # ---- 🏗️ The house plan: where each room stands in the dollhouse (pixel.HOUSE_W) ---------
 def room_slot(room):
-    """A room's spot as one number: the screens of a home are laid out a floor at a time."""
+    """A room's spot as one number: the screens of a home are laid out a floor at a time,
+    from the ground up, and then the ⛏️ basement floor."""
     column, floor = room["at"]
-    return floor * pixel.HOUSE_W + column
+    return (floor if floor >= 0 else pixel.HOUSE_H - 1 - floor) * pixel.HOUSE_W + column
 
 
-def home_plan_problem(spots):
+def home_plan_rules(rooms):
+    """What the house plan needs to know about these rooms: whether the home has a ⛏️
+    basement to put rooms in ("dug"), and which rooms have to stay down there ("deep")."""
+    deep = [n for n, room in enumerate(rooms) if pixel.HOME_ROOMS.get(room.get("key"), {}).get("deep")]
+    return {"dug": bool(deep), "deep": deep}
+
+
+def home_plan_problem(spots, dug=False, deep=()):
     """Why rooms at these spots ([column, floor] each, the Living room first) can't make a
-    home, in words for a child. None when they can."""
-    taken = set()
+    home, in words for a child. None when they can. With `dug`, rooms can go down to
+    floor -HOUSE_DEEP, and the rooms numbered in `deep` must."""
+    taken, low = set(), -pixel.HOUSE_DEEP if dug else 0
     for spot in spots:
         if not (isinstance(spot, (list, tuple)) and len(spot) == 2 and all(type(v) is int for v in spot)):
             return "bad"
         column, floor = spot
-        if not (0 <= column < pixel.HOUSE_W and 0 <= floor < pixel.HOUSE_H):
+        if not (0 <= column < pixel.HOUSE_W and low <= floor < pixel.HOUSE_H):
             return "That's past the edge of your house."
         if (column, floor) in taken:
             return "Two rooms can't be in the same spot."
         taken.add((column, floor))
     if spots[0][1] != 0:
         return "The Living room has the front door, so it stays on the ground."
+    if any(floor < 0 and (column, floor + 1) not in taken for column, floor in taken):
+        return "A room in the basement has to be under a room on the ground."
     ground = sorted(column for column, floor in taken if floor == 0)
     if ground != list(range(ground[0], ground[0] + len(ground))):
         return "Rooms on the ground have to touch each other, side by side."
-    if any(floor and (column, floor - 1) not in taken for column, floor in taken):
+    if any(floor > 0 and (column, floor - 1) not in taken for column, floor in taken):
         return "A room upstairs needs a room under it to stand on."
+    if any(n < len(spots) and spots[n][1] >= 0 for n in deep):
+        return "That room is underground. It has to stay in the basement."
     return None
 
 
@@ -6254,25 +6269,32 @@ def home_plan_settle(spots):
     Returns the spots the rooms end up in."""
     spots = [list(spot) for spot in spots]
     for column in {column for column, floor in spots}:
-        stack = sorted((floor, n) for n, (c, floor) in enumerate(spots) if c == column)
+        stack = sorted((floor, n) for n, (c, floor) in enumerate(spots) if c == column and floor >= 0)
         for floor, (_, n) in enumerate(stack):
             spots[n][1] = floor
-    columns = sorted({column for column, floor in spots})
+        under = sorted(((floor, n) for n, (c, floor) in enumerate(spots) if c == column and floor < 0), reverse=True)
+        for floor, (_, n) in enumerate(under):          # ⛏️ the basement: rooms go up, as close under the ground as they can
+            spots[n][1] = -1 - floor
+    columns = sorted({column for column, floor in spots})      # a basement room keeps its column, roof or not
     slide = {column: columns[0] + i for i, column in enumerate(columns)}
     for spot in spots:
         spot[0] = slide[spot[0]]
     return spots
 
 
-def home_free_spot(spots, above=None):
+def home_free_spot(spots, above=None, dug=False, deep=False):
     """Where a new room goes when it's built: on top of `above` if asked and there's room,
-    else on the ground at the right end, then the left end, then upstairs, lowest first."""
+    else on the ground at the right end, then the left end, then upstairs, lowest first,
+    then in the basement if there is one. A `deep` room only goes in the basement, under
+    the Living room if it can."""
     taken = {tuple(spot) for spot in spots}
     ground = [column for column, floor in taken if floor == 0] or [-1]
-    tries = ([(above[0], above[1] + 1)] if above else []) + [(max(ground) + 1, 0), (min(ground) - 1, 0)] + \
-            [(column, floor) for floor in range(1, pixel.HOUSE_H) for column in range(pixel.HOUSE_W) if (column, floor - 1) in taken]
+    under = [(column, -1) for column in sorted(ground, key=lambda c: (c != spots[0][0], c))]
+    tries = under if deep else ([(above[0], above[1] + 1)] if above else []) + [(max(ground) + 1, 0), (min(ground) - 1, 0)] + \
+            [(column, floor) for floor in range(1, pixel.HOUSE_H) for column in range(pixel.HOUSE_W) if (column, floor - 1) in taken] + \
+            (under if dug else [])
     for column, floor in tries:
-        if (column, floor) not in taken and not home_plan_problem(list(spots) + [[column, floor]]):
+        if (column, floor) not in taken and not home_plan_problem(list(spots) + [[column, floor]], dug):
             return [column, floor]
     return None
 
@@ -6282,16 +6304,17 @@ def home_plan_fill(home):
     as that row on the ground, going upstairs once the ground is full; the Treetop starts on
     top of the Treehouse."""
     rooms = home_rooms(home)
-    if not home_plan_problem([r.get("at") for r in rooms]):
+    rules = home_plan_rules(rooms)
+    if not home_plan_problem([r.get("at") for r in rooms], **rules):
         return
     spots = []
     for n, room in enumerate(rooms):
         at = room.get("at")
-        if n and at and not home_plan_problem(spots + [at]):
+        if n and at and not home_plan_problem(spots + [at], rules["dug"], [k for k in rules["deep"] if k <= n]):
             spots.append(list(at))
             continue
         tree = next((r for r in rooms[:n] if r.get("key") == "r_tree"), None) if room.get("key") == "r_treetop" else None
-        spots.append([0, 0] if not n else home_free_spot(spots, tree and tree["at"]))
+        spots.append([0, 0] if not n else home_free_spot(spots, tree and tree["at"], rules["dug"], n in rules["deep"]))
         room["at"] = spots[-1]
     for room, spot in zip(rooms, spots):
         room["at"] = spot
@@ -6308,11 +6331,12 @@ def room_left(home, n):
     return room_slot(home_rooms(home)[n]) * pixel.PLACE_W
 
 
-def home_run(home, x):
+def home_run(home, x, shut=()):
     """The rooms side by side on the floor at x, as (first screen, last screen): a pal walks
-    from one to the next through the doorways."""
-    taken = {room_slot(room) for room in home_rooms(home)}
+    from one to the next through the doorways. The screens in `shut` are 🗝️ locked rooms:
+    a pal stops at their door, unless it's in one already."""
     slot = int(x // pixel.PLACE_W)
+    taken = {room_slot(room) for room in home_rooms(home)} - (set(shut) - {slot})
     if slot not in taken:
         slot = room_slot(home)
     floor, first, last = slot // pixel.HOUSE_W, slot, slot
@@ -6363,7 +6387,8 @@ def room_span(spot):
     on the floor it's on. Stairs go between floors."""
     owner = home_owner(spot["loc"]) if spot["loc"] else None
     if owner:
-        first, last = home_run(home_of(pixel_entry(owner)), spot["x"])
+        home = home_of(pixel_entry(owner))
+        first, last = home_run(home, spot["x"], [room_slot(r) for r in secret_shut(home, owner, spot)])
         return first * pixel.PLACE_W + 8, (last + 1) * pixel.PLACE_W - 8
     return 8, room_width(spot) - 8
 
@@ -6379,6 +6404,8 @@ def room_climb(spot, data):
     rooms, n = home_rooms(home), data.get("room")
     here = home_room_at(home, spot["x"])
     floor_was = rooms[here if here is not None else 0]["at"][1]
+    if type(n) is int and 0 <= n < len(rooms) and rooms[n] in secret_shut(home, owner, spot):
+        return {"error": "🗝️ The Secret room is locked! Type the password to go in.", "secret": n}
     if type(n) is int and 0 <= n < len(rooms):
         to, x, y = n, room_left(home, n) + pixel.PLACE_W // 2, .45
     else:
@@ -6387,7 +6414,9 @@ def room_climb(spot, data):
         to = next((k for k, r in enumerate(rooms) if r["at"] == [column, floor + (1 if up else -1)]), None)
         if to is None:
             return {"error": "There are no stairs that way."}
-        stairs = pixel.STAIRS_X[(floor if up else floor - 1) % 2]      # the same stairs, seen from the top or the bottom
+        if rooms[to] in secret_shut(home, owner, spot):
+            return {"error": "🗝️ The Secret room is locked! Type the password to go in.", "secret": to}
+        stairs = pixel.stairs_x(floor if up else floor - 1)      # the same stairs, seen from the top or the bottom
         x, y = room_left(home, to) + stairs + (30 if stairs < pixel.PLACE_W // 2 else -30), .2
     spot["x"], spot["y"], spot["rest"] = x, y, None
     spot.pop("bite", None)
@@ -6406,7 +6435,8 @@ def room_plan(p, spot, data):
     rooms, n, at = home_rooms(home), data.get("room"), data.get("at")
     if type(n) is not int or not 0 <= n < len(rooms) or not isinstance(at, list) or len(at) != 2 or any(type(v) is not int for v in at):
         return {"error": "bad"}
-    if not (0 <= at[0] < pixel.HOUSE_W and 0 <= at[1] < pixel.HOUSE_H):
+    rules = home_plan_rules(rooms)
+    if not (0 <= at[0] < pixel.HOUSE_W and (-pixel.HOUSE_DEEP if rules["dug"] else 0) <= at[1] < pixel.HOUSE_H):
         return {"error": "That's past the edge of your house."}
     spots = [list(room["at"]) for room in rooms]
     other = next((k for k, spot_ in enumerate(spots) if spot_ == at), None)
@@ -6416,9 +6446,9 @@ def room_plan(p, spot, data):
     if spots[0][1]:
         return {"error": "The Living room has the front door, so it stays on the ground."}
     spots = home_plan_settle(spots)
-    if home_plan_problem(spots):
-        return {"error": home_plan_problem(spots)}
-    moves = {room_slot(room): spot_[1] * pixel.HOUSE_W + spot_[0] for room, spot_ in zip(rooms, spots)}
+    if home_plan_problem(spots, **rules):
+        return {"error": home_plan_problem(spots, **rules)}
+    moves = {room_slot(room): room_slot({"at": spot_}) for room, spot_ in zip(rooms, spots)}
     for room, spot_ in zip(rooms, spots):
         room["at"] = spot_
     for s in pixel_room["here"].values():
@@ -6429,6 +6459,152 @@ def room_plan(p, spot, data):
     room_event("home", loc=home["id"])
     pixel_save_soon()
     return {"ok": True}
+
+
+# ---- 🗝️ The Secret room: its owner can give it a password, and friends have to type it ------
+def secret_word(text):
+    """A password as it's checked: small letters, no spaces at the ends or doubled."""
+    return " ".join(str(text).lower().split())
+
+
+def spot_player(spot):
+    return players.get(next((pid for pid, s in pixel_room["here"].items() if s is spot), None))
+
+
+def secret_shut(home, owner, spot):
+    """The rooms of a home that are 🗝️ locked for this pal: a Secret room with a password,
+    unless it's the owner's own, or the pal typed the password while in the Hang out."""
+    if not spot or spot_player(spot) is owner:
+        return []
+    return [r for r in home["rooms"] if r.get("password") and r["id"] not in spot.get("keys", [])]
+
+
+def room_secret(p, spot, data):
+    """🗝️ The owner sets (or with "" takes off) the Secret room's password. A friend in the
+    home types it ("try") to go in. Right, and the room stays open to them while they're here."""
+    secret_room = lambda home: next((r for r in home["rooms"] if r["key"] == "r_secret"), None)
+    word = data.get("password")
+    if not isinstance(word, str) or len(word) > pixel.SECRET_MAX:
+        return {"error": f"A password can be up to {pixel.SECRET_MAX} letters long."}
+    if not data.get("try"):
+        home = home_of(pixel_entry(p))
+        room = secret_room(home)
+        if not room:
+            return {"error": "Build a 🗝️ Secret room first. It's in the 🛍️ Shop, under 🔨 Rooms."}
+        room["password"] = secret_word(word)
+        if not room["password"]:
+            room.pop("password")
+        room_event("home", loc=home["id"])
+        pixel_save_soon()
+        return {"ok": True, "password": room.get("password", "")}
+    owner = home_owner(spot["loc"]) if spot["loc"] else None
+    room = owner and secret_room(home_of(pixel_entry(owner)))
+    if not room or owner is p:
+        return {"error": "bad"}
+    tries = [t for t in spot.get("secret_tries", []) if t > time.time() - 60]
+    if len(tries) >= pixel.SECRET_TRIES:
+        return {"error": "🤫 Too many guesses! Wait a minute, or ask your friend for the password."}
+    if room.get("password") and secret_word(word) != room["password"]:
+        spot["secret_tries"] = tries + [time.time()]
+        return {"error": f"🤫 That's not it! Ask {hang_name(owner)} for the password."}
+    spot.setdefault("keys", []).append(room["id"])
+    rooms = home_rooms(home_of(pixel_entry(owner)))
+    went = room_climb(spot, {"room": rooms.index(room)})
+    room_event("fx", loc=spot["loc"], seat=spot["seat"], name="stars", x=spot["x"])
+    room_event("home", loc=spot["loc"])         # their screen gets the room without its lock
+    return dict(went, opened=True)
+
+
+# ---- ⛏️ Digging in the Basement, and 🎯 the Home goals book ------------------------------
+def dig_today(entry):
+    """[day, digs so far that day]."""
+    day = entry["dig_day"]
+    if day[0] != pixel_day_name():
+        day[:] = [pixel_day_name(), 0]
+    return day
+
+
+def dig_finds(entry):
+    return [key for key in pixel.DIG_FINDS if key in entry["stuff"]]
+
+
+def room_dig(p, spot):
+    """⛏️ Digs at the dirt wall in your own Basement, DIG_DAY times a day. Something new goes
+    into your things to put out. One you have already: the spade digs once more, and if that's
+    one you have too, it pays a few coins."""
+    entry = pixel_entry(p)
+    home = home_of(entry)
+    n = home_room_at(home, spot["x"]) if spot["loc"] == home["id"] else None
+    if n is None or home_rooms(home)[n].get("key") != "r_basement":
+        return {"error": "Dig at the dirt wall in your own ⛏️ Basement."}
+    day = dig_today(entry)
+    if day[1] >= pixel.DIG_DAY:
+        return {"error": f"Your spade needs a rest! You can dig {pixel.DIG_DAY} times a day. Come back tomorrow. ⛏️"}
+    day[1] += 1
+    entry["digs"] += 1
+    keys, odds = list(pixel.DIG_FINDS), [odds for _, odds in pixel.DIG_FINDS.values()]
+    find = random.choices(keys, odds)[0]
+    if find in entry["stuff"]:
+        find = random.choices(keys, odds)[0]
+    new = find not in entry["stuff"]
+    coins = 0
+    if new:
+        entry["stuff"].append(find)
+    else:
+        coins = pixel_pay(p, pixel.DIG_COINS)
+    found = len(dig_finds(entry))
+    if new and found == len(pixel.DIG_FINDS):
+        pixel_feed_add(f"🦕 {hang_name(p)} dug up every treasure there is!")
+    room_event("fx", loc=spot["loc"], seat=spot["seat"], name="stars" if new else "confetti", x=spot["x"])
+    room_event("home", loc=home["id"])
+    pixel_save_soon()
+    return {"ok": True, "key": find, "name": pixel.FURNITURE[find]["name"], "icon": pixel.DIG_FINDS[find][0], "new": new, "coins": coins,
+            "found": found, "of": len(pixel.DIG_FINDS), "left": pixel.DIG_DAY - day[1], "coins_now": entry["coins"], "stuff": entry["stuff"]}
+
+
+def home_goal_counts(entry):
+    """How far a home has got with each thing the 🎯 Home goals book counts (pixel.HOME_GOALS)."""
+    home = home_of(entry)
+    rooms = home_rooms(home)
+    return {"things": home_things(home), "fullest": max(len(r["items"]) for r in rooms),
+            "art": sum(len(r["art"]) + sum(1 for i in r["items"] if i.get("pic")) for r in rooms),
+            "rooms": len(home["rooms"]), "upstairs": sum(r["at"][1] > 0 for r in rooms),
+            "deep": int(home_plan_rules(rooms)["dug"]), "digs": entry["digs"], "finds": len(dig_finds(entry)),
+            "hearts": len(home["hearts"]), "level": home["level"],
+            "dreams": sum(key in entry["stuff"] for key, item in pixel.FURNITURE.items() if item.get("dream"))}
+
+
+GOAL_ALL = {"rooms": len(pixel.HOME_ROOMS), "finds": len(pixel.DIG_FINDS)}      # a goal of None: every one there is
+
+
+def home_goals_view(entry):
+    """The 🎯 Home goals book: each goal, how far along it is, and whether its coins are collected."""
+    counts, prizes = home_goal_counts(entry), {item["goal"]: key for key, item in pixel.FURNITURE.items() if item.get("goal")}
+    out = []
+    for key, icon, words, what, need, coins in pixel.HOME_GOALS:
+        need = need or GOAL_ALL[what]
+        out.append({"key": key, "icon": icon, "words": words, "have": min(counts[what], need), "need": need, "coins": coins,
+                    "prize": prizes.get(key), "done": counts[what] >= need, "got": key in entry["goals"]})
+    return out
+
+
+def room_goal(p, key):
+    """🎯 Collects a finished goal's coins (and its prize, if it has one). Once each."""
+    entry = pixel_entry(p)
+    goal = next((g for g in home_goals_view(entry) if g["key"] == key), None)
+    if not goal:
+        return {"error": "bad"}
+    if goal["got"]:
+        return {"error": "You got this one already! 🎉"}
+    if not goal["done"]:
+        return {"error": f"Not yet! {goal['words']}: {goal['have']} of {goal['need']}."}
+    entry["goals"].append(key)
+    coins = pixel_pay(p, goal["coins"], play=False)
+    if goal["prize"] and goal["prize"] not in entry["stuff"]:
+        entry["stuff"].append(goal["prize"])
+    pixel_save_soon()
+    return {"ok": True, "coins": coins, "coins_now": entry["coins"], "prize": goal["prize"], "stuff": entry["stuff"],
+            "goals": home_goals_view(entry)}
 
 
 def home_owner(number):
@@ -6843,7 +7019,7 @@ def pixel_state(p):
                      "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM,
                      "pet_steps": pixel.PET_LOVE_STEPS, "collars": entry["collars"], "collar_kinds": pixel.PET_COLLARS, "chapter_eggs": pixel.CHAPTER_EGGS, "pet_love_day": pixel.PET_LOVE_DAY, "today": pixel_day_name(), "daily": daily_view(entry), "wish": entry.get("wish"),
                      "shop_nudge": pixel_shop_nudge(entry),
-                     "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES,
+                     "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES, "dig": {"finds": pixel.DIG_FINDS, "day": pixel.DIG_DAY}, "secret_max": pixel.SECRET_MAX,
                      "paintings": paintings_out(p), "paint": paint_kit()}}
 
 
@@ -6859,11 +7035,12 @@ def pixel_level(entry, key):
             "python": sorted({w for x in pixel.LEVELS[:pixel.LEVEL_ORDER.index(key) + 1] for w in x["python"]}),
             "fresh_python": lv["python"], "number": lv["chapter"],
             "code": entry["code"].get(key, ""), "coach": lv["coach"], "build": lv.get("build", False),
-            "memory": pixel_memory_lines(entry, key), "memory_coins": pixel.MEMORY_COINS,
+            "ease": pixel_ease(entry, key),
             "remix": {"ask": lv["remix"][0], "hint": lv["remix"][2], "done": key in entry["remixed"],
                       "coins": pixel.REMIX_COINS},
             "fix": None if not lv["fix"] else
                    {"ask": lv["fix"][0], "code": lv["fix"][1], "hint": lv["fix"][3], "done": key in entry["fixed"],
+                    "where": pixel_fix_lines(key),
                     "coins": pixel.FIX_COINS},
             "guess": None if not lv["guess"] or key in entry["guessed"] else
                      {"ask": lv["guess"][0], "choices": lv["guess"][1], "coins": pixel.GUESS_COINS}}
@@ -6884,15 +7061,20 @@ def pixel_mastered(entry, key):
             and (not lv["fix"] or key in entry["fixed"]))
 
 
-def pixel_memory_lines(entry, key):
-    """🧠 The lines of this mission's guide the student types from memory."""
+def pixel_ease(entry, key):
+    """🪜 The step each line of this mission's guide starts at: 0 is every key, 3 is from memory."""
     if pixel_class.get("memory_off"):
-        return []
+        return [0] * len(pixel.LEVEL_BY_KEY[key]["coach"])
     finished = [k for k, stars in entry["solved"].items() if (stars or [False])[0]]
-    return pixel.memory_lines(key, finished)
+    return pixel.ease_steps(key, finished, entry["ease"])
 
 
-def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
+@functools.lru_cache(None)
+def pixel_fix_lines(key):
+    return pixel.fix_lines(key)
+
+
+def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     """Keep a mission run: the best stars, any badges, and on a first finish
     a gift, some of the class's party meter, and maybe the Hang out."""
     entry = pixel_entry(p)
@@ -6902,6 +7084,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
     entry["runs"][key] = entry["runs"].get(key, 0) + 1
     before = pixel_stars(entry)
     needed = pixel_hang_needs(entry)
+    steps = pixel_ease(entry, key)
+    eased = pixel.ease_clean(steps, eased)
     old = entry["solved"].get(key, [False] * 3)
     was_mastered = pixel_mastered(entry, key)
     entry["solved"][key] = [a or b for a, b in zip(old, out["stars"])]
@@ -6918,6 +7102,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
         entry["misses"][key] = entry["misses"].get(key, 0) + 1
     else:
         entry["misses"].pop(key, None)
+        pixel.ease_after(key, steps, eased, entry["ease"])
         pixel_badge(p, "first", earned)
         if pixel.LEVEL_BY_KEY[key]["chapter"] >= 1 and "for i in" in code:
             pixel_badge(p, "loop", earned)
@@ -6937,10 +7122,12 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
             if ch["key"] not in day["chapters"]:
                 day["chapters"].append(ch["key"])
             day["first_chapter"].setdefault(ch["key"], p["id"])
-        # 🧠 Lines typed from memory on the way to a first finish (the page counts them; never
-        # more than the guide has).
-        if type(memory) is int and memory > 0 and pixel_memory_lines(entry, key):
-            rewards["memory"] = min(memory, len(pixel_memory_lines(entry, key)))
+        # 🪜 Lines typed without the keys on the way to a first finish, and how many of them from memory.
+        typed = [done for done in eased if done]
+        if typed:
+            rewards["typed"], rewards["typed_coins"] = len(typed), sum(typed)
+        if pixel.EASE_TOP in typed:
+            rewards["memory"] = typed.count(pixel.EASE_TOP)
             entry["memory"] = entry.get("memory", 0) + rewards["memory"]
             kid["memory"] = kid.get("memory", 0) + rewards["memory"]
             day["memory"] = day.get("memory", 0) + rewards["memory"]
@@ -7020,7 +7207,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
     kid["stars"] += gained
     pay = (pixel.COINS_STAR * gained + (pixel.COINS_FIRST if first else 0)
            + (pixel.REMIX_COINS if remixed else 0) + (pixel.GUESS_COINS if right else 0)
-           + (pixel.FIX_COINS if fixed else 0) + pixel.MEMORY_COINS * rewards.get("memory", 0)
+           + (pixel.FIX_COINS if fixed else 0) + rewards.get("typed_coins", 0)
            + (pixel.MASTER_COINS if mastered else 0))
     if pay and random.random() < pixel.LUCKY_CHANCE:
         pay *= 2
@@ -8575,7 +8762,7 @@ def room_set(on):
 DOING = {"wave": "👋 Waving", "dance": "💃 Dancing", "jump": "🦘 Jumping", "cheer": "🎉 Cheering", "spin": "🌀 Spinning", "nap": "😴 Napping",
          "say": "💬 Talking", "fx": "✨ Making a party", "toy": "🎈 Playing", "fish": "🎣 Fishing", "mymove": "🌟 Doing their My Move",
          "perform": "🎤 Doing their show",
-         "buy": "🛍️ Shopping", "wish": "🛍️ Shopping", "furnish": "🛋️ Decorating", "unfurnish": "🛋️ Decorating", "style": "🛋️ Decorating", "look": "🎨 Painting the walls",
+         "buy": "🛍️ Shopping", "wish": "🛍️ Shopping", "dig": "⛏️ Digging for treasure", "secret": "🗝️ At a secret door", "goal": "🎯 Home goals", "furnish": "🛋️ Decorating", "unfurnish": "🛋️ Decorating", "style": "🛋️ Decorating", "look": "🎨 Painting the walls",
          "place": "🖼️ Showing a drawing", "find": "💎 Found a gem!", "five": "🙌 High-fiving", "walk": "🚶 Exploring", "go": "🚶 Exploring",
          "catch": "🌠 Catching stars", "home": "🚪 Moving house to house", "chest": "🧰 Coding a chest open",
          "wedding": "💒 At a wedding", "wedding_pick": "💒 At a wedding", "birthday": "🎂 At a birthday party"}
@@ -8713,7 +8900,7 @@ def room_view(p, after, watch=0):
     rooms = home_rooms(owned) if owner else []
     slots = {room_slot(r) for r in rooms}
     out = {"open": room["open"], "words": room["words"], "seq": room["seq"], "you": spot["seat"] if spot else None,
-           "meter": hang_view(), "places": ["home" if n in slots else "" for n in range(pixel.HOUSE_W * pixel.HOUSE_H)] if owner else hang_places(), "game": game_view(spot["seat"] if spot else None),
+           "meter": hang_view(), "places": ["home" if n in slots else "" for n in range(pixel.HOUSE_SLOTS)] if owner else hang_places(), "game": game_view(spot["seat"] if spot else None),
            "wedding": wedding_view() if not loc else None, "birthday": birthday_view(),
            "cover": [] if loc else GAME_COVER, "home": home_view(owner, p) if owner else None, "world": hang_places(),
            "people": [room_person(s) for s in room["here"].values()], "loc": loc,
@@ -8800,7 +8987,7 @@ def pixel_play_today(entry):
 def room_width(spot):
     """How wide the place this pal is in is: a home is one screen for each room."""
     owner = home_owner(spot["loc"]) if spot["loc"] else None
-    return pixel.PLACE_W * pixel.HOUSE_W * pixel.HOUSE_H if owner else pixel.PLACE_W if spot["loc"] else hang_width()
+    return pixel.PLACE_W * pixel.HOUSE_SLOTS if owner else pixel.PLACE_W if spot["loc"] else hang_width()
 
 
 # ---- Homes: a room of your own, which friends can visit ---------------------------------
@@ -8809,19 +8996,24 @@ def home_view(owner, p):
     entry = pixel_entry(owner)
     home = home_of(entry)
     rooms, points = home_rooms(home), home_points(entry)
+    shut = secret_shut(home, owner, pixel_room["here"].get(p["id"]) if p else None)     # 🗝️ for this visitor
     level = max(home["level"], pixel.home_level(points))     # a level, once reached, is kept
     after = pixel.HOME_LEVELS[level + 1] if level + 1 < len(pixel.HOME_LEVELS) else None
     out = {"name": hang_name(owner), "mine": owner is p,
-           "rooms": [{"kind": room_kind(r), "name": room_name(r), "wall": r["wall"], "floor": r["floor"], "at": r["at"]} for r in rooms],
+           "rooms": [dict({"kind": room_kind(r), "name": room_name(r), "wall": r["wall"], "floor": r["floor"], "at": r["at"]},
+                          **({"locked": True} if r in shut else {}), **({"password": r["password"]} if owner is p and r.get("password") else {}))
+                     for r in rooms],
            "items": [dict(i, x=i["x"] + room_left(home, n), **({"coded": True} if made_code(entry, i["key"]) else {}))
                      for n, r in enumerate(rooms) for i in r["items"]],
-           "house": [pixel.HOUSE_W, pixel.HOUSE_H],
+           "house": [pixel.HOUSE_W, pixel.HOUSE_H, pixel.HOUSE_DEEP if home_plan_rules(rooms)["dug"] else 0],
            "more": len(home["rooms"]) < len(pixel.HOME_ROOMS), "points": points, "level": level, "next": after and after[1],
            "things": home_things(home),
            "hearts": len(home["hearts"]), "hearted": bool(p) and p["id"] in home["hearts"],
            "pets": home_pets(owner, entry, len(rooms))}
     if owner is p:
         out["house_cool"] = max(0, math.ceil(entry.get("openhouse_cool", 0) - time.time()))
+        out["goals"] = home_goals_view(entry)
+        out["digs_left"] = pixel.DIG_DAY - dig_today(entry)[1]
     return out
 
 
@@ -8917,7 +9109,7 @@ def room_furnish(p, spot, data):
             else:
                 item[key] = value
     else:
-        x, y = room_number(data.get("x"), 16, pixel.PLACE_W * pixel.HOUSE_W * pixel.HOUSE_H - 16), room_number(data.get("y"), 0, 1)
+        x, y = room_number(data.get("x"), 16, pixel.PLACE_W * pixel.HOUSE_SLOTS - 16), room_number(data.get("y"), 0, 1)
         n = home_room_at(home, x) if x is not None else None
         if n is None or y is None:
             return {"error": "bad"}
@@ -8975,6 +9167,9 @@ def room_buy(p, key):
     entry, item = pixel_entry(p), pixel.SHOP.get(key)
     if not item or key in entry["gifts"] or item["kind"] != "furniture" and key in entry["stuff"]:
         return {"error": "bad"}
+    if item.get("needs") and item["needs"] not in entry["stuff"]:
+        need = pixel.HOME_ROOMS[item["needs"]]
+        return {"error": f"{item['name']} is underground! Build a {need['icon']} {need['name']} first."}
     if entry["coins"] < item["price"]:
         return {"error": f"You need {item['price'] - entry['coins']} more coins. A coding mission pays the most!"}
     entry["coins"] -= item["price"]
@@ -8984,9 +9179,12 @@ def room_buy(p, key):
     grew = None
     if item["kind"] == "room":
         home = home_of(entry)       # builds it now, so it has its number and its own look
-        pixel_feed_add(f"🔨 {hang_name(p)} built a {item['name'].lower()} onto their home!")
+        pixel_feed_add(f"⛏️ {hang_name(p)} dug a basement under their home!" if key == "r_basement" else
+                       f"🔨 {hang_name(p)} built a {item['name'].lower()} onto their home!")
         room_event("home", loc=home["id"])      # the home gets longer
         grew = home_grow(p)
+    if item.get("dream"):
+        pixel_feed_add(f"🌟 {hang_name(p)} saved up for a {item['name'].lower()}!")
     pixel_save_soon()
     out = {"ok": True, "coins": entry["coins"], "gifts": pixel_owned(entry), "stuff": entry["stuff"]}
     return dict(out, grew=grew) if grew else out
@@ -11201,6 +11399,12 @@ def room_do(p, data):
         return room_climb(spot, data)
     elif what == "plan":
         return room_plan(p, spot, data)
+    elif what == "dig":
+        return room_dig(p, spot)
+    elif what == "secret":
+        return room_secret(p, spot, data)
+    elif what == "goal":
+        return room_goal(p, data.get("key"))
     elif what == "walk":
         x, y = room_number(data.get("x"), *room_span(spot)), room_number(data.get("y"), 0, 1)
         if x is None or y is None:
@@ -11664,6 +11868,106 @@ def pixel_overview():
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
 
+# ---- 💻 The projector's board: everyone who is here, and their newest shows -------
+# In memory only. It cheers and never shames: no errors, no misses and no tries that
+# went wrong are sent, only that the code ran. A hidden name stays hidden.
+pixel_shows = {"n": 0, "list": [], "ran": {}}     # list: the newest show of each student. ran: id -> the last time they pressed Show time!
+SHOWS_KEPT = 16
+SHOW_STEPS_MAX = 120
+SHOW_STRING = re.compile(r"""#.*|f?"(?:[^"\\]|\\.)*"|f?'(?:[^'\\]|\\.)*'""")
+# Every string and # note the missions teach with. Those are fine on the projector.
+SHOW_KNOWN = {m for lv in pixel.LEVELS
+              for text in (lv["reference"], *lv["hints"], *(line for line, _ in lv["coach"]), lv["remix"][2], (lv["fix"] or ("", ""))[1])
+              for m in SHOW_STRING.findall(text)} | \
+             {f'"{w}"' for w in (*pixel.ROOM_SAYS, *pixel.SCENES, *pixel.SOUNDS, *pixel.FRIENDS, *pixel.PROPS)}
+
+
+def pixel_show_code(code):
+    """(the code for the projector, whether any words were covered up), or None when it shouldn't go up.
+    Words a student typed follow the Hang out's rule: they show only when the teacher lets students type
+    their own. Until then they read "..." and the code around them still shows."""
+    covered = False
+
+    def words(m):
+        nonlocal covered
+        text = m.group()
+        if text.replace("'", '"') in SHOW_KNOWN or text in SHOW_KNOWN or (pixel_room["words"] and pixel.made_name_ok(text)):
+            return text
+        covered = True
+        return "# ..." if text[0] == "#" else '"..."'
+
+    out = SHOW_STRING.sub(words, code)
+    if not all(pixel.made_name_ok(line) for line in out.split("\n")):     # names of variables and functions
+        return None
+    return out, covered
+
+
+def pixel_show_add(p, key, code, out, rewards):
+    """Remember that a student pressed Show time!, and keep the show if it worked."""
+    pixel_shows["n"] += 1
+    stars = sum(map(bool, out["stars"])) if key != "free" else 0
+    worked = not out["error"] and (key == "free" or out["stars"][0])
+    what = "free" if key == "free" else "first" if rewards.get("first") else "fix" if rewards.get("fixed") else "turn" if rewards.get("remixed") else "again"
+    pixel_shows["ran"][p["id"]] = {"n": pixel_shows["n"], "stars": stars if worked else 0, "what": what if worked else ""}
+    shown = pixel_show_code(code[:pixel.MAX_CODE]) if worked and out["steps"] else None
+    if not shown:
+        return
+    text, covered = shown
+    steps = [dict(s) for s in out["steps"][:SHOW_STEPS_MAX]
+             if "text" not in s or s["text"] in pixel.ROOM_SAYS
+             or (pixel_room["words"] or not covered) and pixel.made_name_ok(str(s["text"]))]
+    pixel_shows["list"] = [s for s in pixel_shows["list"] if s["pid"] != p["id"]][-(SHOWS_KEPT - 1):]
+    pixel_shows["list"].append({"n": pixel_shows["n"], "pid": p["id"], "what": what, "stars": stars, "code": text.rstrip(), "steps": steps,
+                                "mission": pixel.FREE["name"] if key == "free" else pixel.LEVEL_BY_KEY[key]["name"],
+                                "icon": "🎬" if key == "free" else pixel.CHAPTERS[pixel.LEVEL_BY_KEY[key]["chapter"]]["icon"],
+                                "pal": room_compact(pixel_pal(pixel_entry(p)))})
+
+
+def pixel_class_board(after, have):
+    """Everyone on Pixel Pals right now, the class's way through the chapters, and shows newer than `after`.
+    `have` is the pal pictures the projector holds already, so each one travels once."""
+    now, day, kids, pals = time.time(), pixel_day(), [], {}
+
+    def who(pid):                   # a player id works as a login, so it never travels
+        return hashlib.sha1(pid.encode()).hexdigest()[:12]
+
+    for q in players.values():
+        if not q.get("pixel"):
+            continue
+        on, spot = pixel_online.get(q["id"]), pixel_room["here"].get(q["id"])
+        online = bool(on and now - on["seen"] <= ONLINE_GONE)
+        if not online and not spot:
+            continue
+        entry = pixel_entry(q)
+        view = on["view"] if online and on["view"] else "hang" if spot else "draw"
+        key = pixel_open_key(q, now)
+        lv = pixel.LEVEL_BY_KEY[key]
+        chapter = [x["key"] for x in pixel.LEVELS if x["chapter"] == lv["chapter"]]
+        free = view == "stage" and bool(online and on.get("free"))
+        pal = room_compact(pixel_pal(entry))
+        look = hashlib.sha1(json.dumps(pal).encode()).hexdigest()[:10]
+        if look not in have:
+            pals[look] = pal
+        ran = pixel_shows["ran"].get(q["id"])
+        today = (day.get("kids") or {}).get(q["id"]) or {}
+        kids.append({"who": who(q["id"]), "name": hang_name(q), "look": look, "view": view, "seat": spot["seat"] if spot else None,
+                     "mission": pixel.FREE["name"] if free else lv["name"], "icon": "🎬" if free else pixel.CHAPTERS[lv["chapter"]]["icon"],
+                     "chapter": None if free else [bool((entry["solved"].get(k) or [False])[0]) for k in chapter],
+                     "here": None if free else chapter.index(key),
+                     "lines": [on.get("lines", 0), pixel.code_lines(lv["reference"])] if view == "stage" and online and not free else None,
+                     "at": pixel.LEVEL_BY_KEY[pixel.LEVEL_ORDER[pixel_play_at(entry)]]["chapter"],
+                     "all": pixel_firsts(entry) == len(pixel.LEVEL_ORDER),
+                     "level": pixel_level_view(entry)["level"],
+                     "stars": today.get("stars", 0), "missions": today.get("missions", 0),
+                     "ran": ran})
+    kids.sort(key=lambda k: (k["name"].lower(), k["who"]))       # always the same order, so it's never a ranking
+    shows = [{k: v for k, v in s.items() if k != "pid"} | {"name": hang_name(players[s["pid"]]), "who": who(s["pid"])}
+             for s in pixel_shows["list"] if s["n"] > after and s["pid"] in players]
+    return {"n": pixel_shows["n"], "kids": kids, "pals": pals, "shows": shows,
+            "chapters": [{"icon": ch["icon"], "short": pixel.CHAPTER_SHORT.get(ch["key"], ch["name"])} for ch in pixel.CHAPTERS],
+            "today": {k: day.get(k, 0) for k in ("missions", "stars", "squashed", "turns", "fixes", "memory", "mastered")}}
+
+
 def class_photo():
     """Lines everyone outside up in the Park: up to three rows, back to front, in name order."""
     here = sorted((s for s in pixel_room["here"].values() if not s["loc"]), key=lambda s: s["name"].lower())
@@ -11802,7 +12106,7 @@ def pixel_teacher(data):
         for q in kids:
             pixel_entry(q)["hang_let_in"] = bool(data.get("on"))
         return {"ok": True}
-    if action == "memory":             # 🧠 lines from memory on or off for the whole class
+    if action == "memory":             # 🪜 easing in to typing on or off for the whole class
         if data.get("on"):
             pixel_class.pop("memory_off", None)
         else:
@@ -11916,10 +12220,18 @@ def pixel_get(path, query):
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
                     "rush": pixel_rush_left(), "goal": over["goal"]}
+        if path == "/pixel/class":          # 💻 the projector's board: everyone here, and the newest shows
+            try:
+                after = int(query.get("after", ["0"])[0])
+            except ValueError:
+                after = 0
+            return pixel_class_board(after, set(query.get("have", [""])[0].split(",")))
         if path == "/pixel/rush":           # ⚡ how long the teacher's Double coins has left, for every page to ask now and then
             p = players.get(query.get("id", [""])[0])
             if p and p.get("pixel"):        # and 🙋 who is online, for the teacher
-                pixel_online_touch(p, query.get("v", [""])[0], query.get("m", [""])[0])
+                lines = query.get("l", [""])[0]
+                pixel_online_touch(p, query.get("v", [""])[0], query.get("m", [""])[0],
+                                   lines=min(int(lines), pixel.LINES_MAX) if lines.isascii() and lines.isdigit() else 0)
                 note = pixel_notes.pop(p["id"], None)
                 if note and time.time() - note["at"] <= NOTE_KEEP:
                     return {"left": pixel_rush_left(), "note": note["text"]}
@@ -12118,13 +12430,15 @@ def pixel_post(path, data):
                         and time.time() - entry.get("free_fed", 0) >= FREE_FEED_GAP:
                     entry["free_fed"] = int(time.time())
                     pixel_feed_add(f"🎬 {p['name']} made a show on the Free stage")
+                pixel_show_add(p, "free", code, out, {})
                 pixel_save_soon()
                 return dict(out, rewards={"badges": earned} if earned else {}, state=pixel_state(p))
         lv = pixel.LEVEL_BY_KEY[key]
         out = pixel.run_level(lv, code, pal, surprise=random.randrange(1000, 10 ** 6))
         with lock:
             rewards = pixel_record(p, key, code[:pixel.MAX_CODE], out, data.get("guess"), data.get("fixing"),
-                                   data.get("memory", 0))
+                                   data.get("eased"))
+            pixel_show_add(p, key, code, out, rewards)
             pixel_save_soon()
             return dict(out, rewards=rewards, state=pixel_state(p))
     return {"error": "not found"}

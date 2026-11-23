@@ -1647,10 +1647,12 @@ const PalHang = (() => {
                  w_attic: ["#c99a6b", "#bb8c5e"], w_castle: ["#b9b4c8", "#a7a1b9"], w_green: ["#d4ecc9", "#c3e2b6"], w_dots: ["#fff0f6", "#ffc9dc"],
                  w_hearts: ["#ffe3ec", "#ff8fb3"], w_bubble: ["#dff2fa", "#bfe3f3"], w_splat: ["#fffdf6", "#f1ecdf"], w_music: ["#efe6ff", "#e2d4fb"],
                  w_paws: ["#fff2dc", "#e9cfa6"], w_leaf: ["#9fd189", "#7fbd6a"], w_space: ["#151b45", "#0f1436"], w_sweets: ["#ffeef6", "#ffd6e6"],
-                 w_star: ["#5b3fa0", "#4e3590"]};
+                 w_star: ["#5b3fa0", "#4e3590"], w_rainbow: ["#fff4f8", "#ffe9a0"], w_stone: ["#8d8798", "#7b7588"], w_cave: ["#4a3a52", "#3d2f45"],
+                 w_lab: ["#e6f4ef", "#cfe9e0"], w_curtain: ["#b8323f", "#962634"], w_aqua: ["#3f9fd0", "#2f8ec0"], w_bakery: ["#fff0f4", "#ffd6e2"],
+                 w_wizard: ["#2a2160", "#231b52"], w_jungle: ["#7fc46b", "#5fa25a"]};
   const FLOORS = {f_wood: "#d9a86c", f_check: "#fffdf6", f_grass: "#a4d48d", f_cloud: "#dcecf8", f_carpet: "#b9a4e8", f_tile: "#bfe6f2",
                   f_sand: "#f1dca5", f_rainbow: "#ff9fb5", f_gold: "#f5cf5a", f_red: "#d84a55", f_ice: "#d6f0fb", f_stage: "#9a6a42",
-                  f_moon: "#cfcfdc", f_candy: "#ffc9dc", f_diamond: "#c7ecf7"};
+                  f_moon: "#cfcfdc", f_candy: "#ffc9dc", f_diamond: "#c7ecf7", f_stone: "#9a94a6", f_crystal: "#6a5a8a", f_starry: "#3a2f80"};
   const paw = (g, x, y, c) => { oval(g, x, y, 3, 2.5, c); [[-3.2, -3.6], [-1.1, -5.2], [1.3, -5.2], [3.4, -3.6]].forEach(([dx, dy]) => oval(g, x + dx, y + dy, 1.1, 1.4, c)); };
   const note = (g, x, y, c) => { oval(g, x, y, 3, 2.2, c); line(g, [[x + 2.6, y], [x + 2.6, y - 11], [x + 7, y - 8]], c, 1.4); };
   const lolly = (g, x, y, r, c) => { line(g, [[x, y], [x, y + r * 2.6]], "#fffdf6", 1.6); oval(g, x, y, r, r, c); oval(g, x, y, r * .62, r * .62, "#ffffff88"); oval(g, x, y, r * .3, r * .3, c); };
@@ -1663,6 +1665,16 @@ const PalHang = (() => {
   const wallTop = level => 6 + Math.max(0, Math.min(1, level || 0)) * 54;
   const wallLevel = y => Math.round(Math.max(0, Math.min(1, (y - 15 - 6) / 54)) * 100) / 100;
   const HOUSE_W = 6, STAIRS_X = [272, 48];     // pixel.py HOUSE_W and STAIRS_X
+  // ⛏️ pixel.py HOUSE_H, BASEMENT_STAIRS_X and DIG_X: the basement's screens come after the floors above.
+  const HOUSE_H = 4, BASEMENT_STAIRS_X = 200, DIG_X = 60;
+  /** pixel.py stairs_x: where the stairs between this floor and the one above it are. */
+  const stairsX = floor => floor < 0 ? BASEMENT_STAIRS_X : STAIRS_X[floor % 2];
+  // ⛏️ A little wooden stand that a find from the Basement sits on. Returns where its top is.
+  function plinth(g, x, y) {
+    oval(g, x, y, 13, 2, "#2c535222");
+    box(g, x - 10, y - 9, 20, 9, 1, "#a9744f"); box(g, x - 12, y - 11, 24, 3, 1, "#c98a55");
+    return y - 11;
+  }
   const FURNITURE_ART = {
     rug(g, x, y) { oval(g, x, y, 30, 9, "#ff9fb5"); oval(g, x, y, 24, 6.6, "#ffd9e3"); oval(g, x, y, 14, 3.6, "#ff9fb5"); },
     plant(g, x, y) {
@@ -2024,6 +2036,179 @@ const PalHang = (() => {
       [[2, -29], [6, -30.6], [10, -29]].forEach(([dx, dy]) => shape(g, [[x + dx - 1.6, y + dy + 1], [x + dx, y + dy - 3], [x + dx + 1.6, y + dy + 1]], "#ffd93b"));
       oval(g, x + 3, y - 20, 1.4, 1, "#ff8fa8");
     },
+    // 🏆 Prizes for the levels after Royal kingdom (pixel.py HOME_LEVELS).
+    wishwell(g, x, y) {
+      oval(g, x, y, 20, 3, "#2c535222");
+      [-14, 14].forEach(dx => box(g, x + dx - 2, y - 46, 4, 34, 1, "#8a5f3c"));
+      shape(g, [[x - 20, y - 44], [x, y - 58], [x + 20, y - 44]], "#e8553f"); shape(g, [[x - 16, y - 45], [x, y - 54], [x + 16, y - 45]], "#ff7a6a");
+      line(g, [[x - 12, y - 38], [x + 12, y - 38]], "#6d4a2c", 2); line(g, [[x + 4, y - 38], [x + 4, y - 28]], "#c9c9e8", 1);
+      box(g, x + 1, y - 29, 7, 6, 1, "#a9744f");
+      box(g, x - 18, y - 16, 36, 16, 3, "#b9b4c8"); oval(g, x, y - 16, 18, 4, "#8a86a0"); oval(g, x, y - 16, 14, 2.6, "#5cc4e6");
+      [[-12, -9], [0, -6], [10, -10], [-5, -3], [8, -3]].forEach(([dx, dy]) => box(g, x + dx - 3, y + dy - 2, 7, 4, 1, "#a7a1b9"));
+      twinkle(g, x - 4, y - 17, 2.4, "#ffffff"); twinkle(g, x + 13, y - 30, 2, "#ffd93b");
+    },
+    phoenix(g, x, y) {
+      oval(g, x, y, 16, 2.4, "#2c535222");
+      glow(g, x, y - 28, 30, "#ffa95c44");
+      line(g, [[x - 6, y - 2], [x - 6, y - 10]], "#8a5f3c", 2); line(g, [[x + 6, y - 2], [x + 6, y - 10]], "#8a5f3c", 2);
+      [["#ffd93b", 0], ["#ffa95c", 4], ["#e8553f", 8]].forEach(([c, k]) => {
+        shape(g, [[x - 4, y - 26], [x - 30 + k, y - 48 + k], [x - 22 + k, y - 30], [x - 28 + k, y - 22], [x - 6, y - 16]], c);
+        shape(g, [[x + 4, y - 26], [x + 30 - k, y - 48 + k], [x + 22 - k, y - 30], [x + 28 - k, y - 22], [x + 6, y - 16]], c); });
+      oval(g, x, y - 20, 8, 11, "#e8553f"); oval(g, x, y - 18, 5, 7, "#ffa95c");
+      oval(g, x, y - 36, 6, 6, "#e8553f"); shape(g, [[x + 4, y - 37], [x + 10, y - 35], [x + 4, y - 33]], "#ffd93b");
+      oval(g, x + 2, y - 38, 1.4, 1.4, "#27324f");
+      [[-3, -48], [0, -51], [3, -48]].forEach(([dx, dy]) => shape(g, [[x + dx - 2, y + dy + 8], [x + dx, y + dy], [x + dx + 2, y + dy + 8]], "#ffd93b"));
+      [[-14, -6], [10, -4], [0, -2]].forEach(([dx, dy]) => shape(g, [[x + dx - 3, y + dy], [x + dx, y + dy - 9], [x + dx + 3, y + dy]], "#ffa95c"));
+    },
+    goldpal(g, x, y) {
+      oval(g, x, y, 17, 2.6, "#2c535222");
+      box(g, x - 15, y - 12, 30, 12, 2, "#8a86a0"); box(g, x - 17, y - 14, 34, 4, 1, "#b9b4c8");
+      box(g, x - 8, y - 9, 16, 4, 1, "#ffd93b");
+      oval(g, x, y - 32, 13, 17, "#f5b83d"); oval(g, x - 3, y - 36, 8, 10, "#ffd93b");
+      [-6, 6].forEach(dx => { box(g, x + dx - 3, y - 18, 6, 5, 2, "#f5b83d"); oval(g, x + dx, y - 36, 2.4, 3, "#a8740f"); });
+      line(g, [[x - 5, y - 28], [x, y - 25], [x + 5, y - 28]], "#a8740f", 1.4);
+      [[-13, -32], [13, -32]].forEach(([dx, dy]) => line(g, [[x + dx, y + dy], [x + dx * 1.5, y + dy - 10]], "#f5b83d", 3));
+      [[-10, -52], [0, -56], [10, -52]].forEach(([dx, dy]) => shape(g, [[x + dx - 3, y + dy + 6], [x + dx, y + dy], [x + dx + 3, y + dy + 6]], "#ffd93b"));
+      twinkle(g, x + 9, y - 42, 3, "#ffffff"); twinkle(g, x - 12, y - 20, 2, "#fff6c8");
+    },
+    // 🌟 Dream buys (pixel.py FURNITURE "dream"): big, for saving up a long time.
+    tower(g, x, y) {
+      oval(g, x, y, 24, 3.4, "#2c535222");
+      box(g, x - 20, y - 66, 40, 66, 2, "#b9b4c8");
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) box(g, x - 20 + c * 14 + r % 2 * 7, y - 64 + r * 11, 12, 9, 1, (r + c) % 3 ? "#a7a1b9" : "#c6c1d4");
+      [-20, -8, 4, 16].forEach(dx => box(g, x + dx, y - 74, 6, 9, 1, "#b9b4c8"));
+      shape(g, [[x - 22, y - 74], [x, y - 88], [x + 22, y - 74]], "#ff8fb3"); shape(g, [[x - 6, y - 74], [x, y - 88], [x + 2, y - 74]], "#ffb3cc");
+      line(g, [[x, y - 88], [x, y - 96]], "#6d4a2c", 1.4); shape(g, [[x, y - 96], [x + 10, y - 93], [x, y - 90]], "#ffd93b");
+      box(g, x - 6, y - 50, 12, 16, 6, "#27324f"); oval(g, x, y - 44, 3, 3, "#ffe39a");
+      box(g, x - 8, y - 18, 16, 18, 8, "#8a5f3c"); oval(g, x + 4, y - 9, 1.4, 1.4, "#ffd93b");
+    },
+    balloonride(g, x, y) {
+      oval(g, x, y, 18, 3, "#2c535222");
+      [[-9, -16, -22, -52], [9, -16, 22, -52], [-3, -16, -8, -48], [3, -16, 8, -48]].forEach(([a, b, c, d]) => line(g, [[x + a, y + b], [x + c, y + d]], "#8a5f3c", 1));
+      box(g, x - 11, y - 17, 22, 17, 2, "#c98a55"); for (let i = 0; i < 4; i++) line(g, [[x - 11, y - 14 + i * 4], [x + 11, y - 14 + i * 4]], "#a9744f", 1);
+      oval(g, x, y - 72, 30, 28, "#ff5f7a");
+      [["#ffd93b", 21], ["#7ab8ff", 11], ["#ffd93b", 3]].forEach(([c, w]) => oval(g, x, y - 72, w, 28, c));
+      oval(g, x, y - 72, 1.6, 28, "#ff5f7a");
+      shape(g, [[x - 22, y - 54], [x + 22, y - 54], [x + 9, y - 44], [x - 9, y - 44]], "#e8553f");
+      oval(g, x - 12, y - 84, 5, 7, "#ffffff55");
+    },
+    coaster(g, x, y) {
+      oval(g, x, y, 34, 3, "#2c535222");
+      [-30, -12, 12, 30].forEach(dx => line(g, [[x + dx, y], [x + dx * .7, y - 30]], "#8a8aa8", 2));
+      line(g, [[x - 30, y - 2], [x + 30, y - 2]], "#8a8aa8", 2);
+      g.strokeStyle = "#e8553f"; g.lineWidth = 4; g.beginPath(); g.arc(x, y - 52, 24, 0, 7); g.stroke();
+      g.strokeStyle = "#ffd27a"; g.lineWidth = 1.4; g.beginPath(); g.arc(x, y - 52, 24, 0, 7); g.stroke();
+      line(g, [[x - 34, y - 6], [x - 20, y - 30], [x - 4, y - 28]], "#e8553f", 4); line(g, [[x + 4, y - 28], [x + 20, y - 30], [x + 34, y - 6]], "#e8553f", 4);
+      box(g, x + 14, y - 84, 16, 9, 3, "#7ab8ff"); oval(g, x + 17, y - 74, 2.4, 2.4, "#27324f"); oval(g, x + 27, y - 74, 2.4, 2.4, "#27324f");
+      [[18, -88, "#ff8fa8"], [25, -88, "#ffd93b"]].forEach(([dx, dy, c]) => { oval(g, x + dx, y + dy, 3, 3, c); line(g, [[x + dx, y + dy - 3], [x + dx + (dx > 20 ? 3 : -3), y + dy - 8]], c, 1.4); });
+      [[-26, -64], [30, -40]].forEach(([dx, dy]) => twinkle(g, x + dx, y + dy, 3, "#ffd93b"));
+    },
+    bigdragon(g, x, y) {
+      oval(g, x, y, 32, 3.4, "#2c535222");
+      line(g, [[x - 14, y - 8], [x - 30, y - 6], [x - 34, y - 16]], "#7a5fc8", 6); shape(g, [[x - 34, y - 16], [x - 40, y - 24], [x - 30, y - 22]], "#ffd93b");
+      shape(g, [[x - 6, y - 40], [x - 34, y - 74], [x - 26, y - 50], [x - 38, y - 50], [x - 12, y - 30]], "#c5a3ff");
+      shape(g, [[x + 2, y - 40], [x + 22, y - 78], [x + 20, y - 52], [x + 32, y - 56], [x + 10, y - 30]], "#b9a4e8");
+      oval(g, x, y - 20, 18, 20, "#7a5fc8"); oval(g, x + 3, y - 17, 10, 14, "#ffe39a");
+      for (let i = 0; i < 4; i++) line(g, [[x - 4, y - 28 + i * 6], [x + 10, y - 28 + i * 6]], "#f5cf5a", 1);
+      [-10, 10].forEach(dx => oval(g, x + dx, y - 2, 7, 4, "#6a4fb8"));
+      line(g, [[x + 6, y - 36], [x + 14, y - 52]], "#7a5fc8", 8);
+      oval(g, x + 16, y - 58, 12, 10, "#7a5fc8"); oval(g, x + 26, y - 54, 7, 5, "#7a5fc8"); oval(g, x + 30, y - 55, 1, 1, "#27324f");
+      oval(g, x + 17, y - 61, 3, 3.4, "#ffffff"); oval(g, x + 18, y - 61, 1.6, 2.2, "#27324f");
+      [[8, -66], [14, -70], [20, -67]].forEach(([dx, dy]) => shape(g, [[x + dx - 2, y + dy + 2], [x + dx, y + dy - 5], [x + dx + 2, y + dy + 2]], "#ffd93b"));
+      [[-14, -40], [-8, -44], [-2, -42]].forEach(([dx, dy]) => shape(g, [[x + dx - 2.4, y + dy + 4], [x + dx, y + dy - 2], [x + dx + 2.4, y + dy + 4]], "#ffa95c"));
+      oval(g, x + 34, y - 52, 3, 2, "#ffa95c"); oval(g, x + 39, y - 53, 2, 1.4, "#ffe39a");
+    },
+    // 🎯 Won in the Home goals book (pixel.py HOME_GOALS).
+    dinoskel(g, x, y) {
+      oval(g, x, y, 30, 3, "#2c535222");
+      box(g, x - 26, y - 6, 52, 6, 1, "#8a5f3c"); box(g, x - 28, y - 8, 56, 3, 1, "#a9744f");
+      const bone = "#f3ead2";
+      [[-10, -6, -12, -24], [6, -6, 4, -24]].forEach(([a, b, c, d]) => line(g, [[x + a, y + b], [x + c, y + d]], bone, 2.4));
+      line(g, [[x - 32, y - 18], [x - 20, y - 24], [x - 4, y - 30], [x + 10, y - 30], [x + 20, y - 38], [x + 22, y - 48]], bone, 2.6);
+      for (let i = 0; i < 5; i++) line(g, [[x - 8 + i * 4, y - 29], [x - 9 + i * 4, y - 18]], bone, 1.6);
+      box(g, x + 14, y - 58, 20, 11, 4, bone); oval(g, x + 21, y - 54, 2.4, 2.4, "#5a3a22");
+      for (let i = 0; i < 4; i++) shape(g, [[x + 22 + i * 3, y - 47], [x + 23.4 + i * 3, y - 44], [x + 25 + i * 3, y - 47]], bone);
+      line(g, [[x + 14, y - 34], [x + 18, y - 28]], bone, 1.6);
+    },
+    fireworks(g, x, y) {
+      oval(g, x, y, 16, 2.4, "#2c535222");
+      box(g, x - 14, y - 16, 28, 16, 2, "#e8553f"); box(g, x - 14, y - 16, 28, 4, 1, "#ffd93b");
+      [[-8, "#7ab8ff"], [0, "#62b083"], [8, "#c5a3ff"]].forEach(([dx, c]) => { box(g, x + dx - 2.4, y - 30, 5, 15, 1, c); shape(g, [[x + dx - 3, y - 30], [x + dx, y - 35], [x + dx + 3, y - 30]], "#fffdf6"); });
+      [[-12, -56, "#ff8fc7"], [12, -64, "#ffd93b"]].forEach(([dx, dy, c]) => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4;
+        line(g, [[x + dx + Math.cos(a) * 3, y + dy + Math.sin(a) * 3], [x + dx + Math.cos(a) * 10, y + dy + Math.sin(a) * 10]], c, 1.6); } });
+      twinkle(g, x + 2, y - 44, 2.4, "#ffffff");
+    },
+    // ⛏️ Finds from the Basement's dirt wall (pixel.py DIG_FINDS), each on its own little stand.
+    dig_bone(g, x, y) {
+      const t = plinth(g, x, y), c = "#f3ead2";
+      line(g, [[x - 7, t - 5], [x + 7, t - 5]], c, 3.4);
+      [-8, 8].forEach(dx => { oval(g, x + dx, t - 7, 2.6, 2.6, c); oval(g, x + dx, t - 3, 2.6, 2.6, c); });
+    },
+    dig_shell(g, x, y) {
+      const t = plinth(g, x, y);
+      oval(g, x, t - 9, 9, 9, "#c9b48c");
+      [[6.6, "#b39b6e"], [4.6, "#c9b48c"], [2.8, "#b39b6e"], [1.2, "#d9c7a0"]].forEach(([r, c], i) => oval(g, x + i * .8, t - 9 - i * .4, r, r, c));
+      for (let i = 0; i < 6; i++) { const a = i * 1.05; line(g, [[x + Math.cos(a) * 4, t - 9 + Math.sin(a) * 4], [x + Math.cos(a) * 8.6, t - 9 + Math.sin(a) * 8.6]], "#a08758", 1); }
+    },
+    dig_coin(g, x, y) {
+      const t = plinth(g, x, y);
+      oval(g, x, t - 9, 8, 8, "#c9971f"); oval(g, x, t - 9, 6.4, 6.4, "#f5cf5a"); oval(g, x, t - 9, 4.4, 4.4, "#e0b63a");
+      shape(g, [[x - 2, t - 7], [x, t - 12], [x + 2, t - 7]], "#c9971f"); twinkle(g, x + 6, t - 15, 2.4, "#ffffff");
+    },
+    dig_crystal(g, x, y) {
+      const t = plinth(g, x, y);
+      [[-5, 12, "#b9a4e8"], [4, 16, "#c5a3ff"], [0, 20, "#d9c9ff"]].forEach(([dx, h, c]) => shape(g, [[x + dx - 3.4, t], [x + dx - 3.4, t - h + 4], [x + dx, t - h], [x + dx + 3.4, t - h + 4], [x + dx + 3.4, t]], c));
+      line(g, [[x - 1, t - 4], [x - 1, t - 15]], "#ffffffaa", 1); twinkle(g, x + 7, t - 18, 2.4, "#ffffff");
+    },
+    dig_toycar(g, x, y) {
+      const t = plinth(g, x, y);
+      box(g, x - 10, t - 9, 20, 6, 2, "#e8553f"); box(g, x - 5, t - 14, 11, 6, 2, "#e8553f"); box(g, x - 3, t - 13, 7, 3.4, 1, "#bfe6f2");
+      [-6, 6].forEach(dx => { oval(g, x + dx, t - 3, 3, 3, "#27324f"); oval(g, x + dx, t - 3, 1.2, 1.2, "#c9c9e8"); });
+      oval(g, x + 9, t - 7, 1.2, 1.2, "#ffe39a");
+    },
+    dig_pot(g, x, y) {
+      const t = plinth(g, x, y);
+      oval(g, x, t - 8, 8, 8, "#d98a4a"); box(g, x - 4, t - 22, 8, 8, 1, "#d98a4a"); box(g, x - 5.4, t - 23, 11, 3, 1, "#c27436");
+      [-1, 1].forEach(w => line(g, [[x + w * 4, t - 19], [x + w * 9, t - 17], [x + w * 7, t - 11]], "#c27436", 1.6));
+      line(g, [[x - 8, t - 9], [x + 8, t - 9]], "#27324f", 1.4); [-4, 0, 4].forEach(dx => oval(g, x + dx, t - 6, 1, 1, "#27324f"));
+    },
+    dig_geode(g, x, y) {
+      const t = plinth(g, x, y);
+      oval(g, x, t - 8, 10, 8, "#8a86a0"); oval(g, x, t - 8, 7.4, 5.6, "#fffdf6"); oval(g, x, t - 8, 6, 4.4, "#b9a4e8");
+      for (let i = 0; i < 7; i++) { const a = i * .9; shape(g, [[x + Math.cos(a) * 6, t - 8 + Math.sin(a) * 4.4], [x + Math.cos(a) * 2.4, t - 8 + Math.sin(a) * 1.6], [x + Math.cos(a + .4) * 6, t - 8 + Math.sin(a + .4) * 4.4]], i % 2 ? "#c5a3ff" : "#8f6fd8"); }
+      twinkle(g, x - 2, t - 9, 2, "#ffffff");
+    },
+    dig_nugget(g, x, y) {
+      const t = plinth(g, x, y);
+      [[-4, -5, 6, 5], [3, -6, 5, 5], [0, -10, 5, 4], [5, -3, 3, 3]].forEach(([dx, dy, rx, ry], i) => oval(g, x + dx, t + dy, rx, ry, i % 2 ? "#e0b63a" : "#f5cf5a"));
+      twinkle(g, x - 3, t - 11, 2.4, "#ffffff"); twinkle(g, x + 7, t - 8, 1.6, "#fff6c8");
+    },
+    dig_ruby(g, x, y) {
+      const t = plinth(g, x, y);
+      shape(g, [[x - 8, t - 12], [x - 4, t - 16], [x + 4, t - 16], [x + 8, t - 12], [x, t - 1]], "#e8304a");
+      shape(g, [[x - 8, t - 12], [x + 8, t - 12], [x, t - 1]], "#c41f38"); shape(g, [[x - 4, t - 16], [x + 4, t - 16], [x, t - 12]], "#ff7a8a");
+      twinkle(g, x - 3, t - 13, 2, "#ffffff");
+    },
+    dig_amber(g, x, y) {
+      const t = plinth(g, x, y);
+      oval(g, x, t - 9, 9, 8, "#f5a52a"); oval(g, x - 1, t - 10, 7, 6, "#ffc04ddd");
+      oval(g, x, t - 9, 2.4, 1.6, "#27324f"); oval(g, x - 2.4, t - 9, 1.4, 1.2, "#27324f");
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => line(g, [[x + a, t - 9 + b], [x + a * 4, t - 9 + b * 2.6]], "#27324f", .8));
+      oval(g, x + 3, t - 13, 2, 1.4, "#ffffffaa");
+    },
+    dig_skull(g, x, y) {
+      const t = plinth(g, x, y), c = "#f3ead2";
+      shape(g, [[x - 10, t - 2], [x - 11, t - 12], [x - 4, t - 18], [x + 6, t - 16], [x + 12, t - 9], [x + 11, t - 3]], c);
+      oval(g, x - 3, t - 11, 3, 3, "#5a3a22"); oval(g, x + 6, t - 10, 1.4, 1.2, "#5a3a22");
+      for (let i = 0; i < 5; i++) shape(g, [[x - 6 + i * 3.4, t - 3], [x - 4.6 + i * 3.4, t], [x - 3.2 + i * 3.4, t - 3]], "#fffdf6");
+    },
+    dig_egg(g, x, y) {
+      const t = plinth(g, x, y);
+      glow(g, x, t - 10, 14, "#ffe39a55");
+      oval(g, x, t - 10, 7, 10, "#f5b83d"); oval(g, x - 2, t - 12, 4, 6, "#ffd93b");
+      line(g, [[x - 6, t - 10], [x - 2, t - 7], [x + 2, t - 10], [x + 6, t - 7]], "#e0a21f", 1);
+      twinkle(g, x + 7, t - 18, 2.6, "#ffffff"); twinkle(g, x - 8, t - 4, 1.6, "#fff6c8");
+    },
   };
   function homeWall(g, wall) {
     const [colour, stripe] = WALLS[wall] || WALLS.w_cream;
@@ -2063,6 +2248,39 @@ const PalHang = (() => {
       glow(g, 70, 40, 30, "#c5a3ff33"); glow(g, 250, 70, 26, "#7ab8ff33");
     } else if (wall === "w_sweets") {
       for (let x = 10; x < W; x += 40) { line(g, [[x, 0], [x + 12, FLOOR_TOP]], "#ffb3cc", 5); line(g, [[x + 6, 0], [x + 18, FLOOR_TOP]], "#ffffff", 2); }
+    } else if (wall === "w_rainbow") {
+      ["#ffb3c6", "#ffd2a8", "#fff0a8", "#c9ecb6", "#bfe0f8", "#d9ccf6"].forEach((c, i) => box(g, 0, i * FLOOR_TOP / 6, W, FLOOR_TOP / 6 + 1, 0, c));
+      [[60, 30], [250, 50]].forEach(([x, y]) => cloud(g, x, y, .5));
+    } else if (wall === "w_stone" || wall === "w_cave") {
+      const cave = wall === "w_cave";
+      for (let r = 0; r * 16 < FLOOR_TOP; r++) for (let c = -1; c < 9; c++) {
+        const x = c * 38 + r % 2 * 19 + (r * 7 + c * 5) % 6, w = 32 + (r + c) % 3 * 3;
+        box(g, x, r * 16 + 2, w, 13, 5, cave ? ((r + c) % 3 ? stripe : "#574660") : ((r + c) % 3 ? stripe : "#9d97a8"));
+      }
+      if (cave) for (let i = 0; i < 12; i++) twinkle(g, starX(i), starY(i, 100) + 6, 1.6 + i % 2, ["#c5a3ff", "#8fd0f0"][i % 2]);
+    } else if (wall === "w_lab") {
+      for (let r = 0; r * 14 < FLOOR_TOP; r++) for (let c = 0; c < 20; c++) box(g, c * 16 + .5, r * 14 + .5, 15, 13, 1, (r + c) % 5 ? colour : stripe);
+      box(g, 0, FLOOR_TOP - 30, W, 4, 0, "#62b083");
+    } else if (wall === "w_curtain") {
+      for (let x = 0; x < W; x += 16) { box(g, x, 0, 8, FLOOR_TOP, 0, stripe); line(g, [[x + 12, 0], [x + 12, FLOOR_TOP]], "#cf4552", 1.4); }
+      box(g, 0, 0, W, 10, 0, "#7a1f2a"); for (let x = 0; x < W; x += 16) oval(g, x + 8, 10, 8, 4, "#7a1f2a");
+      line(g, [[0, 12], [W, 12]], "#ffd93b", 1.4);
+    } else if (wall === "w_aqua") {
+      const fill = g.createLinearGradient(0, 0, 0, FLOOR_TOP);
+      fill.addColorStop(0, "#5cc0e8"); fill.addColorStop(1, "#1f6f9e");
+      g.fillStyle = fill; g.fillRect(0, 0, W, FLOOR_TOP);
+      for (let i = 0; i < 18; i++) { g.strokeStyle = "#d6f4f8aa"; g.lineWidth = 1; g.beginPath(); g.arc(starX(i), starY(i, 100) + 4, 1.4 + i % 3, 0, 7); g.stroke(); }
+      for (let x = 10; x < W; x += 34) line(g, [[x, FLOOR_TOP], [x + 4, FLOOR_TOP - 16], [x - 2, FLOOR_TOP - 30], [x + 3, FLOOR_TOP - 42]], "#3f9f6a", 3);
+    } else if (wall === "w_bakery") {
+      for (let x = 0; x < W; x += 24) box(g, x, 0, 12, FLOOR_TOP, 0, stripe);
+      for (let i = 0; i < 10; i++) { const x = starX(i), y = starY(i, 80) + 12; box(g, x - 4, y, 8, 6, 1, "#d9a86c"); oval(g, x, y, 5, 3.4, ["#ff8fb3", "#fffdf6", "#b9a4e8"][i % 3]); oval(g, x, y - 3.4, 1.4, 1.4, "#e8553f"); }
+    } else if (wall === "w_wizard") {
+      for (let i = 0; i < 36; i++) oval(g, starX(i), starY(i, 104), .6 + i % 3 * .4, .6 + i % 3 * .4, "#fff4cf");
+      for (let i = 0; i < 8; i++) twinkle(g, starX(i + 40), starY(i + 40, 96) + 6, 2.6, "#ffd93b");
+      [[60, 30], [250, 70]].forEach(([x, y]) => { oval(g, x, y, 7, 7, "#fff4cf"); oval(g, x + 3, y - 2, 6.4, 6.4, colour); });
+    } else if (wall === "w_jungle") {
+      for (let i = 0; i < 26; i++) { const x = starX(i), y = starY(i, 108), c = ["#4f9a45", "#6fb35a", "#3d8a3a"][i % 3];
+        shape(g, [[x, y], [x + 14, y - 8], [x + 28, y], [x + 14, y + 6]], c); line(g, [[x, y], [x + 28, y]], "#2f6f2e", .8); }
     } else if (wall === "w_star") {
       for (let x = 16; x < W; x += 32) box(g, x, 0, 16, FLOOR_TOP, 0, stripe);
       for (let i = 0; i < 16; i++) twinkle(g, starX(i), starY(i, 100) + 6, 2.6 + i % 3, "#ffd93b");
@@ -2088,6 +2306,9 @@ const PalHang = (() => {
     else if (floor === "f_stage") { plank("#7a5434"); glow(g, 90, ROOM_FLOOR + 30, 40, "#fff6c855"); glow(g, 230, ROOM_FLOOR + 34, 40, "#ffc9e355"); }
     else if (floor === "f_moon") { for (let i = 0; i < 14; i++) { const r = 2 + i % 4 * 1.6; oval(g, starX(i), ROOM_FLOOR + 8 + starY(i, 54), r * 1.6, r * .7, "#b2b2c6"); oval(g, starX(i), ROOM_FLOOR + 7.4 + starY(i, 54), r * 1.2, r * .45, "#bdbdcf"); } }
     else if (floor === "f_candy") { for (let i = 0; i < 70; i++) box(g, starX(i), ROOM_FLOOR + 4 + starY(i, 62), 3, 1.2, .5, ["#ffffff", "#8fd0c8", "#ffd27a", "#b9a4e8", "#ff5f7a"][i % 5]); }
+    else if (floor === "f_stone") { for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) box(g, c * 38 + r % 2 * 19 + 1, ROOM_FLOOR + r * 14 + 1, 35, 12, 4, (r + c) % 3 ? "#a6a0b2" : "#8d8798"); }
+    else if (floor === "f_crystal") { for (let i = 0; i < 18; i++) { const x = starX(i), y = ROOM_FLOOR + 8 + starY(i, 56); shape(g, [[x - 3, y], [x, y - 7], [x + 3, y]], ["#c5a3ff", "#8fd0f0", "#ff9fd6"][i % 3]); } for (let i = 0; i < 10; i++) twinkle(g, starX(i + 30), ROOM_FLOOR + 6 + starY(i + 30, 58), 1.6, "#ffffff"); }
+    else if (floor === "f_starry") { for (let i = 0; i < 30; i++) twinkle(g, starX(i), ROOM_FLOOR + 4 + starY(i, 62), 1 + i % 3 * .6, i % 4 ? "#fff4cf" : "#c5a3ff"); }
     else if (floor === "f_diamond") { for (let r = 0; r < 5; r++) for (let c = 0; c < 17; c++) shape(g, [[c * 20 + r % 2 * 10, ROOM_FLOOR + 6 + r * 14], [c * 20 + r % 2 * 10 + 6, ROOM_FLOOR + r * 14], [c * 20 + r % 2 * 10 + 12, ROOM_FLOOR + 6 + r * 14], [c * 20 + r % 2 * 10 + 6, ROOM_FLOOR + 12 + r * 14]], (r + c) % 3 ? "#e3f6fb" : "#ffffff"); for (let i = 0; i < 10; i++) twinkle(g, starX(i), ROOM_FLOOR + 6 + starY(i, 58), 1.8, "#ffffff"); }
     else plank("#c2915a");
     box(g, 0, ROOM_FLOOR - 4, W, 5, 0, "#fffdf6");
@@ -2245,6 +2466,85 @@ const PalHang = (() => {
       line(g, [[230, 80], [262, 68]], "#ffffff88", 1.4); twinkle(g, 264, 67, 3, "#ffffff");
       box(g, 90, 66, 24, 34, 2, "#fffdf6"); box(g, 93, 69, 18, 28, 1, "#27324f"); shape(g, [[102, 72], [106, 80], [106, 90], [98, 90], [98, 80]], "#ff5f7a"); oval(g, 102, 83, 2, 2, "#7ab8ff");
     },
+    r_bakery(g, room) {
+      homeWindow(g, room.wall);
+      box(g, 40, 18, 120, 4, 1, "#a9744a"); box(g, 40, 44, 120, 4, 1, "#a9744a");
+      [[52, "#d9a86c"], [74, "#c98a55"], [96, "#d9a86c"], [118, "#e0b97d"], [140, "#c98a55"]].forEach(([x, c], i) => { oval(g, x, 14, 8, 4, c); line(g, [[x - 4, 12], [x - 1, 15]], "#fffdf6aa", 1); });
+      [52, 74, 96, 118, 140].forEach((x, i) => { box(g, x - 5, 36, 10, 8, 2, "#d9a86c"); oval(g, x, 35, 7, 4, ["#ff8fb3", "#fffdf6", "#b9a4e8", "#8fd0c8", "#ffd27a"][i]); oval(g, x, 31, 1.6, 1.6, "#e8553f"); });
+      box(g, 30, 72, 140, 40, 2, "#fffdf6"); box(g, 28, 68, 144, 6, 2, "#ff8fb3"); for (let x = 36; x < 168; x += 18) box(g, x, 78, 12, 30, 2, "#ffd9e3");
+      box(g, 270, 50, 40, 62, 3, "#c9c9e8"); box(g, 274, 70, 32, 24, 3, "#27324f"); glow(g, 290, 82, 12, "#ffa95c88"); oval(g, 290, 84, 8, 4, "#d9a86c");
+    },
+    r_cinema(g) {
+      box(g, 70, 16, 180, 70, 2, "#27324f"); box(g, 76, 22, 168, 58, 1, "#bfe6f2");
+      shape(g, [[76, 80], [120, 46], [150, 66], [184, 38], [244, 80]], "#62b083"); oval(g, 214, 38, 8, 8, "#ffe14a"); cloud(g, 110, 34, .5);
+      [[60, 1], [260, -1]].forEach(([x, way]) => shape(g, [[x, 10], [x + way * 22, 10], [x + way * 10, 90], [x - way * 4, 90]], "#7a1f2a"));
+      for (let x = 10; x < W; x += 24) { oval(g, x, 6, 2.4, 2.4, "#ffe39a"); }
+      box(g, 22, 60, 30, 46, 3, "#e8553f"); box(g, 25, 64, 24, 20, 2, "#bfe6f2"); for (let i = 0; i < 8; i++) oval(g, 29 + i * 2.4, 78 - i % 3 * 3, 2.2, 2.2, "#fff6c8");
+      box(g, 25, 88, 24, 6, 1, "#ffd93b"); box(g, 22, 54, 30, 8, 2, "#ffd93b");
+    },
+    r_aquarium(g) {
+      [[20, 20, 130, 70], [170, 20, 130, 70]].forEach(([x, y, w, h], k) => {
+        box(g, x - 3, y - 3, w + 6, h + 6, 3, "#5a3a22"); box(g, x, y, w, h, 2, "#7fd0ee");
+        box(g, x, y + h - 10, w, 10, 0, "#f1dca5");
+        for (let i = 0; i < 3; i++) line(g, [[x + 16 + i * 44, y + h - 8], [x + 20 + i * 44, y + h - 24], [x + 14 + i * 44, y + h - 36]], "#3f9f6a", 2.4);
+        [[30, 24, "#ffa95c"], [80, 40, "#ff8fb3"], [104, 18, "#ffd93b"]].forEach(([dx, dy, c], i) => {
+          const fx = x + (k ? w - dx : dx), way = k ? -1 : 1;
+          oval(g, fx, y + dy, 6, 4, c); shape(g, [[fx - way * 5, y + dy], [fx - way * 10, y + dy - 4], [fx - way * 10, y + dy + 4]], c); oval(g, fx + way * 3, y + dy - 1, .9, .9, "#27324f"); });
+        for (let i = 0; i < 5; i++) { g.strokeStyle = "#ffffffcc"; g.lineWidth = 1; g.beginPath(); g.arc(x + 20 + i * 24, y + 10 + (i * 13) % 30, 1.6 + i % 2, 0, 7); g.stroke(); }
+      });
+      oval(g, 160, 100, 10, 6, "#7ab8ff"); shape(g, [[150, 100], [142, 94], [144, 104]], "#7ab8ff"); oval(g, 165, 98, 1, 1, "#27324f");
+    },
+    r_wizard(g) {
+      box(g, 130, 18, 60, 50, 30, "#5a3a22"); box(g, 134, 22, 52, 44, 26, "#151b45");
+      oval(g, 160, 42, 10, 10, "#fff4cf"); oval(g, 165, 39, 9, 9, "#151b45"); twinkle(g, 146, 34, 2, "#fff4cf"); twinkle(g, 176, 56, 1.6, "#fff4cf");
+      box(g, 24, 20, 80, 4, 1, "#8a5f3c"); box(g, 24, 50, 80, 4, 1, "#8a5f3c");
+      [[34, "#62b083"], [50, "#ff8fb3"], [66, "#7ab8ff"], [84, "#ffd93b"], [96, "#c5a3ff"]].forEach(([x, c], i) => {
+        const y = i % 2 ? 50 : 20; box(g, x - 4, y - 12, 8, 12, 3, c + "cc"); box(g, x - 1.6, y - 16, 3.2, 5, 1, "#fffdf6"); glow(g, x, y - 6, 7, c + "44"); });
+      [[220, 26], [256, 18], [290, 32]].forEach(([x, y]) => { box(g, x - 2, y, 4, 12, 1, "#fffdf6"); glow(g, x, y - 3, 8, "#ffe39a88"); shape(g, [[x - 2, y], [x, y - 6], [x + 2, y]], "#ffa95c"); });
+      oval(g, 250, FLOOR_TOP - 10, 22, 12, "#27324f"); oval(g, 250, FLOOR_TOP - 20, 22, 5, "#3d4a5c"); oval(g, 250, FLOOR_TOP - 21, 18, 3.6, "#62d083");
+      [[244, -30], [254, -36], [250, -44]].forEach(([x, dy]) => oval(g, x, FLOOR_TOP + dy, 2.6, 2.6, "#9fe8a8aa"));
+    },
+    r_dino(g) {
+      shape(g, [[30, 90], [70, 30], [86, 30], [126, 90]], "#8a5f3c"); shape(g, [[66, 36], [78, 22], [90, 36]], "#ff7a3a");
+      [[74, 14], [84, 8], [68, 6]].forEach(([x, y]) => oval(g, x, y, 4, 3.4, "#b9b4c8aa"));
+      line(g, [[76, 34], [72, 50], [76, 62]], "#ff7a3a", 2.4);
+      box(g, 236, 30, 84, 22, 10, "#62b083"); oval(g, 248, 38, 4, 4, "#fffdf6"); oval(g, 249, 38, 2, 2.4, "#27324f");
+      for (let i = 0; i < 5; i++) shape(g, [[240 + i * 9, 52], [244 + i * 9, 58], [248 + i * 9, 52]], "#fffdf6");
+      [[256, 30], [270, 28], [284, 30]].forEach(([x, y]) => shape(g, [[x - 5, y], [x, y - 8], [x + 5, y]], "#ff8fa8"));
+      [[150, 102], [176, 96], [202, 104]].forEach(([x, y]) => { oval(g, x, y, 5, 3, "#5fa25a"); [-4, 0, 4].forEach(dx => oval(g, x + dx, y - 4, 1.4, 2, "#5fa25a")); });
+    },
+    // ⛏️ Underground (pixel.py HOME_ROOMS "deep"). No windows down here.
+    r_basement(g) {
+      line(g, [[0, 8], [W, 8]], "#6d6878", 4); line(g, [[0, 15], [W, 15]], "#8a6a4a", 3);
+      [90, 230].forEach(x => { line(g, [[x, 8], [x, 24]], "#27324f", 1); glow(g, x, 30, 20, "#ffe7a088"); oval(g, x, 29, 4, 5, "#fff6c8"); });
+      // the dirt wall to dig at (pixel.py DIG_X)
+      shape(g, [[22, FLOOR_TOP], [18, 64], [32, 40], [62, 32], [92, 42], [102, 70], [98, FLOOR_TOP]], "#7a5434");
+      shape(g, [[30, FLOOR_TOP], [28, 70], [40, 50], [62, 44], [84, 52], [90, 76], [88, FLOOR_TOP]], "#946840");
+      [[40, 66], [70, 58], [56, 86], [80, 92], [46, 100]].forEach(([x, y], i) => oval(g, x, y, 3, 2, i % 2 ? "#5a3a22" : "#b38250"));
+      twinkle(g, 66, 74, 2.4, "#ffd93b"); twinkle(g, 44, 88, 1.6, "#ffffff");
+      line(g, [[104, FLOOR_TOP - 4], [118, 56]], "#a9744f", 2.4); shape(g, [[100, FLOOR_TOP - 2], [110, FLOOR_TOP - 6], [108, FLOOR_TOP + 6], [98, FLOOR_TOP + 8]], "#c9c9e8");
+      box(g, 268, 64, 40, 48, 3, "#a9744f"); line(g, [[268, 88], [308, 88]], "#8a5f3c", 1.6); box(g, 280, 46, 24, 18, 2, "#c98a55"); line(g, [[280, 55], [304, 55]], "#a9744f", 1.4);
+    },
+    r_cave(g) {
+      for (let x = 6; x < W; x += 26) shape(g, [[x, 0], [x + 12, 0], [x + 6, 14 + (x * 7) % 18]], "#3d2f45");
+      [[40, FLOOR_TOP, 22, "#c5a3ff"], [58, FLOOR_TOP, 14, "#8f6fd8"], [272, FLOOR_TOP, 26, "#8fd0f0"], [292, FLOOR_TOP, 16, "#5fb0e0"], [150, 40, 16, "#ff9fd6"]].forEach(([x, y, h, c]) => {
+        glow(g, x, y - h / 2, h, c + "44");
+        shape(g, [[x - 6, y], [x - 6, y - h + 6], [x, y - h], [x + 6, y - h + 6], [x + 6, y]], c); line(g, [[x - 2, y - 3], [x - 2, y - h + 6]], "#ffffffaa", 1); });
+      [[110, 96], [124, 100], [210, 98]].forEach(([x, y]) => { line(g, [[x, y + 10], [x, y]], "#d6ecf4", 2); oval(g, x, y, 6, 4, "#62d0b0"); oval(g, x - 2, y - 1, 1.4, 1.4, "#ffffff"); glow(g, x, y, 8, "#62d0b044"); });
+      oval(g, 190, 54, 10, 6, "#151b45"); [[186, 52], [194, 52]].forEach(([x, y]) => oval(g, x, y, 1.6, 1.6, "#ffe39a"));     // someone peeking out
+    },
+    r_lab(g) {
+      box(g, 110, 14, 100, 56, 3, "#3d4a5c"); box(g, 116, 20, 88, 44, 2, "#151b45");
+      line(g, [[120, 44], [134, 44], [140, 30], [148, 56], [156, 36], [162, 44], [200, 44]], "#62d083", 1.6);
+      [[124, 26, "#ff5f7a"], [132, 26, "#ffd93b"], [140, 26, "#62d083"]].forEach(([x, y, c]) => oval(g, x, y, 1.6, 1.6, c));
+      box(g, 20, 70, 80, 6, 1, "#8a8aa8"); [28, 92].forEach(x => box(g, x - 2, 76, 4, 36, 1, "#6d6878"));
+      [[38, "#62d083", 1], [56, "#ff8fc7", 0], [76, "#7ab8ff", 1]].forEach(([x, c, round]) => {
+        if (round) { oval(g, x, 62, 7, 7, "#e6f4ef"); oval(g, x, 64, 6, 4.4, c); box(g, x - 2, 48, 4, 10, 1, "#e6f4ef"); }
+        else { shape(g, [[x - 2, 48], [x + 2, 48], [x + 8, 69], [x - 8, 69]], "#e6f4ef"); shape(g, [[x - 5, 60], [x + 5, 60], [x + 8, 69], [x - 8, 69]], c); }
+        oval(g, x + 1, 44, 2, 2, c + "aa"); oval(g, x - 2, 38, 1.4, 1.4, c + "88"); });
+      line(g, [[270, FLOOR_TOP], [270, 40]], "#8a8aa8", 4); oval(g, 270, 36, 12, 8, "#b9b4c8"); glow(g, 270, 34, 20, "#7ab8ff55");
+      line(g, [[262, 30], [252, 22], [258, 16]], "#c5a3ff", 1.4); line(g, [[280, 30], [292, 20], [286, 12]], "#c5a3ff", 1.4);
+    },
     r_candy(g) {
       [[50, 34, 13, "#ff8fa8"], [270, 30, 15, "#8fd0c8"], [110, 22, 9, "#ffd27a"], [214, 24, 10, "#b9a4e8"]].forEach(([x, y, r, c]) => lolly(g, x, y, r, c));
       [[150, "#ff5f7a"], [174, "#62b083"]].forEach(([x, c]) => { line(g, [[x, 96], [x, 46], [x + 8, 38], [x + 16, 46]], "#fffdf6", 5); line(g, [[x, 92], [x, 84]], c, 5); line(g, [[x, 74], [x, 66]], c, 5); line(g, [[x, 56], [x, 48]], c, 5); });
@@ -2279,20 +2579,41 @@ const PalHang = (() => {
     g.restore();
   }
   // ---- The house plan: each room has a spot, [column, floor] (pixel.py HOUSE_W) -----------
-  const slotOf = room => room.at ? room.at[1] * HOUSE_W + room.at[0] : 0;
+  const slotOf = room => room.at ? (room.at[1] < 0 ? HOUSE_H - 1 - room.at[1] : room.at[1]) * HOUSE_W + room.at[0] : 0;
   const homeRooms = home => (home && home.rooms && home.rooms.length ? home.rooms : [{kind: "living", wall: "w_cream", floor: "f_wood", at: [0, 0]}]);
   /** Which room of a home stands on screen `slot`, or -1. */
   const roomAtSlot = (home, slot) => homeRooms(home).findIndex(r => slotOf(r) === slot);
   /** The room at [column, floor], or -1. */
   const roomAtSpot = (home, column, floor) => homeRooms(home).findIndex(r => r.at && r.at[0] === column && r.at[1] === floor);
-  /** The rooms side by side on the floor at x, as [first screen, last screen]. */
+  /** The rooms side by side on the floor at x, as [first screen, last screen]. A 🗝️ locked
+      room (server.py secret_shut) stops a pal at its door, unless it's in there already. */
   function homeRun(home, x) {
     let slot = Math.floor(x / W);
     if (roomAtSlot(home, slot) < 0) slot = slotOf(homeRooms(home)[0]);
+    const open = s => { const n = roomAtSlot(home, s); return n >= 0 && (s === slot || !homeRooms(home)[n].locked); };
     let first = slot, last = slot;
-    while (first % HOUSE_W && roomAtSlot(home, first - 1) >= 0) first--;
-    while ((last + 1) % HOUSE_W && roomAtSlot(home, last + 1) >= 0) last++;
+    while (first % HOUSE_W && open(first - 1)) first--;
+    while ((last + 1) % HOUSE_W && open(last + 1)) last++;
     return [first, last];
+  }
+  /** 🗝️ The locked room a click in a home is asking to go into: on the secret door at the edge
+      of a room next to it, or in the locked room itself. Its number, or -1. */
+  function secretAt(home, x, y) {
+    const slot = Math.floor(x / W), n = roomAtSlot(home, slot), at = x - slot * W, rooms = homeRooms(home);
+    if (n < 0 || y > ROOM_FLOOR + 6) return -1;
+    if (rooms[n].locked) return n;
+    const [column, floor] = rooms[n].at || [0, 0], side = at < 26 ? -1 : at > W - 26 ? 1 : 0;
+    const k = side && column + side >= 0 && column + side < HOUSE_W ? roomAtSpot(home, column + side, floor) : -1;
+    return k >= 0 && rooms[k].locked && y > 36 * WALL_K ? k : -1;
+  }
+  // A shut door with a keyhole, at the left (way 1) or right (way -1) edge of a room, in front
+  // of a 🗝️ locked room. Drawn where an open doorway would be.
+  function secretDoor(g, x, way) {
+    const left = way > 0 ? x : x - 22;
+    box(g, left, 34, 22, FLOOR_TOP - 32, 2, "#3a2a5a"); box(g, left + 2, 38, 18, FLOOR_TOP - 38, 1, "#5a3f8a");
+    [52, 82].forEach(y => box(g, left + 4, y, 14, 2, .5, "#3a2a5a"));
+    oval(g, left + 11, 70, 3, 3, "#ffd93b"); shape(g, [[left + 9.4, 71], [left + 12.6, 71], [left + 13.4, 77], [left + 8.6, 77]], "#ffd93b");
+    twinkle(g, left + 11, 28, 3, "#ffd93b");
   }
   /** The things standing in the room on screen `slot`, each with its x from that room's left. */
   const roomItems = (home, slot) => (home.items || []).filter(item => Math.floor(item.x / W) === slot).map(item => Object.assign({}, item, {x: item.x - slot * W}));
@@ -2329,14 +2650,14 @@ const PalHang = (() => {
     const rooms = homeRooms(home), n = Math.max(0, roomAtSlot(home, slot)), room = rooms[n];
     const [column, floor] = room.at || [0, 0];
     const left = column > 0 ? roomAtSpot(home, column - 1, floor) : -1, right = column + 1 < HOUSE_W ? roomAtSpot(home, column + 1, floor) : -1;
-    const above = roomAtSpot(home, column, floor + 1), below = floor > 0 ? roomAtSpot(home, column, floor - 1) : -1;
+    const above = roomAtSpot(home, column, floor + 1), below = roomAtSpot(home, column, floor - 1);
     homeFloor(g, room.floor);
     g.save(); g.scale(1, WALL_K);
     homeWall(g, room.wall);
     (ROOM_ART[room.kind] || ROOM_ART.living)(g, room);
-    if (left >= 0) doorway(g, 0, 1);
-    if (right >= 0) doorway(g, W, -1);
-    if (above >= 0) stairsUp(g, STAIRS_X[floor % 2], ladderRoom(room) && ladderRoom(rooms[above]));
+    if (left >= 0) (rooms[left].locked ? secretDoor : doorway)(g, 0, 1);
+    if (right >= 0) (rooms[right].locked ? secretDoor : doorway)(g, W, -1);
+    if (above >= 0) stairsUp(g, stairsX(floor), ladderRoom(room) && ladderRoom(rooms[above]));
     if (n === 0) {     // the door back outside, on top, so a thing by it can never hide it
       box(g, 12, 40, 40, 70, 3, "#8a5f3c"); box(g, 16, 44, 32, 66, 2, "#c08a56");
       box(g, 20, 49, 24, 22, 2, "#d6a473"); box(g, 20, 76, 24, 28, 2, "#d6a473"); oval(g, 43, 80, 2, 2, "#ffd93b");
@@ -2350,7 +2671,7 @@ const PalHang = (() => {
       g.drawImage(paintingPicture(item.pic, 1), left, top);
     }
     box(g, 0, ROOM_FLOOR - 4, W, 5, 0, "#fffdf6");
-    if (below >= 0) stairsDown(g, STAIRS_X[(floor - 1) % 2], ladderRoom(room) && ladderRoom(rooms[below]));
+    if (below >= 0) stairsDown(g, stairsX(floor - 1), ladderRoom(room) && ladderRoom(rooms[below]));
     // Normal size sits beside a pal, and like a pal it's smaller at the back.
     // A ✏️ home thing with 💻 code isn't painted in: it stands in the room on its own, to move when it's clicked.
     for (const item of roomItems(home, slot).sort((a, b) => a.y - b.y)) if (!item.coded) drawPiece(g, item, item.x, seatFeet(item.y), PalStage.scaleAt(item.y));
@@ -2401,10 +2722,16 @@ const PalHang = (() => {
     const slot = Math.floor(x / W), n = roomAtSlot(home, slot), at = x - slot * W;
     if (n < 0) return null;
     const [column, floor] = homeRooms(home)[n].at || [0, 0];
-    if (roomAtSpot(home, column, floor + 1) >= 0 && Math.abs(at - STAIRS_X[floor % 2]) < 30 && y < ROOM_FLOOR + 2) return "up";
-    if (floor > 0 && roomAtSpot(home, column, floor - 1) >= 0 && Math.abs(at - STAIRS_X[(floor - 1) % 2]) < 30
+    if (roomAtSpot(home, column, floor + 1) >= 0 && Math.abs(at - stairsX(floor)) < 30 && y < ROOM_FLOOR + 2) return "up";
+    if (roomAtSpot(home, column, floor - 1) >= 0 && Math.abs(at - stairsX(floor - 1)) < 30
         && y > ROOM_FLOOR - 16 && y < ROOM_FLOOR + 22) return "down";
     return null;
+  }
+  /** ⛏️ Whether a click in a home is on the dirt wall in its Basement. Returns where to stand to dig, or null. */
+  function digAt(home, x, y) {
+    const slot = Math.floor(x / W), n = roomAtSlot(home, slot), at = x - slot * W;
+    if (n < 0 || homeRooms(home)[n].kind !== "r_basement") return null;
+    return at > 18 && at < 104 && y > 30 * WALL_K && y < ROOM_FLOOR + 10 ? {x: slot * W + DIG_X + 34, y: .15} : null;
   }
   /** Whether a click in a home is on the front door, back outside, in the Living room. */
   const doorAt = (home, x, y) => {
@@ -3364,10 +3691,13 @@ const PalHang = (() => {
         for (const i of [first, first + 1]) {
           const room = at(i), x = i * W - cam;
           if (!room) continue;
-          if (i % HOUSE_W && at(i - 1) && Math.abs(x - W / 2) < W / 2 + 40) sign(g, x, `${at(i - 1).name} ← → ${room.name}`, 18);
-          const [column, floor] = room.at || [0, 0], up = rooms[roomAtSpot(home, column, floor + 1)], down = floor > 0 && rooms[roomAtSpot(home, column, floor - 1)];
-          if (up && x + STAIRS_X[floor % 2] > 20 && x + STAIRS_X[floor % 2] < W - 20) sign(g, x + STAIRS_X[floor % 2], `⬆️ ${up.name}`, 30, 6);
-          if (down && x + STAIRS_X[(floor - 1) % 2] > 20 && x + STAIRS_X[(floor - 1) % 2] < W - 20) sign(g, x + STAIRS_X[(floor - 1) % 2], `⬇️ ${down.name}`, ROOM_FLOOR - 26, 6);
+          const shut = at(i - 1) && (room.locked ? room : at(i - 1).locked ? at(i - 1) : null);
+          if (i % HOUSE_W && at(i - 1) && Math.abs(x - W / 2) < W / 2 + 40) sign(g, shut ? x + (shut === room ? -70 : 70) : x, shut ? `🔒 ${shut.name}: click the door!` : `${at(i - 1).name} ← → ${room.name}`, 18);
+          const [column, floor] = room.at || [0, 0], up = rooms[roomAtSpot(home, column, floor + 1)], down = rooms[roomAtSpot(home, column, floor - 1)];
+          const ux = x + stairsX(floor), dx = x + stairsX(floor - 1);
+          if (up && ux > 20 && ux < W - 20) sign(g, ux, `⬆️ ${up.name}`, 30, 6);
+          if (down && dx > 20 && dx < W - 20) sign(g, dx, `⬇️ ${down.name}`, ROOM_FLOOR - 26, 6);
+          if (room.kind === "r_basement" && x + DIG_X > 20 && x + DIG_X < W - 20) sign(g, x + DIG_X, "⛏️ Click to dig!", 22, 6);
         }
       } else for (let i = 1; i < places.length; i++) if (Math.abs(i * W - cam - W / 2) < W / 2 + 40) postSign(g, i * W - cam, PLACE_LABEL[places[i - 1]], PLACE_LABEL[places[i]]);
       if (locked) sign(g, places.length * W - cam - 52, "🔒 Fill the party meter!");
@@ -3411,5 +3741,5 @@ const PalHang = (() => {
   /** Hides the part of a pal (already drawn on the stage, at world x) that stands behind a
       piece of scenery. */
   const cutScenery = (g, piece) => g.drawImage(piece.mask, piece.x, piece.top);
-  return {start, cutScenery, placePicture, seatAt, toyAt, gemAt, chestAt, presentAt, villageAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, marketAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
+  return {start, cutScenery, placePicture, seatAt, toyAt, gemAt, chestAt, presentAt, villageAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, digAt, secretAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, marketAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
 })();

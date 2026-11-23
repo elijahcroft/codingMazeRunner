@@ -1,4 +1,4 @@
-"""🧠 From memory: guide lines a student has typed the shape of before lose their keys."""
+"""🪜 Easing in: the guide shows less of a line each time a student types one like it well."""
 import random
 import re
 import json
@@ -44,42 +44,90 @@ class Shapes(unittest.TestCase):
         self.assertIsNone(pixel.line_shape('say(f"{n} jumps!")'))
 
 
+def climb(upto, done=lambda step: step):
+    """Where a student's lines are after the missions before `upto`, typing each line at done(its step)."""
+    ease, finished = {}, []
+    for key in in_order(upto):
+        steps = pixel.ease_steps(key, finished, ease)
+        pixel.ease_after(key, steps, [done(s) if s else None for s in steps], ease)
+        finished.append(key)
+    return ease
+
+
 class WhichLines(unittest.TestCase):
     def test_the_very_first_mission_is_all_keys(self):
-        self.assertEqual(pixel.memory_lines("a1", []), [])
+        self.assertEqual(pixel.ease_steps("a1", [], {}), [0, 0])
 
-    def test_after_say_hello_the_next_say_is_from_memory(self):
-        self.assertEqual(pixel.memory_lines("a2", ["a1"]), [coach("a2").index('say("Wheee!")')])
+    def test_help_comes_off_one_step_a_mission(self):
+        # say() in the first four missions: every key, the whole line, gaps, from memory.
+        seen = []
+        for key in ("a1", "a2", "a3", "h1"):
+            steps = pixel.ease_steps(key, in_order(key), climb(key))
+            seen.append(next(s for s, line in zip(steps, coach(key)) if line.startswith("say(")))
+        self.assertEqual(seen, [0, 1, 2, 3])
+
+    def test_a_line_coming_round_again_in_a_mission_is_one_to_look_at(self):
+        self.assertEqual(pixel.ease_steps("a2", ["a1"], {}), [0, 1, 1])        # jump, say, jump again
 
     def test_only_finished_missions_count(self):
-        self.assertEqual(pixel.memory_lines("a2", []), [])
+        self.assertEqual(pixel.ease_steps("a2", [], {}), [0, 0, 0])
 
-    def test_a_missions_new_idea_always_gets_its_keys(self):
-        # Going in order, the line that brings in each mission's new command is never a memory line.
+    def test_a_student_who_finished_missions_before_this_starts_by_looking(self):
+        self.assertLessEqual(max(pixel.ease_steps("g3", in_order("g3"), {})), 1)
+
+    def test_needing_help_stays_and_needing_the_keys_goes_down_a_step(self):
+        say = pixel.line_shape('say("Wheee!")')
+        for done, after in ((2, 3), (1, 2), (0, 1), (None, 2)):
+            with self.subTest(done=done):
+                ease = {say: 2}
+                pixel.ease_after("a2", [0, 2, 1], [None, done, None], ease)
+                self.assertEqual(ease.get(say), after)
+
+    def test_a_step_never_goes_below_looking_or_past_memory(self):
+        say = pixel.line_shape('say("Wheee!")')
+        for step, done, after in ((1, 0, 1), (3, 3, 3)):
+            ease = {say: step}
+            pixel.ease_after("a2", [0, step, 1], [None, done, None], ease)
+            self.assertEqual(ease[say], after)
+
+    def test_what_the_page_says_is_checked(self):
+        self.assertEqual(pixel.ease_clean([0, 2, 1], [3, 2, 0]), [None, 2, 0])
+        for bad in (None, "222", 7, {}, [], [None, 3, True], [0, -1, 2.0], ["2", "2", "1"]):
+            with self.subTest(bad=bad):
+                self.assertEqual(pixel.ease_clean([0, 2, 1], bad), [None] * 3)
+
+    def test_a_missions_new_idea_always_gets_its_keys_the_first_time(self):
         for key in pixel.LEVEL_ORDER:
-            lv = pixel.LEVEL_BY_KEY[key]
-            memory = pixel.memory_lines(key, in_order(key))
-            for i in memory:
-                with self.subTest(level=key, line=coach(key)[i]):
-                    called = set(re.findall(r"\b([a-z_]+)\(", coach(key)[i]))
-                    self.assertFalse(called & set(lv["adds"]))
+            steps, met = pixel.ease_steps(key, in_order(key), climb(key)), set()
+            for line, step in zip(coach(key), steps):
+                with self.subTest(level=key, line=line):
+                    if set(re.findall(r"\b([a-z_]+)\(", line)) & set(pixel.LEVEL_BY_KEY[key]["adds"]) and pixel.line_shape(line) not in met:
+                        self.assertEqual(step, 0)
+                met.add(pixel.line_shape(line))
 
     def test_the_first_loop_the_first_def_and_nested_loops_are_walked_through(self):
-        self.assertNotIn(0, pixel.memory_lines("b1", in_order("b1")))                 # for i in range(...)
-        self.assertNotIn(0, pixel.memory_lines("w1", in_order("w1")))                 # def boogie():
-        n1 = coach("n1")
-        inner = next(i for i, line in enumerate(n1) if line.startswith("    for"))
-        self.assertNotIn(inner, pixel.memory_lines("n1", in_order("n1")))
+        first = lambda key, i: pixel.ease_steps(key, in_order(key), climb(key))[i]
+        self.assertEqual(first("b1", 0), 0)                 # for i in range(...)
+        self.assertEqual(first("w1", 0), 0)                 # def boogie():
+        self.assertEqual(first("n1", next(i for i, line in enumerate(coach("n1")) if line.startswith("    for"))), 0)
 
-    def test_going_in_order_most_missions_ask_for_something_from_memory(self):
-        asked = [key for key in pixel.LEVEL_ORDER if pixel.memory_lines(key, in_order(key))]
+    def test_going_in_order_most_missions_ask_for_something_typed_themselves(self):
+        asked = [key for key in pixel.LEVEL_ORDER if any(pixel.ease_steps(key, in_order(key), climb(key)))]
         self.assertGreater(len(asked), len(pixel.LEVEL_ORDER) * 3 // 4)
-        total = sum(len(pixel.memory_lines(key, in_order(key))) for key in pixel.LEVEL_ORDER)
-        everything = sum(len(coach(key)) for key in pixel.LEVEL_ORDER)
-        self.assertLess(total, everything * 2 // 3)       # still plenty of new things with the keys
+
+    def test_fix_its_last_help_really_fixes_it(self):
+        for key in pixel.FIXES:
+            where = pixel.fix_lines(key)
+            if not where:
+                continue
+            code = pixel.FIXES[key][1].split("\n")
+            code[where["line"] - 1] = where["answer"]
+            code = where["answer"] if "\n" in where["answer"] else "\n".join(code)
+            with self.subTest(level=key):
+                self.assertTrue(pixel.run_level(pixel.LEVEL_BY_KEY[key], code, pixel.PIP)["fix"])
 
 
-class MemoryOverHttp(unittest.TestCase):
+class EaseOverHttp(unittest.TestCase):
     setUp, tearDown, post, get = StudioOverHttp.setUp, StudioOverHttp.tearDown, StudioOverHttp.post, StudioOverHttp.get
 
     def join(self):
@@ -88,48 +136,50 @@ class MemoryOverHttp(unittest.TestCase):
         self.post("/pixel/run", {"id": me, "level": "a1", "code": pixel.LEVEL_BY_KEY["a1"]["reference"]})
         return me
 
-    def run_a2(self, me, memory):
-        return self.post("/pixel/run", {"id": me, "level": "a2", "code": pixel.LEVEL_BY_KEY["a2"]["reference"],
-                                        "memory": memory})
+    def run_a2(self, me, eased, code=pixel.LEVEL_BY_KEY["a2"]["reference"]):
+        return self.post("/pixel/run", {"id": me, "level": "a2", "code": code, "eased": eased})
 
-    def test_the_mission_says_which_lines_are_from_memory(self):
+    def test_the_mission_says_which_step_each_line_is_at(self):
         me = self.join()
-        level = self.get(f"/pixel/level?id={me}&level=a2")
-        self.assertEqual(level["memory"], [1])
-        self.assertEqual(level["memory_coins"], pixel.MEMORY_COINS)
+        self.assertEqual(self.get(f"/pixel/level?id={me}&level=a2")["ease"], [0, 1, 1])
+        self.run_a2(me, [None, 1, 1])
+        self.assertEqual(self.get(f"/pixel/level?id={me}&level=a3")["ease"], [0, 2, 0])
 
     def test_the_teacher_can_turn_it_off_and_on(self):
         me = self.join()
         self.assertTrue(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "memory", "on": False})["ok"])
         try:
-            self.assertEqual(self.get(f"/pixel/level?id={me}&level=a2")["memory"], [])
+            self.assertEqual(self.get(f"/pixel/level?id={me}&level=a2")["ease"], [0, 0, 0])
             self.assertIs(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "overview"})["memory"], False)
-            self.assertNotIn("memory", self.run_a2(me, 1)["rewards"])
+            self.assertNotIn("typed", self.run_a2(me, [None, 1, 1])["rewards"])
         finally:
             self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "memory", "on": True})
         self.assertIs(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "overview"})["memory"], True)
 
-    def test_a_first_finish_pays_for_each_line_from_memory(self):
+    def test_a_first_finish_pays_each_line_by_its_step(self):
         me = self.join()
-        out = self.run_a2(me, 1)
-        self.assertEqual(out["rewards"]["memory"], 1)
-        self.assertEqual(out["rewards"]["coins"], pixel.COINS_FIRST + 3 * pixel.COINS_STAR + pixel.MEMORY_COINS)
+        server.pixel_entry(server.players[me])["ease"][pixel.line_shape('say("Wheee!")')] = 3
+        out = self.run_a2(me, [None, 3, 1])
+        self.assertEqual((out["rewards"]["typed"], out["rewards"]["typed_coins"], out["rewards"]["memory"]), (2, 4, 1))
+        self.assertEqual(out["rewards"]["coins"], pixel.COINS_FIRST + 3 * pixel.COINS_STAR + 4)
         self.assertEqual(server.pixel_entry(server.players[me])["memory"], 1)
+        again = self.run_a2(me, [None, 3, 1])
+        self.assertNotIn("typed", again["rewards"])
 
-    def test_never_more_than_the_guide_has_and_only_a_whole_number(self):
+    def test_a_line_that_went_back_to_the_keys_pays_nothing_and_is_fine(self):
         me = self.join()
-        self.assertEqual(self.run_a2(me, 50)["rewards"]["memory"], 1)
-        again = self.post("/join", {"name": "Ben"})["id"]
-        self.post("/pixel/save", {"id": again, "drawing": drawing()})
-        self.post("/pixel/run", {"id": again, "level": "a1", "code": pixel.LEVEL_BY_KEY["a1"]["reference"]})
-        for bad in ("3", 2.5, -1, True, None):
-            with self.subTest(memory=bad):
-                self.assertNotIn("memory", self.run_a2(again, bad)["rewards"])
+        out = self.run_a2(me, [None, 0, 1])
+        self.assertEqual((out["rewards"]["typed"], out["rewards"]["typed_coins"]), (1, 1))
+        self.assertNotIn("memory", out["rewards"])
 
-    def test_a_second_finish_pays_no_memory_again(self):
+    def test_a_run_that_misses_moves_nothing(self):
         me = self.join()
-        self.run_a2(me, 1)
-        self.assertNotIn("memory", self.run_a2(me, 1)["rewards"])
+        self.run_a2(me, [None, 1, 1], code='say("hi")')
+        self.assertEqual(server.pixel_entry(server.players[me])["ease"], {})
+
+    def test_an_old_page_that_sends_nothing_still_works(self):
+        me = self.join()
+        self.assertTrue(self.post("/pixel/run", {"id": me, "level": "a2", "code": pixel.LEVEL_BY_KEY["a2"]["reference"], "memory": 1})["rewards"]["first"])
 
 
 class PlayMore(Room):
@@ -321,7 +371,8 @@ class Recap(Quiz):
     def test_the_recap_counts_memory_quizzes_and_gems_and_cheers_them(self):
         out = pixel.run_level(pixel.LEVEL_BY_KEY["b2"], pixel.LEVEL_BY_KEY["b2"]["reference"], pixel.PIP)
         server.pixel_entry(self.mia)["solved"].update({k: [True] * 3 for k in pixel.LEVEL_ORDER[:7]})
-        self.assertEqual(server.pixel_record(self.mia, "b2", pixel.LEVEL_BY_KEY["b2"]["reference"], out, memory=2)["memory"], 1)
+        server.pixel_entry(self.mia)["ease"][pixel.line_shape("for i in range(4):")] = 3
+        self.assertEqual(server.pixel_record(self.mia, "b2", pixel.LEVEL_BY_KEY["b2"]["reference"], out, eased=[3, None, None, None])["memory"], 1)
         server.pixel_quiz(self.mia, {})
         for n in range(3):
             self.answer(self.mia, n)
@@ -379,9 +430,9 @@ class ThePage(unittest.TestCase):
     def test_the_page_sends_the_count_and_shows_it_on_the_win_card(self):
         with open("pixel_page.js", encoding="utf-8") as f:
             js = f.read()
-        self.assertIn("memory: memDone.size", js)
+        self.assertIn("easeDone[i] ?? null", js)
         self.assertIn("memoryWin(r)", js)
-        self.assertIn('data-coach="peek"', js)
+        self.assertIn('data-coach="more"', js)
 
     def test_a_drawing_that_never_coded_asks_to_talk_once(self):
         with open("pixel_page.js", encoding="utf-8") as f:
@@ -514,10 +565,10 @@ class ThePage(unittest.TestCase):
         # 1024x600 the answer buttons end up scrolled out of the box.
         self.assertGreater(js.index("lineAskFor(out.steps)"), js.index("guessLine(out.rewards.guess))"))
 
-    def test_a_peek_starts_the_memory_combo_again(self):
+    def test_going_back_to_the_keys_starts_the_combo_again(self):
         with open("pixel_page.js", encoding="utf-8") as f:
             js = f.read()
-        self.assertIn("memCombo = 0;", js[js.index("function memPeekLine"):])
+        self.assertIn("memCombo = 0;", js[js.index("function easeDown"):js.index("function memRestore")])
 
 
 if __name__ == "__main__":

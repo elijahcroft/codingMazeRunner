@@ -551,7 +551,9 @@ const PalStage = (() => {
   }
 
   // ---- One stage on the page -----------------------------------------------------------
-  function create(canvas, host) {
+  const SOUND = SFX, HUSH = {play() {}, note() {}, climb() {}, voiceAt() {}};
+  function create(canvas, host, {quiet = false} = {}) {
+    const SFX = quiet ? HUSH : SOUND;          // a quiet stage, for the projector's small one that plays all lesson
     let sharp = 1;
     canvas.width = W; canvas.height = H;
     const g = canvas.getContext("2d");
@@ -1064,7 +1066,7 @@ const PalStage = (() => {
       if (key === homePetKey) return;
       homePetKey = key;
       homePets = list.map((p, i) => {
-        const room = h.rooms[p.room] || h.rooms[0], left = (room && room.at ? room.at[1] * 6 + room.at[0] : 0) * W;
+        const room = h.rooms[p.room] || h.rooms[0], left = (room ? PalHang.slotOf(room) : 0) * W;
         const x = left + 70 + (i * 97) % 190, y = .25 + (i * .37) % .65;
         return {homePet: true, kind: p.kind, name: p.name, dress: p.dress || [], hat: p.hat || null, shiny: !!p.shiny, collar: p.collar || null, left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
                 hopAt: performance.now() + 2000 + i * 900, hopFrom: 0, loveUntil: 0, seed: i * 3, wanderAt: 0};

@@ -9,43 +9,52 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; }
-  body { margin: 0; overflow: hidden; background: linear-gradient(#e9f4ee, #f6f1e2); color: #2c5352; font: 800 18px/1.3 ui-rounded, "Nunito", system-ui, "Segoe UI", Roboto, sans-serif; }
-  .page { height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding: 14px; }
-  .meter-row { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 8px 18px; background: #fffdf6; border-radius: 18px; font-size: 22px; }
+  body { margin: 0; overflow: hidden; color: #2c5352; font: 800 18px/1.3 ui-rounded, "Nunito", system-ui, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle, #ffffff8c 0 2px, transparent 2.5px) 0 0 / 26px 26px, linear-gradient(135deg, #ffd9e8, #e6dcff 38%, #cfeaf7 70%, #d6f3df); }
+  /* The big picture on the left, the class board on the right, and a strip along the bottom.
+     .code swaps the two left boxes: the shows go big and the Hang out goes small. */
+  .page { height: 100vh; display: grid; gap: 12px; padding: 12px; grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) clamp(150px, 26vh, 320px);
+    grid-template-areas: "head head" "big board" "strip strip"; }
+  .strip { grid-area: strip; min-height: 0; display: grid; grid-template-columns: clamp(250px, 34vw, 690px) minmax(0, 1fr); gap: 12px; }
+  .panel, .card, .meter-row { background: #fffdf6; border: 3px solid #2b1d52; border-radius: 20px; box-shadow: 0 5px 0 #2b1d5233; }
+  .meter-row { grid-area: head; display: flex; align-items: center; gap: clamp(8px, 1vw, 18px); padding: 7px 16px; font-size: clamp(14px, 1.15vw, 22px); white-space: nowrap; min-width: 0; }
+  .meter-row .track { flex: 1; min-width: 60px; }
+  .logo { font-size: 1.25em; font-weight: 900; color: #d9477e; }
+  .join { padding: 3px 14px; border-radius: 14px; background: #2b1d52; color: #ffd9e8; }
+  .join .address { color: #fff; }
+  .views { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #efe8ff; }
+  .views button { font: inherit; font-size: .82em; color: #2b1d52; border: 0; border-radius: 10px; padding: 4px 11px; background: none; cursor: pointer; }
+  .views button[aria-pressed="true"] { background: #7b5cd6; color: #fff; }
   .track { height: 20px; background: #e8efe4; border-radius: 10px; overflow: hidden; }
   .track i { display: block; height: 100%; width: 0; border-radius: 10px; background: linear-gradient(90deg, #ff9fb5, #ffd27a, #8fd0c8); transition: width .5s ease; }
-  #next { font-size: 18px; color: #7a6a40; }
-  .room { min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; }
-  .world { flex: none; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+  #next { font-size: .85em; color: #7a6a40; overflow: hidden; text-overflow: ellipsis; }
+  .room { grid-area: big; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; }
+  .world { flex: none; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
   .cam { display: flex; gap: 6px; align-items: center; }
-  .cam button, #people button { font: inherit; color: inherit; border: 0; border-radius: 12px; background: #fffdf6; padding: 8px 12px; cursor: pointer; }
-  .cam button[aria-pressed="true"], #people button[aria-pressed="true"] { background: #ffd27a; }
-  #savePhoto { padding: 6px 9px; font-size: clamp(11px, 1.3vw, 15px); white-space: nowrap; }   /* the class, wedding and fashion labels all stay on one line */
+  .cam button { font: inherit; color: inherit; border: 0; border-radius: 12px; background: #fffdf6; padding: 8px 12px; cursor: pointer; }
+  .cam button[aria-pressed="true"] { background: #ffd27a; }
+  #savePhoto { position: absolute; right: 12px; top: 58px; z-index: 5; font: inherit; font-size: clamp(11px, 1.1vw, 18px); color: #2c5352; border: 3px solid #2b1d52; border-radius: 12px; background: #ffd27a; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
   @media (max-width: 980px) {   /* a 1093x530 laptop at 125% zoom: keep the whole button inside the left column */
     .cam { gap: 4px; }
     .cam button { padding: 6px 8px; font-size: 15px; }
     .cam select { width: 96px; min-width: 78px; font-size: 14px; }
-    #savePhoto { padding: 5px 7px; font-size: 11px; }
   }
   #map { position: relative; height: 66px; display: flex; border-radius: 14px; overflow: hidden; cursor: pointer; background: #fffdf6; }
-  #map .place { flex: 1; padding: 3px 8px; font-size: 13px; color: #5f7c75; border-left: 2px solid #e8efe4; }
+  #map .place { flex: 1 1 0; min-width: 0; overflow: hidden; padding: 2px 5px; font-size: clamp(9px, .6vw, 13px); line-height: 1.15; color: #5f7c75; border-left: 2px solid #e8efe4; }
   #map .view { position: absolute; top: 0; bottom: 0; background: #ffd27a55; border: 2px solid #f5b83d; border-radius: 10px; pointer-events: none; }
   #map .who { position: absolute; bottom: 5px; transform: translateX(-50%); padding: 0 6px; background: #2c5352; color: #fffdf6; border-radius: 8px; font-size: 13px; white-space: nowrap; }
   .cam select { font: inherit; color: inherit; border: 0; border-radius: 12px; background: #fffdf6; padding: 8px 10px; cursor: pointer; width: clamp(90px, 16vw, 220px); min-width: 90px; max-width: 220px; }
   .cam select.on { background: #ffd27a; }
   #followTag { position: absolute; right: 14px; top: 12px; padding: 4px 14px; background: #ffd27aee; border-radius: 14px; font-size: clamp(16px, 1.8vw, 26px); font-weight: 800; pointer-events: none; }
-  #camWord { font-size: 15px; color: #5f7c75; white-space: nowrap; }
-  #people { display: flex; flex-direction: column; gap: 4px; max-height: 44vh; overflow: auto; }
-  #people button { display: grid; text-align: left; background: #eef4e8; padding: 4px 10px; font-size: 16px; line-height: 1.15; }
-  #people small { font-size: 13px; font-weight: 700; color: #5f7c75; }
-  #people.many { display: grid; grid-template-columns: 1fr 1fr; max-height: 34vh; }     /* a whole class: two columns, so more fit without scrolling */
-  #people.many button { font-size: 14px; padding: 3px 7px; }
-  #people.many small { font-size: 11px; }
-  #places { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
-  #places button { font: inherit; font-size: 14px; color: inherit; border: 0; border-radius: 12px; background: #eef4e8; padding: 4px 10px; cursor: pointer; }
+  #camWord { position: absolute; right: 14px; bottom: 10px; padding: 3px 12px; border-radius: 12px; background: #fffdf6e0; color: #2c5352; font-size: clamp(12px, 1vw, 18px); pointer-events: none; }
+  #camWord:empty { display: none; }
+  .world .cam button, .world .cam select { font-size: clamp(11px, .8vw, 17px); padding: 8px 8px; white-space: nowrap; }
+  .world .cam select { width: clamp(80px, 9vw, 180px); }
+  #places { position: absolute; left: 12px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
+  #places button { font: inherit; font-size: 14px; color: inherit; border: 0; border-radius: 12px; background: #fffdf6e8; padding: 4px 10px; cursor: pointer; }
   #places button[aria-pressed="true"] { background: #ffd27a; }
   #placeTag { position: absolute; left: 14px; top: 12px; padding: 4px 14px; background: #fffdf6ee; border-radius: 14px; font-size: clamp(16px, 1.8vw, 26px); pointer-events: none; }
-  .screen { position: relative; aspect-ratio: 16 / 9; border-radius: 26px; overflow: hidden; background: #bfe3dc; box-shadow: 0 8px 28px #2c535233; }
+  .screen { position: relative; flex: none; aspect-ratio: 16 / 9; border-radius: 22px; overflow: hidden; background: #bfe3dc; border: 4px solid #2b1d52; box-shadow: 0 6px 0 #2b1d5233; }
   .screen canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
   #stage { image-rendering: pixelated; cursor: grab; touch-action: none; }
   .tag { position: absolute; transform: translateX(-50%); padding: 0 8px; background: #fffdf6e8; color: #2c5352; border-radius: 9px; font-size: clamp(12px, 1.3vw, 18px); pointer-events: none; white-space: nowrap; }
@@ -57,8 +66,8 @@
   .float { position: absolute; transform: translate(-50%, 0); font-size: clamp(20px, 2.4vw, 34px); font-weight: 900; color: #fff; text-shadow: 0 1px 0 #2c5352, 0 0 4px #2c5352; pointer-events: none; animation: up 1.4s ease-out forwards; }
   .float.combo { color: #ffd93b; font-size: clamp(30px, 4vw, 54px); }
   @keyframes up { to { transform: translate(-50%, -80px); opacity: 0; } }
-  #banner { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); max-width: 90%; padding: 8px 24px; background: #fffdf6f2; border-radius: 20px; font-size: clamp(20px, 2.4vw, 36px); white-space: nowrap; }
-  #banner.big { top: 24%; width: max-content; padding: 18px 44px; text-align: center; font-size: clamp(36px, 5vw, 76px); font-weight: 900; color: #d9477e; white-space: normal; text-wrap: balance; }
+  #banner { position: fixed; z-index: 40; left: 29%; top: 10%; border: 4px solid #2b1d52; box-shadow: 0 10px 40px #2b1d5255; transform: translateX(-50%); max-width: 54%; padding: 8px 24px; background: #fffdf6f2; border-radius: 20px; font-size: clamp(18px, 2vw, 36px); text-align: center; text-wrap: balance; }
+  #banner.big { left: 29%; top: 26%; width: max-content; max-width: 54%; padding: 14px 36px; text-align: center; font-size: clamp(28px, 3.5vw, 72px); font-weight: 900; color: #d9477e; white-space: normal; text-wrap: balance; }
   #banner small { display: block; font-size: .42em; color: #2c5352; }
   /* 👗 Fashion show: the walker, big, beside the runway. */
   #fashionSpot { position: absolute; right: 2.5%; bottom: 3%; width: clamp(150px, 20vw, 240px); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; filter: drop-shadow(0 6px 12px #2c535238); }
@@ -67,11 +76,83 @@
   #fashionName { padding: 4px 12px; background: #fffdf6ee; border-radius: 12px; font-size: clamp(14px, 1.5vw, 22px); color: #2c5352; white-space: nowrap; }
   #fashionTheme { padding: 2px 10px; background: #ffe0ecee; border-radius: 10px; font-size: clamp(11px, 1.1vw, 16px); color: #6b1f45; white-space: nowrap; }
   #closed { position: absolute; inset: 0; display: grid; place-items: center; background: #fffdf6e0; font-size: 34px; }
-  .side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-  .card { background: #fffdf6; border-radius: 18px; padding: 12px 14px; }
-  .label { margin: 0 0 4px; font-size: 14px; color: #5f7c75; }
-  .address { font-size: 19px; color: #d9477e; overflow-wrap: anywhere; }
-  .goal-card { border: 3px solid #f5b83d; }
+  .card { padding: 8px 14px; min-height: 0; min-width: 0; overflow: hidden; }
+  .label { margin: 0 0 3px; font-size: clamp(10px, .75vw, 15px); color: #5f7c75; }
+  .address { color: #d9477e; overflow-wrap: anywhere; }
+  .goal-card { border-color: #f5b83d; background: #fff9e3; }
+  /* 💻 The board: one card for everyone here. Sized by fitBoard() so the whole class always fits. */
+  .board { grid-area: board; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 10px 10px; background: #fbf8ffe8; }
+  .board-top { display: flex; align-items: center; gap: 10px; padding: 0 4px 7px; font-size: clamp(12px, .84vw, 17px); min-width: 0; }
+  #counts { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: flex-end; max-height: 1.6em; overflow: hidden; }
+  .board-top h2 { flex: none; margin: 0; font-size: 1.35em; color: #2b1d52; }
+  .chip { padding: 1px .6em; border-radius: 99px; background: #e9e1ff; color: #3b2a75; white-space: nowrap; }
+  .chip.stage { background: #d8ecff; color: #164e86; } .chip.draw { background: #ffe1ee; color: #9b2560; } .chip.hang { background: #dcf5df; color: #1f6335; }
+  .chip.today { background: #fff0bd; color: #6b4b00; }
+  #people { flex: 1; min-height: 0; display: grid; gap: 7px; align-content: start; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: var(--row, 100px); overflow: hidden; }
+  #people .nobody { grid-column: 1 / -1; display: grid; place-items: center; text-align: center; color: #7a6f99; font-size: 22px; }
+  .kid { position: relative; min-width: 0; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .5em; padding: .25em .6em .25em .35em; text-align: left;
+    font: inherit; font-size: calc(var(--k, 1) * 16px); line-height: 1.15; color: #2b1d52; background: #fff; border: 3px solid var(--edge, #b9a8ea); border-radius: 1em; transition: background .4s, border-color .4s; }
+  .kid.stage { --edge: #6fb3f2; --tint: #d8ecff; } .kid.draw { --edge: #ff9fc4; --tint: #ffe1ee; } .kid.hang { --edge: #7fcf8f; --tint: #dcf5df; cursor: pointer; }
+  .kid[aria-pressed="true"] { box-shadow: 0 0 0 3px #f5b83d; }
+  .kid canvas { display: block; height: calc(var(--row, 100px) - 18px); max-height: 6.4em; aspect-ratio: 1; border-radius: .7em; background: var(--tint); image-rendering: pixelated; }
+  .kid-words { min-width: 0; display: grid; gap: .12em; }
+  .kid-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kid-name { display: flex; justify-content: space-between; gap: .4em; font-size: 1.12em; font-weight: 900; }
+  .kid-name span { overflow: hidden; text-overflow: ellipsis; }
+  .kid-name b { flex: none; font-size: .78em; color: #a56c00; }
+  .kid-what { font-size: .92em; color: #55488a; }
+  .kid-dots { display: flex; gap: .25em; align-items: center; min-height: .7em; }
+  .kid-dots i { flex: none; width: .7em; height: .7em; border-radius: 50%; background: #e4dcf7; }
+  .kid-dots i.got { background: #ffc93c; box-shadow: 0 0 0 2px #d99a00 inset; }
+  .kid-dots i.on { background: #fff; box-shadow: 0 0 0 .17em #2f86e0 inset; animation: kid-on 1.2s ease-in-out infinite; }
+  @keyframes kid-on { 50% { transform: scale(1.25); } }
+  .kid-lines { display: flex; gap: .18em; margin-left: auto; padding-right: .1em; }        /* one bar for each line of code the mission needs */
+  .kid-dots .kid-lines { min-width: 0; } .kid-dots .kid-lines i { animation: none; flex: 0 1 .95em; width: .95em; min-width: .3em; height: .5em; border-radius: .15em; background: #e4e0ef; box-shadow: none; }
+  .kid-dots .kid-lines i.got { background: #46a7ff; }
+  .kid-pop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; border-radius: inherit; font-size: 1.25em; font-weight: 900; text-align: center; }
+  .kid.ran { --edge: #2f86e0; background: #e8f3ff; }
+  .kid.won { --edge: #f0a800; background: #fff3c4; animation: kid-won .5s ease-out 3; }
+  .kid.won .kid-pop { display: flex; inset: auto 0 0 auto; padding: .1em .6em; border-radius: .8em 0 0 0; background: #2b1d52; color: #ffe9a8; font-size: 1em; }
+  .kid.ran .kid-pop { display: flex; inset: auto 0 0 auto; padding: .1em .6em; border-radius: .8em 0 0 0; background: #2f86e0; color: #fff; font-size: .9em; }
+  @keyframes kid-won { 50% { transform: scale(1.04); box-shadow: 0 0 22px #ffc93c; } }
+  .kid.small .kid-dots { display: none; }
+  /* 🎬 Show time: the newest shows from everyone's missions, played one after the other with their code. */
+  .shows { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 6px; padding: 7px 10px 10px; background: #2b1d52; color: #fff; }
+  .shows-bar { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: clamp(13px, 1.05vw, 20px); }
+  .shows-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shows-bar button { flex: none; font: inherit; font-size: .8em; color: #2b1d52; border: 0; border-radius: 9px; padding: 3px 9px; background: #ffd27a; cursor: pointer; }
+  .shows-bar button[aria-pressed="false"] { background: #d9d0f0; }
+  .shows-body { min-height: 0; display: flex; gap: 10px; justify-content: center; }
+  .shows-stage { position: relative; flex: none; overflow: hidden; border-radius: 14px; background: #2a1140; }
+  .shows-stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .shows-stars { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px; text-align: center; font-size: clamp(14px, 1.2em, 34px); font-weight: 900; color: #ffe9a8; background: #2b1d52e8; }
+  .shows-code { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 6px 8px; border-radius: 12px; background: #1b1330; font: 700 clamp(11px, .9vw, 18px)/1.45 ui-monospace, Menlo, Consolas, monospace; }
+  .shows-code .show-line .ln { width: 1.4em; }
+  .shows-code .show-line { gap: 6px; padding: 1px 3px; }
+  .shows.nocode .shows-code { display: none; }
+  /* The strip: where the class is, and what just happened. */
+  .now { min-height: 0; min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  #trail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 6px 8px; }
+  .stop { position: relative; min-width: 0; display: grid; grid-template-rows: auto auto auto; justify-items: center; text-align: center; border-radius: 10px; padding: 2px 0; background: linear-gradient(0deg, #ffe9a8 var(--done, 0%), #f3effb var(--done, 0%)); }
+  .stop.full { box-shadow: 0 0 0 2px #f0a800 inset; }
+  .stop .ic { font-size: clamp(14px, 1.3vw, 24px); line-height: 1.2; }
+  .stop small { max-width: 100%; overflow: hidden; height: 2.1em; line-height: 1.05; font-size: clamp(8px, .56vw, 12px); color: #6d6196; display: grid; align-items: center; }
+  .stop .heads { display: flex; justify-content: center; align-items: end; height: clamp(18px, 2vw, 40px); }
+  .stop .heads canvas { height: 100%; aspect-ratio: 1; margin: 0 -.35vw; image-rendering: pixelated; }
+  .stop .heads b { align-self: center; padding: 0 .4em; border-radius: 9px; background: #2b1d52; color: #fff; font-size: clamp(10px, .8vw, 15px); }
+  .boxes { min-height: 0; display: flex; gap: 10px; }
+  .boxes > .card { flex: 1 1 0; }
+  .boxes > .feed-card { flex: 1.5 1 0; display: flex; flex-direction: column; }
+  #raceCard:not([hidden]) ~ #jobsCard { display: none; }      /* a game on now needs the room */
+  .code .room { grid-area: auto; order: -1; }
+  .code .shows-code { font-size: clamp(14px, 1.35vw, 26px); } .code .shows-bar { font-size: clamp(15px, 1.35vw, 26px); }
+  .code .world, .code #places, .code #placeTag, .code #followTag, .code #camWord { display: none; }
+  @media (max-width: 1250px), (max-height: 640px) {
+    .stop small { display: none; }
+    .page { grid-template-rows: auto minmax(0, 1fr) clamp(120px, 24vh, 200px); gap: 8px; padding: 8px; }
+    .card { padding: 4px 9px; } #feed, #jobs { font-size: 12px; }
+    #next { display: none; }
+  }
   #goalDone { position: fixed; inset: 0; z-index: 57; display: flex; align-items: center; justify-content: center; background: #1b153099; pointer-events: none; }
   #goalDone[hidden] { display: none; }
   #goalDone > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 50px; border-radius: 28px; background: #fffdf6; border: 6px solid #f5b83d;
@@ -79,19 +160,19 @@
   #goalDone b { font-size: clamp(48px, 7vw, 120px); color: #d9477e; line-height: 1; }
   #goalDoneWhat { font-size: clamp(22px, 2.6vw, 44px); font-weight: 900; color: #2c5352; text-align: center; }
   @keyframes goal-pop { from { transform: scale(.4); opacity: 0; } }
-  #goalName { font-size: 19px; font-weight: 900; color: #2c5352; }
-  .goal-bar { height: 14px; margin: 6px 0 4px; border-radius: 7px; background: #f3e6c4; overflow: hidden; }
+  #goalName { font-size: clamp(14px, 1.05vw, 21px); line-height: 1.15; font-weight: 900; color: #2c5352; }
+  .goal-bar { height: clamp(8px, .8vw, 14px); margin: 4px 0 3px; border-radius: 7px; background: #f3e6c4; overflow: hidden; }
   .goal-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd27a, #f59e3d); transition: width .6s; }
-  #goalCount { font-size: 16px; font-weight: 800; color: #7a6a40; }
-  #feed { margin: 0; padding: 0; list-style: none; font-size: 15px; font-weight: 700; overflow: hidden; flex: 1; }
-  #feed li { margin-bottom: 5px; }
+  #goalCount { font-size: clamp(12px, .85vw, 17px); font-weight: 800; color: #7a6a40; }
+  #feed { margin: 0; padding: 0; list-style: none; font-size: clamp(12px, .85vw, 17px); font-weight: 700; overflow: hidden; flex: 1; columns: 2; column-gap: 16px; }
+  #feed li { margin-bottom: 4px; break-inside: avoid; }
   #raceCard { background: #f3ecff; color: #3b1f6b; }
   #raceCard[hidden] { display: none; }
-  #raceJob { font-size: 22px; font-weight: 900; line-height: 1.2; }
-  #raceCode { margin: 6px 0 0; padding: 8px 10px; border-radius: 12px; background: #27303f; color: #e9f1e2; font: 700 18px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  #raceJob { font-size: clamp(15px, 1.1vw, 22px); font-weight: 900; line-height: 1.2; }
+  #raceCode { margin: 6px 0 0; padding: 8px 10px; border-radius: 12px; background: #27303f; color: #e9f1e2; font: 700 15px/1.35 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
   #raceCode[hidden] { display: none; }
-  #raceWho { margin-top: 6px; font-size: 16px; font-weight: 700; }
-  #jobs { display: grid; gap: 2px; font-size: 16px; }
+  #raceWho { margin-top: 4px; font-size: clamp(12px, .85vw, 16px); font-weight: 700; }
+  #jobs { display: grid; gap: 1px; font-size: clamp(12px, .85vw, 16px); }
   /* 🎬 Big screen: one student's Free stage show, full size, over the world. */
   #bigShow { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 14px; background: #1b1530dd; }
   .bigshow-card { width: min(96vw, 1320px); max-height: 96vh; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; background: #fffdf6; border-radius: 22px; box-shadow: 0 18px 60px #0008; }
@@ -107,7 +188,7 @@
                   font: 700 clamp(15px, 1.45vw, 24px)/1.5 ui-monospace, Menlo, Consolas, monospace; }
   .show-line { display: flex; gap: 10px; padding: 1px 6px; border-radius: 7px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .show-line .ln { flex: none; width: 2.2em; text-align: right; color: #8f88ab; user-select: none; }
-  .show-line .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .show-line .tx { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .show-line.run { background: #ffd23f; color: #1b1530; }
   .show-line.run .ln { color: #5a4208; }
   .hl-k { color: #ff9ecb; font-weight: 700; } .hl-c { color: #8ee06b; } .hl-s { color: #ffd98a; } .hl-n { color: #9fd6ff; } .hl-h { color: #8f88ab; }
@@ -162,35 +243,45 @@
   .recap-shouts li { overflow-wrap: anywhere; }
   .recap-shouts .none { margin: 4px 0 0; font-size: clamp(14px, 1.25vw, 22px); color: #5f7c75; }
   .recap-foot { margin: 0; text-align: center; font-size: clamp(13px, 1.15vw, 20px); color: #5f7c75; }
-  #rushPill { padding: 10px 14px; border: 3px solid #1b1530; border-radius: 16px; font-size: 22px; font-weight: 900; text-align: center; color: #1b1530;
+  #rushPill { padding: 3px 14px; border: 3px solid #1b1530; border-radius: 14px; font-size: .95em; font-weight: 900; text-align: center; color: #1b1530;
     background: linear-gradient(90deg, #ffd23f, #fff6c2, #ffd23f); background-size: 200% 100%; animation: rush-shine 1.4s linear infinite; }
   #rushPill[hidden] { display: none; }
   @keyframes rush-shine { to { background-position: -200% 0; } }
 </style>
 </head>
 <body>
-<div class="page">
-  <div class="meter-row"><span>🎉 Class party</span><div class="track"><i id="bar"></i></div><span id="words"></span><span id="next"></span></div>
-  <section class="room"><div class="screen" id="host"><canvas id="back" aria-hidden="true"></canvas><canvas id="stage" aria-label="Everyone's pals, hanging out"></canvas>
-    <div id="placeTag" hidden></div><div id="followTag" hidden></div><div id="banner" hidden></div>
+<div class="page" id="page">
+  <div class="meter-row"><span class="logo">🎨 Pixel Pals</span><span class="join">Join in: <span class="address" id="address"></span></span>
+    <span>🎉 Class party</span><div class="track"><i id="bar"></i></div><span id="words"></span><span id="next"></span>
+    <div id="rushPill" role="status" hidden></div>
+    <div class="views" id="views" role="group" aria-label="What is big on this screen"><button data-big="auto">✨ Auto</button><button data-big="hang">🌳 Hang out</button><button data-big="code">🎬 Shows</button></div></div>
+  <section class="room" id="roomBox"><div class="screen" id="host"><canvas id="back" aria-hidden="true"></canvas><canvas id="stage" aria-label="Everyone's pals, hanging out"></canvas>
+    <div id="placeTag" hidden></div><div id="followTag" hidden></div><button id="savePhoto" hidden>💾 Save the photo</button><div id="places"></div><span id="camWord"></span>
     <div id="fashionSpot" hidden><canvas id="fashionBig" aria-label="The walker, up close"></canvas><div id="fashionName"></div><div id="fashionTheme"></div></div>
     <div id="closed" hidden>The Hang out is closed for now.</div></div>
     <div class="world">
-      <div class="cam"><button id="camLeft" aria-label="Move the camera left">◀ Left</button><button id="camRight" aria-label="Move the camera right">Right ▶</button><button id="camAuto">🎬 Auto</button><button id="camMural" aria-label="Look at the class mural">🖼️ Mural</button><select id="camFollow" aria-label="Follow one student with the camera"></select><button id="savePhoto" hidden>💾 Save the photo</button></div>
+      <div class="cam"><button id="camLeft" aria-label="Move the camera left">◀ Left</button><button id="camRight" aria-label="Move the camera right">Right ▶</button><button id="camAuto">🎬 Auto</button><button id="camMural" aria-label="Look at the class mural">🖼️ Mural</button><select id="camFollow" aria-label="Follow one student with the camera"></select></div>
       <div id="map" aria-label="Map of the world. Click to move the camera."></div>
-      <span id="camWord"></span>
     </div></section>
-  <aside class="side">
-    <div id="rushPill" role="status" hidden></div>
-    <div class="card"><p class="label">Join in at</p><div class="address" id="address"></div></div>
-    <div class="card goal-card" id="goalCard" hidden><p class="label">🎯 Class goal</p><div id="goalName"></div>
-      <div class="goal-bar"><i id="goalBar"></i></div><div id="goalCount"></div></div>
-    <div class="card" id="raceCard" hidden><p class="label" id="raceLabel">💻 Code race</p><div id="raceJob"></div><pre id="raceCode" hidden></pre><div id="raceWho"></div></div>
-    <div class="card"><p class="label">Look at</p><div id="places"></div><p class="label">Who's here (click to follow)</p><div id="people"></div></div>
-    <div class="card" id="jobsCard" hidden><p class="label">🎯 Today's jobs (all 3 open a 🎁)<b id="jobsDone"></b></p><div id="jobs"></div><p class="label" id="chestLine" hidden></p><p class="label" id="snowLine" hidden></p><p class="label" id="muralLine" hidden></p><p class="label" id="petLine" hidden></p></div>
-    <div class="card" style="flex:1;min-height:0;display:flex;flex-direction:column"><p class="label">Just now</p><ul id="feed"></ul></div>
-  </aside>
+  <section class="panel board" aria-label="Everyone here"><div class="board-top"><h2>💻 Our coders</h2><span id="counts"></span></div><div id="people"></div></section>
+  <div class="strip" id="strip">
+    <section class="panel shows" id="shows" aria-label="Shows from everyone's missions">
+      <div class="shows-bar"><b id="showTitle">🎬 Show time!</b><button id="showCode" aria-pressed="true">💻 Code</button><button id="showNext">Next ⏭</button></div>
+      <div class="shows-body" id="showsBody"><div class="shows-stage" id="showHost"><canvas id="showStage" aria-label="A student's show"></canvas><div class="shows-stars" id="showStars" hidden></div></div><div class="shows-code" id="showLines"></div></div>
+    </section>
+    <div class="now">
+      <div class="panel" id="trail" aria-label="Where the class is in the missions"></div>
+      <div class="boxes">
+        <div class="card goal-card" id="goalCard" hidden><p class="label">🎯 Class goal</p><div id="goalName"></div>
+          <div class="goal-bar"><i id="goalBar"></i></div><div id="goalCount"></div></div>
+        <div class="card" id="raceCard" hidden><p class="label" id="raceLabel">💻 Code race</p><div id="raceJob"></div><pre id="raceCode" hidden></pre><div id="raceWho"></div></div>
+        <div class="card" id="jobsCard" hidden><p class="label">🎯 Today's jobs (all 3 open a 🎁)<b id="jobsDone"></b></p><div id="jobs"></div><p class="label" id="chestLine" hidden></p><p class="label" id="snowLine" hidden></p><p class="label" id="muralLine" hidden></p><p class="label" id="petLine" hidden></p></div>
+        <div class="card feed-card"><p class="label">Just now</p><ul id="feed"></ul></div>
+      </div>
+    </div>
+  </div>
 </div>
+<div id="banner" hidden></div>
 <div id="bigShow" hidden>
   <div class="bigshow-card">
     <div class="bigshow-bar">
@@ -243,8 +334,8 @@ const PIP = {size: 16, speed: 4, palette: ["#1b1530", "#ff8fc7"], names: [], fra
   PixelArt.fromRows(PixelArt.STARTERS.Bean), n => n < 0 ? "." : n === PixelArt.INK ? "0" : "1").join("")]};
 
 function fit() {
-  const room = document.querySelector(".room").getBoundingClientRect();
-  $("host").style.width = Math.floor(Math.min(room.width, (room.height - 80) * 16 / 9)) + "px";
+  const room = document.querySelector(".room").getBoundingClientRect(), bar = $("page").classList.contains("code") ? 0 : 80;
+  $("host").style.width = Math.max(60, Math.floor(Math.min(room.width, (room.height - bar) * 16 / 9))) + "px";
 }
 new ResizeObserver(fit).observe(document.querySelector(".room"));
 
@@ -423,10 +514,6 @@ function paintWorld() {
     `<div class="view" style="left:${left / wide * 100}%;width:${PLACE_W / wide * 100}%"></div>` +
     mapNames(list, wide);
   if ($("map").innerHTML !== mapHtml) $("map").innerHTML = mapHtml;
-  $("people").classList.toggle("many", people.length > 10);
-  const peopleHtml = people.map(m => `<button data-seat="${m.seat}" aria-pressed="${cam.mode === "follow" && cam.seat === m.seat}"><span>${esc(m.name)}</span>
-    <small>${m.loc ? esc(m.where) : PLACE_WORD[m.where] || ""}${m.doing ? " · " + esc(m.doing) : ""}</small></button>`).join("") || "Nobody yet";
-  if ($("people").innerHTML !== peopleHtml) $("people").innerHTML = peopleHtml;
   const homes = [...new Map(people.filter(m => m.loc).map(m => [m.loc, m.home])).entries()];
   const placesHtml = `<button data-loc="0" aria-pressed="${!cam.loc}">🌳 Outside (${people.filter(m => !m.loc).length})</button>` +
     homes.map(([loc, name]) => `<button data-loc="${loc}" aria-pressed="${cam.loc === loc}">🏠 ${esc(name)} (${people.filter(m => m.loc === loc).length})</button>`).join("");
@@ -459,7 +546,7 @@ $("map").addEventListener("click", e => {
   drive((e.clientX - r.left) / r.width * worldWide() - PLACE_W / 2);
 });
 // click, not pointerdown: a keyboard press (Enter on a focused button) must work too.
-$("people").addEventListener("click", e => { const b = e.target.closest("[data-seat]"); if (b) followSeat(+b.dataset.seat); });
+$("people").addEventListener("click", e => { const b = e.target.closest("[data-seat]"); if (b) { bigPick("hang"); followSeat(+b.dataset.seat); } });
 $("places").addEventListener("click", e => {
   const b = e.target.closest("[data-loc]");
   if (!b) return;
@@ -962,6 +1049,256 @@ async function pollRecap() {
   if (first && typeof first.n === "number") recapAfter = Math.max(recapAfter, first.n);
   setInterval(pollRecap, 1500);         // a fallback, so it works even with the Hang out closed
 })();
+
+// ---- 💻 The board: everyone here, what they're working on, and a cheer when it works --------
+const kidEls = new Map(), palLooks = {}, VIEW_WORD = {draw: "🎨 Drawing", hang: "🌳 In the Hang out"};
+let board = {kids: [], n: -1, chapters: []}, boardAfter = 0;
+function kidEl(k) {
+  let el = kidEls.get(k.who);
+  if (!el) {
+    el = document.createElement("button");
+    el.type = "button";
+    el.innerHTML = `<canvas width="128" height="128" aria-hidden="true"></canvas><span class="kid-words"><span class="kid-name"><span></span><b></b></span><span class="kid-what"></span><span class="kid-dots"></span></span><span class="kid-pop"></span>`;
+    el.pup = null; el.look = ""; el.ranN = k.ran ? k.ran.n : 0; el.until = 0; el.act = ""; el.actFrom = 0;
+    kidEls.set(k.who, el);
+  }
+  return el;
+}
+const WON_WORD = {first: "Finished!", fix: "🐞 Bug fixed!", turn: "🎨 Your turn done!", again: "It works!", free: "🎬 New show!"};
+function paintKid(k) {
+  const el = kidEl(k), now = performance.now(), live = people.find(m => m.seat === k.seat), cv = el.firstChild;
+  if (el.look !== k.look && palLooks[k.look]) {
+    el.look = k.look;
+    el.pup = PalStage.puppet(palLooks[k.look], Math.max(1, Math.floor(104 / palLooks[k.look].size)), k.who.charCodeAt(0) + k.who.charCodeAt(3));
+  }
+  if (k.ran && k.ran.n !== el.ranN) {          // they just pressed Show time!
+    el.ranN = k.ran.n;
+    const won = !!k.ran.what;
+    el.until = now + (won ? 7000 : 3500);
+    el.act = won ? (k.ran.what === "first" ? "dance" : "cheer") : "wave";
+    el.actFrom = now;
+    el.won = won;
+    el.querySelector(".kid-pop").textContent = won ? `${"⭐".repeat(k.ran.stars)} ${WON_WORD[k.ran.what]}` : "▶ Show time!";
+  }
+  const busy = now < el.until, kind = k.view === "hang" ? "hang" : k.view;
+  el.className = `kid ${kind}${busy ? el.won ? " won" : " ran" : ""}${boardSmall ? " small" : ""}`;
+  if (k.seat != null && k.view === "hang") el.dataset.seat = k.seat; else delete el.dataset.seat;
+  el.setAttribute("aria-pressed", cam.mode === "follow" && k.seat != null && cam.seat === k.seat);
+  const put = (sel, html) => { const t = el.querySelector(sel); if (t.was !== html) { t.was = html; t.innerHTML = html; } };
+  put(".kid-name span", esc(k.name));
+  put(".kid-name b", k.stars ? `⭐${k.stars}` : "");
+  put(".kid-what", k.view === "stage" ? `${k.icon} ${esc(k.mission)}`
+    : live ? `${live.loc ? esc(live.where) : PLACE_WORD[live.where] || ""}${live.doing ? " · " + esc(live.doing) : ""}` : VIEW_WORD[k.view] || "");
+  const dots = k.view === "stage" && k.chapter ? k.chapter.map((got, i) => `<i class="${got ? "got" : ""}${i === k.here ? " on" : ""}"></i>`).join("") : "";
+  const bars = k.view === "stage" && k.lines ? `<span class="kid-lines" title="Lines of code">${Array.from({length: Math.min(8, Math.max(k.lines[1], Math.min(8, k.lines[0])))}, (_, i) => `<i class="${i < k.lines[0] ? "got" : ""}"></i>`).join("")}</span>` : "";
+  put(".kid-dots", dots + bars);
+  return el;
+}
+// Every card moves: pals breathe, and cheer when their show works.
+setInterval(() => {
+  if (document.hidden) return;
+  const now = performance.now();
+  for (const el of kidEls.values()) {
+    if (!el.pup || !el.isConnected) continue;
+    const g = el.firstChild.getContext("2d"), rig = el.pup.rigOf(0), moving = now < el.until, t = now / 1000;
+    const pose = PalStage.livePose(rig, el.pup.lifeline, t, {move: moving ? el.act : null, moveT: (now - el.actFrom) / 1000, jump: 0, mood: moving && el.won ? "happy" : null, talk: false});
+    g.clearRect(0, 0, 128, 128);
+    g.imageSmoothingEnabled = false;
+    el.pup.draw(g, 0, pose, 64, 120);
+  }
+}, 100);
+// The most columns and the tallest rows that let the whole class fit.
+let boardSmall = false;
+function fitBoard() {
+  const box = $("people"), n = Math.max(1, board.kids.length), w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return;
+  let best = null;
+  for (let cols = 1; cols <= 6; cols++) {
+    const rows = Math.ceil(n / cols), cw = (w - (cols - 1) * 7) / cols, ch = Math.min(170, (h - (rows - 1) * 7) / rows);
+    const k = Math.min(cw / 235, ch / 92, 1.7);
+    if (!best || k > best.k) best = {k, cols, ch};
+  }
+  boardSmall = best.ch < 58;
+  box.style.setProperty("--cols", best.cols);
+  box.style.setProperty("--row", Math.floor(best.ch) + "px");
+  box.style.setProperty("--k", Math.max(.6, best.k));
+}
+new ResizeObserver(fitBoard).observe($("people"));
+function paintBoard() {
+  fitBoard();
+  const box = $("people"), kids = board.kids;
+  for (const [who, el] of kidEls) if (!kids.some(k => k.who === who)) { el.remove(); kidEls.delete(who); }
+  kids.forEach((k, i) => { const el = paintKid(k); if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+  while (box.children.length > kids.length) box.lastChild.remove();
+  if (!kids.length) box.innerHTML = `<p class="nobody">Nobody yet. Join in at the address up there!</p>`;
+  const count = v => kids.filter(k => k.view === v).length, t = board.today || {};
+  const html = [["stage", "💻", "coding"], ["draw", "🎨", "drawing"], ["hang", "🌳", "hanging out"]].filter(([v]) => count(v))
+    .map(([v, icon, word]) => `<span class="chip ${v}">${icon} ${count(v)} ${word}</span>`).join(" ") +
+    (t.missions ? ` <span class="chip today" title="Finished today">⭐ ${t.missions} mission${t.missions === 1 ? "" : "s"}</span>` : "") +
+    (t.squashed ? ` <span class="chip today">🐞 ${t.squashed} bug${t.squashed === 1 ? "" : "s"} fixed</span>` : "") +
+    (t.memory ? ` <span class="chip today">🧠 ${t.memory} from memory</span>` : "");
+  if ($("counts").was !== html) { $("counts").was = html; $("counts").innerHTML = html; }
+  paintTrail();
+}
+// 🗺️ Every chapter in order: the pals stand where they are, and gold fills up as the class gets past.
+const headPics = {};
+function headPic(look) {
+  if (!headPics[look] && palLooks[look]) {
+    const pal = palLooks[look], pup = PalStage.puppet(pal, Math.max(1, Math.floor(48 / pal.size)), 3), cv = document.createElement("canvas");
+    cv.width = cv.height = 64;
+    pup.draw(cv.getContext("2d"), 0, PixelRig.pose("idle", 0, pup.rigOf(0)), 32, 60);
+    headPics[look] = cv;
+  }
+  return headPics[look];
+}
+function paintTrail() {
+  const kids = board.kids, box = $("trail"), room = Math.max(1, Math.floor(box.clientWidth / Math.max(1, board.chapters.length) / (innerWidth * .0132)));
+  const key = JSON.stringify([board.chapters.length, room, kids.map(k => [k.who, k.at, k.all, k.look])]);
+  if (box.was === key) return;
+  box.was = key;
+  box.innerHTML = "";
+  board.chapters.forEach((ch, i) => {
+    const at = kids.filter(k => k.at === i), done = kids.filter(k => k.at > i || k.all).length, el = document.createElement("div");
+    el.className = "stop" + (kids.length && done === kids.length ? " full" : "");
+    el.style.setProperty("--done", (kids.length ? done / kids.length * 100 : 0) + "%");
+    el.title = `${ch.short}: ${done} of ${kids.length} past it`;
+    el.innerHTML = `<span class="ic">${ch.icon}</span><small>${esc(ch.short)}</small><span class="heads"></span>`;
+    const heads = el.lastChild, shown = at.length > room ? at.slice(0, Math.max(0, room - 1)) : at;
+    for (const k of shown) {
+      const pic = headPic(k.look);
+      if (!pic) { box.was = ""; continue; }
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = 64;
+      cv.getContext("2d").drawImage(pic, 0, 0);
+      heads.append(cv);
+    }
+    if (at.length > shown.length) heads.insertAdjacentHTML("beforeend", `<b>+${at.length - shown.length}</b>`);
+    box.append(el);
+  });
+}
+async function pollBoard() {
+  const data = await fetch(`/pixel/class?after=${boardAfter}&have=${Object.keys(palLooks).join(",")}`).then(r => r.json()).catch(() => null);
+  if (data && data.n < boardAfter) boardAfter = 0;          // the server restarted: ask again from the start
+  else if (data) {
+    Object.assign(palLooks, data.pals);
+    const opening = board.n < 0;
+    board = data;
+    for (const s of data.shows) { boardAfter = Math.max(boardAfter, s.n); gotShow(s, opening); }
+    boardAfter = Math.max(boardAfter, data.n);
+    const used = new Set(data.kids.map(k => k.look));
+    for (const look of Object.keys(palLooks)) if (!used.has(look)) { delete palLooks[look]; delete headPics[look]; }
+    paintBoard();
+    pickBig();
+  }
+  setTimeout(pollBoard, 1500);
+}
+
+// ---- 🎬 Show time: the newest show from each student's missions, one after the other ----------
+// New ones go first. When there's nothing new, the ones from this lesson come round again.
+const showStage = PalStage.create($("showStage"), $("showHost"), {quiet: true});
+showStage.fresh();
+showStage.setPal(PIP);
+let showWaiting = [], showPool = [], showSkip = null, showNow = null, showRows = [];
+function gotShow(s, opening) {
+  showPool = showPool.filter(x => x.who !== s.who).concat(s).slice(-16);
+  if (!opening && s.what !== "again") showWaiting = showWaiting.filter(x => x.who !== s.who).concat(s).slice(-6);
+}
+const SHOW_WORD = {first: "finished", fix: "fixed the bug in", turn: "changed", again: "played", free: "made a show:"};
+const waitOrSkip = ms => new Promise(done => { const t = setTimeout(done, ms); showSkip = () => { clearTimeout(t); done(); }; });
+function lightShow(n) {
+  showRows.forEach((row, i) => row.classList.toggle("run", i + 1 === n));
+  const row = showRows[n - 1], box = $("showLines");
+  if (row && (row.offsetTop < box.scrollTop || row.offsetTop + row.offsetHeight > box.scrollTop + box.clientHeight)) box.scrollTop = Math.max(0, row.offsetTop - box.clientHeight / 3);
+}
+async function playShows() {
+  for (;;) {
+    const s = showWaiting.shift() || showPool.find(x => x !== showNow) || null;
+    if (!s) {
+      showRows = [];
+      if (!showNow) $("showLines").textContent = "Press Show time! in a mission, and your show plays here.";
+      await waitOrSkip(1500);
+      if (!showPool.length) continue;
+      showNow = null;
+      continue;
+    }
+    showPool = showPool.filter(x => x !== s).concat(s);      // to the back of the line
+    showNow = s;
+    const name = (board.kids.find(k => k.who === s.who) || s).name;      // a name they've hidden since stays hidden
+    $("showTitle").innerHTML = `🎬 <span style="color:#ffd27a">${esc(name)}</span> ${SHOW_WORD[s.what]} ${s.icon} ${esc(s.mission)}`;
+    $("showStars").hidden = true;
+    $("showLines").innerHTML = s.code.split("\n").map((text, i) => `<div class="show-line"><span class="ln">${i + 1}</span><span class="tx">${paintShowLine(text)}</span></div>`).join("");
+    $("showLines").scrollTop = 0;
+    showRows = [...$("showLines").children];
+    showStage.fresh();
+    showStage.setPal(s.pal);
+    showStage.state.scene = "stage";
+    const over = waitOrSkip(25000);           // a very long show makes room for the next one
+    await waitFirst([showStage.play(s.steps, {onStep(st) { if (st.line && showNow === s) lightShow(st.line); }}), over]);
+    showStage.stop();
+    lightShow(0);
+    $("showStars").textContent = s.stars ? `${"⭐".repeat(s.stars)} Well done, ${name}!` : `👏 Well done, ${name}!`;
+    $("showStars").hidden = false;
+    await waitOrSkip(3500);
+  }
+}
+const waitFirst = list => Promise.race(list);
+$("showNext").addEventListener("click", () => { if (showSkip) showSkip(); });
+// 💻 Code can be put away, so nobody copies an answer from the board.
+let showCode = true;
+try { showCode = localStorage.getItem("pixelShowCode") !== "0"; } catch (_) {}
+function paintShowCode() {
+  $("shows").classList.toggle("nocode", !showCode);
+  $("showCode").setAttribute("aria-pressed", showCode);
+  fitShow();
+}
+$("showCode").addEventListener("click", () => {
+  showCode = !showCode;
+  try { localStorage.setItem("pixelShowCode", showCode ? "1" : "0"); } catch (_) {}
+  paintShowCode();
+});
+function fitShow() {
+  const box = $("showsBody"), big = $("page").classList.contains("code"), w = box.clientWidth, h = box.clientHeight;
+  box.style.flexDirection = big ? "column" : "row";
+  box.style.alignItems = big && !showCode ? "center" : "";
+  const wide = big ? Math.min(w, (showCode ? h * .72 : h) * 16 / 9) : Math.min(showCode ? w * .55 : w, h * 16 / 9);
+  $("showHost").style.width = Math.floor(wide) + "px";
+  $("showHost").style.height = Math.floor(wide * 9 / 16) + "px";
+  $("showHost").style.alignSelf = big ? "center" : "flex-start";
+}
+new ResizeObserver(fitShow).observe($("showsBody"));
+
+// ---- What is big: the Hang out, or the shows. Auto picks where most of the class is -----------
+let bigMode = "auto", bigAsk = 0;
+try { bigMode = localStorage.getItem("pixelShowBig") || "auto"; } catch (_) {}
+function setBig(code) {
+  const page = $("page");
+  if (page.classList.contains("code") === code) return;
+  page.classList.toggle("code", code);
+  // The two boxes change places in the page itself, so each keeps its canvas.
+  if (code) { $("strip").prepend($("roomBox")); page.insertBefore($("shows"), $("strip")); $("shows").style.gridArea = "big"; }
+  else { page.insertBefore($("roomBox"), $("strip")); $("strip").prepend($("shows")); $("shows").style.gridArea = ""; }
+  fit(); fitShow();
+}
+function bigPick(mode) {
+  bigMode = mode;
+  bigAsk = 0;
+  try { localStorage.setItem("pixelShowBig", mode); } catch (_) {}
+  pickBig();
+}
+function pickBig() {
+  for (const b of document.querySelectorAll("#views [data-big]")) b.setAttribute("aria-pressed", b.dataset.big === bigMode);
+  if (bigMode !== "auto") return setBig(bigMode === "code");
+  const hang = people.length, coding = board.kids.filter(k => k.view === "stage").length;
+  const want = !(game && game.phase !== "results") && !!showPool.length && coding > hang;
+  if (want === $("page").classList.contains("code")) { bigAsk = 0; return; }
+  if (!bigAsk) bigAsk = performance.now();
+  if (performance.now() - bigAsk > 12000 || !hang) { bigAsk = 0; setBig(want); }     // only once it has been so for a while
+}
+$("views").addEventListener("click", e => { const b = e.target.closest("[data-big]"); if (b) bigPick(b.dataset.big); });
+paintShowCode();
+pickBig();
+pollBoard();
+playShows();
 
 const goalReached = {};
 async function refresh() {
