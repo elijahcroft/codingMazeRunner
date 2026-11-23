@@ -148,6 +148,25 @@ class NeedsYouNow(unittest.TestCase):
         self.assertFalse(look["online"])
         self.assertIn("error", server.pixel_teacher({"action": "look", "name": "Nobody"}))
 
+    def test_the_same_problem_for_several_students_right_now(self):
+        for name, err, when in [("Ana", "Line 1: Add a  :  at the very end of this line", 1000),
+                                ("Ben", "Line 3: Add a  :  at the very end of this line", 1100),
+                                ("Cy", "Line 2: I don't know 'jmup'. Did you mean  jump()  ?", 1100),
+                                ("Dee", "Line 1: I don't know 'Wave'. Did you mean  wave()  ?", 1100),
+                                ("Eve", "Line 1: Add a  :  at the very end of this line", 1100 - server.SAME_PROBLEM_SECONDS - 100),
+                                ("Fay", "", 1100)]:
+            entry = server.pixel_entry(self.kid(name, runs=["a1"]))
+            entry["last_error"], entry["active"] = err, when
+        rows = server.pixel_overview()["students"]
+        same = server.pixel_same_problems(rows, now=1200)
+        self.assertEqual([sorted(g["names"]) for g in same], [["Ana", "Ben"], ["Cy", "Dee"]])     # Eve's was long ago
+        self.assertEqual(same[0]["text"], "Add a  :  at the very end of this line")
+
+    def test_one_student_alone_is_not_a_same_problem(self):
+        entry = server.pixel_entry(self.kid("Ana", runs=["a1"]))
+        entry["last_error"], entry["active"] = "Line 1: oops", 1000
+        self.assertEqual(server.pixel_same_problems(server.pixel_overview()["students"], now=1010), [])
+
 
 if __name__ == "__main__":
     unittest.main()

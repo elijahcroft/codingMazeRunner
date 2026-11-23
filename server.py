@@ -11450,6 +11450,24 @@ def pixel_recap_show():
             "stars": payload["stars"]}
 
 
+SAME_PROBLEM_SECONDS = 10 * 60     # a last Show time this recent, that went wrong, counts as "right now"
+
+
+def pixel_same_problems(rows, now=None):
+    """🧩 Problems several students have right now: the teacher can explain one to everyone.
+    Messages are grouped with their own words and code left out, so  jmup  and  Jump  count together."""
+    now = time.time() if now is None else now
+    groups = {}
+    for r in rows:
+        if r["last_error"] and r["active"] and now - r["active"] <= SAME_PROBLEM_SECONDS:
+            text = re.sub(r"^Line \d+: ", "", r["last_error"])
+            shape = re.sub(r"(?<!\w)'[^']*'|\"[^\"]*\"|\w+\([^)]*\)|\d+", "_", text)
+            groups.setdefault(shape, {"text": text, "names": []})["names"].append(r["name"])
+    same = [g for g in groups.values() if len(g["names"]) >= 2]
+    same.sort(key=lambda g: -len(g["names"]))
+    return same[:3]
+
+
 def pixel_look(q, now=None):
     """👀 What the teacher needs walking over: the open mission, its job, the student's code from
     their last Show time there, and the hint and answer to hand."""
@@ -11504,7 +11522,7 @@ def pixel_overview():
     for e in pixel_room["events"]:
         said += [e["text"]] if e["kind"] == "say" else [s["text"] for s in e["steps"] if s["do"] == "say"] if e["kind"] == "mymove" else []
     return {"students": rows, "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
-            "strip": pixel_class_strip(rows),
+            "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows),
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],
                      "said": said[-8:], "game": game_brief(), "birthday": birthday_view(), "jobs": [" ".join(DAY_JOBS[k][:2]) for k in day_pick(day_order()[1])],

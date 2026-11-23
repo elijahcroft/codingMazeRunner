@@ -47,6 +47,10 @@
   .need canvas.pal { width: 34px; height: 34px; margin: 0; }
   .need b { display: block; font-size: 16px; }
   .need small { display: block; font-size: 13px; color: var(--soft); font-weight: 700; }
+  .same { display: grid; gap: 6px; margin-top: 8px; }
+  .same:empty { display: none; }
+  .same p { margin: 0; padding: 6px 10px; border: 2px dashed var(--ink); border-radius: 8px; background: #f3fbfa; }
+  .same b { color: var(--mint); }
   .on-dot { color: var(--mint); font-size: 11px; margin-right: 3px; }
   .look-btn { padding: 0 5px; margin-left: 4px; font-size: 13px; }
   #look { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px; border: 3px solid var(--ink); border-radius: 12px; color: var(--ink); }
@@ -115,7 +119,8 @@
   <h2>🙋 Needs you now</h2>
   <div class="card">
     <div id="needs" class="needs" aria-live="polite"></div>
-    <p id="needsHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Students on Pixel Pals right now who haven't run any code in 6 minutes, haven't finished a mission in 10, or got 3 tries in a row wrong. Tap a name to see their mission and code.</p>
+    <div id="same" class="same"></div>
+    <p id="needsHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Students on Pixel Pals right now who haven't run any code in 6 minutes, haven't finished a mission in 10, or got 3 tries in a row wrong. Tap a name to see their mission and code. 🧩 is a problem 2 or more students got in the last 10 minutes.
   </div>
 
   <h2>🎉 Class party meter</h2>
@@ -273,6 +278,7 @@ async function refresh() {
   $("needs").innerHTML = needs.length ? needs.map(s => `<button type="button" class="need ${esc(s.need.why)}" data-find="${esc(s.name)}">
       <canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas><span><b>${esc(s.name)}</b><small>${esc(s.need.text)}</small></span></button>`).join("")
     : `<span style="color:var(--soft)">${online ? `Nobody looks stuck. ${online} on Pixel Pals right now 👍` : "Nobody is on Pixel Pals right now."}</span>`;
+  $("same").innerHTML = (data.same || []).map(g => `<p>🧩 <b>Same problem for ${g.names.length}:</b> ${esc(g.names.join(", "))}<br><small>“${esc(g.text)}”: maybe show everyone on the board.</small></p>`).join("");
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
     <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}">
