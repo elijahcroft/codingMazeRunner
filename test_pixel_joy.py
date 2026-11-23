@@ -281,5 +281,17 @@ class MysteryBox(Room):
         self.assertEqual(entry["coins"], 2 * pixel.MYSTERY_PRICE)
 
 
+class TheCardWaits(unittest.TestCase):
+    def test_a_level_up_from_a_quiz_answer_waits_till_the_quiz_is_closed(self):
+        # 🔮 A right answer pays coins, and they can be a level up: the wheel used to open under
+        # the quiz, with confetti over the code being read.
+        with open("pixel_joy.js", encoding="utf-8") as f:
+            js = f.read()
+        busy = js[js.index("function busy()"):js.index("setInterval(", js.index("function busy()"))]
+        self.assertIn(".quiz-sheet", busy)
+        with open("pixel_room.js", encoding="utf-8") as f:
+            self.assertIn('sheet.className = "quiz-sheet"', f.read())
+
+
 if __name__ == "__main__":
     unittest.main()

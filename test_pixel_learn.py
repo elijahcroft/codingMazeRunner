@@ -390,12 +390,25 @@ class ThePage(unittest.TestCase):
         self.assertIn("if (talkNudged || !S || S.stars", js)
         self.assertIn("maybeTalkNudge()", studio)
 
+    def test_the_talk_card_waits_a_while_and_never_follows_a_student_off_draw(self):
+        # Picking a starter pal saves straight away: the card used to pop up then and stay over
+        # the It's Alive buttons.
+        with open("pixel_page.js", encoding="utf-8") as f:
+            js = f.read()
+        nudge = js[js.index("function maybeTalkNudge"):js.index("function missionsWord")]
+        self.assertIn("Date.now() - drawingSince < TALK_AFTER_MS", nudge)
+        show = js[js.index("async function showView"):js.index("function drewSomething")]
+        self.assertIn('querySelectorAll(".talk-nudge").forEach(c => c.remove())', show)
+
     def test_which_line_did_that_only_asks_about_one_line_and_never_squashes_the_box(self):
         with open("pixel_page.js", encoding="utf-8") as f:
             js = f.read()
         ask = js[js.index("function lineAskFor"):js.index("function lineAskAnswer")]
         self.assertIn(".size === 1", ask)
         self.assertIn("scrollHeight > v.clientHeight", ask)
+        # It's asked after the 🔮 guess line goes in, or the fit check misses that line and at
+        # 1024x600 the answer buttons end up scrolled out of the box.
+        self.assertGreater(js.index("lineAskFor(out.steps)"), js.index("guessLine(out.rewards.guess))"))
 
     def test_a_peek_starts_the_memory_combo_again(self):
         with open("pixel_page.js", encoding="utf-8") as f:

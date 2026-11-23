@@ -131,6 +131,21 @@ class OldSavesStayOpen(unittest.TestCase):
         self.assertEqual(server.pixel_state(p)["current"], "t2")
         self.assertEqual(server.pixel_where_class(server.pixel_entry(p), server.pixel_frontier(server.pixel_entry(p))), "t")
 
+    def test_keep_coding_never_opens_a_done_mission_when_new_ones_came_before_it(self):
+        # Like two of the class on Nov 20: they reached First and last (j3) and finished it,
+        # but e2 and e3 came in after they'd passed. Keep coding opened j3 again.
+        p = {"id": "ahead-kid", "name": "Zed"}
+        server.players[p["id"]] = p
+        entry = server.pixel_entry(p)
+        upto = pixel.LEVEL_ORDER[:pixel.LEVEL_ORDER.index("j3") + 1]
+        for key in upto:
+            if key not in ("e2", "e3"):
+                entry["solved"][key] = [True, True, True]
+        entry["reached"] = "j3"
+        self.assertEqual(server.pixel_state(p)["current"], "e2")
+        entry["solved"]["e2"] = entry["solved"]["e3"] = [True, True, True]
+        self.assertEqual(server.pixel_state(p)["current"], "s1")        # all done up to j3: on to the next
+
     def test_a_student_who_just_finished_my_move_can_open_encore_and_dress_up(self):
         p = self.old_kid("m1")
         levels = self.levels(p)
