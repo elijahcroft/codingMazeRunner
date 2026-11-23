@@ -370,6 +370,11 @@ def type_coach(driver, target, stop_at=None):
         i += 1
         want = expected_after(target, i)
         have = code_value(driver)
+        if have == target[:i - 1] and have != want:      # the ⭐ LEVEL UP! card took the key as it opened
+            time.sleep(.6)
+            focus_code(driver)
+            driver.send("#code", ENTER if ch == "\n" else ch)
+            have = code_value(driver)
         if have != want:
             line = target[:i].count("\n") + 1
             return {"ok": False, "where": f"line {line}, key {key_name(ch)!r}",
