@@ -373,7 +373,10 @@ async function showLook(name) {
     ${L.last_error ? `<div class="label">Last problem Pip showed them (${esc(ago(L.ago))}):</div><p class="bad" style="margin:2px 0 8px">${esc(L.last_error)}</p>` : ""}
     <div class="label">First hint:</div><p style="margin:2px 0 0">${esc(L.hint)}</p>
     <details><summary>The answer, for you</summary><pre>${esc(L.answer)}</pre></details>
-    <p style="margin:10px 0 0"><button class="btn" data-look-again="${esc(L.name)}">↻ Look again</button></p>`;
+    <p class="row" style="margin:10px 0 0"><button class="btn" data-look-again="${esc(L.name)}">↻ Look again</button>
+      <button class="btn" data-note="hint" data-who="${esc(L.name)}">💡 Send them the first hint</button>
+      <button class="btn" data-note="coming" data-who="${esc(L.name)}">🙋 Tell them I'm coming</button></p>
+    <p id="noteSent" style="margin:6px 0 0;font-size:14px;color:var(--mint)" aria-live="polite"></p>`;
   if (!$("look").open) $("look").showModal();
 }
 $("lookClose").addEventListener("click", () => $("look").close());
@@ -381,6 +384,11 @@ $("look").addEventListener("click", e => {
   if (e.target === $("look")) $("look").close();          // a click on the dimmed page outside
   const b = e.target.closest("[data-look-again]");
   if (b) showLook(b.dataset.lookAgain);
+  const n = e.target.closest("[data-note]");
+  if (n) call({action: "note", name: n.dataset.who, kind: n.dataset.note}).catch(() => null).then(out => {
+    $("noteSent").textContent = !out ? "Couldn't reach the server." : out.error ||
+      (out.online ? "📣 Sent. It shows on their screen within 15 seconds." : "📣 Sent. They're not on right now, so it shows when they come back (for 10 minutes).");
+  });
 });
 $("same").addEventListener("click", async e => {
   const b = e.target.closest("[data-lesson]");

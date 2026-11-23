@@ -383,7 +383,26 @@ const Joy = (() => {
     if (document.hidden || !app || app.hidden) return;
     const view = document.querySelector("nav [data-view].on");      // 🙋 and says who's here, for the teacher's Needs you card
     const who = typeof me === "string" && me ? `?id=${encodeURIComponent(me)}&v=${view ? view.dataset.view : ""}` : "";
-    fetch("/pixel/rush" + who).then(r => r.json()).then(o => rush(o.left)).catch(() => {});
+    fetch("/pixel/rush" + who).then(r => r.json()).then(o => { rush(o.left); if (o.note) teacherNote(o.note); }).catch(() => {});
+  }
+  // 📣 A word from the teacher (a hint, or "I'm coming"): stays until OK, or 30 s.
+  function teacherNote(text) {
+    let el = document.getElementById("teacherNote");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "teacherNote";
+      el.setAttribute("role", "status");
+      el.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;width:min(92vw,520px);padding:12px 16px;" +
+        "border:3px solid #1b1530;border-radius:16px;background:#fff8e1;color:#1b1530;font:800 18px/1.35 ui-rounded,Nunito,system-ui,sans-serif;box-shadow:0 8px 28px #1b153055";
+      document.body.appendChild(el);
+    }
+    el.innerHTML = `<div style="font-size:14px;color:#57506e">📣 From your teacher</div><div></div>` +
+      `<button type="button" style="margin-top:8px;padding:6px 16px;border:2px solid #1b1530;border-radius:10px;background:#ffd27a;font:inherit;cursor:pointer">OK 👍</button>`;
+    el.children[1].textContent = text;
+    el.hidden = false;
+    el.querySelector("button").onclick = () => { el.hidden = true; };
+    clearTimeout(teacherNote.timer);
+    teacherNote.timer = setTimeout(() => { el.hidden = true; }, 30000);
   }
   setInterval(paintRush, 1000);
   setInterval(askRush, 15000);

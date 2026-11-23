@@ -5900,6 +5900,8 @@ ONLINE_GONE = 60                # no word from a page for this long and they've 
 NEED_NO_CODE = 6 * 60           # on this long and not one run yet
 NEED_NO_STAR = 10 * 60          # on this long without finishing a new mission
 ONLINE_VIEWS = {"draw": "drawing", "stage": "coding", "hang": "in the Hang out"}
+pixel_notes = {}                # 📣 id -> a note from the teacher, handed over with that page's next /pixel/rush ask
+NOTE_KEEP = 10 * 60             # a note nobody picked up in this long is dropped
 
 
 def pixel_firsts(entry):
@@ -11618,6 +11620,20 @@ def pixel_teacher(data):
         if not q:
             return {"error": "No student with that name."}
         return {"ok": True, "look": pixel_look(q)}
+    if action == "note":               # 📣 a word from the teacher on one student's screen: the first hint, or "I'm coming"
+        q = next((q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")), None)
+        if not q:
+            return {"error": "No student with that name."}
+        if data.get("kind") == "hint":
+            lv = pixel.LEVEL_BY_KEY[pixel.LEVEL_ORDER[pixel_frontier(pixel_entry(q))]]
+            text = f"💡 A hint for {lv['name']}: {lv['hints'][0]}"
+        elif data.get("kind") == "coming":
+            text = "🙋 Your teacher is coming over to help. Great trying!"
+        else:
+            return {"error": "Pick a note."}
+        pixel_notes[q["id"]] = {"text": text, "at": time.time()}
+        on = pixel_online.get(q["id"])
+        return {"ok": True, "online": bool(on and time.time() - on["seen"] <= ONLINE_GONE)}
     if action == "let_in":             # the teacher opens the Hang out for one student early
         kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
         if not kids:
@@ -11743,6 +11759,9 @@ def pixel_get(path, query):
             p = players.get(query.get("id", [""])[0])
             if p and p.get("pixel"):        # and 🙋 who is online, for the teacher
                 pixel_online_touch(p, query.get("v", [""])[0])
+                note = pixel_notes.pop(p["id"], None)
+                if note and time.time() - note["at"] <= NOTE_KEEP:
+                    return {"left": pixel_rush_left(), "note": note["text"]}
             return {"left": pixel_rush_left()}
         if path == "/pixel/bigshow":        # the projector asks for the next 🎬 Big screen show
             if query.get("now"):

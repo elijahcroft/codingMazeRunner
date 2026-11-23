@@ -8,16 +8,17 @@ import server
 
 class NeedsYouNow(unittest.TestCase):
     def setUp(self):
-        self.saved = server.players, server.pixel_room, server.pixel_class, server.pixel_feed, server.pixel_online
+        self.saved = server.players, server.pixel_room, server.pixel_class, server.pixel_feed, server.pixel_online, server.pixel_notes
         server.players = {}
         server.pixel_room = dict(server.room_empty(), open=False, words=False)
         server.pixel_class = {"open": 0}
         server.pixel_feed = []
         server.pixel_online = {}
+        server.pixel_notes = {}
         self.addCleanup(self.restore)
 
     def restore(self):
-        server.players, server.pixel_room, server.pixel_class, server.pixel_feed, server.pixel_online = self.saved
+        server.players, server.pixel_room, server.pixel_class, server.pixel_feed, server.pixel_online, server.pixel_notes = self.saved
 
     def kid(self, name, solved=(), runs=()):
         p = {"id": "kid-" + name, "name": name}
@@ -203,6 +204,24 @@ class NeedsYouNow(unittest.TestCase):
         self.assertEqual(server.pixel_recap_view()["squashed"], before + 1)
         server.pixel_post("/pixel/run", {"id": p["id"], "level": "a1", "code": pixel.LEVEL_BY_KEY["a1"]["reference"]})
         self.assertEqual(server.pixel_recap_view()["squashed"], before + 1)        # only after an error
+
+    def test_a_note_from_the_teacher_reaches_that_students_next_ask_once(self):
+        ana, ben = self.kid("Ana", solved=["a1"], runs=["a1"]), self.kid("Ben")
+        out = server.pixel_teacher({"action": "note", "name": "Ana", "kind": "hint"})
+        self.assertEqual(out, {"ok": True, "online": False})
+        self.assertNotIn("note", server.pixel_get("/pixel/rush", {"id": [ben["id"]]}))
+        got = server.pixel_get("/pixel/rush", {"id": [ana["id"]], "v": ["stage"]})
+        self.assertIn(pixel.LEVEL_BY_KEY["a2"]["hints"][0], got["note"])
+        self.assertNotIn("note", server.pixel_get("/pixel/rush", {"id": [ana["id"]]}))          # once
+        self.assertTrue(server.pixel_teacher({"action": "note", "name": "Ana", "kind": "coming"})["online"])
+        self.assertIn("coming", server.pixel_get("/pixel/rush", {"id": [ana["id"]]})["note"])
+        self.assertIn("error", server.pixel_teacher({"action": "note", "name": "Ana", "kind": "anything"}))
+
+    def test_an_old_note_is_dropped(self):
+        ana = self.kid("Ana")
+        server.pixel_teacher({"action": "note", "name": "Ana", "kind": "coming"})
+        server.pixel_notes[ana["id"]]["at"] -= server.NOTE_KEEP + 1
+        self.assertNotIn("note", server.pixel_get("/pixel/rush", {"id": [ana["id"]]}))
 
 
 if __name__ == "__main__":
