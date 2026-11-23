@@ -401,6 +401,7 @@ const Joy = (() => {
       `<button type="button" style="margin-top:8px;padding:6px 16px;border:2px solid #1b1530;border-radius:10px;background:#ffd27a;font:inherit;cursor:pointer">OK 👍</button>`;
     el.children[1].textContent = text;
     el.hidden = false;
+    try { SFX.play("ding"); } catch (_) {}          // a soft ding, so a student deep in their code looks up (🔊 mutes it)
     el.querySelector("button").onclick = () => { el.hidden = true; };
     clearTimeout(teacherNote.timer);
     teacherNote.timer = setTimeout(() => { el.hidden = true; }, 30000);
