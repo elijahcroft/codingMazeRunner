@@ -3405,7 +3405,7 @@ def race_check(job, code, wants="The job wants"):
     out = perform(code, PIP, commands=RACE_COMMANDS + (("pet", "pet_trick") if job.get("pets") else ()))
     r, error = out["report"], out["error"]
     did = [f"pet_{str(args[0]).lower()}" if name == "pet_trick" and args else name for name, args in r.log]
-    did_notes = [args[0] for name, args in r.log if name == "note" and args]
+    did_notes = [n for n, _ in r.notes]          # as sung: note("c") sings a C, like on stage
     want_notes = list(job.get("notes") or ())
     if error:
         closed = re.search(r"(\w+)\(\) isn't open yet.*", error)

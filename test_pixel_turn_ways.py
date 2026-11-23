@@ -63,5 +63,32 @@ class OtherRightWays(unittest.TestCase):
         self.assertIn("jumps_for", pixel.REMIXES["g2"][0])          # say(len("Pip")) is right, but not the turn
 
 
+CHEST_WAYS = [
+    ('Count 1, 2, 3 with say(). Use a loop!', 'for i in range(1, 4):\n    say(i)'),
+    ('Count 1 to 5 with say(). Use a loop!', 'n = 1\nwhile n <= 5:\n    say(n)\n    n += 1'),
+    ('Count down 3, 2, 1 with a loop. Then cheer!', 'for i in range(3, 0, -1):\n    say(i)\ncheer()'),
+    ('Say "Hi" 3 times in one bubble.', 'say("Hi Hi Hi")'),
+    ('Say "Hello!", then jump.', 'say("hello")\njump()'),
+    ('Jump 10 times! Use a loop.', 'for i in range(5):\n    jump()\n    jump()'),
+    ('Sing C 3 times. Use a loop!', 'for i in range(3):\n    note("c")'),           # sings a C on stage, so it's a C here too
+    ('Sing C, then E, then G. Do that 2 times with a loop!', 'for i in range(2):\n    note("c")\n    note("e")\n    note("g")'),
+    ('Bring a pet, then make it hop 2 times.', 'pet("puppy")\nfor i in range(2):\n    pet_trick("hop")'),
+]
+
+
+class ChestOtherWays(unittest.TestCase):
+    def test_other_right_ways_open_the_chest(self):
+        jobs = {j["job"]: j for tier in pixel.CHEST_JOBS for j in tier}
+        jobs.update({j["job"]: j for j in pixel.PET_CHEST_JOBS})
+        for job, code in CHEST_WAYS:
+            with self.subTest(job=job, code=code):
+                out = pixel.race_check(jobs[job], code)
+                self.assertTrue(out["ok"], out["message"])
+
+    def test_a_wrong_note_still_does_not(self):
+        job = next(j for tier in pixel.CHEST_JOBS for j in tier if j["job"] == "Sing C 3 times. Use a loop!")
+        self.assertFalse(pixel.race_check(job, 'for i in range(3):\n    note("D")')["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()
