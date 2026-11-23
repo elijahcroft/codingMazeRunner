@@ -11471,7 +11471,9 @@ def pixel_same_problems(rows, now=None):
             shape = re.sub(r"(?<!\w)'[^']*'|\"[^\"]*\"|\w+\([^)]*\)|\d+", "_", text)
             group = groups.setdefault(shape, {"text": text, "names": [], "line": ""})
             group["names"].append(r["name"])
-            group["line"] = group["line"] or r.get("last_line", "")
+            line = r.get("last_line", "")
+            if not group["line"] and line and pixel.made_name_ok(line):      # it goes on the projector: no rude words
+                group["line"] = line
     same = [g for g in groups.values() if len(g["names"]) >= 2]
     same.sort(key=lambda g: -len(g["names"]))
     return same[:3]
@@ -11732,7 +11734,7 @@ def pixel_teacher(data):
             return {"error": "Pick a problem first."}
         count = data.get("count") if isinstance(data.get("count"), int) and not isinstance(data.get("count"), bool) else 0
         pixel_lesson["n"] += 1
-        line = data.get("line") if isinstance(data.get("line"), str) else ""
+        line = data.get("line") if isinstance(data.get("line"), str) and pixel.made_name_ok(data.get("line")) else ""
         pixel_lesson["lesson"] = {"lesson_id": pixel_lesson["n"], "text": text.strip()[:300], "count": max(0, min(count, 99)), "line": line.strip()[:80]}
         return {"ok": True}
     if action == "end_game":           # no prizes: nobody finished the round

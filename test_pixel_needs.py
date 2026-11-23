@@ -233,6 +233,18 @@ class NeedsYouNow(unittest.TestCase):
         server.pixel_get("/pixel/rush", {"id": [p["id"]], "v": ["stage"], "m": ["g3"]})      # not open for her: the furthest one
         self.assertEqual(server.pixel_teacher({"action": "look", "name": "Mia"})["look"]["mission"], pixel.LEVEL_BY_KEY["d1"]["name"])
 
+    def test_a_rude_line_never_goes_to_the_board(self):
+        self.addCleanup(setattr, server, "pixel_lesson", server.pixel_lesson)
+        server.pixel_lesson = {"n": 0, "lesson": None}
+        rude = sorted(pixel.NAME_WORDS)[0]
+        for name in ("Ana", "Ben"):
+            p = self.kid(name)
+            server.pixel_post("/pixel/run", {"id": p["id"], "level": "a1", "code": f"say({rude} you)"})
+        same = server.pixel_same_problems(server.pixel_overview()["students"])
+        self.assertEqual(same[0]["line"], "")
+        server.pixel_teacher({"action": "lesson", "text": "x", "count": 2, "line": f"say({rude})"})
+        self.assertEqual(server.pixel_get("/pixel/lesson", {"after": ["0"]})["line"], "")
+
 
 if __name__ == "__main__":
     unittest.main()

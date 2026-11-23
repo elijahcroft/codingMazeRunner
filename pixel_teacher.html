@@ -284,7 +284,7 @@ async function refresh() {
   $("needs").innerHTML = needs.length ? needs.map(s => `<button type="button" class="need ${esc(s.need.why)}" data-find="${esc(s.name)}">
       <canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas><span><b>${esc(s.name)}</b><small>${esc(s.need.text)}</small></span></button>`).join("")
     : `<span style="color:var(--soft)">${online ? `Nobody looks stuck. ${online} on Pixel Pals right now 👍` : "Nobody is on Pixel Pals right now."}</span>`;
-  $("same").innerHTML = (data.same || []).map(g => `<p>🧩 <b>Same problem for ${g.names.length}:</b> ${esc(g.names.join(", "))}<br><small>“${esc(g.text)}”</small>
+  $("same").innerHTML = (data.same || []).map(g => `<p>🧩 <b>Same problem for ${g.names.length}:</b> ${esc(g.names.join(", "))}<br><small>“${esc(g.text)}”${g.line ? `<br>The board shows this line too, with no name: <code>${esc(g.line)}</code>` : ""}</small>
     <button class="btn" data-lesson="${esc(g.text)}" data-count="${g.names.length}" data-line="${esc(g.line || "")}" title="A big card on the projector, with no names">📺 Show on the board</button></p>`).join("");
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
