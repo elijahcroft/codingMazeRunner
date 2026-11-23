@@ -223,6 +223,16 @@ class NeedsYouNow(unittest.TestCase):
         server.pixel_notes[ana["id"]]["at"] -= server.NOTE_KEEP + 1
         self.assertNotIn("note", server.pixel_get("/pixel/rush", {"id": [ana["id"]]}))
 
+    def test_look_shows_the_mission_open_on_their_screen(self):
+        done = pixel.LEVEL_ORDER[:pixel.LEVEL_ORDER.index("d1")]
+        p = self.kid("Mia", solved=done, runs=done)
+        server.pixel_entry(p)["code"]["b1"] = "for i in range(5):\n    jump()"
+        server.pixel_get("/pixel/rush", {"id": [p["id"]], "v": ["stage"], "m": ["b1"]})      # back on an old mission
+        look = server.pixel_teacher({"action": "look", "name": "Mia"})["look"]
+        self.assertEqual((look["mission"], look["code"]), (pixel.LEVEL_BY_KEY["b1"]["name"], "for i in range(5):\n    jump()"))
+        server.pixel_get("/pixel/rush", {"id": [p["id"]], "v": ["stage"], "m": ["g3"]})      # not open for her: the furthest one
+        self.assertEqual(server.pixel_teacher({"action": "look", "name": "Mia"})["look"]["mission"], pixel.LEVEL_BY_KEY["d1"]["name"])
+
 
 if __name__ == "__main__":
     unittest.main()

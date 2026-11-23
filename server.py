@@ -5908,7 +5908,7 @@ def pixel_firsts(entry):
     return sum(1 for key in pixel.LEVEL_ORDER if (entry["solved"].get(key) or [False])[0])
 
 
-def pixel_online_touch(p, view, now=None):
+def pixel_online_touch(p, view, mission="", now=None):
     """A page said hello: start (or keep) the clocks the Needs you card reads."""
     now = time.time() if now is None else now
     firsts = pixel_firsts(pixel_entry(p))
@@ -5918,6 +5918,7 @@ def pixel_online_touch(p, view, now=None):
     if on["firsts"] != firsts:
         on["firsts"], on["firsts_since"] = firsts, now
     on["seen"], on["view"] = now, view if view in ONLINE_VIEWS else ""
+    on["mission"] = mission if mission in pixel.LEVEL_BY_KEY else ""
 
 
 def pixel_need(p, row, now=None):
@@ -11476,16 +11477,25 @@ def pixel_same_problems(rows, now=None):
     return same[:3]
 
 
+def pixel_open_key(q, now=None):
+    """The mission open on a student's screen now (their page says), or else their furthest open one."""
+    now = time.time() if now is None else now
+    entry, on = pixel_entry(q), pixel_online.get(q["id"])
+    if on and now - on["seen"] <= ONLINE_GONE and on.get("mission") and pixel_is_open(entry, on["mission"]):
+        return on["mission"]
+    return pixel.LEVEL_ORDER[pixel_frontier(entry)]
+
+
 def pixel_look(q, now=None):
     """👀 What the teacher needs walking over: the open mission, its job, the student's code from
     their last Show time there, and the hint and answer to hand."""
     now = time.time() if now is None else now
     entry = pixel_entry(q)
-    at = pixel_frontier(entry)
-    key = pixel.LEVEL_ORDER[at]
-    lv = pixel.LEVEL_BY_KEY[key]
     on = pixel_online.get(q["id"])
     online = bool(on and now - on["seen"] <= ONLINE_GONE)
+    key = pixel_open_key(q, now)
+    at = pixel.LEVEL_ORDER.index(key)
+    lv = pixel.LEVEL_BY_KEY[key]
     return {"name": q["name"], "mission": lv["name"], "number": at + 1, "of": len(pixel.LEVEL_ORDER),
             "chapter": pixel.CHAPTERS[lv["chapter"]]["name"], "icon": pixel.CHAPTERS[lv["chapter"]]["icon"],
             "job": lv["job"], "code": entry["code"].get(key, ""), "runs": entry["runs"].get(key, 0),
@@ -11625,7 +11635,7 @@ def pixel_teacher(data):
         if not q:
             return {"error": "No student with that name."}
         if data.get("kind") == "hint":
-            lv = pixel.LEVEL_BY_KEY[pixel.LEVEL_ORDER[pixel_frontier(pixel_entry(q))]]
+            lv = pixel.LEVEL_BY_KEY[pixel_open_key(q)]
             text = f"💡 A hint for {lv['name']}: {lv['hints'][0]}"
         elif data.get("kind") == "coming":
             text = "🙋 Your teacher is coming over to help. Great trying!"
@@ -11758,7 +11768,7 @@ def pixel_get(path, query):
         if path == "/pixel/rush":           # ⚡ how long the teacher's Double coins has left, for every page to ask now and then
             p = players.get(query.get("id", [""])[0])
             if p and p.get("pixel"):        # and 🙋 who is online, for the teacher
-                pixel_online_touch(p, query.get("v", [""])[0])
+                pixel_online_touch(p, query.get("v", [""])[0], query.get("m", [""])[0])
                 note = pixel_notes.pop(p["id"], None)
                 if note and time.time() - note["at"] <= NOTE_KEEP:
                     return {"left": pixel_rush_left(), "note": note["text"]}
