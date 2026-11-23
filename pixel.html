@@ -516,7 +516,8 @@
               animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
   body.calm #giftCard { animation: none; }
   #giftCard[hidden] { display: none; }
-  #roomHost:has(> #giftCard:not([hidden])) > #hangBanner { visibility: hidden; }     /* news under a present would only peek out round its edges */
+  #roomHost:has(> #giftCard:not([hidden])) > #hangBanner { visibility: hidden; }
+  #caption, #verdict { overflow-wrap: anywhere; }     /* say("WWWW...") with no spaces made the whole page scroll sideways */     /* news under a present would only peek out round its edges */
   #giftCard h3 { margin: 0 0 4px; font-size: 21px; line-height: 1.1; color: #d9477e; }
   .hang-screen #giftCard canvas { position: static; display: block; width: auto; height: auto; margin: 2px auto; image-rendering: pixelated; }
   #giftCard p { margin: 4px 0 7px; font-size: 15px; font-weight: 800; line-height: 1.25; }

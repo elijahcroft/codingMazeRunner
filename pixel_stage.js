@@ -1728,7 +1728,8 @@ const PalStage = (() => {
         const m = inRoom || state.crew.find(c => c.kind === who);
         const x = (m ? m.x : state.x) - (inRoom ? state.camX : 0);
         b.el.style.display = x < -30 || x > W + 30 ? "none" : "";
-        const left = Math.max(16, Math.min(84, x / W * 100));
+        const half = host.clientWidth ? b.el.offsetWidth / 2 / host.clientWidth * 100 + 1 : 16;      // a wide bubble stays inside the picture
+        const left = Math.max(Math.max(16, half), Math.min(Math.min(84, 100 - half), x / W * 100));
         const tall = m ? 64 * (inRoom ? scaleAt(m.y) : 1) : palW * state.size;
         const floor = inRoom ? roomBase(inRoom) + 6 : FLOOR;
         const top = Math.max(2, (floor - tall - 12 - (m ? m.hop || (inRoom ? 0 : m.y) : state.y)) / H * 100);
