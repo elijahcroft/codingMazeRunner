@@ -891,6 +891,8 @@ function renderRecap(r) {
     if (r.fixes) bits.push(`${r.fixes} Fix it${r.fixes === 1 ? "" : "s"} 🐞`);
     tiles.push(recapTile("🎨", (r.turns || 0) + (r.fixes || 0), "code changes by the class", esc(bits.join(" · "))));
   }
+  if (r.goal && r.goal.of) tiles.push(recapTile("🎯", `${r.goal.done} of ${r.goal.of}`, `finished ${r.goal.icon} ${r.goal.name}`,
+    r.goal.done >= r.goal.of ? "Class goal done. Everyone! 🎉" : "Our class goal. Next time, everyone!"));
   if (r.squashed) tiles.push(recapTile("🐞", r.squashed, r.squashed === 1 ? "bug squashed today" : "bugs squashed today",
     "Every coder gets errors. You read them and fixed them! 💪"));
   if (r.memory || r.quizzes || r.mastered) {      // 🧠 what the class remembered and read, not just copied

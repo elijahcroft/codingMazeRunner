@@ -11446,7 +11446,7 @@ def pixel_recap_view():
             "games": games, "shows": day.get("shows", 0), "fish": day.get("fish", 0),
             "gems": day.get("gems", 0), "drawings": day.get("drawings", 0), "hatched": day.get("hatched", 0),
             "levels": day.get("levels", 0), "memory": day.get("memory", 0), "quizzes": day.get("quizzes", 0),
-            "quiz_perfect": day.get("quiz_perfect", 0), "mastered": day.get("mastered", 0), "squashed": day.get("squashed", 0), "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
+            "quiz_perfect": day.get("quiz_perfect", 0), "mastered": day.get("mastered", 0), "squashed": day.get("squashed", 0), "goal": pixel_goal_view(), "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
             "shoutouts": pixel_recap_shoutouts(day, kids)}
 
 
