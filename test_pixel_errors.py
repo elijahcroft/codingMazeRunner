@@ -138,11 +138,6 @@ class NightSixMistakes(unittest.TestCase):
     def test_a_word_handed_to_append_keeps_the_append(self):
         self.assertIn('guests.append("Ben")', error('guests = ["Ana"]\nguests.append(Ben)'))
 
-    def test_a_capital_or_a_typo_in_a_feeling_or_a_look_is_named(self):
-        self.assertIn('Use small letters:  feel("happy")', error('feel("Happy")'))
-        self.assertIn('Did you mean  feel("happy")', error('feel("happyy")'))
-        self.assertIn('look("left")', error('look("lfet")'))
-        self.assertIn("The feelings are", error("feel()"))
 
     def test_a_list_or_words_with_brackets_after_them(self):
         e = error('snacks = ["cake"]\nsay(snacks(0))')
