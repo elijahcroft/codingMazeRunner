@@ -245,6 +245,14 @@ class NeedsYouNow(unittest.TestCase):
         server.pixel_teacher({"action": "lesson", "text": "x", "count": 2, "line": f"say({rude})"})
         self.assertEqual(server.pixel_get("/pixel/lesson", {"after": ["0"]})["line"], "")
 
+    def test_the_student_who_squashed_most_bugs_gets_a_shout_out(self):
+        p = self.kid("Ana")
+        for i in range(3):
+            server.pixel_post("/pixel/run", {"id": p["id"], "level": "a1", "code": "say(Hello there)"})
+            server.pixel_post("/pixel/run", {"id": p["id"], "level": "a1", "code": pixel.LEVEL_BY_KEY["a1"]["reference"]})
+        shouts = [s["text"] for s in server.pixel_recap_view()["shoutouts"]]
+        self.assertTrue(any("squashed 3 bugs" in t and "Ana" in t for t in shouts), shouts)
+
 
 if __name__ == "__main__":
     unittest.main()

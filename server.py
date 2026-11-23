@@ -6829,6 +6829,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
     entry["code"][key] = code
     if entry["last_error"] and not out["error"]:      # 🐞 an error, then code that runs: a bug squashed, for the recap
         day["squashed"] = day.get("squashed", 0) + 1
+        kid["squashed"] = kid.get("squashed", 0) + 1
     entry["last_error"] = out["error"] or ""
     entry["last_line"] = (code.split("\n")[out["line"] - 1].strip()[:80] if out["error"] and isinstance(out.get("line"), int) and 0 < out["line"] <= code.count("\n") + 1 else "")
     first = out["stars"][0] and not old[0]
@@ -11352,6 +11353,9 @@ def pixel_recap_shoutouts(day, kids):
     best = most("memory")
     if best and best[1].get("memory", 0) >= 2:
         offer("🧠", best[0], "{name} typed " + str(best[1]["memory"]) + " lines from memory today 🧠")
+    best = most("squashed")
+    if best and best[1].get("squashed", 0) >= 3:        # 🐞 kept going after errors: the most worth cheering
+        offer("🐞", best[0], "{name} squashed " + str(best[1]["squashed"]) + " bugs today. Never gave up! 🐞")
     best = most("quiz_perfect")
     if best and best[1].get("quiz_perfect", 0):
         offer("🔮", best[0], "{name} got every question right in Pip's Quiz 🔮")
