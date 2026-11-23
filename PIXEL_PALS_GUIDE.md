@@ -4,6 +4,20 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: helping the right student, and plainer error messages (night of Nov 23)
+
+| What | Where | Your part |
+|---|---|---|
+| 🙋 **Needs you now** | Top of `/pixel/teacher`. Lists students **on Pixel Pals right now** who got 3 tries in a row wrong, ran no code in 6 minutes, or finished no mission in 10. Says what they're on and whether they're drawing, coding or in the Hang out. The tab title shows the count, like "(3) 🙋 Pixel Pals Class" | Walk over to the top name. "Nobody looks stuck" means nobody is |
+| 👀 **Look** | Tap a name in Needs you now, or any student's name in Who's where | Before you walk over: their mission and job, their code from their last Show time, the last message Pip showed them, the first hint, and the answer (folded away) |
+| 🧩 **Same problem** | Inside Needs you now, when 2 or more students' last Show time in 10 minutes hit the same kind of message | Explain it once to everyone. **📺 Show on the board** puts a big card on the projector: "3 of us got this one!", Pip's message and one of the class's own wrong lines. **No names.** It closes after 90 s, or with ✕ |
+| ● Online dot | Who's where: a green dot by students on Pixel Pals now. "Only students on Pixel Pals right now" hides the rest | Nothing |
+| 🐞 Bugs squashed | 📋 Today's recap on the projector: every error followed by code that runs. "Every coder gets errors. You read them and fixed them!" | Nothing. Worth saying out loud: errors are normal |
+| Plainer messages | `say(Wheee!)`, curly quotes, `for i in range(5);`, `feel("Happy")`, `snacks(0)`, `points += 2` before `points = 0`, `n * 2` without return, `if !x:`, `{ }`, `let`/`var` now each get the exact line to type | Nothing |
+| 🎨 Your turn words | h3, t2, g1 and g2 now say where the change goes, so a right idea doesn't break the mission | Nothing |
+
+Online means the student's page is open and showing (it says hello every 15 s). Nothing about this is saved.
+
 ## New: lucky missions, ⚡ Double coins and more cheering (night of Nov 20)
 
 | What | Where students see it | Your part |
