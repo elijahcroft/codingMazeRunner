@@ -1095,12 +1095,32 @@
   .coach-steps li.now { background: var(--pop-deep); color: #fff; }
   .coach-say { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; }
   .coach-do { margin: 6px 0 2px; font-size: 14px; font-weight: 900; color: var(--pop-deep); }
-  .coach-keys { display: flex; flex-wrap: wrap; gap: 3px; }
+  .coach-keys { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 3px; }
   .coach-keys kbd { min-width: 22px; padding: 2px 5px; border: 2px solid #c9c3b0; border-radius: 6px; background: #fff; color: var(--ink); font: 800 18px/22px var(--mono); text-align: center; }
   .coach-keys kbd.got { border-color: #7fc9a4; background: #c9ecd9; color: #1f6b4a; }
   .coach-keys kbd.next { border-color: var(--ink); background: var(--sun); box-shadow: 0 3px 0 var(--ink); transform: translateY(-2px); }
   .coach-keys kbd.gap { min-width: 34px; }
   .coach-keys kbd.enter { padding: 2px 10px; font-family: var(--ui); }
+  .coach-keys .piece { display: inline-flex; flex-direction: column; max-width: 100%; }
+  .coach-keys .piece > span { display: flex; flex-wrap: wrap; gap: 3px; }
+  .coach-keys .piece small { font-size: 13px; line-height: 16px; font-weight: 800; color: var(--ink-soft); text-align: center; white-space: nowrap; }
+  .coach-keys .piece.on small { color: var(--pop-deep); }
+  .hear { padding: 0 6px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 16px; line-height: 24px; cursor: pointer; }
+  .coach-say .want { padding: 1px 8px; border-radius: 8px; background: var(--sun); }
+  .try-code mark { padding: 0 3px; border-radius: 4px; background: var(--sun); color: var(--ink); }
+  body.coaching:not(.building) #readOut { display: none; }     /* the guide has its own 🔈, next to the words */
+  body.trying .editor { visibility: hidden; }
+  .try-row ~ .coach-row .btn { padding: 5px 14px; font-size: 17px; }
+  body.one-thing #job, body.one-thing #runButton, body.one-thing #levelWhere { display: none; }     /* a card is the one thing to look at */
+  .try-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .try-row .btn { padding: 4px 12px; font-size: 16px; }
+  .try-row .btn.on { background: var(--sun); }
+  .try-code { margin-top: 6px; padding: 4px 8px; border-radius: 8px; background: #241b3a; color: #fff; font: 600 15px/20px var(--mono); white-space: pre-wrap; }
+  .try-code .now { background: #5a3fb0; border-radius: 4px; }
+  .pick-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .pick-code { max-width: 100%; overflow-wrap: anywhere; padding: 6px 10px; border: 3px solid var(--sun); border-radius: 10px; background: #241b3a; color: #fff; font: 600 15px/20px var(--mono); white-space: pre-wrap; text-align: left; cursor: pointer; }
+  .pick-code:disabled { opacity: .45; cursor: default; }
+  #caption .count { padding: 0 8px; border-radius: 99px; background: var(--sun); }
   .coach-next { margin: 7px 0 0; font-size: 16px; font-weight: 800; }
   .coach-next b { padding: 0 6px; background: var(--sun); border-radius: 5px; }
   .coach-oops { margin: 5px 0 0; font-size: 16px; font-weight: 900; color: #b3123c; }
@@ -1723,6 +1743,7 @@
 <script src="/pixel/paint.js"></script>
 <script src="/pixel/pets.js"></script>
 <script src="/pixel/games.js"></script>
+<script src="/pixel/grasp.js"></script>
 <script src="/pixel/page.js"></script>
 </body>
 </html>

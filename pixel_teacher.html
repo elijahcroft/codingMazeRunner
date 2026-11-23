@@ -161,10 +161,11 @@
   </div>
 
   <h2>Who's where</h2>
+  <p id="graspClass" class="card" style="font-weight:800" hidden></p>
   <div class="card scroll">
     <label class="row" style="gap:6px;margin-bottom:6px;font-size:14px"><input type="checkbox" id="onlyOn"> Only students on Pixel Pals right now <span class="on-dot">●</span></label>
     <table>
-      <thead><tr><th>Name</th><th>Mission</th><th>Tries here</th><th>Stars</th><th title="Missions where they changed the code themselves, and 🐞 bugs they fixed">🎨 Your turns</th><th title="🧠 guide lines typed from memory (not copied key by key) · 💎 missions mastered (3 stars, Your turn and Fix it) · 🔮 today's quiz, right of answered">🧠 Learning</th><th>Drawings</th><th>🎬 Show</th><th>Trophies</th><th>Hang out</th><th>Last problem</th></tr></thead>
+      <thead><tr><th>Name</th><th>Mission</th><th>Tries here</th><th>Stars</th><th title="Missions where they changed the code themselves, and 🐞 bugs they fixed">🎨 Your turns</th><th title="🧠 guide lines typed from memory (not copied key by key) · 💎 missions mastered (3 stars, Your turn and Fix it) · 🔮 today's quiz, right of answered · 💡 questions about what code means, right first time">🧠 Learning</th><th>Drawings</th><th>🎬 Show</th><th>Trophies</th><th>Hang out</th><th>Last problem</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <p id="none" style="margin:8px 0 0;color:var(--soft)" hidden>Nobody has opened Pixel Pals yet.</p>
@@ -202,6 +203,7 @@
       <button class="btn" id="photo">📸 Class photo</button>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="roomTyping"> Let them type their own words</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="When on, the guide shows less for a kind of line each time a student types it well: every key, then the whole line, then gaps, then from memory. More help comes back by itself when they miss. When off, every line shows every key."><input type="checkbox" id="memoryOn" checked> 🪜 Ease students into typing lines themselves</label>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Before a new idea, students tap one part of some code and watch what changes. Before one line of a kind they know, they pick it by what it does. Labels under the keys say what each piece is for. No marks, no timer, and a Skip on each."><input type="checkbox" id="graspOn" checked> 💡 Help students see what code means</label>
     </div>
     <p id="roomGame" style="margin:8px 0 0;font-size:14px;font-weight:800" hidden></p>
     <p id="roomOpenHouse" style="margin:4px 0 0;font-size:14px;font-weight:800" hidden></p>
@@ -304,8 +306,11 @@ async function refresh() {
     if (s.memory) bits.push(`<span title="Guide lines typed from memory">🧠 ${s.memory}</span>`);
     if (s.mastered) bits.push(`<span title="Missions mastered">💎 ${s.mastered}</span>`);
     if (s.quiz && s.quiz[1]) bits.push(`<span title="Today's quiz: right of answered">🔮 ${s.quiz[0]}/${s.quiz[1]}</span>`);
+    if (s.grasp && s.grasp[1]) bits.push(`<span title="${esc(`Questions about what code means, right the first time.${s.grasp[2].length ? " Worth going over: " + s.grasp[2].join(", ") : ""}`)}">💡 ${s.grasp[0]}/${s.grasp[1]}</span>`);
     return bits.join(" · ");
   }
+  $("graspClass").hidden = !data.grasp.length;
+  $("graspClass").textContent = "💡 Worth going over together: " + data.grasp.map(([name, wrong, asked]) => `${name} (${wrong} of ${asked} not sure yet)`).join(" · ");
   classRows = data.students;
   const needs = data.students.filter(s => s.need).sort((a, b) => (b.need.why === "misses") - (a.need.why === "misses") || b.need.min - a.need.min);
   const online = data.students.filter(s => s.online).length;
@@ -349,6 +354,7 @@ async function refresh() {
   roomIsOpen = room.open;
   $("roomOpen").textContent = room.open ? "Close the Hang out" : "Open the Hang out";
   $("roomTyping").checked = room.words;
+  $("graspOn").checked = data.grasp_on !== false;
   $("memoryOn").checked = data.memory !== false;
   const placed = Object.entries(data.placed);
   $("roomPlaced").innerHTML = placed.length ? "<b>Drawings left in the world:</b> " + placed.map(([name, count]) => {
@@ -723,6 +729,7 @@ $("recapGo").addEventListener("click", async () => {
   b.disabled = false;
   recapNoteTimer = setTimeout(() => { note.hidden = true; }, 20000);
 });
+$("graspOn").addEventListener("change", async e => { await call({action: "grasp", on: e.target.checked}); refresh(); });
 $("memoryOn").addEventListener("change", async e => { await call({action: "memory", on: e.target.checked}); refresh(); });
 $("roomTyping").addEventListener("change", async e => { await call({action: "room_words", on: e.target.checked}); refresh(); });
 $("strip").addEventListener("click", e => {
