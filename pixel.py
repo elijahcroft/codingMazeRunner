@@ -332,7 +332,7 @@ class Show:
 
     def c_look(self, name, *args):
         if len(args) != 1 or args[0] not in LOOKS:
-            raise BotError(f'Pick a way to look, like  look("left"). The ways are: {word_list(LOOKS)}.')
+            raise BotError(near_word("look", args, LOOKS) or f'Pick a way to look, like  look("left"). The ways are: {word_list(LOOKS)}.')
         self.step("look", way=args[0])
 
     def c_feel(self, name, *args):
@@ -340,7 +340,7 @@ class Show:
             raise BotError("feel() got nothing back. If a def should hand back a feeling, "
                            "check it has a return.")
         if len(args) != 1 or args[0] not in FEELINGS:
-            raise BotError(f'Pick a feeling, like  feel("happy"). The feelings are: {word_list(FEELINGS)}.')
+            raise BotError(near_word("feel", args, FEELINGS) or f'Pick a feeling, like  feel("happy"). The feelings are: {word_list(FEELINGS)}.')
         self.step("feel", mood=args[0])
 
     def c_sound(self, name, *args):
@@ -486,6 +486,17 @@ class Show:
     def c_point(self):
         self.points += 1
         self.step("point", score=self.points)
+
+
+def near_word(command, args, words):
+    """feel("Happy") or feel("happyy"): say the one word it was nearly, or None."""
+    if len(args) != 1 or not isinstance(args[0], str) or not args[0].strip():
+        return None
+    word = args[0].strip()
+    if word.lower() in words:
+        return f'Use small letters:  {command}("{word.lower()}")'
+    close = difflib.get_close_matches(word.lower(), list(words), 1, .8)      # "happyy" yes, "hungry" is a real word, not "angry"
+    return f'Did you mean  {command}("{close[0]}")  ? Check the spelling.' if close else None
 
 
 def show_value(value):
@@ -937,6 +948,12 @@ class Director(Brain):
         near = difflib.get_close_matches(name.lower(), known, 1, 0.65)
         if near:
             raise BotError(f"I don't know '{name}'. Did you mean  {USAGE.get(near[0], near[0] + '()')}  ?")
+        held = frame.vars.get(name, self.globals.vars.get(name)) if name not in self.funcs else None
+        if isinstance(held, list):
+            raise BotError(f"{name} is a list, not a command. To get one thing from it, use square brackets:  {name}[0]")
+        if isinstance(held, (str, int)) and not isinstance(held, bool):
+            raise BotError(f"{name} holds {'words' if isinstance(held, str) else 'a number'}, not a command, so it can't have  ( )  after it. "
+                           f"To show it, write  say({name})")
         if name in self.named:
             raise BotError(f"Your new command {name} is made further down. Python reads from the top, "
                            f"so move the  def {name}():  lines up above the line that uses it.")
@@ -957,6 +974,13 @@ class Director(Brain):
                        f"and, on a list, .append()")
 
     def run_statement(self, node, frame):
+        if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and frame.module \
+                and node.target.id not in self.globals.vars and node.target.id not in self.sensors and node.target.id not in self.funcs:
+            name = node.target.id
+            raise BotError(f"{name} has nothing in it yet. Start it on a line above this one, like  {name} = 0")
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.BinOp) and not frame.module:
+            raise BotError(f"This line works out  {ast.unparse(node.value)}  and then forgets it. "
+                           f"To hand the answer back from your def, write  return {ast.unparse(node.value)}")
         if isinstance(node, ast.Return) and frame.module:
             raise_at(node.lineno, "return only works inside a def. Put the def line above it, "
                                   "then push the return in under the def.")
