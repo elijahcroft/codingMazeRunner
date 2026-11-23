@@ -169,6 +169,18 @@ def word_list(words):
     return ", ".join(f'"{w}"' for w in words)
 
 
+def pick_one(name, args, choices, ask, list_is):
+    """The message for a word that isn't one of the choices: what they probably meant, or what to
+    pick, then all the choices."""
+    word = args[0].strip() if len(args) == 1 and isinstance(args[0], str) else ""
+    near = difflib.get_close_matches(word.lower(), choices, 1, 0.6)
+    if near:
+        small = " Use small letters." if word.lower() == near[0] and word != near[0] else ""
+        write = re.sub(r'"[^"]*"', f'"{near[0]}"', USAGE[name])       # put("star", 7) keeps its spot
+        ask = f"Did you mean  {write}  ?{small}"
+    return f"{ask} {list_is}: {word_list(choices)}."
+
+
 class Show:
     """What happens on stage. Every command is a step the browser plays back."""
 
@@ -267,7 +279,7 @@ class Show:
 
     def c_everyone(self, name, *args):
         if len(args) != 1 or args[0] not in EVERYONE:
-            raise BotError(f'Pick a move for everyone, like  everyone("dance"). The moves are: {word_list(EVERYONE)}.')
+            raise BotError(pick_one(name, args, EVERYONE, 'Pick a move for everyone, like  everyone("dance").', "The moves are"))
         self.step("everyone", move=args[0])
 
     def c_right(self, name, *args):
@@ -332,7 +344,7 @@ class Show:
 
     def c_look(self, name, *args):
         if len(args) != 1 or args[0] not in LOOKS:
-            raise BotError(f'Pick a way to look, like  look("left"). The ways are: {word_list(LOOKS)}.')
+            raise BotError(pick_one(name, args, LOOKS, 'Pick a way to look, like  look("left").', "The ways are"))
         self.step("look", way=args[0])
 
     def c_feel(self, name, *args):
@@ -340,12 +352,12 @@ class Show:
             raise BotError("feel() got nothing back. If a def should hand back a feeling, "
                            "check it has a return.")
         if len(args) != 1 or args[0] not in FEELINGS:
-            raise BotError(f'Pick a feeling, like  feel("happy"). The feelings are: {word_list(FEELINGS)}.')
+            raise BotError(pick_one(name, args, FEELINGS, 'Pick a feeling, like  feel("happy").', "The feelings are"))
         self.step("feel", mood=args[0])
 
     def c_sound(self, name, *args):
         if len(args) != 1 or args[0] not in SOUNDS:
-            raise BotError(f'Pick a sound, like  sound("ding"). The sounds are: {word_list(SOUNDS)}.')
+            raise BotError(pick_one(name, args, SOUNDS, 'Pick a sound, like  sound("ding").', "The sounds are"))
         self.step("sound", name=args[0])
 
     def c_note(self, name, *args):
@@ -394,7 +406,7 @@ class Show:
 
     def c_scene(self, name, *args):
         if len(args) != 1 or args[0] not in SCENES:
-            raise BotError(f'Pick a place, like  scene("park"). The places are: {word_list(SCENES)}.')
+            raise BotError(pick_one(name, args, SCENES, 'Pick a place, like  scene("park").', "The places are"))
         need = SCENE_STARS.get(args[0], 0)
         if self.stars is not None and self.stars < need:
             raise BotError(f"🔒 {args[0]} opens at {need} ★, and you have {self.stars}. Missions give stars! "
@@ -415,7 +427,7 @@ class Show:
         if who in FRIENDS:
             self.bring(who)
         else:
-            raise BotError(f'Pick a friend, like  friend("cat"). The friends are: {word_list(FRIENDS)}.')
+            raise BotError(pick_one(name, args, FRIENDS, 'Pick a friend, like  friend("cat").', "The friends are"))
 
     def c_bye(self, name, *args):
         if len(args) > 1:
@@ -450,7 +462,7 @@ class Show:
         if not self.pet:
             raise BotError('There\'s no pet on stage yet. Bring one first, like  pet("puppy")')
         if word not in PET_TRICKS:
-            raise BotError(f'Pick a trick, like  pet_trick("hop"). The tricks are: {word_list(PET_TRICKS)}.')
+            raise BotError(pick_one(name, args, PET_TRICKS, 'Pick a trick, like  pet_trick("hop").', "The tricks are"))
         self.step("pet_trick", name=word)
 
     def c_eat(self):
@@ -463,7 +475,7 @@ class Show:
 
     def prop_word(self, name, args):
         if not args or args[0] not in PROPS:
-            raise BotError(f'Pick a thing, like  {USAGE[name]}. The things are: {word_list(PROPS)}.')
+            raise BotError(pick_one(name, args[:1], PROPS, f"Pick a thing, like  {USAGE[name]}.", "The things are"))
         return args[0]
 
     def c_put(self, name, *args):
@@ -498,6 +510,21 @@ def show_value(value):
     if isinstance(value, list):
         return "[" + ", ".join(show_value(v) for v in value[:20]) + "]"
     return str(value)
+
+
+def round_brackets(name, inside):
+    """The message for say["Hi"]: with their own words in it when that would work, or the command's example."""
+    write = USAGE[name]
+    try:
+        v = ast.parse(inside.strip(), mode="eval").body
+    except (SyntaxError, ValueError):
+        v = None
+    if "()" not in write and name != "put":            # it takes something, and only one thing
+        if isinstance(v, ast.Constant) and isinstance(v.value, str) and '"' not in v.value:
+            write = f'{name}("{v.value}")'
+        elif isinstance(v, (ast.Constant, ast.Name)):
+            write = f"{name}({inside.strip()})"
+    return f"Commands need round brackets  ( )  : hold Shift and press 9 or 0. Write  {write}"
 
 
 def plain_syntax(code, e):
@@ -536,8 +563,22 @@ def plain_syntax(code, e):
         return "The last thing on this line should be a  :  not a  ;  . Hold Shift and press the ; key"
     if re.match(r"print\b", line) and not re.match(r"print\s*=", line):
         return 'Your pal talks with say(), not print(). Try  say("Hello")'
+    if re.match(r"(for|if|elif|else|while|def)\b.*;$", line):
+        return "The last thing on this line should be a  :  not a  ;  . Hold Shift and press the ; key"
     bare = re.fullmatch(r"([A-Za-z_]+)\s+(\w+)", line)
     known = list(COMMANDS) + list(SENSORS)
+    first = re.match(r"([A-Za-z_]\w*)([\[{\"'])", line)
+    if first and first[1] in known:
+        if first[2] in "[{":
+            return round_brackets(first[1], line[first.end():].rstrip(" ]})"))
+        return f"Put a  (  straight after {first[1]}. Write  {USAGE[first[1]]}"
+    if re.search(r'\(f?""[\w{]|\w""\)', line):
+        return 'Just one  "  at each end of the words. Delete the extra one'
+    outside = re.search(r'"\s*([!?.]+)\s*\)', line)
+    if outside:
+        return f'Put the  {outside[1]}  inside the  "  marks, like  say("Hello{outside[1]}")'
+    if re.match(r'\w+\(\s*"[^"]*"[A-Za-z]+\s*"', line):
+        return 'The  "  marks go at the two ends of the words, so there can\'t be more in the middle. Delete the ones in the middle'
     near = bare and difflib.get_close_matches(bare[1].lower(), known, 1, 0.7)
     if near:
         return f"Commands have brackets. Write  {USAGE.get(near[0], near[0] + '()')}"
@@ -606,6 +647,9 @@ def plain_syntax(code, e):
             "Only one command fits on a line. Press Enter to start a new line for the next one",
     }
     hint = plainer.get(hint, hint)
+    if "wall_ahead" in hint:
+        hint = ("Write the word  not  instead of the  !" if re.match(r"(if|elif|while)\b", line) else
+                "Delete the  !  that isn't inside the  \"  marks")
     if "rover" in hint or "compass" in hint or hint.startswith("Python couldn't read it"):
         hint = (f"Your pal doesn't understand  {line}  . Commands look like  jump()  or  "
                 f"right(3) : a word with brackets straight after it. Check the spelling")
@@ -716,6 +760,8 @@ class Director(Brain):
 
     def unknown_word(self, name):
         """A bare word that isn't a variable: say what the line probably meant."""
+        if name == "range":
+            return "range needs round brackets  ( )  : hold Shift and press 9 or 0. Write  range(5)"
         same = [n for n in self.named if n.lower() == name.lower()]
         if same:
             return f"Capital letters matter in names. You made  {same[0]}  , so write  {same[0]}  here, not  {name}"
@@ -843,6 +889,8 @@ class Director(Brain):
         if value is None:
             raise BotError(f"{what} needs a number, but it got nothing back. "
                            f"If a def should hand back a number, check it has a return.")
+        if isinstance(value, str) and value.strip().isdigit():
+            raise BotError(f'{what} got  "{value}"  which is a word, not a number. Take the quotes off:  {value.strip()}')
         return super().number(value, what)
 
     def call_user(self, fn, args):
@@ -956,10 +1004,11 @@ class Director(Brain):
             raise BotError("For a surprise number, use  randint(1, 6)  : the two numbers are the smallest and biggest it can be.")
         if name in ("walk", "move", "go"):
             raise BotError(f"There's no {name}(). Your pal walks with  right(3)  or  left(3)")
-        known = [c for c in COMMANDS + tuple(SENSORS) if c in self.commands] + list(self.funcs) + list(HELPERS)
+        known = [c for c in COMMANDS + tuple(SENSORS) if c in self.commands] + list(self.funcs) + list(HELPERS) + ["range"]
         near = difflib.get_close_matches(name.lower(), known, 1, 0.65)
         if near:
-            raise BotError(f"I don't know '{name}'. Did you mean  {USAGE.get(near[0], near[0] + '()')}  ?")
+            shown = "range(5)" if near[0] == "range" else USAGE.get(near[0], near[0] + "()")
+            raise BotError(f"I don't know '{name}'. Did you mean  {shown}  ?")
         if name in self.named:
             raise BotError(f"Your new command {name} is made further down. Python reads from the top, "
                            f"so move the  def {name}():  lines up above the line that uses it.")
@@ -1031,6 +1080,8 @@ class Director(Brain):
             v = node.value
             if isinstance(v, ast.Name) and (v.id in self.sensors or v.id in self.funcs):
                 raise BotError(f"To use {v.id}, add brackets:  {v.id}()")
+            if isinstance(v, ast.Subscript) and isinstance(v.value, ast.Name) and v.value.id in COMMANDS + tuple(SENSORS):
+                raise BotError(round_brackets(v.value.id, ast.unparse(v.slice)))
             if isinstance(v, ast.BinOp) and isinstance(v.left, ast.Name) and isinstance(v.op, (ast.Add, ast.Sub)):
                 raise BotError(f"To change {v.left.id}, keep the answer in it:  {v.left.id} = {ast.unparse(v)}")
             if isinstance(v, ast.Compare) and isinstance(v.left, ast.Name) and len(v.ops) == 1 \

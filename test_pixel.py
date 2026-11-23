@@ -418,6 +418,71 @@ class TheRig(unittest.TestCase):
             return {{eyes: rig.eyes.length, mouth: !!rig.mouth, arm: count("arm"), leg: count("leg"),
                      ear: count("ear"), tail: count("tail"), wing: count("wing")}};""")
 
+    def test_an_arm_marked_by_hand_hangs_from_its_top_on_both_sides(self):
+        out = self.js("""
+            const size = 32, f = new Array(size * size).fill(-1), marks = new Array(size * size).fill(".");
+            for (let y = 4; y < 28; y++) for (let x = 4; x < 28; x++) f[y * size + x] = 4;
+            for (const x0 of [6, 24]) for (let y = 8; y <= 24; y++) for (const x of [x0, x0 + 1]) marks[y * size + x] = "a";
+            return R.build(f, size, A.PALETTE, marks.join("")).arms.map(a => a.pivot[1]);""")
+        self.assertEqual(out, [8, 8])          # one used to hinge at 24, with its hand stuck to the body
+
+    def test_marking_a_part_joins_up_a_quick_drag_and_can_be_undone(self):
+        # One quick drag marked its two ends, which made two arms; and the only way back took every mark off.
+        with open("pixel_life.js", encoding="utf-8") as f:
+            js = f.read()
+        mark = js[js.index("function markTo"):js.index("function bonesChanged")]
+        self.assertIn("for (let i = 0; i <= steps; i++)", mark)
+        self.assertIn('"om".includes(boneKey) ? 1 : Math.max(1, Math.round(size / 16))', mark)
+        self.assertIn("art.marks = boneUndo.pop();", js)
+        self.assertIn("boneUndo = [];", js[js.index("function openLife"):js.index("function wakeUp")])
+        with open("pixel.html", encoding="utf-8") as f:
+            self.assertIn('id="bonesUndo" hidden>↶ Undo', f.read())
+
+    def test_a_happy_eye_can_be_seen_and_is_no_bigger_than_the_eye(self):
+        # Gl1tchXD's frog: light eyes with dark pupils in a dark outline went all dark when it was happy.
+        # And on a 48 canvas a 3 wide eye turned into a black block over the face.
+        out = self.js("""
+            const size = 48, f = new Array(size * size).fill(-1), dark = 0, skin = 4, light = 5;
+            const box = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) f[y * size + x] = c; };
+            const near = (a, b) => [1, 3, 5].reduce((s, i) => s + Math.abs(parseInt(A.PALETTE[a].slice(i, i + 2), 16) - parseInt(A.PALETTE[b].slice(i, i + 2), 16)), 0) < 60;
+            box(8, 4, 39, 43, skin);
+            const frog = f.slice(), marks = new Array(size * size).fill("."), pale = A.PALETTE.findIndex((c, i) => i > 5 && !near(i, dark) && !near(i, skin));
+            for (const x0 of [14, 28]) for (let y = 9; y <= 18; y++) for (let x = x0 - 1; x <= x0 + 6; x++) frog[y * size + x] = dark;
+            for (const x0 of [14, 28]) for (let y = 10; y <= 17; y++) for (let x = x0; x <= x0 + 5; x++) {
+                frog[y * size + x] = x > x0 && x < x0 + 5 && y > 12 ? dark : pale;
+                marks[y * size + x] = "o";
+            }
+            let rig = R.build(frog, size, A.PALETTE, marks.join(""));
+            const happy = R.render(rig, frog, {eyes: "happy"}), eye = rig.eyes[0], seen = new Set();
+            for (let y = eye.top; y <= eye.bottom; y++) for (let x = eye.left; x <= eye.right; x++) seen.add(happy[(y + rig.pad) * rig.wide + x + rig.pad]);
+            box(14, 14, 16, 16, dark); box(30, 14, 32, 16, dark);
+            rig = R.build(f, size, A.PALETTE);
+            const small = R.render(rig, f, {eyes: "happy"});
+            let ink = 0;
+            for (let y = 4; y < 22; y++) for (let x = 8; x < 23; x++) ink += small[(y + rig.pad) * rig.wide + x + rig.pad] === dark;
+            return {seen: seen.size, eyes: rig.eyes.length, ink};""")
+        self.assertEqual(out["seen"], 2)                # its light colour, with the happy line on it
+        self.assertEqual(out["eyes"], 2)
+        self.assertEqual(out["ink"], 3)                 # ^ : three squares, not a block of nine
+
+    def test_an_arm_drawn_on_the_body_leaves_no_hole_when_it_moves(self):
+        # 23 of the class's 87 drawings opened see-through holes: an arm painted on the chest took it along.
+        size, rows, marks = 16, [], ""
+        for y in range(size):
+            row = "".join("w" if 3 <= x <= 12 and 1 <= y <= 14 else "." for x in range(size))
+            if 6 <= y <= 11:
+                row = row[:5] + "kk" + row[7:]             # the arm, black on white, well inside the body
+            rows.append(row)
+            marks += "".join("a" if c == "k" else "." for c in row)
+        out = self.js(f"""
+            const f = Array.from({json.dumps("".join(rows))}, c => c === "." ? -1 : c === "k" ? 0 : 4);
+            const rig = R.build(f, 16, A.PALETTE, {json.dumps(marks)}), still = R.render(rig, f, {{}}), up = R.render(rig, f, {{arm: [160, 160]}});
+            const body = [];
+            for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (f[y * 16 + x] >= 0) body.push((y + rig.pad) * rig.wide + x + rig.pad);
+            return {{arms: rig.arms.length, moved: body.some(n => still[n] !== up[n]), holes: body.filter(n => up[n] < 0).length,
+                     whole: body.every((n, i) => still[n] === f.filter(v => v >= 0)[i])}};""")
+        self.assertEqual(out, {"arms": 1, "moved": True, "holes": 0, "whole": True})
+
     def test_every_gallery_pal_is_square_and_has_eyes(self):
         out = self.js("""return G.names.map(name => {
             const f = G.pictures[name], rig = R.build(f, 16, A.PALETTE);

@@ -1074,6 +1074,21 @@ async function openPipQuest() {
     `<button type="button" data-quest="later">Later</button></div>`;
   card.hidden = false;
 }
+// After a few minutes of play Pip asks out loud, once a visit: most of the class stopped coding for
+// good the day the Hang out opened. Only for a new mission, and never over a game or typing.
+const PIP_ASKS_MS = 4 * 60 * 1000;
+let hangSince = 0, pipAsked = false;
+setInterval(() => {
+  if (pipAsked || !stopRoom) return;
+  const note = $("teacherNote");        // 📣 the teacher is telling them something ("5 minutes left!"): Pip waits all over again
+  if (note && !note.hidden) hangSince = performance.now();
+  if (performance.now() - hangSince < PIP_ASKS_MS) return;
+  const next = nextCoding();
+  if (!next || next.turn || next.fix || next.free || Joy.busy() || document.activeElement.matches("input, textarea")) return;
+  if (!$("questCard").hidden || !$("artStudio").hidden || $("hangView").matches(".playing, .racing, .chesting, .decorating")) return;
+  pipAsked = true;
+  openPipQuest();
+}, 2000);
 
 // ---- 🔮 Pip's Quiz: read some code and say what it does, or tap the line with the bug ----------
 let quiz = null;
@@ -1422,7 +1437,7 @@ function jobsHtml() {
   if (!jobsSeen) return "";
   const done = jobsSeen.list.filter(jobDone).length;
   return `<div class="jobs"><h4>🎯 Today's jobs <small>${jobsSeen.done ? "All done! See you next time." : `${done} of ${jobsSeen.list.length} · do all ${jobsSeen.list.length} for a 🎁`}</small></h4>` +
-    jobsSeen.list.map(j => `<p class="job${jobDone(j) ? " done" : ""}"><span>${jobDone(j) ? "✅" : j.icon}</span>${esc(j.words)}${j.need > 1 ? ` <b>${Math.min(j.have, j.need)}/${j.need}</b>` : ""}` +
+    jobsSeen.list.map(j => `<p class="job${jobDone(j) ? " done" : ""}"><span>${jobDone(j) ? "✅" : j.icon}</span><span class="job-words">${esc(j.words)}</span>${j.need > 1 ? ` <b>${Math.min(j.have, j.need)}/${j.need}</b>` : ""}` +
       `${j.key === "star" && !jobDone(j) ? `<button class="job-go" data-go-code="1">💻 Go code</button>` : ""}` +
       `${j.key === "chest" && !jobDone(j) ? `<button class="job-go" data-go-chest="1">🧰 Take me</button>` : ""}</p>` +
       (j.how && !jobDone(j) ? `<p class="job-how">${esc(j.how)}</p>` : "")).join("") + `</div>`;
@@ -1497,6 +1512,7 @@ function openRoom() {
   paintMoveButton();
   paintNextMission();
   paintPipQuest();
+  hangSince = performance.now();
   paintPalStrip();
   fitRoomScreen();
   stopRoom = PalStage.follow(roomStage, {id: me, onState: roomState});

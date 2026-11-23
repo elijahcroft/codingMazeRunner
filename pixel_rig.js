@@ -457,9 +457,9 @@ const PixelRig = (() => {
         const painted = new Uint8Array(count);
         for (let n = 0; n < count; n++) if (marks[n] === letter && frame[n] >= 0) painted[n] = 1;
         for (const g of groups(painted, size)) {
-          const [mx, my] = centre(g.at, size);
-          const inner = g.at.reduce((a, b) => {
-            const d = n => Math.abs(n % size - rig.axis) * 2 + (kind === "leg" ? Math.floor(n / size) : Math.abs(Math.floor(n / size) - my) * (kind === "arm" ? -.01 : 0));
+          const [mx] = centre(g.at, size);
+          const inner = g.at.reduce((a, b) => {          // an arm hangs from its top, like a shoulder
+            const d = n => Math.abs(n % size - rig.axis) * 2 + Math.floor(n / size) * (kind === "leg" ? 1 : kind === "arm" ? .01 : 0);
             return d(b) < d(a) ? b : a;
           });
           const side = mx < rig.axis ? -1 : 1;
@@ -523,7 +523,32 @@ const PixelRig = (() => {
     rig.arms = rig.limbs.filter(l => l.kind === "arm");
     rig.legs = rig.limbs.filter(l => l.kind === "leg");
     rig.scratch = new Int16Array(count);
+    rig.under = underneath(rig, frame);
     return rig;
+  }
+  // What's behind a moving part that's drawn on the body: the nearest body colour, so the body
+  // isn't see-through where the part was. A square counts as on the body with body on 3 of its 4 sides.
+  function underneath(rig, frame) {
+    const {size, part} = rig, under = new Int16Array(part.length).fill(-1);
+    const bodyThatWay = (x, y, dx, dy) => {
+      for (x += dx, y += dy; x >= 0 && y >= 0 && x < size && y < size; x += dx, y += dy) if (part[y * size + x] === 1) return true;
+      return false;
+    };
+    const nearest = new Int16Array(part.length).fill(-1), queue = [];
+    for (let n = 0; n < part.length; n++) if (part[n] === 1 && frame[n] >= 0) { nearest[n] = frame[n]; queue.push(n); }
+    for (let i = 0; i < queue.length; i++) {
+      const n = queue[i], x = n % size;
+      for (const m of [x > 0 ? n - 1 : -1, x < size - 1 ? n + 1 : -1, n - size, n + size]) {
+        if (m >= 0 && m < part.length && part[m] > 1 && nearest[m] < 0) { nearest[m] = nearest[n]; queue.push(m); }
+      }
+    }
+    for (let n = 0; n < part.length; n++) {
+      if (part[n] < 2) continue;
+      const x = n % size, y = Math.floor(n / size);
+      const sides = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([dx, dy]) => bodyThatWay(x, y, dx, dy)).length;
+      if (sides >= 3) under[n] = nearest[n];
+    }
+    return under;
   }
 
   function dist(n, [px, py], size) { return Math.hypot(n % size - px, Math.floor(n / size) - py); }
@@ -539,12 +564,22 @@ const PixelRig = (() => {
     return top ? top[0] : -1;
   }
 
+  const HARD_TO_SEE = 60;
   function eyeInfo(g, frame, size, palette) {
     const light = g.at.filter(n => brightness(inkOf(palette, frame[n])) > 170);
     const dark = g.at.filter(n => brightness(inkOf(palette, frame[n])) <= 170);
     // A white eye with a dark pupil looks around with its pupil. A plain dot moves.
     const sclera = light.length >= dark.length * .6 && light.length >= 2 && dark.length >= 1;
-    return {left: g.left, right: g.right, top: g.top, bottom: g.bottom, at: g.at, ink: g.ink, under: aroundColour(g, frame, size),
+    const ink = g.ink;
+    let under = aroundColour(g, frame, size);
+    // A dark eye on a dark outline would draw its moods in a colour nobody can see. Then the eye's own
+    // other colour goes behind them. An eye all one colour keeps hiding, like they drew it.
+    const far = (a, b) => gap(inkOf(palette, a), inkOf(palette, b));
+    if (far(ink, under) < HARD_TO_SEE) {
+      const other = g.at.map(n => frame[n]).reduce((a, b) => far(b, ink) > far(a, ink) ? b : a, ink);
+      if (far(other, ink) >= HARD_TO_SEE) under = other;
+    }
+    return {left: g.left, right: g.right, top: g.top, bottom: g.bottom, at: g.at, ink, under,
             pupil: sclera ? dark : null, mid: g.mid || [(g.left + g.right) / 2, (g.top + g.bottom) / 2]};
   }
   function mouthInfo(g, frame, size, palette) {
@@ -564,8 +599,8 @@ const PixelRig = (() => {
   }
 
   function paintEye(src, rig, eye, mood, look, frame) {
-    const {size} = rig, skin = eye.under, ink = eye.ink, side = eye.mid[0] < rig.axis ? -1 : 1, k = lineFor(size);
-    const wide = eye.right - eye.left + 1;
+    const {size} = rig, skin = eye.under, ink = eye.ink, side = eye.mid[0] < rig.axis ? -1 : 1;
+    const wide = eye.right - eye.left + 1, k = Math.min(lineFor(size), Math.max(1, Math.round(wide / 3)));     // a small eye on a big canvas gets a thin line
     if (mood === "wink") mood = side < 0 ? "open" : "shut";
     if (mood === "open" && !look[0] && !look[1]) return;
     for (const n of eye.at) src[n] = skin;
@@ -622,9 +657,10 @@ const PixelRig = (() => {
     if (!mood || mood === "rest") return;
     const {size, mouth} = rig;
     if (!rig.eyes.length && !mouth) return;
-    const k = lineFor(size), eye = rig.eyes[0];
-    let x0, x1, y;
+    const eye = rig.eyes[0];
+    let k = lineFor(size), x0, x1, y;
     if (mouth) {
+      k = Math.min(k, Math.max(1, Math.round((mouth.right - mouth.left + 1) / 4)));
       const tiny = mouth.right - mouth.left < 2 ? 1 : 0;
       x0 = mouth.left - tiny; x1 = mouth.right + tiny; y = mouth.bottom;
       for (const n of mouth.at) src[n] = mouth.under;
@@ -719,30 +755,34 @@ const PixelRig = (() => {
       return 0;
     };
 
+    // The body: each row of the picture finds the row of the drawing it shows.
+    const paintBody = colourOf => {
+      for (let oy = 0; oy < wide; oy++) {
+        const y = oy - pad + lift;
+        let sy;
+        const neckNow = neck + drop;
+        if (y >= hip) sy = y;
+        else if (y >= neckNow) sy = hip - 1 - Math.floor((hip - 1 - y) * tallBody / newBody);
+        else sy = y - drop;
+        if (sy < 0 || sy >= size) continue;
+        const shift = lanes(y) + (y < neckNow ? headX : 0), body = sy >= neck && sy < hip;
+        for (let ox = 0; ox < wide; ox++) {
+          const x = ox - pad - shift;
+          const sx = body ? Math.round(axis + (x - axis) / spread) : x;
+          if (sx < 0 || sx >= size) continue;
+          const colour = colourOf(sy * size + sx);
+          if (colour >= 0) out[oy * wide + ox] = colour;
+        }
+      }
+    };
+    paintBody(n => rig.under[n]);
     for (const limb of rig.limbs) if (limb.kind === "wing" || limb.kind === "tail" || limb.kind === "ear") limbFrom(limb, angleOf(limb), 0, 0);
     rig.limbs.filter(l => l.kind === "leg").forEach((limb, i) => {
       const step = (pose.legs && pose.legs[limb.sway || 0]) || {};
       limbFrom(limb, 0, Math.round(step.dx || 0), Math.round(step.dy || 0));
     });
 
-    // The body: each row of the picture finds the row of the drawing it shows.
-    for (let oy = 0; oy < wide; oy++) {
-      const y = oy - pad + lift;
-      let sy;
-      const neckNow = neck + drop;
-      if (y >= hip) sy = y;
-      else if (y >= neckNow) sy = hip - 1 - Math.floor((hip - 1 - y) * tallBody / newBody);
-      else sy = y - drop;
-      if (sy < 0 || sy >= size) continue;
-      const shift = lanes(y) + (y < neckNow ? headX : 0), body = sy >= neck && sy < hip;
-      for (let ox = 0; ox < wide; ox++) {
-        const x = ox - pad - shift;
-        const sx = body ? Math.round(axis + (x - axis) / spread) : x;
-        if (sx < 0 || sx >= size) continue;
-        const n = sy * size + sx;
-        if (rig.part[n] === 1 && src[n] >= 0) out[oy * wide + ox] = src[n];
-      }
-    }
+    paintBody(n => rig.part[n] === 1 ? src[n] : -1);
     for (const limb of rig.limbs) if (limb.kind === "arm") limbFrom(limb, angleOf(limb), 0, 0);
     return out;
   }

@@ -146,6 +146,23 @@ class OldSavesStayOpen(unittest.TestCase):
         entry["solved"]["e2"] = entry["solved"]["e3"] = [True, True, True]
         self.assertEqual(server.pixel_state(p)["current"], "s1")        # all done up to j3: on to the next
 
+    def test_opening_missions_for_everyone_never_skips_a_student_ahead(self):
+        # "Everyone can reach" says they may go there, not that Code starts them there: a brand-new
+        # student's first mission was the last one opened, 48 of 48.
+        p = {"id": "new-kid", "name": "Ada"}
+        server.players[p["id"]] = p
+        entry = server.pixel_entry(p)
+        server.pixel_class["open"] = len(pixel.LEVEL_ORDER) - 1
+        self.assertEqual(server.pixel_state(p)["current"], "a1")
+        entry["solved"]["a1"] = [True, False, False]
+        self.assertEqual(server.pixel_state(p)["current"], "a2")
+        server.pixel_class["open"] = 0                          # it stays open for them, and still no skipping
+        self.assertEqual(server.pixel_state(p)["current"], "a2")
+        self.assertTrue(self.levels(p)[pixel.LEVEL_ORDER[-1]]["open"])
+        for key in pixel.LEVEL_ORDER:
+            entry["solved"][key] = [True, True, True]
+        self.assertEqual(server.pixel_state(p)["current"], pixel.LEVEL_ORDER[-1])       # all done
+
     def test_a_student_who_just_finished_my_move_can_open_encore_and_dress_up(self):
         p = self.old_kid("m1")
         levels = self.levels(p)

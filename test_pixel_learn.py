@@ -1,6 +1,8 @@
 """🧠 From memory: guide lines a student has typed the shape of before lose their keys."""
 import random
 import re
+import json
+import subprocess
 import unittest
 
 import pixel
@@ -389,6 +391,108 @@ class ThePage(unittest.TestCase):
         self.assertIn("function maybeTalkNudge()", js)
         self.assertIn("if (talkNudged || !S || S.stars", js)
         self.assertIn("maybeTalkNudge()", studio)
+
+    def test_a_student_who_wont_draw_can_code_with_pip_from_the_welcome_screen(self):
+        # 15 of the class never ran a line; 7 of them never drew one either. The welcome screen was
+        # a wall of pictures with no other way on.
+        with open("pixel.html", encoding="utf-8") as f:
+            page = f.read()
+        with open("pixel_studio.js", encoding="utf-8") as f:
+            studio = f.read()
+        with open("pixel_page.js", encoding="utf-8") as f:
+            js = f.read()
+        self.assertLess(page.index('id="codeFirst"'), page.index("Pick a pal to start from"))     # no scrolling to find it
+        self.assertIn('$("codeFirst").hidden = !!shelfList.length;', studio)
+        self.assertIn('$("codeFirst").addEventListener("click", () => { closeShelf(); showView("stage"); });', studio)
+        self.assertIn("else if (!drewSomething()) openShelf();", js)      # back on Draw, pick a pal
+        self.assertEqual(server.pixel_pal(server.pixel_entry({"id": "pip-kid", "name": "Pip kid"})), pixel.PIP)
+
+    def test_the_hang_out_and_draw_buttons_open_the_next_mission_not_the_one_just_won(self):
+        # Nine of the class stopped at exactly 3 missions. Right after winning the third, the Hang out's
+        # only coding button ("My Move in 5 missions") opened the third again, already done.
+        with open("pixel_page.js", encoding="utf-8") as f:
+            js = f.read()
+        steps = js[js.index("function paintSteps"):js.index("function flashToast")]
+        self.assertIn('`💻 Next: ${to.name} →`, "stage", to.key]', steps)
+        self.assertIn('["💻 Keep coding →", "stage", to.key]', steps)
+        self.assertLess(js.index("const to = d.mission;"), js.index("showView(d.view).then(() => { if (to) openMission(to); })"))
+
+    def test_pip_asks_once_out_loud_and_never_over_a_game_or_typing(self):
+        with open("pixel_room.js", encoding="utf-8") as f:
+            js = f.read()
+        ask = js[js.index("const PIP_ASKS_MS"):js.index("// ---- 🔮 Pip's Quiz")]
+        for part in ("Joy.busy()", '"input, textarea"', "if (note && !note.hidden) hangSince = performance.now();", ".playing, .racing, .chesting, .decorating", "next.turn || next.fix || next.free",
+                     "pipAsked = true;"):
+            self.assertIn(part, ask)
+        with open("pixel_joy.js", encoding="utf-8") as f:
+            self.assertIn("return {busy,", f.read())
+
+    def test_the_win_card_says_what_your_turn_is(self):
+        # "Your turn +15" gave nothing to go on: 20 of the 24 who finished a mission never tried one.
+        with open("pixel_page.js", encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn("<small>${fmt(view.remix.ask)}</small>", js[js.index("function winTurnButton"):js.index("function extraButton")])
+        self.assertIn("${winTurnButton()}", js[js.index("function winButtons"):js.index("let winRow")])
+
+    def test_show_me_and_show_time_stay_on_a_small_screen(self):
+        # At 1024 wide half of "Show me step by step" was under the result box, and on the Free stage
+        # at 1024x600 Show time! was pushed off the bottom.
+        with open("pixel.html", encoding="utf-8") as f:
+            page = f.read()
+        self.assertIn('🖐 Show me<span class="w"> step by step</span></button>', page)
+        self.assertIn("#coachBack .w { display: none; }", page)
+        self.assertIn(".playing #coachBack { display: none; }", page)
+        self.assertIn(".mission:has(#yourTurn.on) #goals { display: none; }", page)
+        # Six missions' guides (My Move and the long ones) pushed it 7 to 40 px off at 1024x600.
+        self.assertIn("@media (min-height: 586px) and (max-height: 640px) {", page)
+        # With the intro and the won stars in the way, 157 of the 240 Your turn and Fix it screens were cut off at 1024x600.
+        self.assertIn("#goals:not(:has(li:not(.got))) { display: none; }", page)
+        # And a 🧰 chest's Run my code was below the fold on 44 of 58 puzzles at 1024x600, and all of them at 1093x530.
+        self.assertIn('.room-buttons [data-race="run"] { position: sticky; bottom: 0; z-index: 2; }', page)
+        self.assertIn(".mission:has(.show-row) { min-height: 0; overflow-y: auto; }", page)
+
+    def test_a_lost_class_computer_is_said_on_every_tab_and_so_is_its_coming_back(self):
+        # With the server down the Hang out just stopped, with nothing to say why, and Draw's own
+        # "Not saved yet" is hidden under 1440 wide.
+        with open("pixel_page.js", encoding="utf-8") as f:
+            js = f.read()
+        with open("pixel.html", encoding="utf-8") as f:
+            page = f.read()
+        self.assertIn('<div id="lost" role="status" hidden></div>', page)
+        lost = js[js.index("const askServer"):js.index('addEventListener("offline"')]
+        self.assertIn("window.fetch = (...args) => askServer(...args)", lost)
+        self.assertIn('if (e.name !== "AbortError") serverLost();', lost)      # the page stopping its own wait isn't a lost server
+        self.assertIn("throw e;", lost)                                        # whoever asked still hears about it
+        self.assertIn("Keep this page open", lost)
+
+    def test_a_forgotten_word_gets_its_first_letter_and_a_slip_gets_a_spelling_check(self):
+        # A student back after three days typed hello for say("Hello") and was told to check its spelling.
+        with open("pixel_page.js", encoding="utf-8") as f:
+            js = f.read()
+        code = js[js.index("const MEM_PYTHON"):js.index("function memCheck")]
+        script = ('const KNOWN = new Set(["say", "jump", "right", "wave"]), KEYWORDS = new Set(["for", "in", "def"]);' + code +
+                  "process.stdout.write(JSON.stringify(JSON.parse(process.argv[1]).map(([a, b]) => memMatch(a, b))));")
+        cases = {("hello", 'say("Hello")'): "The word you need looks like this:  s _ _",
+                 ("i dont know", 'say("Hello")'): "The word you need looks like this:  s _ _",
+                 ('"Hello"', 'say("Hello")'): "The word you need looks like this:  s _ _",
+                 ("repeat 4", "for i in range(4):"): "The word you need looks like this:  f _ _",
+                 ('sya("Hi")', 'say("Hello")'): "Check the word  sya  . Is it spelled right?",
+                 ("jumpp()", "jump()"): "Check the word  jumpp  . Is it spelled right?",
+                 ("for x in range(4):", "for i in range(4):"): "Use  i  here, not  x",
+                 ("say(nam)", "say(name)"): "Check the word  nam  . Is it spelled right?",
+                 ('Say("Hi")', 'say("Hello")'): "Python cares about big and small letters. Look at  Say",
+                 ('say("Hi")', 'say("Hello")'): ""}
+        out = json.loads(subprocess.check_output(["node", "-e", script, json.dumps(list(cases))], timeout=30))
+        self.assertEqual(dict(zip(cases, out)), cases)
+
+    def test_a_window_covers_everything_in_the_hang_out(self):
+        # Pip's Mission! button, the daily gift and wedding cards (layers 20 to 28) sat on top of Code your thing.
+        with open("pixel.html", encoding="utf-8") as f:
+            page = f.read()
+        layer = lambda css: int(re.search(r"\n  " + re.escape(css) + r" \{[^}]*?z-index: (\d+)", page)[1])
+        for css in ("#pipQuest", "#questCard", "#giftCard", "#dailyGift", "#weddingCard"):
+            self.assertGreater(layer(".sheet"), layer(css), css)
+        self.assertLess(layer(".sheet"), layer(".win"))
 
     def test_the_talk_card_waits_a_while_and_never_follows_a_student_off_draw(self):
         # Picking a starter pal saves straight away: the card used to pop up then and stay over

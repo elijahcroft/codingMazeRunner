@@ -1207,6 +1207,7 @@ function buildShelf() {
   $("notMe").textContent = `Not ${name}?`;
   $("shelfTitle").textContent = shelfList.length ? "My drawings" : `Welcome, ${name}! Let's draw`;
   $("savedBlock").hidden = !shelfList.length;
+  $("codeFirst").hidden = !!shelfList.length;     // nothing drawn yet: Pip can play the part till there is
   $("savedArt").innerHTML = shelfList.map(d => `
     <div class="saved-card${art && d.key === art.key ? " here" : ""}">
       <button data-open="${esc(d.key)}"><canvas></canvas><span>${esc(d.title || "No name yet")}</span></button>
@@ -1439,6 +1440,7 @@ function printSheet(id) {
 $("printBeads").addEventListener("click", () => printSheet("beads"));
 $("openShelf").addEventListener("click", openShelf);
 $("closeShelf").addEventListener("click", closeShelf);
+$("codeFirst").addEventListener("click", () => { closeShelf(); showView("stage"); });
 // Typing a name again finds that student's work, so nothing is lost by this.
 $("notMe").addEventListener("click", async () => {
   await saveNow();

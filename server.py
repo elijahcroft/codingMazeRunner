@@ -92,6 +92,7 @@ import random
 import re
 import shutil
 import socket
+import tempfile
 import threading
 import time
 import gzip
@@ -113,10 +114,14 @@ PORT = int(os.environ.get("MAZE_PORT", "8000"))
 
 # Where the leaderboard and everyone's progress is saved, so it survives a
 # restart and kids can keep playing day to day.
-STATE_FILE = os.environ.get(
-    "MAZE_STATE_FILE",
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "scores.json"),
-)
+# Only a server that's really running uses scores.json. When the tests or tools import this
+# file, saves go to a throwaway folder, so made-up students never land on the real ones.
+if __name__ == "__main__":
+    _save_folder = os.path.dirname(os.path.abspath(__file__))
+else:
+    _throwaway = tempfile.TemporaryDirectory()
+    _save_folder = _throwaway.name
+STATE_FILE = os.environ.get("MAZE_STATE_FILE", os.path.join(_save_folder, "scores.json"))
 # Placeholder character score for levels solved before scoring counted
 # characters — higher than any real solution, so re-running always beats it.
 LEGACY_CHARS = 400
@@ -1470,19 +1475,48 @@ BACKUPS_KEPT = 5
 
 def back_up_state():
     """Copy the save file aside each time the server starts, keeping the
-    last few, so a bad day can be undone. Hand-made backups are left alone."""
+    last few and the biggest, so a bad day can be undone. Hand-made backups are left alone."""
     if not os.path.exists(STATE_FILE):
         return
-    prefix = STATE_FILE + ".start-"
     try:
-        shutil.copy2(STATE_FILE, prefix + time.strftime("%Y%m%d-%H%M%S"))
-        folder = os.path.dirname(prefix) or "."
-        old = sorted(f for f in os.listdir(folder)
-                     if os.path.join(folder, f).startswith(prefix))
-        for name in old[:-BACKUPS_KEPT]:
-            os.remove(os.path.join(folder, name))
+        shutil.copy2(STATE_FILE, STATE_FILE + ".start-" + time.strftime("%Y%m%d-%H%M%S"))
+        old = state_backups()
+        biggest = biggest_backup(old)
+        for path in old[:-BACKUPS_KEPT]:
+            if path != biggest:
+                os.remove(path)
     except OSError:
         pass
+
+
+def state_backups():
+    folder, name = os.path.split(STATE_FILE + ".start-")
+    return sorted(os.path.join(folder, f) for f in os.listdir(folder or ".") if f.startswith(name))
+
+
+def biggest_backup(paths):
+    return max(paths, key=lambda path: (os.path.getsize(path), path))
+
+
+def save_warning():
+    """What to say when the server starts on a save that can't be read, or that has lost most of
+    its students since a backup. Starting anyway would save over it."""
+    def students(path):
+        try:
+            with open(path) as f:
+                return len(json.load(f)["players"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+    if not os.path.exists(STATE_FILE) or not state_backups():
+        return ""
+    best = biggest_backup(state_backups())
+    now, then = students(STATE_FILE), students(best)
+    if not then or (now is not None and now * 2 >= then):
+        return ""
+    what = "can't be read" if now is None else f"has only {now} student{'' if now == 1 else 's'}"
+    return (f"  !! {os.path.basename(STATE_FILE)} {what}. A backup has {then}.\n"
+            f"  !! To get them back: stop the server (Ctrl+C), then run\n"
+            f"  !!   cp '{best}' '{STATE_FILE}'")
 
 
 def load_state():
@@ -6574,18 +6608,25 @@ def pixel_frontier(entry):
             break
     reached = entry.get("reached")
     at = pixel.LEVEL_ORDER.index(reached) if reached in pixel.LEVEL_ORDER else 0
-    frontier = max(first, at, min(pixel_class.get("open", 0), last))
-    entry["reached"] = pixel.LEVEL_ORDER[frontier]
-    return frontier
+    entry["reached"] = pixel.LEVEL_ORDER[max(first, at)]
+    # What the teacher opened stays open for this student, but it isn't where they got to.
+    given = entry.get("given")
+    given = max(pixel.LEVEL_ORDER.index(given) if given in pixel.LEVEL_ORDER else 0, min(pixel_class.get("open", 0), last))
+    if given:
+        entry["given"] = pixel.LEVEL_ORDER[given]
+    return max(first, at, given)
 
 
 def pixel_current(entry, frontier):
-    """The mission 💻 Keep coding opens: where they reached, unless that one is done (missions
-    added before it are still to do), then the first open one without its first star."""
-    key = pixel.LEVEL_ORDER[frontier]
-    if not (entry["solved"].get(key) or [False])[0]:
-        return key
-    return next((k for k in pixel.LEVEL_ORDER[:frontier] if not (entry["solved"].get(k) or [False])[0]), key)
+    """The mission 💻 Keep coding opens: where they reached or just after the furthest they've
+    finished. If that one is done (missions added before it are still to do), then the first open
+    one without its first star. Missions the teacher opened are there to pick, never where they start."""
+    order = pixel.LEVEL_ORDER[:frontier + 1]
+    done = [bool((entry["solved"].get(key) or [False])[0]) for key in order]
+    at = max([order.index(entry["reached"])] + [i + 1 for i, d in enumerate(done) if d and i + 1 < len(order)])
+    if not done[at]:
+        return order[at]
+    return next((key for key, d in zip(order, done) if not d), order[at])
 
 
 FREE_SHOWS = 6            # shows a student can keep on the Free stage, besides the one they're making
@@ -13270,6 +13311,7 @@ def get_lan_ip():
 
 def main():
     back_up_state()
+    warning = save_warning()
     load_state()  # bring back the leaderboard and everyone's progress
     ip = get_lan_ip()
     server = ClassroomServer(("0.0.0.0", PORT), Handler)
@@ -13304,6 +13346,8 @@ def main():
         "  Students must be on the same Wi-Fi. Ctrl+C to stop.",
     ])
     print(banner, flush=True)
+    if warning:
+        print(warning, flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

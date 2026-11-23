@@ -1,4 +1,5 @@
 """Beginner mistakes get a message that says what to type, in that line's own words."""
+import re
 import unittest
 
 import pixel
@@ -73,6 +74,73 @@ class MistakesSayWhatToType(unittest.TestCase):
         said = next(s["text"] for s in steps if s["do"] == "say")
         self.assertTrue(said.endswith("…"))
         self.assertLessEqual(len(said), pixel.MAX_SAY)
+
+    def test_a_semicolon_where_the_colon_goes(self):
+        for code in ("for i in range(5);\n    jump()", "def boogie();\n    jump()", "if 5 > 3;\n    jump()"):
+            e = error(code)
+            self.assertIn("a  :  not a  ;", e, code)
+            self.assertNotIn("spelling", e)
+        self.assertEqual(error('say("Hello"); jump()'), "")         # Python allows it, so the pal does too
+
+    def test_the_wrong_brackets(self):
+        for code in ("jump{}", "jump[]"):
+            self.assertIn("Write  jump()", error(code))
+            self.assertIn("round brackets", error(code))
+        for code in ('say["Hi there"]', 'say{"Hi there"}'):
+            self.assertIn('Write  say("Hi there")', error(code))    # their own words, not the example
+        self.assertEqual(error('names = ["Ana", "Ben"]\nsay(names[0])'), "")
+
+    def test_a_command_with_no_open_bracket(self):
+        for code in ('say"Hello")', 'say"Hello"'):
+            self.assertIn('Put a  (  straight after say. Write  say("Hello")', error(code))
+
+    def test_too_many_quote_marks(self):
+        for code in ('say(""Hello"")', 'say(""Hello")', 'say("Hello"")'):
+            self.assertIn("Just one  \"  at each end", error(code), code)
+        e = error('say("I said "hi" to you")')
+        self.assertIn("in the middle", e)
+        self.assertNotIn("+", e)
+        self.assertIn("+", error('name = "Luna"\nsay("I am " name)'))
+
+    def test_marks_outside_the_quotes(self):
+        self.assertIn('Put the  !  inside the  "  marks, like  say("Hello!")', error('say("Wheee"!)'))
+        self.assertIn('Put the  ?  inside', error('say("How are you"?)'))
+        self.assertIn("Delete the  !", error("jump()!"))
+        self.assertIn("not", error("n = 1\nif !n:\n    jump()"))
+        for code in ("jump()!", "!jump()", 'say("Wheee"!)', "n = 1\nif !n:\n    jump()"):
+            self.assertNotIn("wall_ahead", error(code))         # that's another game
+
+    def test_a_word_to_pick_spelled_wrong_or_with_a_capital(self):
+        e = error('feel("Sad")')
+        self.assertIn('Did you mean  feel("sad")', e)
+        self.assertIn("small letters", e)
+        self.assertIn('Did you mean  feel("happy")', error('feel("hapy")'))
+        self.assertIn('Did you mean  look("left")', error('look("lft")'))
+        self.assertIn('Did you mean  scene("beach")', error('scene("beech")'))
+        self.assertIn('Did you mean  sound("ding")', error('sound("Ding")'))
+        self.assertIn('Did you mean  everyone("dance")', error('everyone("danse")'))
+        self.assertIn('Did you mean  friend("cat")', error('friend("catt")'))
+        e = error('feel("zzzz")')
+        self.assertNotIn("Did you mean", e)
+        self.assertIn("The feelings are", e)
+        self.assertIn("The feelings are", error("feel()"))
+
+    def test_what_it_says_to_write_works_when_they_write_it(self):
+        before = 'pet("puppy")\n'
+        for code in ('say["Hi there"]', 'say["don\'t stop"]', 'say{"it\'s me"}', "say[1]", "jump[0]", "jump[]", "jump{}", "right[3]", "say[]",
+                     "dance{2}", 'feel["happy"]', 'note["C"]', 'say"Hello"', 'feel("Sad")', 'feel("hapy")', 'look("lft")', 'scene("beech")', 'sound("Ding")',
+                     'everyone("danse")', 'friend("catt")', 'pet_trick("hopp")', 'put("satr")', 'put("gemm", 4)', 'say("Wheee"!)', "right[]", 'say["a", "b"]'):
+            said = error(before + code)
+            told = re.search(r"(?:Write|Did you mean|like)  (\w+\(.*\))", said)
+            self.assertTrue(told, (code, said))
+            self.assertEqual(error(before + told[1]), "", (code, said))
+
+    def test_range_mistakes(self):
+        self.assertIn("Write  range(5)", error("for i in range[5]:\n    jump()"))
+        self.assertIn("Did you mean  range(5)", error("for i in rang(5):\n    jump()"))
+        self.assertIn("Take the quotes off:  5", error('for i in range("5"):\n    jump()'))
+        e = error('jumps = "4"\nfor i in range(jumps):\n    jump()')
+        self.assertIn("a word, not a number", e)
 
     def test_list_mistakes(self):
         self.assertIn('["Ana", "Ben"]', error('for name in [Ana, Ben]:\n    say(name)'))

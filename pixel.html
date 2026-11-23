@@ -191,6 +191,8 @@
   .shelf h2 { margin: 0; font-size: 24px; font-weight: 900; }
   .shelf h3 { margin: 16px 0 8px; font-size: 16px; font-weight: 900; }
   .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+  .code-first { display: block; width: 100%; margin-top: 10px; background: var(--plum-soft); font-size: 16px; }
+  .code-first[hidden] { display: none; }
   .ways { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
   .ways button { padding: 4px 12px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); font-weight: 800; }
   .ways button:hover { background: var(--plum-soft); }
@@ -297,6 +299,17 @@
   .stage-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 12px; padding: 10px 12px; min-height: 0; }
   .side { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
   .mission { padding: 8px 10px; }
+  @media (max-height: 640px) {     /* Your turn and Fix it pushed Show time off the screen: the intro and the stars they've already won make way */
+    .mission { min-height: 0; overflow-y: auto; }
+    .mission:has([data-remix], [data-fix], #yourTurn.on) #pipSays, .mission:has(#yourTurn.on) #goals { display: none; }
+    .mission:has([data-remix], [data-fix]) #goals:not(:has(li:not(.got))) { display: none; }     /* all three won; a star still to win stays */
+    .side:has(#yourTurn.on) #chips { max-height: 46px; }
+    .side:has([data-remix], [data-fix]) #chips { max-height: 60px; }
+    #yourTurn.on { font-size: 15px; }
+    #yourTurn .btn { padding: 3px 10px; font-size: 15px; }
+  }
+  @media (max-height: 585px) { .mission:has([data-remix], [data-fix], #yourTurn.on) #job { display: none; } }     /* what to do now is in the card */
+  .mission:has(.show-row) { min-height: 0; overflow-y: auto; }     /* the Free stage with shows kept: it scrolls, so Show time is never pushed off the screen */
   .mission-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .mission h2 { margin: 0; font-size: 18px; font-weight: 900; line-height: 1.15; }
   .mission small { color: var(--ink-soft); font-size: 12px; font-weight: 800; }
@@ -335,6 +348,22 @@
   #runButton { font-size: 17px; padding: 6px 16px; }
   #skip { display: none; }
   .playing #skip { display: inline-block; }
+  @media (min-height: 586px) and (max-height: 640px) {     /* 1024x600: a long guide leaves less room for the code, and never pushes Show time off the screen */
+    .stage-view { padding-top: 6px; padding-bottom: 6px; }
+    .side { gap: 6px; }
+    .editor { min-height: 60px; }
+  }
+  @media (max-height: 585px) { body.building .editor { min-height: 80px; } }     /* My Move, with its green buttons */
+  .playing #coachBack { display: none; }     /* Skip takes its place while the show is on */
+  #lost { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); z-index: 95; max-width: 94vw; padding: 7px 16px; border: 3px solid var(--ink);
+    border-radius: 12px; background: #ffe1ea; box-shadow: var(--hard); font-size: 16px; font-weight: 800; text-align: center; pointer-events: none; }
+  #lost.back { background: #d9f5e4; }
+  #lost[hidden] { display: none; }
+  @media (max-width: 1300px) {     /* the whole row stays left of the result box, which covered half of Show me */
+    .do-row { gap: 6px; }
+    .do-row .btn { padding: 7px 8px; font-size: 15px; }
+    #coachBack .w { display: none; }
+  }
 
   .screen { position: relative; flex: none; border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); background: #000; cursor: pointer; aspect-ratio: 16 / 9; }
   .screen.pokeable, .pokeable { cursor: pointer; outline: 3px dashed var(--sun); outline-offset: 3px; }
@@ -357,8 +386,9 @@
   #verdict p { margin: 0; }
   #yourTurn .show-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
   #yourTurn .show-row .btn { padding: 3px 9px; font-size: 14px; }
-  #yourTurn .show-friends { margin-top: 7px; }
-  #yourTurn .show-friends small { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+  #yourTurn .show-friends { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+  #yourTurn .show-friends .btn { padding: 3px 9px; font-size: 14px; flex: none; }
+  #yourTurn .show-friends small { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
   #yourTurn .btn.danger { background: #ffe9ed; }
   #verdict .verdict-read { float: right; margin: 0 0 4px 8px; padding: 2px 8px; font-size: 13px; }
   #verdict p + p { margin-top: 3px; }
@@ -367,7 +397,7 @@
   body:has(#drawView:not([hidden])) .toast { right: auto; left: 222px; top: 64px; }
 
   /* Missions, trophies, word book */
-  .sheet { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: rgba(27, 21, 48, .55); }
+  .sheet { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(27, 21, 48, .55); }
   .sheet-card { width: min(860px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 16px 18px 18px; }
   .sheet-card h3 { margin: 12px 0 6px; font-size: 16px; font-weight: 900; }
   /* Missions jumps to the mission you're on. Keep its title and Close button in reach. */
@@ -795,6 +825,7 @@
   .jobs.winter { background: #e2e8fb; }     /* ❄️ the Snow Village card */
   .jobs.winter h4 small, .jobs.winter .job { color: #2f3a72; }
   .job { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; margin: 0; font-size: 14px; font-weight: 800; color: #4a3a10; }
+  .job-words { flex: 1 1 70%; }     /* a long one wraps beside its icon, not under it */
   .job.done { color: #2d6a3a; }
   .job b { margin-left: auto; }
   .job-how { margin: -2px 0 2px 22px; font-size: 13px; font-weight: 700; color: #5e4e1c; }
@@ -898,6 +929,13 @@
   .chest-want b { font-size: 19px; line-height: 1.3; }
   .chest-want small { font-size: 13px; font-weight: 700; }
   .chest-steps { grid-column: 1 / -1; margin: 0; padding-left: 22px; font-size: 14px; font-weight: 700; color: #3b4f4c; }
+  @media (max-height: 640px) {     /* ▶ Run my code was below the fold: it stays at the bottom of the panel, and a chest doesn't need the coins */
+    .hang-view.chesting #coinBar, .hang-view.racing:has([data-race="run"]) #coinBar, .hang-view.racing:has([data-race="run"]) #roomTabs { display: none; }     /* nor does a Code race; Leave game is under the code */
+    .room-buttons [data-race="run"] { position: sticky; bottom: 0; z-index: 2; }
+    .chest-head h4 { font-size: 16px; }
+    .chest-head small { display: none; }
+  }
+  @media (max-height: 585px) { .chest-steps { display: none; } .chest-head .chest-icon { font-size: 22px; } }
   .hang-view.chesting #roomTabs { display: none; }     /* at a chest, only the chest: ← Leave brings the buttons back */
   .race-bonus { grid-column: 1 / -1; margin: 0; padding: 6px 10px; border-radius: 12px; background: #fff3c4; color: #5a4208; font-size: 15px; font-weight: 900; }
   .race-reveal { grid-column: 1 / -1; margin: 0; padding: 8px 10px; border-radius: 12px; background: #27303f; color: #e9f1e2; font: 700 14px/1.4 var(--mono); white-space: pre-wrap; }
@@ -997,6 +1035,8 @@
   .gift-open small { font-size: 15px; font-weight: 700; color: #4d6f68; }
   .win-do { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .win-do:empty { display: none; }
+  .win-turn { order: 1; flex: 1 1 100%; display: grid; gap: 2px; white-space: normal; line-height: 1.2; background: #efe6ff; }
+  .win-turn small { font-size: 15px; font-weight: 700; }
   .win-ask { margin: 8px 0 6px; font-weight: 900; }
   .move-perks { list-style: none; margin: 8px 0 0; padding: 0; font-size: 15px; font-weight: 700; color: #5f7c75; text-align: left; display: inline-block; }
   .move-perks .on { color: #2d6a68; }
@@ -1407,7 +1447,8 @@
           <button class="btn" id="nextPlace" title="Take your pal somewhere new">🏞️ Place</button>
           <button class="btn" id="bakeMove">Turn into frames</button>
           <button class="btn" id="gifMove">Download a GIF</button>
-          <button class="btn" id="bonesAgain">Guess again</button>
+          <button class="btn" id="bonesUndo" hidden>↶ Undo</button>
+          <button class="btn" id="bonesAgain" title="Takes your marks off, and the computer finds the parts again">🔄 Start parts over</button>
         </div>
       </div>
     </section>
@@ -1440,7 +1481,7 @@
         <button class="btn" id="skip">Skip ⏩</button>
         <button class="btn" id="hint">Help me</button>
         <button class="btn" id="openBook">All words</button>
-        <button class="btn" id="coachBack" hidden>🖐 Show me step by step</button>
+        <button class="btn" id="coachBack" title="The guide shows every key" hidden>🖐 Show me<span class="w"> step by step</span></button>
       </div>
     </section>
     <section class="side">
@@ -1608,6 +1649,7 @@
     <div id="savedBlock">
       <div class="saved-art" id="savedArt" style="margin-top:12px"></div>
     </div>
+    <button class="btn code-first" id="codeFirst" hidden>💻 Don't want to draw yet? <b>Code with Pip!</b> →</button>
     <h3>Pick a pal to start from</h3>
     <div class="ways" id="galleryWays">
       <button data-way="colour" aria-pressed="true">🖍️ Colour it in</button>
@@ -1640,6 +1682,7 @@
   </div>
 </div>
 
+<div id="lost" role="status" hidden></div>
 <script src="/pixel/art.js"></script>
 <script src="/pixel/rig.js"></script>
 <script src="/pixel/stage.js"></script>

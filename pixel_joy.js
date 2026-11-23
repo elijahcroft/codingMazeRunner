@@ -411,5 +411,5 @@ const Joy = (() => {
   setTimeout(askRush, 1500);
 
   const burst = n => party(n, from());      // a little burst where the last click was
-  return {sync, coinsNow, coins, party, burst, paint, floatText, askRush, get level() { return lv; }};
+  return {busy, sync, coinsNow, coins, party, burst, paint, floatText, askRush, get level() { return lv; }};
 })();

@@ -11,6 +11,40 @@ let stage = null;
 let running = false, runTicket = 0;
 
 function get(url) { return fetch(url).then(r => r.json()); }
+
+// ---- 📶 The class computer isn't answering (Wi-Fi, or the server restarting) -----------------
+// Every tab asks it for things, so any answer or failure says which. In the Hang out the world would
+// just stop, with nothing to say why; the page keeps trying and says when it's back.
+const askServer = window.fetch.bind(window);
+let lostTimer = 0, lostNow = false;
+function serverLost() {
+  if (lostTimer || lostNow) return;
+  lostTimer = setTimeout(() => {              // a blip of a couple of seconds isn't worth saying
+    lostTimer = 0;
+    lostNow = true;
+    $("lost").className = "";
+    $("lost").textContent = "📶 Can't reach the class computer. Keep this page open. Trying again...";
+    $("lost").hidden = false;
+    tryServer();
+  }, 2500);
+}
+function serverBack() {
+  clearTimeout(lostTimer);
+  lostTimer = 0;
+  if (!lostNow) return;
+  lostNow = false;
+  $("lost").className = "back";
+  $("lost").textContent = "✓ We're back!";
+  setTimeout(() => { if (!lostNow) $("lost").hidden = true; }, 3000);
+}
+function tryServer() {
+  if (lostNow) askServer("/pixel/rush").then(serverBack, () => setTimeout(tryServer, 3000));
+}
+window.fetch = (...args) => askServer(...args).then(r => { serverBack(); return r; }, e => {
+  if (e.name !== "AbortError") serverLost();
+  throw e;
+});
+addEventListener("offline", serverLost);
 // Two spaces on each side of something mark it as code to copy.
 function fmt(text) {
   return esc(text).split(/ {2}/).map((part, i) => i % 2 ? `<code>${part}</code>` : part).join(" ")
@@ -128,6 +162,7 @@ async function showView(name) {
   if (name === "life") openLife(); else closeLife();     // before the wait, so its buttons always work
   if (name === "hang") openRoom(); else closeRoom();
   if (name !== "draw") await saveNow();
+  else if (!drewSomething()) openShelf();       // they coded Pip first: now pick a pal to draw
   if (name === "stage") {
     await refreshState();
     fillPalPick();
@@ -171,25 +206,25 @@ function missionsWord(n) { return `${n} more mission${n === 1 ? "" : "s"}`; }
 // The three steps along the top, and the one big button saying what's next.
 function paintSteps(name) {
   $("tabHang").textContent = S.hang.needs ? "🔒 Hang out" : "🎉 Hang out";
-  const go = $("goNext"), hasMove = !!S.hang.move;
+  const go = $("goNext");
   // On Code it points at more code: nothing while a mission is unfinished, the next mission after
   // a win, and the Hang out only once every mission is done. The Hang out tab is always there too.
   const all = S.chapters.flatMap(c => c.levels), todo = all.find(l => l.open && !l.stars[0]);
-  // My Move can be a few missions away: say how far, since the button opens the next one first.
-  const toMove = all.slice(0, all.findIndex(l => l.key === "m1") + 1).filter(l => !l.stars[0]).length;
+  // Off Code, the button opens the mission it's about: the one they're in the middle of, or the next
+  // one to do. Going back to Code on its own would open the one they just won again.
+  const to = all.find(l => l.key === mode && l.open && !l.stars[0]) || todo;
   const next = name === "life" ? ["💻 Code my pal →", "stage"]
     : name === "draw" && !S.stars && drewSomething() ? ["💻 Now code my pal →", "stage"]
-    : name === "draw" && S.stars && todo ? ["💻 Keep coding →", "stage"]          // back next lesson: the way to their mission
+    : name === "draw" && S.stars && todo ? ["💻 Keep coding →", "stage", to.key]          // back next lesson: the way to their mission
     : name === "stage" && todo && view && view.best[0] && todo.key !== mode ? ["💻 Next mission →", null, todo.key]
     : name === "stage" && !todo && S.free_open && mode !== "free" && view && view.best[0] ? ["🎬 Free stage →", null, "free"]
     : name === "stage" && !todo && !S.hang.needs ? ["🎉 Go hang out →", "hang"]
-    : name === "hang" && !hasMove && toMove > 1 ? [`🌟 My Move in ${toMove - 1} mission${toMove === 2 ? "" : "s"} →`, "stage"]
-    : name === "hang" && !hasMove ? ["🌟 Make My Move →", "stage"]
+    : name === "hang" && to ? [to.key === "m1" ? "🌟 Make My Move →" : `💻 Next: ${to.name} →`, "stage", to.key]
     : name === "hang" ? ["💻 Code more →", "stage"] : null;
   go.hidden = !next;
   delete go.dataset.view;
   delete go.dataset.mission;
-  if (next) { go.textContent = next[0]; if (next[1]) go.dataset.view = next[1]; else go.dataset.mission = next[2]; }
+  if (next) { go.textContent = next[0]; if (next[1]) go.dataset.view = next[1]; if (next[2]) go.dataset.mission = next[2]; }
   $("hangNote").hidden = name !== "stage" || !S.hang.needs;
   $("hangNote").textContent = `🔒 Hang out in ${S.hang.needs} mission${S.hang.needs === 1 ? "" : "s"}`;
 }
@@ -388,6 +423,10 @@ function startRemix() {
 }
 function remixButton() {
   return view.remix.done || remixOn ? "" : ` <button class="btn" data-remix="1" title="Your turn and Fix it win this mission's 💎">🎨 Your turn +${view.remix.coins} 🪙 · 💎</button>`;
+}
+// On the win card the button says the job itself, so it's plain how small it is.
+function winTurnButton() {
+  return view.remix.done || remixOn ? "" : ` <button class="btn win-turn" data-remix="1"><b>🎨 Your turn: +${view.remix.coins} 🪙 · 💎</b><small>${fmt(view.remix.ask)}</small></button>`;
 }
 // One extra button after a mission: Your turn first, then Fix it.
 function extraButton() {
@@ -793,6 +832,14 @@ function memTokens(line) {
   return out;
 }
 function memWords(t) { return t.text.slice(1, /["']$/.test(t.text) && t.text.length > 1 ? -1 : undefined); }
+const memFixed = word => KNOWN.has(word) || KEYWORDS.has(word) || MEM_PYTHON.has(word);
+// A slip of the fingers (sya, Say, jumpp) gets "is it spelled right?". Any other word means they've
+// forgotten it: the first letter, and a blank for each of the rest, to help them remember.
+function memNear(a, b) {
+  const x = a.toLowerCase(), y = b.toLowerCase(), letters = w => [...w].sort().join("");
+  return x.length > 1 && (letters(x) === letters(y) || (x[0] === y[0] && Math.abs(x.length - y.length) <= 1));
+}
+function memBlanks(word) { return `The word you need looks like this:  ${word[0]}${" _".repeat(word.length - 1)}`; }
 /** Is the student's line the guide's line? If not, a short pointer to what to look at. */
 function memMatch(mine, want) {
   const a = memTokens(mine), b = memTokens(want);
@@ -807,7 +854,10 @@ function memMatch(mine, want) {
       continue;
     }
     if (x.text === y.text) continue;
-    if (y.kind === "name" && x.kind === "name") return x.text.toLowerCase() === y.text.toLowerCase() ? `Python cares about big and small letters. Look at  ${x.text}` : `Check the word  ${x.text} . Is it spelled right?`;
+    if (y.kind === "name" && x.kind === "name") return x.text.toLowerCase() === y.text.toLowerCase() ? `Python cares about big and small letters. Look at  ${x.text}`
+      : memNear(x.text, y.text) ? `Check the word  ${x.text}  . Is it spelled right?`
+      : memFixed(y.text) ? memBlanks(y.text) : `Use  ${y.text}  here, not  ${x.text}`;
+    if (y.kind === "name" && memFixed(y.text)) return memBlanks(y.text);          // a number or a mark where the command goes
     if (y.kind === "num") return x.kind === "num" ? "Check the number." : "A number goes here.";
     if (y.text === "(" || y.text === ")") return "Check the brackets  ( )";
     if (y.text === ":") return "This line ends with a  :";
@@ -1204,7 +1254,7 @@ function winButtons(r) {
   const hang = !S.hang.needs;
   if (r.hang_opened) return `<button class="btn main" data-view="hang">🎉 Go to the Hang out!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}`;
   if (mode === "m1") return `<button class="btn main" data-view="hang">🎉 Go show everyone!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${S.free_open ? ` <button class="btn" data-mission="free">🎬 Free stage</button>` : ""}`;
-  return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${remixButton()}${quizButton()}${hang && !quizButton() ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
+  return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${winTurnButton()}${quizButton()}${hang && !quizButton() ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
 }
 // 🔥 Missions finished one after another in this sitting. It only ever counts up, and
 // says nothing when it starts again, so nobody is told they broke a streak.
@@ -1312,7 +1362,11 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
-  if (d.view) { $("win").hidden = true; showView(d.view); }
+  if (d.view) {
+    const to = d.mission;                  // read now: showing the view repaints the button
+    $("win").hidden = true;
+    showView(d.view).then(() => { if (to) openMission(to); });
+  }
   else if (d.chip !== undefined) {         // 🎵 each line added rings a note higher than the last
     StageSFX.plink(2 + ($("code").value.match(/\n/g) || []).length * 2);
     $("bookSheet").hidden = true;

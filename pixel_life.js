@@ -123,6 +123,7 @@ function openLife() {
   lifeSeen = performance.now();
   dozing = false;
   boneKey = null;
+  boneUndo = [];                  // another drawing's marks aren't this one's
   refreshBones();
   fitLifeScreen();
   wakeUp();
@@ -170,6 +171,7 @@ function refreshBones() {
   paintBones();
   document.querySelectorAll("[data-bone]").forEach(b => b.setAttribute("aria-pressed", b.dataset.bone === boneKey));
   $("boneNote").innerHTML = boneKey ? `<b>${esc(BONE_KEYS.find(k => k[0] === boneKey)[1])}:</b> click the squares that belong to it.` : boneWords(lifeRig);
+  $("bonesUndo").hidden = !boneUndo.length;
   $("bonesAgain").hidden = !(art.marks || "").replace(/\./g, "");
   document.querySelector('[data-move="Wave"]').title = lifeRig.arms.length ? "" : "Your pal has no arms yet, so it wiggles";
 }
@@ -217,11 +219,27 @@ function boneSquare(e) {
   const x = Math.floor((e.clientX - r.left - 2) / (r.width - 4) * art.size), y = Math.floor((e.clientY - r.top - 2) / (r.height - 4) * art.size);
   return x >= 0 && y >= 0 && x < art.size && y < art.size ? y * art.size + x : -1;
 }
-function markSquare(n) {
-  if (n < 0 || !boneKey || art.frames[0][n] < 0) return;
-  const now = art.marks && art.marks.length === art.frames[0].length ? art.marks : ".".repeat(art.frames[0].length);
-  if (now[n] === boneKey) return;
-  art.marks = now.slice(0, n) + boneKey + now.slice(n + 1);
+// A brush that suits the canvas (a part is thin on 16, thick on 48), one square for a face. It joins
+// the squares up, so a quick drag is one part and not a trail of separate ones.
+let boneAt = -1, boneUndo = [];
+function markTo(n) {
+  if (n < 0 || !boneKey) { boneAt = -1; return; }
+  const size = art.size, count = art.frames[0].length, brush = "om".includes(boneKey) ? 1 : Math.max(1, Math.round(size / 16)), back = Math.floor((brush - 1) / 2);
+  const marks = [...(art.marks && art.marks.length === count ? art.marks : ".".repeat(count))], was = marks.join("");
+  const x1 = n % size, y1 = Math.floor(n / size), x0 = boneAt < 0 ? x1 : boneAt % size, y0 = boneAt < 0 ? y1 : Math.floor(boneAt / size);
+  const steps = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (let i = 0; i <= steps; i++) {
+    const cx = Math.round(x0 + (x1 - x0) * i / steps), cy = Math.round(y0 + (y1 - y0) * i / steps);
+    for (let y = cy - back; y < cy - back + brush; y++) for (let x = cx - back; x < cx - back + brush; x++) {
+      if (x >= 0 && y >= 0 && x < size && y < size && art.frames[0][y * size + x] >= 0) marks[y * size + x] = boneKey;
+    }
+  }
+  boneAt = n;
+  if (marks.join("") === was) return;
+  art.marks = marks.join("");
+  bonesChanged();
+}
+function bonesChanged() {
   refreshBones();
   lifeStage.setPal(artAsPal());
   changed();
@@ -297,17 +315,27 @@ const boneBoard = $("boneBoard");
 boneBoard.addEventListener("pointerdown", e => {
   if (!boneKey) { $("boneNote").innerHTML = "Press a part first, like 💪 Arm. Then click the squares."; return; }
   painting = true;
+  boneAt = -1;
+  boneUndo.push(art.marks || "");
   boneBoard.setPointerCapture(e.pointerId);
-  markSquare(boneSquare(e));
+  markTo(boneSquare(e));
 });
-boneBoard.addEventListener("pointermove", e => { if (painting) markSquare(boneSquare(e)); });
-boneBoard.addEventListener("pointerup", () => { painting = false; });
+boneBoard.addEventListener("pointermove", e => { if (painting) markTo(boneSquare(e)); });
+boneBoard.addEventListener("pointerup", () => {
+  painting = false;
+  if (boneUndo[boneUndo.length - 1] === (art.marks || "")) boneUndo.pop();      // nothing was marked
+  refreshBones();
+});
+$("bonesUndo").addEventListener("click", () => {
+  if (!boneUndo.length) return;
+  art.marks = boneUndo.pop();
+  bonesChanged();
+});
 $("bonesAgain").addEventListener("click", () => {
+  boneUndo.push(art.marks || "");
   art.marks = "";
   boneKey = null;
-  refreshBones();
-  lifeStage.setPal(artAsPal());
-  changed();
+  bonesChanged();
 });
 $("nextPlace").addEventListener("click", () => {
   const open = S.kit.scenes, at = open.indexOf(lifeStage.state.scene);
