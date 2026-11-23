@@ -279,6 +279,7 @@ async function refresh() {
   classRows = data.students;
   const needs = data.students.filter(s => s.need).sort((a, b) => (b.need.why === "misses") - (a.need.why === "misses") || b.need.min - a.need.min);
   const online = data.students.filter(s => s.online).length;
+  document.title = needs.length ? `(${needs.length}) 🙋 Pixel Pals Class` : "Pixel Pals Class";      // seen from another tab
   $("needs").innerHTML = needs.length ? needs.map(s => `<button type="button" class="need ${esc(s.need.why)}" data-find="${esc(s.name)}">
       <canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas><span><b>${esc(s.name)}</b><small>${esc(s.need.text)}</small></span></button>`).join("")
     : `<span style="color:var(--soft)">${online ? `Nobody looks stuck. ${online} on Pixel Pals right now 👍` : "Nobody is on Pixel Pals right now."}</span>`;
