@@ -11464,6 +11464,9 @@ def pixel_recap_show():
 
 
 SAME_PROBLEM_SECONDS = 10 * 60     # a last Show time this recent, that went wrong, counts as "right now"
+# 🧩 The idea behind a message, so different words for one lesson count together. First match wins.
+SAME_PROBLEM_KINDS = (("quotes", r'quote|  "  at both ends|Words need'), ("indent", r"pushed in|line up|too far to the right|Tab"), ("colon", r"  :  "),
+                      ("brackets", r"bracket|  \( \)  |  \)  "), ("small", r"small letters|Capital letters"), ("spelling", r"Did you mean|I don't know"))
 
 
 def pixel_same_problems(rows, now=None):
@@ -11474,7 +11477,8 @@ def pixel_same_problems(rows, now=None):
     for r in rows:
         if r["last_error"] and r["active"] and now - r["active"] <= SAME_PROBLEM_SECONDS:
             text = re.sub(r"^Line \d+: ", "", r["last_error"])
-            shape = re.sub(r"(?<!\w)'[^']*'|\"[^\"]*\"|\w+\([^)]*\)|\d+", "_", text)
+            shape = next((kind for kind, pattern in SAME_PROBLEM_KINDS if re.search(pattern, text)),
+                         re.sub(r"(?<!\w)'[^']*'|\"[^\"]*\"|\w+\([^)]*\)|\d+", "_", text))
             group = groups.setdefault(shape, {"text": text, "names": [], "line": ""})
             group["names"].append(r["name"])
             line = r.get("last_line", "")

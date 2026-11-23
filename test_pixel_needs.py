@@ -178,6 +178,15 @@ class NeedsYouNow(unittest.TestCase):
         self.assertEqual([sorted(g["names"]) for g in same], [["Ana", "Ben"], ["Cy", "Dee"]])     # Eve's was long ago
         self.assertEqual(same[0]["text"], "Add a  :  at the very end of this line")
 
+    def test_different_words_for_one_lesson_count_together(self):
+        for name, err in [("Ana", 'Line 1: Words need quotes round them, like  say("Hi")'),
+                          ("Ben", 'Line 2: Words need a  "  at both ends. Write  say("I am happy")'),
+                          ("Cy", "Line 1: Add a  :  at the very end of this line")]:
+            entry = server.pixel_entry(self.kid(name, runs=["a1"]))
+            entry["last_error"], entry["active"] = err, 1000
+        same = server.pixel_same_problems(server.pixel_overview()["students"], now=1100)
+        self.assertEqual([sorted(g["names"]) for g in same], [["Ana", "Ben"]])
+
     def test_one_student_alone_is_not_a_same_problem(self):
         entry = server.pixel_entry(self.kid("Ana", runs=["a1"]))
         entry["last_error"], entry["active"] = "Line 1: oops", 1000
