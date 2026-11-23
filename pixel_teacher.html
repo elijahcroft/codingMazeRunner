@@ -150,6 +150,7 @@
 
   <h2>Who's where</h2>
   <div class="card scroll">
+    <label class="row" style="gap:6px;margin-bottom:6px;font-size:14px"><input type="checkbox" id="onlyOn"> Only students on Pixel Pals right now <span class="on-dot">●</span></label>
     <table>
       <thead><tr><th>Name</th><th>Mission</th><th>Tries here</th><th>Stars</th><th title="Missions where they changed the code themselves, and 🐞 bugs they fixed">🎨 Your turns</th><th title="🧠 guide lines typed from memory (not copied key by key) · 💎 missions mastered (3 stars, Your turn and Fix it) · 🔮 today's quiz, right of answered">🧠 Learning</th><th>Drawings</th><th>🎬 Show</th><th>Trophies</th><th>Hang out</th><th>Last problem</th></tr></thead>
       <tbody id="rows"></tbody>
@@ -287,7 +288,7 @@ async function refresh() {
     <button class="btn" data-lesson="${esc(g.text)}" data-count="${g.names.length}" data-line="${esc(g.line || "")}" title="A big card on the projector, with no names">📺 Show on the board</button></p>`).join("");
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
-    <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}">
+    <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}"${s.online ? " data-on" : ""}${$("onlyOn").checked && !s.online ? " hidden" : ""}>
       <td><div class="who"><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}<button class="look-name" data-look="${esc(s.name)}" title="See their mission and code">${esc(s.name)} <span aria-hidden="true">👀</span></button></div></td>
       <td>${esc(s.level_name)}<br><small style="color:var(--soft)">${esc(s.chapter)}</small></td>
       <td>${s.misses >= 3 ? `<b style="color:var(--warn)">${s.misses} misses</b>` : s.runs_here}</td>
@@ -392,6 +393,7 @@ $("needs").addEventListener("click", e => {
   const b = e.target.closest("[data-find]");
   if (b) showLook(b.dataset.find);
 });
+$("onlyOn").addEventListener("change", () => document.querySelectorAll("#rows tr").forEach(tr => tr.hidden = $("onlyOn").checked && !tr.hasAttribute("data-on")));
 $("rows").addEventListener("click", e => {
   const b = e.target.closest("[data-look]");
   if (b) showLook(b.dataset.look);
