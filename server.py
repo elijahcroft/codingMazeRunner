@@ -3521,7 +3521,7 @@ def maker_open(p, key):
 
 def school_open(p, zone):
     """A school opens with the main route's zone it gets students ready for."""
-    first = next(z for z in planet.ZONES if z["key"] == zone["before"])["sites"][0]["key"]
+    first = zone.get("at") or next(z for z in planet.ZONES if z["key"] == zone["before"])["sites"][0]["key"]
     return planet.SITE_ORDER.index(first) <= planet_frontier(p)
 
 
@@ -3529,9 +3529,10 @@ def school_next(entry, key):
     """The school site to do before main-route site `key`, or None. Only before
     its zone's first site, so nobody already in the zone is sent back."""
     zone = planet.find_site(key)[1]
-    if key != zone["sites"][0]["key"]:
-        return None
-    return next((s["key"] for z in planet.schools_for(zone) for s in z["sites"]
+    schools = [z for z in planet.SCHOOLS if z.get("at") == key]
+    if key == zone["sites"][0]["key"]:
+        schools = [z for z in planet.schools_for(zone) if not z.get("at")]
+    return next((s["key"] for z in schools for s in z["sites"]
                  if s["key"] not in entry["solved"] and s["key"] not in entry.get("skipped", [])), None)
 
 
@@ -3944,7 +3945,7 @@ def planet_state(p):
         for school in planet.schools_for(zone):
             zones.append({
                 "key": school["key"], "name": school["name"], "blurb": school["blurb"],
-                "zi": school["zi"], "school": True, "practice": school.get("kids", False),
+                "zi": school["zi"], "school": True, "at": school.get("at"), "practice": school.get("kids", False),
                 "typed": school.get("typed", False),
                 "hints": school["hints"][:entry["hints"].get(school["key"], 0)],
                 "hint_count": len(school["hints"]),
@@ -4088,7 +4089,7 @@ def planet_site(p, key):
                     # A zone that brings something new says what it is on its first site.
                     new=zone.get("new") if zone["sites"][0] is s else None,
                     ghost=ghost_for(p, key), ghosts=v.get("ghosts"), paint=v.get("paint"),
-                    halloween=key in planet.HALLOWEEN_ORDER)
+                    halloween=key in planet.HALLOWEEN_ORDER, typed=s.get("typed", False))
     view["warmup"] = planet_class_settings["warmup"]
     if key in planet_levels:
         wins = entry.get("level_wins", {})
@@ -4372,8 +4373,7 @@ def planet_record(p, key, code, results):
         elif zone in planet.PRACTICE_ZONES:
             nxt = (planet.PRACTICE_ZONES + planet.ZONES[:1])[planet.PRACTICE_ZONES.index(zone) + 1]
         else:
-            road = planet.road()
-            nxt = next(iter(road[road.index(zone) + 1:]), None)
+            nxt = planet.zone_after(zone)
         cleared = {"name": zone["name"], "key": zone["key"],
                    "next": nxt and {"name": nxt["name"], "key": nxt["key"],
                                     "blurb": nxt.get("blurb", "")}}

@@ -814,10 +814,11 @@ before or after.
 
 ## Schools: easy levels right before the hard part
 
-Twenty-five levels in three zones that every class has, with easy mode on or off:
+Thirty-six levels in four zones that every class has, with easy mode on or off:
 
 | Zone | Levels | Comes before | What it teaches |
 |---|---|---|---|
+| 🧠 Memory Lane | K1–K11 | 1B1 Short Memory (the line limit) | K1–K4 driven by hand, so the loop folds itself up; then typed: how many times, how far, a line after the loop, four moves in a loop |
 | 📡 Radio School | R1–R6 | Ice Field | `report()`: send a number, count, read x, take away, `report(x())`, before and after |
 | 🍃 Breezy Park | W1–W8 | Wind Canyon | the wind, driven by hand first: let it push you, then ⏳ wait it out |
 | 🪁 Kite School | W9–W19 | Wind Canyon | `wait()` in a loop, `tick()`, `%`, `guard()`, then finding a gust with no clock |
@@ -830,7 +831,12 @@ off on W19, 3A and 3C, where finding the number is the job.
 The **Next level** button goes through a school before the zone it's for, and **Wind Canyon** and
 the **Ice Field** open at the same time as their schools, so a quick student can go
 straight there from 🗺 Levels. Anyone already inside Wind Canyon or the Ice Field isn't sent back, but can go
-and play them. Radio School and Breezy Park give one star a level, Kite School three.
+and play them. Kite School gives three stars a level, the others one.
+
+**The line limit** shows as memory boxes above the code: each line fills one, and lines that don't
+fit are red, with **Teach a shortcut** right there when there's something that repeats. 1B2 holds 8
+lines now (the ✂️ star still asks for 6), and its card gives the start of the loop. Memory Lane opens
+after 1B, and Next goes 1B → K1 … K11 → 1B1. It's listed after the Landing Site.
 
 **On a 📡 report() level** there's a line above the map with the question mission control is
 asking and the steps, with the next one lit up. After a run it also says what the rover saw (like

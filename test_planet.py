@@ -1787,7 +1787,7 @@ class ClassroomTests(unittest.TestCase):
         self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b")
         # Clearing the unlocked site goes on past it, with 1A still to do.
         self.post("/planet/run", {"id": pid, "site": "1b", "code": site("1b")[2]["reference"]})
-        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b1")
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "k1")   # Memory Lane, then 1B1
 
     def transmit(self, pid, key, code):
         return self.post("/planet/run", {"id": pid, "site": key, "code": code})
@@ -2101,7 +2101,7 @@ class ClassroomTests(unittest.TestCase):
         self.assertEqual(out["run"]["frames"][-1]["c"], 8)
         # The same seven lines as a program are still too long for its memory.
         zi, zone, s = planet.find_site("1b2")
-        self.assertIn("memory", planet.drive("east()\n" * 7, s["variants"][0],
+        self.assertIn("memory", planet.drive("east()\n" * 9, s["variants"][0],
                                              zone["rules"], zi)["error"])
 
     def test_scouting_jumps_and_drills_once_code_can(self):
@@ -2462,7 +2462,7 @@ class ClassroomTests(unittest.TestCase):
         order, entry = planet.SITE_ORDER, server.planet_entry(server.players[pid])
         state = self.get(f"/planet/state?id={pid}")
         self.assertEqual([z["key"] for z in state["zones"]][:6],
-                         ["landing", "radio", "ice", "breezy", "kite", "wind"])
+                         ["landing", "lane", "radio", "ice", "breezy", "kite"])
         self.assertFalse(any(s["open"] for z in state["zones"] if z.get("school") for s in z["sites"]))
         self.assertIn("error", self.post("/planet/run", {"id": pid, "site": "w1", "code": "south(4)\n"}))
         # The Ice Field's last win leads to Breezy Park, with Wind Canyon open too.
@@ -2480,6 +2480,26 @@ class ClassroomTests(unittest.TestCase):
                 self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "kite")
         self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "wind")
         self.assertEqual(out["state"]["current"], "3a")
+
+    def test_memory_lane_leads_to_the_short_memory_level_and_back(self):
+        pid = self.join()
+        entry = server.planet_entry(server.players[pid])
+        entry["solved"] = {"1a": 5}
+        self.assertFalse(server.planet_open(server.players[pid], "k1"))
+        out = self.transmit(pid, "1b", site("1b")[2]["reference"])
+        self.assertEqual(out["state"]["current"], "k1")
+        self.assertTrue(server.planet_open(server.players[pid], "1b1"))
+        for s in planet.MEMORY_LANE["sites"]:
+            self.assertFalse(run(s["key"], "east()\n" * 20)["reached"])
+            self.assertEqual(self.get(f"/planet/site?id={pid}&site={s['key']}")["typed"], int(s["key"][1:]) > 4)
+            out = self.transmit(pid, s["key"], s["reference"])
+            self.assertEqual(out["rewards"]["stars"], [True], s["key"])
+        self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "landing")
+        self.assertEqual(out["state"]["current"], "1b1")
+        # Past 1B1 already: not sent back.
+        entry["solved"]["1b1"] = entry["solved"]["1b2"] = 9
+        entry["solved"] = {k: v for k, v in entry["solved"].items() if k[0] != "k"}
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1c")
 
     def test_a_student_already_in_the_zone_isnt_sent_back_to_its_school(self):
         pid = self.join()
@@ -3430,7 +3450,7 @@ class BuildersYardTests(unittest.TestCase):
         out = self.post("/planet/run", {"id": pid, "site": "b1",
                                         "code": planet.find_site("b1")[2]["reference"]})
         self.assertTrue(out["runs"][0]["reached"])
-        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b1")   # still the main route
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "k1")   # still on the way to 1B1
         self.assertEqual(yard()["sites"][0]["stars"], [True, False, True])
 
 

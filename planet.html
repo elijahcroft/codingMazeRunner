@@ -237,6 +237,16 @@
   .cell i { display: block; height: 100%; background: var(--mint); transition: width .1s; }
   .gauge.low .cell i { background: var(--coral); }
   .gauge.low { color: var(--coral); }
+  .memory { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; flex-basis: 100%; padding: 7px 12px; border-radius: 10px; background: var(--dusk); color: var(--bone); font-size: 14px; }
+  .uplink-head:has(.memory:not([hidden])) { flex-wrap: wrap; }
+  .memory[hidden] { display: none; }
+  .memory span { margin-right: 4px; }
+  .memory i { width: 20px; height: 16px; border-radius: 4px; border: 2px solid var(--haze); }
+  .memory i.on { background: var(--mint); border-color: var(--mint); }
+  .memory i.extra { background: var(--coral); border-color: var(--coral); }
+  .memory b { margin-left: 4px; }
+  .memory.over { box-shadow: inset 0 0 0 2px var(--coral); }
+  .memory small { flex-basis: 100%; color: var(--haze); font-size: 13px; }
   .gust-dots { display: inline-flex; align-items: center; gap: 4px; align-self: center; }
   .gust-dots i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--haze); }
   .gust-dots i.on { background: #cfe9ff; border-color: #cfe9ff; }
@@ -1074,7 +1084,7 @@
     </section>
 
     <section class="uplink">
-      <div class="uplink-head"><b id="fileName">rover.py</b><span id="lineCount"></span></div>
+      <div class="uplink-head"><b id="fileName">rover.py</b><span id="lineCount"></span><div class="memory" id="memory" hidden></div></div>
       <div class="editor"><div class="lines" id="lines">1</div><div class="code-wrap"><pre class="paint" id="paint" aria-hidden="true"></pre><textarea id="code" aria-label="Your rover program. Press Escape then Tab to leave it." spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div class="ac" id="ac" hidden></div><div class="sig" id="sig" hidden></div><button class="problem" id="problem" hidden title="Go to that line"></button><div class="sig hover" id="hover" hidden></div></div><div class="warmup" id="warmup" hidden></div></div>
       <div class="type-coach" id="typeCoach" hidden aria-live="polite"></div>
       <div class="kit" id="kit" aria-label="Commands and sensors: click one to see how to type it"></div>
@@ -1358,7 +1368,7 @@ let scene = null;     // what the canvas shows: map, zone, frames, events
 let pos = 0, playing = false, lastTs = 0, fps = 8, heard = 0;
 let errorLine = 0, errorCount = 0;
 
-const ZONE_ICONS = {paint: "🎨", zoo: "🦋", studio: "🖌", murals: "🔍", practice: "🛝", garden: "🌻", rink: "⛸", pads: "🔮", bounce: "🐸", lookout: "👀", forks: "🔀", tricks: "🎓", numbers: "🔢", radio: "📡", breezy: "🍃", kite: "🪁", landing: "🪂", ice: "🧊", wind: "💨", crumble: "🪨", solar: "☀️", portals: "🌀", signal: "🧭", hops: "🦘", belts: "🛤", drill: "⛏", gates: "🔑", relay: "🚩", push: "🪨", laser: "🔦", cargo: "📦", tour: "🗺", uncharted: "🪐", street: "🎃", hollow: "👻", woods: "🧙", yard: "🏗", workshop: "🛠"};
+const ZONE_ICONS = {paint: "🎨", zoo: "🦋", studio: "🖌", murals: "🔍", practice: "🛝", garden: "🌻", rink: "⛸", pads: "🔮", bounce: "🐸", lookout: "👀", forks: "🔀", tricks: "🎓", numbers: "🔢", lane: "🧠", radio: "📡", breezy: "🍃", kite: "🪁", landing: "🪂", ice: "🧊", wind: "💨", crumble: "🪨", solar: "☀️", portals: "🌀", signal: "🧭", hops: "🦘", belts: "🛤", drill: "⛏", gates: "🔑", relay: "🚩", push: "🪨", laser: "🔦", cargo: "📦", tour: "🗺", uncharted: "🪐", street: "🎃", hollow: "👻", woods: "🧙", yard: "🏗", workshop: "🛠"};
 // Each sensor arrives with a zone (matches planet.SENSOR_ZONE).
 const SENSOR_ZONE = {look: 0, at_beacon: 0, x: 1, y: 1, report: 1, tick: 2, samples_left: 3,
   battery: 4, in_sun: 4, beacon_x: 6, beacon_y: 6, jump: 7, drill: 9, drills_left: 9,
@@ -2173,7 +2183,7 @@ function ending(run) {
     spooked: ["lost", "Spooked!", `👻 BOO! The rover got spooked at tick ${t}. What was there?`],
     ticks: ["lost", "Out of time", `⏱ Out of time after ${plural(t, "tick")}. Is a loop going round forever?`],
     stopped: ["hold", "Stopped", SHORT[mission](t)],
-    error: ["lost", "Line to fix", "⚠️ A line needs fixing"],
+    error: ["lost", run.memory_full ? "Memory full" : "Line to fix", "⚠️ A line needs fixing"],
   }[run.end];
 }
 function setStatus(i) {
@@ -2250,6 +2260,7 @@ function showRun(run, map, crystals, startAt = 0) {
 }
 // Why the rover stopped at a line it couldn't do, and that nothing is broken.
 function errorNext() {
+  if (scene.run.memory_full) return "Nothing's broken. Make your code shorter until it fits the boxes 🧠, then press Transmit ▶";
   return `${last() > 0 ? "The rover did the lines above it, then stopped here." : "The rover got stuck on this line before it could move."} Nothing's broken. Fix the line, then press Transmit ▶`;
 }
 // The replay reached its end: celebrate, or say what went wrong.
@@ -2300,7 +2311,7 @@ function finished() {
   const misses = site.misses || 0;
   // A younger class that has left the practice parks gets them back after one
   // miss too, while 📋 Use as code is still there to turn the drive into code.
-  const driveFirst = easyClass() && !zoneOf(site.key).practice && site.solved == null && !typesOwn("closing");
+  const driveFirst = easyClass() && (!zoneOf(site.key).practice || site.typed) && site.solved == null && !typesOwn("closing");
   if (!["goal", "error"].includes(run.end) && (misses >= 3 || kidsMode() || driveFirst)) {
     const zone = zoneOf(site.key);
     if (site.key !== "7") buttons.push(`<button class="quiet" onclick="toggleScout()">🕹 Try it by hand</button>`);
@@ -2809,7 +2820,16 @@ function siteOpen(key) { return allSites().some(s => s.key === key && s.open); }
 function zoneOf(key) { return state.zones.find(z => z.sites.some(s => s.key === key)); }
 function nextSite() {
   const order = allSites(), i = order.findIndex(s => s.key === site.key);
-  return order[i + 1] && order[i + 1].open ? order[i + 1].key : null;
+  // Memory Lane is for a level in the middle of a zone: in before it, out to it.
+  const lane = order[i] && order[i].zone.at && order[i + 1] && order[i + 1].zone !== order[i].zone;
+  if (lane) return order[i].zone.at;
+  const next = order.slice(i + 1).find(s => !s.zone.at || s.zone === order[i].zone);
+  return next && next.open ? viaLane(next.key) : null;
+}
+// The way to a level that has a Memory Lane: its first level not done yet.
+function viaLane(key) {
+  const lane = state.zones.find(z => z.at === key), left = lane && lane.sites.find(s => s.open && s.solved == null);
+  return left ? left.key : key;
 }
 // After a win: the level after this one. On a level a classmate made, it's
 // another one of those they haven't beaten, or back to their own next level.
@@ -2893,10 +2913,11 @@ function renderSiteNav() {
 // The first open level without its first star: where to go next.
 function playNext() {
   const open = allSites().filter(s => s.open);
-  return (open.find(s => !s.solved && !(s.stars || []).some(Boolean)) || open[open.length - 1] || {}).key;
+  const next = open.find(s => !s.solved && !(s.stars || []).some(Boolean)) || open[open.length - 1];
+  return next && viaLane(next.key);
 }
 const levelsShown = new Set();   // the class levels the Levels screen has opened on
-const NEW_ZONES = ["tricks", "numbers", "paint", "zoo", "studio", "murals", "radio", "breezy", "kite"];   // say NEW until a student has tried them
+const NEW_ZONES = ["tricks", "numbers", "paint", "zoo", "studio", "murals", "lane", "radio", "breezy", "kite"];   // say NEW until a student has tried them
 function openLevels() {
   if (!state) return;
   note("levels");
@@ -2919,7 +2940,7 @@ function openLevels() {
     const before = zones.slice(0, zi).reverse().find(b => !b.school);
     const head = name === group ? "" : `<h3 class="zone-group${z.voyage ? " voyage" : ""}">${name}</h3>`;
     group = name;
-    if (!open) return `${head}<section class="zone-card locked" data-zone="${esc(z.key)}"><div class="zone-top"><span class="zone-ico">${ZONE_ICONS[z.key] || "🪐"}</span><div><h3>🔒 ${esc(z.name)}</h3><p>${z.build ? `Big missions for your loops. The first one opens after ${esc(z.sites[0].after)}.` : before ? `Finish ${esc(before.name)} to open it.` : "Locked."}</p></div></div></section>`;
+    if (!open) return `${head}<section class="zone-card locked" data-zone="${esc(z.key)}"><div class="zone-top"><span class="zone-ico">${ZONE_ICONS[z.key] || "🪐"}</span><div><h3>🔒 ${esc(z.name)}</h3><p>${z.build ? `Big missions for your loops. The first one opens after ${esc(z.sites[0].after)}.` : before ? `Finish ${z.at ? "1B" : esc(before.name)} to open it.` : "Locked."}</p></div></div></section>`;
     // Only where you are and where you're going start unfolded.
     const freshN = z.workshop ? freshLevels().length : 0;
     const unfold = isHere || z.sites.some(s => s.key === next) || freshN > 0;
@@ -3079,6 +3100,7 @@ function worthCarrying(code, prev, view) {
   const here = new Set([...COMMANDS, ...view.sensors, "print", "range"]);
   const called = code.match(/\b[a-z_]+(?=\s*\()/g) || [];
   if (called.some(w => (w in SENSOR_ZONE || w === "knock" || w === "candy") && !here.has(w))) return false;
+  if (view.memory && codeSize(code) > view.memory) return false;
   if (!easyClass()) return true;
   return zoneOf(prev) === zoneOf(view.key) && /^\s*(for|while|if|def)\b/m.test(code);
 }
@@ -4504,7 +4526,7 @@ function guidedCoach(gap) {
     `<div class="keys">${[...part].map((ch, i) => `<kbd class="${from + i < gap ? "got" : from + i === gap ? "next" : ""}">${esc(ch)}</kbd>`).join("")}</div>` +
     (oops ? `<div class="oops">${oops}</div>` : shift ? `<div>${shift}</div>` : "");
 }
-function kidsMode() { const z = site && zoneOf(site.key); return !!(z && z.practice && !z.typed); }
+function kidsMode() { const z = site && zoneOf(site.key); return !!(z && z.practice && !z.typed && !site.typed); }
 // Letter by letter: always on the practice sites, and on every site when the
 // teacher's switch was on for the scouted code.
 function typingHelp() { return kidsMode() || !!(site && (site.coached || site.together)); }
@@ -4768,7 +4790,8 @@ function updateEditor() {
   const m = site && site.goals && /✂️ (\d+)/.exec(site.goals[2] || "");
   const target = m ? Number(m[1]) : null;
   const fits = !!(target && lines && lines <= target);
-  $("lineCount").textContent = `${lines} line${lines === 1 ? "" : "s"}${site && site.memory ? ` · 🧠 holds ${site.memory}` : ""}${target ? ` · ✂️ ${target} or fewer${fits ? " ✓" : ""}` : ""}`;
+  $("lineCount").textContent = `${lines} line${lines === 1 ? "" : "s"}${target ? ` · ✂️ ${target} or fewer${fits ? " ✓" : ""}` : ""}`;
+  renderMemory(code, lines);
   // Cutting the code down to size is a little win of its own, as it happens.
   const popped = fits && site && site.fitted === false;
   $("lineCount").className = fits ? "fits" + (popped ? " pop" : "") : "";
@@ -4777,6 +4800,17 @@ function updateEditor() {
   saveCode();
   sendTyping();
   if (state) renderFunctions();
+}
+// The rover's memory: a box for every line it holds, filled as they're typed.
+function renderMemory(code, lines) {
+  const n = site && site.memory, over = n ? lines - n : 0;
+  $("memory").hidden = !n;
+  if (!n) return;
+  $("memory").classList.toggle("over", over > 0);
+  $("memory").innerHTML = `<span>🧠 Memory</span>` + Array.from({length: Math.max(n, Math.min(lines, 20))}, (_, i) => `<i class="${i < lines ? "on" : ""}${i >= n ? " extra" : ""}"></i>`).join("")
+    + `<b>${over > 0 ? `${plural(over, "line")} too many` : lines ? `${lines} of ${n} lines used` : `holds ${plural(n, "line")}`}</b>`
+    + (over > 0 ? findRepeat(code) ? `<button class="go trick" onclick="teachShortcut()">Teach ${esc(roverName())} a shortcut</button>`
+      : `<small>Which lines are the same again and again? Put them in a loop, once.</small>` : "");
 }
 // The gutter and the painted copy, which follow the cursor as well as the text.
 function refreshEditor() {

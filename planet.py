@@ -1852,8 +1852,9 @@ def drive(code, variant, rules, zone, use_memory=True):
     full = bool(memory) and code_lines(code) > memory
     try:
         if full:
-            raise BotError(f"🧠 This rover's memory holds {memory} lines, and your program "
-                           f"is {code_lines(code)}. Find the part that repeats and put it in a loop.")
+            raise BotError(f"🧠 Too many lines to remember! This rover's memory holds {memory} lines, "
+                           f"and your program is {code_lines(code)}. Find the lines that are the same "
+                           f"again and again, and put them in a loop once.")
         rover = Rover(str(code)[:MAX_CODE + 1], world, sensors)
         rover.run()
     except _End:
@@ -2397,10 +2398,12 @@ ZONES = [
               [{"map": corridor(stairs([2] * 6)), "memory": 4}],
               reference="for i in range(6):\n    east(2)\n    south()\n"),
          site("1b2", "Memory Full",
-              "Back and forth down the field, with a memory of 6 lines. What's "
-              "the piece that repeats? It's more than two moves this time.",
+              "A long snake: east 7, south 2, west 7, south 2, and that's 3 times. "
+              "Put all 4 moves in a loop. Here's the start. After the loop, add one "
+              "last  east(7)  that is not pushed in.\n\n"
+              "for i in range(3):\n    east(7)\n    south(2)",
               [{"map": corridor([("east", 7), ("south", 2), ("west", 7), ("south", 2)] * 3 + [("east", 7)]),
-                "memory": 6}],
+                "memory": 8}],   # two to spare: the ✂️ star still asks for 6
               reference="for i in range(3):\n    east(7)\n    south(2)\n    west(7)\n"
                         "    south(2)\neast(7)\n"),
          site("1c", "Rock Run",
@@ -6543,9 +6546,87 @@ KITE_SCHOOL = {"key": "kite", "name": "Kite School", "rules": {"wind"}, "zi": 2,
                                    watch="listen")),
                ]}
 
-SCHOOLS = [RADIO_SCHOOL, BREEZY_PARK, KITE_SCHOOL]
+MEMORY_LANE = {"key": "lane", "name": "Memory Lane", "rules": set(), "zi": 0, "kids": True,
+               # Before 1B1, which is in the middle of a zone: listed after that zone.
+               "before": "ice", "at": "1b1", "sensors": ["look", "at_beacon"],
+               "blurb": "A rover's memory only holds a few lines. Loops fold a long drive up small.",
+               "hints": [
+                   "Say the drive out loud: \"east 2, south, east 2, south...\" The part you "
+                   "say again and again is what goes inside the loop.",
+                   "How many times? Count how often you said that part. That number goes in "
+                   "range( ). How far? Count the squares the rover drives onto, not the one "
+                   "it's standing on.",
+                   "The lines in the loop are pushed in under the  for  line: click at the "
+                   "start of the line and press Tab.\n\nfor i in range(4):\n    east(2)\n    south()",
+               ],
+               "sites": [
+                   site("k1", "Memory Boxes",
+                        "See the boxes 🧠 above the code? Each line of code fills one, and this "
+                        "rover has 4. Drive to the beacon 🛰, and watch the boxes fill up.",
+                        [{"map": corridor([("east", 3), ("south", 2), ("east", 2)]), "memory": 4}],
+                        reference="east(3)\nsouth(2)\neast(2)\n"),
+                   site("k2", "Fold It Up",
+                        "Only 3 boxes 🧠 now! Drive down the steps: east, south, 3 times. That's 6 "
+                        "moves, but press 📋 Use as code and a loop folds them up into 3 lines.",
+                        [{"map": corridor(stairs([1] * 3)), "memory": 3}],
+                        reference="for i in range(3):\n    east()\n    south()\n"),
+                   site("k3", "Bigger Steps",
+                        "Bigger steps, still 3 boxes 🧠. Drive east 2, south 1, all the way down. "
+                        "Look how small the loop makes it!",
+                        [{"map": corridor(stairs([2] * 4)), "memory": 3}],
+                        reference="for i in range(4):\n    east(2)\n    south()\n"),
+                   site("k4", "Snake in a Box",
+                        "A snake this time: east 4, south 2, west 4, south 2, and then the same "
+                        "again. The loop has 4 moves inside, so it fits in 5 boxes 🧠.",
+                        [{"map": corridor([("east", 4), ("south", 2), ("west", 4), ("south", 2)] * 2), "memory": 5}],
+                        reference="for i in range(2):\n    east(4)\n    south(2)\n    west(4)\n    south(2)\n"),
+                   site("k5", "Type the Loop",
+                        "Now you type it! Here's all the code. The two lines under  for  are pushed "
+                        "in with Tab. Each one fills a box 🧠.\n\n"
+                        "for i in range(3):\n    east(2)\n    south()",
+                        [{"map": corridor(stairs([2] * 3)), "memory": 4}],
+                        reference="for i in range(3):\n    east(2)\n    south()\n"),
+                   site("k6", "How Many Times?",
+                        "The same steps, but more of them. Keep your code and change one number: "
+                        "how many steps are there now? That number goes in range( ).",
+                        [{"map": corridor(stairs([2] * 5)), "memory": 4}],
+                        reference="for i in range(5):\n    east(2)\n    south()\n"),
+                   site("k7", "Wide Steps",
+                        "4 wide steps. Change the number in east( ) too. Count only the squares the "
+                        "rover drives onto, not the one it's standing on.",
+                        [{"map": corridor(stairs([3] * 4)), "memory": 4}],
+                        reference="for i in range(4):\n    east(3)\n    south()\n"),
+                   site("k8", "Down First",
+                        "These steps start with south! Say it out loud: south 2, east 1, south 2, "
+                        "east 1. Put those two moves in the loop, 4 times.",
+                        [{"map": corridor([("south", 2), ("east", 1)] * 4), "memory": 4}],
+                        reference="for i in range(4):\n    south(2)\n    east()\n"),
+                   site("k9", "One More Line",
+                        "3 steps, then a long straight bit. After the loop, add one more line that is "
+                        "NOT pushed in. It runs once, when the loop is done:\n\n"
+                        "for i in range(3):\n    east(2)\n    south()\neast(4)",
+                        [{"map": corridor(stairs([2] * 3) + [("east", 4)]), "memory": 5}],
+                        reference="for i in range(3):\n    east(2)\n    south()\neast(4)\n"),
+                   site("k10", "Four Moves",
+                        "The snake again, but you type it. It goes east 3, south 2, west 3, south 2, "
+                        "and does that 2 times. All 4 moves go in the loop:\n\n"
+                        "for i in range(2):\n    east(3)\n    south(2)\n    west(3)",
+                        [{"map": corridor([("east", 3), ("south", 2), ("west", 3), ("south", 2)] * 2), "memory": 6}],
+                        reference="for i in range(2):\n    east(3)\n    south(2)\n    west(3)\n    south(2)\n"),
+                   site("k11", "Snake Tail",
+                        "Almost the same snake, 2 times, but 5 squares wide and with a tail: one more "
+                        "drive east at the very end. Change your numbers, then add the last line, not "
+                        "pushed in.",
+                        [{"map": corridor([("east", 5), ("south", 2), ("west", 5), ("south", 2)] * 2 + [("east", 5)]),
+                          "memory": 7}],
+                        reference="for i in range(2):\n    east(5)\n    south(2)\n    west(5)\n    south(2)\neast(5)\n"),
+               ]}
+for _s in MEMORY_LANE["sites"][4:]:   # the first four are driven by hand, the rest are typed
+    _s["typed"] = True
+
+SCHOOLS = [MEMORY_LANE, RADIO_SCHOOL, BREEZY_PARK, KITE_SCHOOL]
 SCHOOL_ORDER = [s["key"] for z in SCHOOLS for s in z["sites"]]
-for _z in (RADIO_SCHOOL, BREEZY_PARK):   # easy, so the mission is the star
+for _z in (MEMORY_LANE, RADIO_SCHOOL, BREEZY_PARK):   # easy, so the mission is the star
     for _s in _z["sites"]:
         _s["stars_max"] = 1
 STAR_TIPS.update({k: {"compact": "Take out any lines you don't need."} for k in SCHOOL_ORDER})
@@ -6568,6 +6649,15 @@ def schools_for(zone):
 def road():
     """The main route's zones with the schools in their places."""
     return [z for zone in ZONES for z in schools_for(zone) + [zone]]
+
+
+def zone_after(zone):
+    """Where the main route goes on from a zone. Memory Lane leads back to the
+    level it's for, and nothing but that level's way in leads to it."""
+    if zone.get("at"):
+        return find_site(zone["at"])[1]
+    route = [z for z in road() if not z.get("at")]
+    return next(iter(route[route.index(zone) + 1:]), None)
 
 
 def saw(s, run):

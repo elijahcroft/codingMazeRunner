@@ -21,6 +21,7 @@ const GROUND = {
   rink: {ground: "#7f8fa8", rock: "#44506a", bed: "#1c2230"},
   lookout: {ground: "#5f9a8a", rock: "#2f5249", bed: "#14241f"},
   forks: {ground: "#b39a62", rock: "#5e4c2c", bed: "#272012"},
+  lane: {ground: "#b58aa0", rock: "#5d3a52", bed: "#241520"},
   radio: {ground: "#8f86b8", rock: "#453d6b", bed: "#1c1833"},
   breezy: {ground: "#86b48c", rock: "#3f6650", bed: "#16281f"},
   kite: {ground: "#7fa9c4", rock: "#3a5a74", bed: "#142330"},
