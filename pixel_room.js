@@ -1136,7 +1136,7 @@ async function sew(slot) {
   sewPick = null;
   const out = await tap("sew", {key, slot});
   if (!out || !out.ok) { tipFor((out && out.error) || "Couldn't reach the Hang out. Please try again."); buildRoomButtons(); return; }
-  Object.assign(S.hang, {coins: out.coins, mywear: out.mywear, wear: out.wear});
+  Object.assign(S.hang, {coins: out.coins, mywear: out.mywear, wear: out.wear, designs: out.designs});
   S.hang.shop_nudge = false;     // a bought drawing counts as buying something too
   coinsSeen = out.coins;
   PalStage.SFX.play("gift");
@@ -1402,6 +1402,7 @@ function roomEvent(e, you) {
   }
   if ((e.kind === "place" || e.kind === "unplace") && roomPane === "art") buildRoomButtons();
   if (e.kind === "museum") paintMuseumChanged();
+  if (e.kind === "lesson") Joy.askRush();     // 📚 the teacher switched Lesson time on or off
   if (e.kind === "rush") Joy.askRush();       // ⚡ the teacher's Double coins (asked fresh, so an old event can't start it again)
   if (e.kind === "market") mkMarketChanged();
   if (e.kind === "game" && e.message) {

@@ -4,6 +4,12 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: 📚 Lesson time (Nov 23)
+
+On the teacher page, pick how many missions and press **📚 Start lesson time**. Every student is brought to Code, and Draw, the
+Hang out and the Free stage stay locked until they've done that many. New missions, Your turns and Fix its count. The page shows
+who's still working; **🔓 Let go** opens everything for one student. It stays on until you press **⏹ Stop**.
+
 ## New: 🪜 easing in to typing it themselves (Nov 23)
 
 The guide used to light up every key, then show nothing at all the next time. Now its help comes off one step at a time,
@@ -476,11 +482,13 @@ later visit.
   it from everyone's homes.
 - **🛒 The Market:** a place in the Hang out, open from the start, with four striped stalls. A
   student clicks a thing in **✏️ Make → 🎒 My things** (one they drew, or one they were given or
-  bought), then **🛒 Sell it at my stall** and picks a price: 5, 10, 15, 20 or 30 coins. Up to 3
+  bought), then **🛒 Sell it at my stall** and picks a price (5, 10, 15, 20 or 30 coins)
+  or types their own, from 1 to 100. Up to 3
   things go on a stall at once. While a thing is on the stall it's put away (not worn, held or
   out at home) until they **📦 Take it back**. **✏️ Make → 🛒 Market** lists every stall; buying
   needs the buyer to be in the Market (a **🏃 Go to the Market** button takes them). The buyer
-  gets the thing itself, not a copy: it leaves the seller's bag, and all the coins go to the
+  gets the thing itself: it leaves the seller's bag, but the seller keeps the drawing and can
+  **✨ Make another** for 5 coins (see ✏️ Make a thing). All the coins go to the
   seller, who gets a banner ("Ben bought your cookie!") even if they were away. Like the Museum,
   coins only move between students. The four stalls in the world show the sellers who put
   something out most recently, with their name over the stall and their things on the counter;
@@ -604,7 +612,8 @@ later visit.
   or unkind word is turned away ("Please pick a different name"). Names still show to friends and in
   the class feed, so the teacher page has **✏️ Names students typed**: ✏️ Rename one, or 🙈 Hide it
   so it's just called "Toy", "Snack" and so on. There are five kinds: a 🍰 snack (10 coins), a 🧸 toy, a 🛋️ home thing,
-  a 🎩 hat or a 👓 face thing (15 each). A snack is eaten in three bites where everyone sees, and the
+  a 🎩 hat or a 👓 face thing (15 each). That's paid once: every drawing is kept under **🖼️ My drawings**
+  (the newest 40), and **✨ Make another** costs 5 coins, even after the first is sold, eaten or given away. A snack is eaten in three bites where everyone sees, and the
   pal says "Yum!" (and "Thank you, Ben!" if it was a present). A toy is held beside the pal, and
   🤹 Play with it throws it up and catches it. A home thing goes out in a room like furniture, can be
   moved, painted, sized and flipped, and counts a home point. A home thing can also get **💻 Code it**:

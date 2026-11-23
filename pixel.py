@@ -2995,6 +2995,8 @@ MADE_NAMES = {"snack": ("Cake", "Cookie", "Pizza", "Donut", "Ice cream", "Sandwi
               "home": ("Lamp", "Plant", "Picture", "Chair", "Clock", "Rug", "Statue", "Pet bed", "Sign", "Tent", "Vase", "Box"),
               "hat": ("Hat", "Crown", "Bow", "Helmet", "Cap", "Flower", "Ears", "Horns"),
               "face": ("Glasses", "Mask", "Moustache", "Sticker", "Beard", "Nose")}
+MADE_COPY_PRICE = 5        # another one of something a student drew: drawing it is only paid for once
+DESIGNS_MAX = 40           # drawings kept for making another; the oldest goes first
 MADE_MAX = 12              # snacks, toys and home things in a bag
 MADE_GRID = 16             # the drawing grid, with 🎨 Draw & guess's colours (DRAW_COLOURS); things made on the old 12 grid still work
 MADE_NAME_MAX = 20         # letters in a name a student types
@@ -3062,7 +3064,8 @@ MUSEUM_REWARD = {"kind": "place", "key": MUSEUM, "name": "🏛️ Museum"}
 # leaves the seller's bag, and all the coins go to the seller. It's open from the start, and
 # like the Museum it's never in HANG_WORLD (no gems or chests wait on it).
 MARKET = "market"
-MARKET_PRICES = (5, 10, 15, 20, 30)
+MARKET_PRICES = (5, 10, 15, 20, 30)     # quick picks; a student can also type any price in MARKET_MIN..MARKET_MAX
+MARKET_MIN, MARKET_MAX = 1, 100
 MARKET_EACH = 3            # things on a stall at once
 MARKET_STALLS = 4          # stalls standing in the Market in the Hang out: the sellers who put something out last
 MARKET_NEWS_MAX = 10       # "Ben bought your cookie!" notes kept for a seller who isn't here

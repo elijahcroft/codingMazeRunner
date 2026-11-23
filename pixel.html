@@ -706,6 +706,12 @@
   .room-buttons canvas[data-mkpic] { image-rendering: pixelated; }
   .mk-chips { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
   .mk-chips.mk-kinds { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* 🛒 A price of your own, under the quick picks */
+  .room-buttons .mk-own-price { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 6px; align-items: center; }
+  .room-buttons .mk-own-price label { grid-column: 1 / -1; font-size: 14px; font-weight: 800; color: #4d6f68; }
+  .room-buttons .mk-own-price input { min-width: 0; padding: 7px 10px; border: 2px solid #b9cfb4; border-radius: 10px; font: inherit; font-size: 17px; font-weight: 800; color: #1f3d3c; background: #fff; }
+  .room-buttons .mk-own-price input:focus { outline: 3px solid #ffd27a; outline-offset: 1px; }
+  .room-buttons .mk-own-price button { min-height: 0; grid-auto-flow: column; padding: 7px 10px; font-size: 14px; white-space: nowrap; }
   .room-buttons .mk-chips button { min-height: 0; padding: 5px 2px; gap: 0; font-size: 13px; line-height: 1.15; }
   .room-buttons .mk-chips button span { font-size: 20px; }
   .room-buttons .mk-chips button small { font-size: 11px; }
@@ -1270,6 +1276,8 @@
   .joy-golden .joy-gold-note { display: block; margin: 0; padding: 3px 12px; border-radius: 10px; font-size: 17px; font-weight: 900; color: #7a4a00;
     background: linear-gradient(90deg, #ffd23f, #fff6c2, #ffd23f); background-size: 200% 100%; animation: lucky-shine 1.4s linear infinite; }
   body.calm .joy-gold-note { animation: none; }
+  #lessonNote { padding: 2px 10px; border: 2px solid var(--ink); border-radius: 99px; background: var(--sun); font-weight: 900; white-space: nowrap; }
+  body.lesson nav [data-view]:not([data-view="stage"]) { opacity: .4; }
   .joy-rush { position: fixed; top: 4px; left: 50%; transform: translateX(-50%); z-index: 55; pointer-events: none; padding: 1px 9px; border: 2px solid var(--ink);
     border-radius: 999px; font-size: 13px; font-weight: 900; color: #1b1530; white-space: nowrap; box-shadow: 0 3px 0 var(--ink);
     background: linear-gradient(90deg, #ffd23f, #fff6c2, #ffd23f); background-size: 200% 100%; animation: lucky-shine 1.4s linear infinite; }
@@ -1320,6 +1328,7 @@
     <button class="btn draw-only" id="openShelf">My drawings</button>
     <button class="btn main draw-only" id="download">Download</button>
     <label class="namer stage-only" id="palPick" hidden>My pal <select id="palSelect"></select></label>
+    <span id="lessonNote" role="status" hidden></span>
     <span id="starCount" class="stage-only" hidden></span>
     <button class="btn stage-only" id="openMissions" hidden>Missions</button>
     <span id="hangNote" hidden></span>

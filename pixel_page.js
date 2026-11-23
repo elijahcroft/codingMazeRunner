@@ -132,6 +132,38 @@ function showStars() {
   $("starCount").textContent = `★ ${S.stars} / ${S.max_stars}${gems ? ` · 💎 ${gems}` : ""} · 🪙 ${S.hang.coins}`;
   Joy.sync(S.lv);                // ⭐ the level ring, and 🪙 coins flying in for anything new
   Joy.coinsNow(S.hang.coins);
+  paintLesson();
+}
+
+// ---- 📚 Lesson time: until the missions the teacher asked for are done, only Code opens ----------
+let lessonWas = false;
+function paintLesson() {
+  const on = S.lesson;
+  document.body.classList.toggle("lesson", !!on);
+  $("lessonNote").hidden = !on;
+  if (on) $("lessonNote").textContent = `📚 Lesson: ${on.done} of ${on.need} done`;
+  if (lessonWas && !on) { flashToast("🎉 Lesson time is done! Go wherever you like."); StageSFX.play("fanfare"); }
+  lessonWas = !!on;
+}
+const lessonWords = () => `📚 Lesson time! Finish ${missionsWord(S.lesson.need - S.lesson.done)} to open everything again.`;
+// What the server says about Lesson time, every few seconds: anyone somewhere else is brought to Code.
+let lessonMoving = false;
+async function lessonNews(lesson) {
+  if (!S) return;
+  S.lesson = lesson;
+  paintLesson();
+  if (!lesson || lessonMoving || (!$("stageView").hidden && mode !== "free")) return;
+  lessonMoving = true;
+  try {
+    if (!$("thingSheet").hidden) await closeThing();      // saves the code being written there
+    closeTopSheet();
+    mkSheet(false);
+    closeStudio();
+    closeShelf();
+    await showView("stage");
+    if (mode === "free") await goCode();
+    flashToast(lessonWords());
+  } finally { lessonMoving = false; }
 }
 
 // Whatever show is going, it's over: nothing from it may land on the next screen.
@@ -144,6 +176,10 @@ function dropRun() {
 }
 async function showView(name) {
   if (name === "hang") await refreshState();
+  if (S.lesson && name !== "stage") {
+    flashToast(lessonWords());
+    name = "stage";
+  }
   if (name === "hang" && S.hang.needs) {
     flashToast(`🔒 Finish ${missionsWord(S.hang.needs)} to open the Hang out!`);
     name = "stage";
@@ -252,6 +288,7 @@ function resetStage() {
 
 // ---- Opening a mission ------------------------------------------------------------------
 async function openMission(key) {
+  if (key === "free" && S.lesson) { flashToast(lessonWords()); return; }
   closeSheets();
   saveCode();
   dropRun();
@@ -1332,6 +1369,7 @@ function confettiBurst() {
 function winButtons(r) {
   const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
   const hang = !S.hang.needs;
+  if (S.lesson) return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${winTurnButton()}`;
   if (r.hang_opened) return `<button class="btn main" data-view="hang">🎉 Go to the Hang out!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}`;
   if (mode === "m1") return `<button class="btn main" data-view="hang">🎉 Go show everyone!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${S.free_open ? ` <button class="btn" data-mission="free">🎬 Free stage</button>` : ""}`;
   return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${winTurnButton()}${quizButton()}${hang && !quizButton() ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;

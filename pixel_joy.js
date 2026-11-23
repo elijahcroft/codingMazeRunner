@@ -395,7 +395,7 @@ const Joy = (() => {
     if (document.hidden || !app || app.hidden) return;
     asked = rushNews();
     const who = typeof me === "string" && me ? `?id=${encodeURIComponent(me)}${asked}` : "";
-    fetch("/pixel/rush" + who).then(r => r.json()).then(o => { rush(o.left); if (o.note) teacherNote(o.note); }).catch(() => {});
+    fetch("/pixel/rush" + who).then(r => r.json()).then(o => { rush(o.left); if (o.lesson !== undefined && typeof lessonNews === "function") lessonNews(o.lesson); if (o.note) teacherNote(o.note); }).catch(() => {});
   }
   // 📣 A word from the teacher (a hint, or "I'm coming"): stays until OK, or 30 s.
   function teacherNote(text) {
