@@ -284,7 +284,7 @@ async function refresh() {
       <canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas><span><b>${esc(s.name)}</b><small>${esc(s.need.text)}</small></span></button>`).join("")
     : `<span style="color:var(--soft)">${online ? `Nobody looks stuck. ${online} on Pixel Pals right now 👍` : "Nobody is on Pixel Pals right now."}</span>`;
   $("same").innerHTML = (data.same || []).map(g => `<p>🧩 <b>Same problem for ${g.names.length}:</b> ${esc(g.names.join(", "))}<br><small>“${esc(g.text)}”</small>
-    <button class="btn" data-lesson="${esc(g.text)}" data-count="${g.names.length}" title="A big card on the projector, with no names">📺 Show on the board</button></p>`).join("");
+    <button class="btn" data-lesson="${esc(g.text)}" data-count="${g.names.length}" data-line="${esc(g.line || "")}" title="A big card on the projector, with no names">📺 Show on the board</button></p>`).join("");
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
     <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}">
@@ -385,7 +385,7 @@ $("same").addEventListener("click", async e => {
   const b = e.target.closest("[data-lesson]");
   if (!b) return;
   b.disabled = true;
-  const out = await call({action: "lesson", text: b.dataset.lesson, count: +b.dataset.count}).catch(() => null);
+  const out = await call({action: "lesson", text: b.dataset.lesson, count: +b.dataset.count, line: b.dataset.line}).catch(() => null);
   b.textContent = !out ? "Couldn't reach the server" : out.error || "📺 On the board now";
 });
 $("needs").addEventListener("click", e => {

@@ -109,6 +109,8 @@
   #lessonClose { font: inherit; font-size: clamp(18px, 1.7vw, 30px); font-weight: 900; padding: 8px 20px; border: 3px solid #2c5352; border-radius: 14px; background: #ffd27a; color: #2c5352; cursor: pointer; }
   #lessonText { margin: 0; font-size: clamp(30px, 3.6vw, 68px); font-weight: 900; line-height: 1.25; color: #1b1530; }
   #lessonText code { padding: 0 .25em; border-radius: 10px; background: #1f1933; color: #ffd27a; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  #lessonLine { margin: 0; font-size: clamp(22px, 2.4vw, 44px); font-weight: 800; color: #57506e; }
+  #lessonLine code { padding: .1em .4em; border-radius: 10px; background: #1f1933; color: #f4efff; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
   .lesson-foot { margin: 0; font-size: clamp(20px, 2vw, 36px); font-weight: 800; color: #2c5352; }
   /* 📋 Today's recap: the end-of-lesson celebration, full size over the world. */
   #recap { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 10px; background: #1b1530dd; }
@@ -192,6 +194,7 @@
   <div class="lesson-card">
     <div class="lesson-bar"><h2 id="lessonTitle">🧩 A tricky one!</h2><button id="lessonClose" type="button">✕ Close</button></div>
     <p id="lessonText"></p>
+    <p id="lessonLine" hidden>One of our lines: <code></code></p>
     <p class="lesson-foot">🐣 Pip says: find that line in your code, fix it, and press Show time! again. Everyone gets this one at first. 💪</p>
   </div>
 </div>
@@ -834,6 +837,8 @@ async function pollLesson() {
   lessonAfter = data.lesson_id;
   $("lessonTitle").textContent = data.count > 1 ? `🧩 ${data.count} of us got this one!` : "🧩 A tricky one!";
   $("lessonText").innerHTML = lessonHtml(data.text);
+  $("lessonLine").hidden = !data.line;
+  $("lessonLine").querySelector("code").textContent = data.line || "";
   $("lesson").hidden = false;
   clearTimeout(lessonTimer);
   lessonTimer = setTimeout(closeLesson, 90000);

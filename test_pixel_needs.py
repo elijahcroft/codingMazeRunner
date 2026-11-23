@@ -176,11 +176,23 @@ class NeedsYouNow(unittest.TestCase):
         self.assertTrue(out["ok"])
         got = server.pixel_get("/pixel/lesson", {"after": ["0"]})
         self.assertEqual((got["lesson_id"], got["count"], got["text"]), (1, 4, "Add a  :  at the very end of this line"))
-        self.assertEqual(set(got), {"lesson_id", "text", "count"})          # no names reach the projector
+        self.assertEqual(set(got), {"lesson_id", "text", "count", "line"})          # no names reach the projector
         self.assertEqual(server.pixel_get("/pixel/lesson", {"after": ["1"]}), {"n": 1})
         server.pixel_teacher({"action": "lesson", "text": "x" * 900, "count": True})
         got = server.pixel_get("/pixel/lesson", {"after": ["1"]})
         self.assertEqual((len(got["text"]), got["count"]), (300, 0))
+
+    def test_a_wrong_line_is_kept_and_a_same_problem_carries_one_to_the_board(self):
+        for name in ("Ana", "Ben"):
+            p = self.kid(name)
+            out = server.pixel_post("/pixel/run", {"id": p["id"], "level": "a1", "code": 'say("Hi")\nsay(Hello there)'})
+            self.assertTrue(out.get("error"), out)
+            self.assertEqual(server.pixel_entry(p)["last_line"], "say(Hello there)")
+        same = server.pixel_same_problems(server.pixel_overview()["students"])
+        self.assertEqual(same[0]["line"], "say(Hello there)")
+        p = self.kid("Cy")
+        server.pixel_post("/pixel/run", {"id": p["id"], "level": "a1", "code": 'say("Hi")'})
+        self.assertEqual(server.pixel_entry(p)["last_line"], "")
 
 
 if __name__ == "__main__":

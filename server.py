@@ -6825,6 +6825,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, memory=0):
     entry["solved"][key] = [a or b for a, b in zip(old, out["stars"])]
     entry["code"][key] = code
     entry["last_error"] = out["error"] or ""
+    entry["last_line"] = (code.split("\n")[out["line"] - 1].strip()[:80] if out["error"] and isinstance(out.get("line"), int) and 0 < out["line"] <= code.count("\n") + 1 else "")
     first = out["stars"][0] and not old[0]
     rewards = {"first": bool(first)}
     if not out["stars"][0]:
@@ -11463,7 +11464,9 @@ def pixel_same_problems(rows, now=None):
         if r["last_error"] and r["active"] and now - r["active"] <= SAME_PROBLEM_SECONDS:
             text = re.sub(r"^Line \d+: ", "", r["last_error"])
             shape = re.sub(r"(?<!\w)'[^']*'|\"[^\"]*\"|\w+\([^)]*\)|\d+", "_", text)
-            groups.setdefault(shape, {"text": text, "names": []})["names"].append(r["name"])
+            group = groups.setdefault(shape, {"text": text, "names": [], "line": ""})
+            group["names"].append(r["name"])
+            group["line"] = group["line"] or r.get("last_line", "")
     same = [g for g in groups.values() if len(g["names"]) >= 2]
     same.sort(key=lambda g: -len(g["names"]))
     return same[:3]
@@ -11504,7 +11507,7 @@ def pixel_overview():
                      "chapter": pixel.CHAPTERS[lv["chapter"]]["name"], "stars": pixel_stars(entry),
                      "place": pixel_where_class(entry, at),
                      "drawings": len(entry["drawings"]), "misses": entry["misses"].get(key, 0),
-                     "runs_here": entry["runs"].get(key, 0), "last_error": entry["last_error"],
+                     "runs_here": entry["runs"].get(key, 0), "last_error": entry["last_error"], "last_line": entry.get("last_line", ""),
                      "turns": len(entry["remixed"]),
                      "fixes": len(entry["fixed"]),
                      "memory": entry.get("memory", 0), "mastered": sum(pixel_mastered(entry, k) for k in entry["solved"] if k in pixel.LEVEL_BY_KEY),
@@ -11701,7 +11704,8 @@ def pixel_teacher(data):
             return {"error": "Pick a problem first."}
         count = data.get("count") if isinstance(data.get("count"), int) and not isinstance(data.get("count"), bool) else 0
         pixel_lesson["n"] += 1
-        pixel_lesson["lesson"] = {"lesson_id": pixel_lesson["n"], "text": text.strip()[:300], "count": max(0, min(count, 99))}
+        line = data.get("line") if isinstance(data.get("line"), str) else ""
+        pixel_lesson["lesson"] = {"lesson_id": pixel_lesson["n"], "text": text.strip()[:300], "count": max(0, min(count, 99)), "line": line.strip()[:80]}
         return {"ok": True}
     if action == "end_game":           # no prizes: nobody finished the round
         game_finish("The teacher ended this game.")
