@@ -429,7 +429,8 @@ async function showLook(name) {
     <details><summary>The answer, for you</summary><pre>${esc(L.answer)}</pre></details>
     <p class="row" style="margin:10px 0 0"><button class="btn" data-look-again="${esc(L.name)}">↻ Look again</button>
       <button class="btn" data-note="hint" data-who="${esc(L.name)}">💡 Send them the first hint</button>
-      <button class="btn" data-note="coming" data-who="${esc(L.name)}">🙋 Tell them I'm coming</button></p>
+      <button class="btn" data-note="coming" data-who="${esc(L.name)}">🙋 Tell them I'm coming</button>
+      <button class="btn" data-note="praise" data-who="${esc(L.name)}">🌟 Well done!</button></p>
     <p id="noteSent" style="margin:6px 0 0;font-size:14px;color:var(--mint)" aria-live="polite"></p>`;
   if (!$("look").open) $("look").showModal();
 }

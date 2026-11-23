@@ -11689,6 +11689,8 @@ def pixel_teacher(data):
             text = f"💡 A hint for {lv['name']}: {lv['hints'][0]}"
         elif data.get("kind") == "coming":
             text = "🙋 Your teacher is coming over to help. Great trying!"
+        elif data.get("kind") == "praise":
+            text = "🌟 Your teacher saw your work. Well done! Keep going!"
         else:
             return {"error": "Pick a note."}
         pixel_notes[q["id"]] = {"text": text, "at": time.time()}

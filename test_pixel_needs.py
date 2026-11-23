@@ -215,6 +215,8 @@ class NeedsYouNow(unittest.TestCase):
         self.assertNotIn("note", server.pixel_get("/pixel/rush", {"id": [ana["id"]]}))          # once
         self.assertTrue(server.pixel_teacher({"action": "note", "name": "Ana", "kind": "coming"})["online"])
         self.assertIn("coming", server.pixel_get("/pixel/rush", {"id": [ana["id"]]})["note"])
+        server.pixel_teacher({"action": "note", "name": "Ana", "kind": "praise"})
+        self.assertIn("Well done", server.pixel_get("/pixel/rush", {"id": [ana["id"]]})["note"])
         self.assertIn("error", server.pixel_teacher({"action": "note", "name": "Ana", "kind": "anything"}))
 
     def test_an_old_note_is_dropped(self):
