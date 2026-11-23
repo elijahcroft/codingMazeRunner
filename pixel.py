@@ -527,6 +527,22 @@ def plain_syntax(code, e):
             return 'Put something inside the curly brackets of the f-string, like  say(f"Hi {name}")'
     if re.search(r"U\+20(1C|1D|18|19)", msg):        # “ ” from a phone, a tablet or a copied page
         return 'This line has curly quotes  “ ”  . Delete them and type plain ones: hold Shift and press the  "  key'
+    code_only = re.sub(r'"[^"]*"|\'[^\']*\'', '""', line)
+    if re.match(r"(if|elif|while)\b", line) and re.search(r"!(?!=)", code_only):      # if !x:  from other languages
+        fixed = re.sub(r"!(?!=)\s*", "not ", line)
+        return f"Python writes the word  not  instead of  !  . Write  {fixed}"
+    braced = re.fullmatch(r"(if|elif|while|for)\s*\((.*)\)\s*\{", line) or re.fullmatch(r"(if|elif|while|for)\s+(.*?)\s*\{", line)
+    if braced:
+        return (f"Python doesn't use  {{ }}  . End the line with a  :  and push the lines under it in, "
+                f"like  {braced[1]} {braced[2].strip()}:")
+    made = re.fullmatch(r"function\s+(\w+)\s*\(([^)]*)\)\s*\{?", line)
+    if made:
+        return f"To make a new command in Python, write  def {made[1]}({made[2]}):  and push its lines in under it"
+    if line in ("{", "}"):
+        return "Python doesn't use  { }  . Delete it: the lines pushed in under the  :  line are the inside"
+    declared = re.fullmatch(r"(let|var|const)\s+(\w+\s*=.*)", line)
+    if declared:
+        return f"Python doesn't need  {declared[1]}  . Just write  {declared[2]}"
     if re.match(r"(for|if|elif|else|while|def)\b", line) and line.endswith(";"):
         return "This line ends with a  ;  but it needs a  :  . Change the  ;  to a  :  (hold Shift and press the ; key)"
     if re.match(r"print\b", line) and not re.match(r"print\s*=", line):
@@ -1094,7 +1110,8 @@ class Report:
         self.defs = [d.name for d in defs if not d.name.startswith("on_")]
         self.events = sorted(d.name[3:] for d in defs if d.name.startswith("on_"))
         self.params = sum(len(d.args.args) for d in defs if not d.name.startswith("on_"))
-        self.fstrings = count(ast.JoinedStr)
+        self.fstrings = sum(1 for n in nodes if isinstance(n, ast.JoinedStr)
+                            and any(isinstance(v, ast.FormattedValue) for v in n.values))      # f"jumps jumps!" fills nothing in
         self.lists = count(ast.List)
         self.changes = count(ast.AugAssign) + sum(
             1 for n in nodes if isinstance(n, ast.Assign) and any(
@@ -3645,6 +3662,13 @@ def run_level(lv, code, pal, seed=0, surprise=None):
     if reply and quoted:             # if i == "3": runs, but a word is never the same as a number
         reply = (f"Your code asks if something is the same as {quoted[1]}{quoted[2]}{quoted[1]} with quotes, which is a word, "
                  f"not a number. Take the quotes off:  == {quoted[2]}")
+    if reply:
+        no_f = re.search(r'(?<![fF\w])"([^"]*\{(\w+)\}[^"]*)"', code)
+        no_braces = re.search(r'\bf"([^"{}]*)"', code)
+        if no_f and no_f[2] in code.split(no_f[0])[0]:        # say("{jumps} jumps!") after jumps = 4
+            reply = f'Your pal said the {{ }} out loud. Put an f just before the quotes:  f"{no_f[1]}"  Then {{{no_f[2]}}} is filled in.'
+        elif no_braces:
+            reply = f'An f-string fills in names inside  {{ }}  , like  f"{{jumps}} jumps!"  Yours has no {{ }} yet:  f"{no_braces[1]}"'
     out = public(main)
     if not main["error"] and good is False:
         bad = next(r for r in runs if r["error"])

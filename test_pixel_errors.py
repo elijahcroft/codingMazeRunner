@@ -167,6 +167,21 @@ class NightSixMistakes(unittest.TestCase):
         self.assertIn("I heard the beat 2 times. I need 3.", reply("u3", 'def beat():\n    note("C")\n    note("rest")\n    note("G")\nfor i in range(2):\n    beat()\nnote("C", 2)'))
         self.assertIn("Your pal said LunaLuna.", reply("p1", 'name = "Luna"\nsay(name * 2)\ncheer()'))
 
+    def test_habits_from_other_languages(self):
+        self.assertIn("if not (i == 3):", error("i = 1\nif !(i == 3):\n    jump()"))
+        self.assertNotIn("wall_ahead", error("i = 1\nif !(i == 3):\n    jump()"))
+        self.assertIn("like  if i == 3:", error("i = 3\nif (i == 3) {\n    jump()\n}"))
+        self.assertIn("def boogie():", error("function boogie() {\n    jump()\n}"))
+        self.assertIn('Just write  name = "Luna"', error('let name = "Luna"\nsay(name)'))
+
+    def test_an_f_string_missing_its_f_or_its_braces(self):
+        reply = lambda c: pixel.run_level(pixel.LEVEL_BY_KEY["v2"], c, pixel.PIP)
+        out = reply('jumps = 4\nfor i in range(jumps):\n    jump()\ngrow()\nsay("{jumps} jumps!")')
+        self.assertIn("Put an f just before the quotes", out["reply"])
+        out = reply('jumps = 4\nfor i in range(jumps):\n    jump()\ngrow()\nsay(f"jumps jumps!")')
+        self.assertFalse(out["stars"][1])               # an f with nothing filled in is not the f-string star
+        self.assertIn("Yours has no { } yet", out["reply"])
+
 
 if __name__ == "__main__":
     unittest.main()
