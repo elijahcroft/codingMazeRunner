@@ -3415,6 +3415,15 @@ SHOP_CHEAPEST = min(item["price"] for item in SHOP.values())     # the first thi
 HOME_TOYS = frozenset(item["toy"] for item in FURNITURE.values() if "toy" in item) | {"admire"}     # admire: a ✏️ drawn home thing
 HOME_ART = 5               # drawings a student can hang up in each room
 HOME_ITEMS = 12            # pieces of furniture in each room
+# The four limits above (HOME_ITEMS, HOME_ART, MADE_MAX, PAINT_BOUGHT_MAX) are where a new pal
+# starts. Each one grows by this much for every ⭐ level, so there's always more to unlock.
+CAP_STEPS = {"items": 4, "art": 1, "bag": 4, "bought": 4, "copies": 2}
+CAP_BASE = {"items": HOME_ITEMS, "art": HOME_ART, "bag": MADE_MAX, "bought": PAINT_BOUGHT_MAX, "copies": 3}
+
+
+def cap_at(which, level):
+    """How many a pal of this ⭐ level can have: "items" in a room, "art" in a room, "bag", "bought" paintings."""
+    return CAP_BASE[which] + CAP_STEPS[which] * (level - 1)
 # 🎯 The Home goals book: (key, icon, what to do, what's counted, how many, coins). The owner
 # presses to collect the coins once it's done. A goal that a FURNITURE "goal" names wins
 # that thing too. The counts are in server.home_goal_counts.

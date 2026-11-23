@@ -360,15 +360,16 @@ function buildShopPane(box) {
   const kinds = {furniture: ["furniture"], room: ["room"], look: ["wall", "floor"], wear: ["wear"]}[shopTab];
   // Furniture can be bought again and again. Everything else is bought once.
   const mine = (key, item) => item.kind !== "furniture" && (gifts.includes(key) || stuff.includes(key));
+  const capped = (key, item) => item.kind === "furniture" && stuff.filter(k => k === key).length >= S.hang.copy_max;     // 🛋️ as many as your ⭐ level lets you
   const all = Object.entries(shop).filter(([, item]) => kinds.includes(item.kind)).sort(([, a], [, b]) => a.price - b.price);
   const tile = ([key, item]) => {
     const have = stuff.filter(k => k === key).length, own = mine(key, item), dear = !own && coins < item.price;
     const short = item.price - coins;
     const locked = !own && item.needs && !stuff.includes(item.needs);
-    const word = own ? (item.kind === "room" ? "✔ Built" : "✔ Yours") : locked ? `🔒 ${S.hang.rooms[item.needs].name} first` : buyArmed === key ? "Click again to buy!"
-      : wish === key && short > 0 ? `⭐ ${short} more` : `🪙 ${item.price}${have ? ` · you have ${have}` : ""}`;
+    const word = capped(key, item) ? `🔒 ${have} of ${S.hang.copy_max}: ⭐ level up for more` : own ? (item.kind === "room" ? "✔ Built" : "✔ Yours") : locked ? `🔒 ${S.hang.rooms[item.needs].name} first` : buyArmed === key ? "Click again to buy!"
+      : wish === key && short > 0 ? `⭐ ${short} more` : `🪙 ${item.price}${have ? ` · you have ${have} of ${S.hang.copy_max}` : ""}`;
     const fancy = item.kind === "wear" && item.price >= S.hang.fancy ? "✨ " : "", star = wish === key ? "⭐ " : "";
-    return `<button data-buy="${key}" ${own ? "disabled" : ""} class="${dear ? "dear" : ""}${locked ? " locked" : ""}${item.kind === "room" ? " room-tile" : ""}" aria-pressed="${buyArmed === key || wish === key}">` +
+    return `<button data-buy="${key}" ${own || capped(key, item) ? "disabled" : ""} class="${dear ? "dear" : ""}${locked ? " locked" : ""}${item.kind === "room" ? " room-tile" : ""}" aria-pressed="${buyArmed === key || wish === key}">` +
       `${picture(key, item)}${star}${fancy}${item.icon && item.kind === "room" ? item.icon + " " : ""}${esc(item.name)}<small>${word}</small></button>`;
   };
   const dreams = all.filter(([, item]) => item.dream);      // 🌟 big things to save up for, on their own shelf
@@ -688,7 +689,8 @@ function buildHomePaneNow(box) {
   const copies = key => stuff.filter(k => k === key).length || 1, outOf = key => home.items.filter(i => i.key === key).length;
   const n = roomNow(), room = home.rooms[n];
   const held = furnArmed && furnArmed.piece && home.items.find(i => i.id === furnArmed.piece);
-  const onWall = furnArmed && isPaintingKey(furnArmed.key);
+  const isFrame = furnArmed && isPaintingKey(furnArmed.key);
+  const onWall = furnArmed && (isFrame || !!furnArmed.wall);
   const paintName = onWall && ((paintingOf(furnArmed.key) || {}).title || (held || {}).name || "painting");
   const armed = furnArmed && (furniture[furnArmed.key] || madeThing(furnArmed.key) || (onWall && {name: `“${paintName}”`}));
   const note = held && onWall ? `✋ You picked up ${armed.name}! Click the wall to hang it somewhere else.`
@@ -696,14 +698,18 @@ function buildHomePaneNow(box) {
     : onWall ? `👉 Click the wall where you want ${armed.name}!`
     : armed ? `👉 Click the floor to put it there: ${armed.name}!`
     : moving ? "✋ Click one of your things in the picture to pick it up." : "Pick one of 🛋️ Your things below. Then click the floor to put it there.";
+  // 🧱 Furniture and drawn things can go on the wall or the floor: this is the switch.
+  const wallSwitch = armed && !isFrame ? `<button class="wide" data-wallmode="1" aria-pressed="${!!furnArmed.wall}"><span>${furnArmed.wall ? "🧱" : "🟫"}</span>${furnArmed.wall ? "It goes on the wall. Press for the floor" : "It goes on the floor. Press for the wall"}</button>` : "";
   // A thing that's picked up can be painted, flipped and sized. It's free.
-  const style = held && !onWall ? `<h4>🎨 Paint it</h4><div class="paint-row">` + Array.from({length: S.hang.paints}, (_, i) =>
+  const style = (held && !isFrame ? `<h4>🎨 Paint it</h4><div class="paint-row">` + Array.from({length: S.hang.paints}, (_, i) =>
       `<button data-paint="${i}" aria-pressed="${(held.paint || 0) === i}" title="${i ? "Paint it" : "How it came"}"><canvas data-furnpic="${held.key}" data-paint="${i}"></canvas></button>`).join("") + `</div>` +
     `<h4>📏 Make it</h4>` + ["Small", "Normal", "Big"].map((word, i) =>
       `<button data-size="${i}" aria-pressed="${(held.size === undefined ? 1 : held.size) === i}"><span>${["🐭", "🙂", "🐘"][i]}</span>${word}</button>`).join("") +
-    `<button class="wide" data-flip="1"><span>🔁</span>Flip it round</button>` : "";
+    `<button class="wide" data-flip="1"><span>🔁</span>Flip it round</button>` : "");
   const prizes = Object.entries({...furniture, ...walls, ...floors}).filter(([key, item]) => item.prize && !stuff.includes(key));
-  const doing = `<p class="me-note"><b>${esc(room.name)}</b> · ${note}</p>` +
+  const outHere = home.items.filter(i => !i.pic && Math.floor(i.x / PalStage.W) === PalHang.slotOf(room)).length;
+  const doing = `<p class="me-note"><b>${esc(room.name)}</b> · ${note}</p>` + wallSwitch +
+    `<p class="me-note cap-note">📦 ${outHere} of ${S.hang.item_max} things in this room. ${esc(S.hang.bag_more)}</p>` +
     `<button class="wide" data-moving="1" aria-pressed="${moving || !!held}"><span>✋</span>${moving || held ? "Done" : "Move or paint my things"}</button>`;
   // A thing in hand: only what to do with it.
   if (held) {
@@ -2080,6 +2086,7 @@ $("roomButtons").addEventListener("click", e => {
   if (pick("plan")) { openPlan(); return; }
   if (pick("furn")) { furnArmed = furnArmed && !furnArmed.piece && furnArmed.key === pick("furn") ? null : {key: pick("furn")}; moving = false; buildRoomButtons(); return; }
   if (pick("moving")) { moving = !moving && !(furnArmed && furnArmed.piece); furnArmed = null; buildRoomButtons(); return; }
+  if (pick("wallmode")) { if (furnArmed) furnArmed.wall = !furnArmed.wall; buildRoomButtons(); return; }
   if (pick("away")) { tap("unfurnish", {piece: +pick("away")}); furnArmed = null; buildRoomButtons(); return; }
   if (pick("look")) { PalStage.SFX.wake(); tap("look", {key: pick("look"), room: roomNow()}); return; }
   if (pick("prize")) {
@@ -2230,20 +2237,21 @@ $("roomCanvas").addEventListener("click", async e => {
     return;
   }
   if (furnArmed && myHome()) {
-    const {key, piece} = furnArmed;
+    const {key, piece} = furnArmed, furnArmed0 = furnArmed;
     if (PalHang.roomAtSlot(roomInfo.home, Math.floor(x / PalStage.W)) < 0) return;
     furnArmed = null;
     buildRoomButtons();
     // 🎨 a painting goes up on the wall, where the click was; everything else stands on the floor
-    furnish(Object.assign(piece ? {piece} : {key}, {x: Math.round(Math.max(16, Math.min(worldEnd() - 8, x))), y: isPaintingKey(key) ? PalHang.wallLevel(y) : depth}));
+    const hung = isPaintingKey(key) || !!furnArmed0.wall;
+    furnish(Object.assign(piece ? {piece} : {key}, {x: Math.round(Math.max(16, Math.min(worldEnd() - 8, x))), y: hung ? PalHang.wallLevel(y) : depth}, furnArmed0.wall && !isPaintingKey(key) ? {wall: true} : {}));
     return;
   }
   if (moving && myHome()) {     // ✋ picks a thing up, to put it down somewhere else
     const thing = PalHang.furnitureAt(roomInfo.home, x, y);
     if (thing) {
-      furnArmed = {key: thing.key, piece: thing.id};
+      furnArmed = {key: thing.key, piece: thing.id, wall: !!thing.onwall};
       PalStage.SFX.play("click");
-      tipFor(`Got it: ${(S.hang.furniture[thing.key] || thing).name}! Click the ${thing.pic ? "wall to hang it" : "floor to put it down"}. For another room, press that room in 🚪 Your rooms first.`, 6000);
+      tipFor(`Got it: ${(S.hang.furniture[thing.key] || thing).name}! Click the ${thing.pic || thing.onwall ? "wall to hang it" : "floor to put it down"}. For another room, press that room in 🚪 Your rooms first.`, 6000);
       buildRoomButtons();
       $("roomButtons").scrollTop = 0;     // 🎨 paint, size and flip are at the top
       return;
@@ -2284,7 +2292,7 @@ $("roomCanvas").addEventListener("click", async e => {
   const places = roomStage.state.places, seat = PalHang.seatAt(places, x, y);
   const piece = atHome() && PalHang.furnitureAt(roomInfo.home, x, y), pieceToy = piece && (piece.art || piece.pic ? "admire" : (S.hang.furniture[piece.key] || {}).toy);
   if (piece && piece.pic) tipFor(`🖼️ “${piece.name}”`, 3000);       // a painting: the pal walks up to the wall and looks
-  const toy = PalHang.toyAt(places, x, y) || (pieceToy ? {x: piece.x, y: piece.pic ? .04 : piece.y, fx: pieceToy} : null);     // at home, the things are toys
+  const toy = PalHang.toyAt(places, x, y) || (pieceToy ? {x: piece.x, y: piece.pic || piece.onwall ? .04 : piece.y, fx: pieceToy} : null);     // at home, the things are toys
   if (hit && hit.me && !seat && !toy && !chestHere) { tap("move", {name: "jump"}); return; }     // a chest under the click wins over your own pal
   if (hit && !hit.me && mkGiveArmed()) { mkClickPal(hit.seat); return; }     // ✏️ giving something: a click on a friend gives it
   if (hit && !hit.me) {

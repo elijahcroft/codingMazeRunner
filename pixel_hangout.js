@@ -2672,17 +2672,28 @@ const PalHang = (() => {
       g.fillStyle = "#3b2a1a33"; g.fillRect(left + 1, top + 2, 38, 30);
       g.drawImage(paintingPicture(item.pic, 1), left, top);
     }
+    // 🧱 Furniture and drawn things can hang on the wall too: shrunk to fit, at how far down the wall they are.
+    for (const item of roomItems(home, slot)) if (item.onwall && !item.coded) hungPiece(g, item);
     box(g, 0, ROOM_FLOOR - 4, W, 5, 0, "#fffdf6");
     if (below >= 0) stairsDown(g, stairsX(floor - 1), ladderRoom(room) && ladderRoom(rooms[below]));
     // Normal size sits beside a pal, and like a pal it's smaller at the back.
     // A ✏️ home thing with 💻 code isn't painted in: it stands in the room on its own, to move when it's clicked.
-    for (const item of roomItems(home, slot).sort((a, b) => a.y - b.y)) if (!item.coded) drawPiece(g, item, item.x, seatFeet(item.y), PalStage.scaleAt(item.y));
+    for (const item of roomItems(home, slot).sort((a, b) => a.y - b.y)) if (!item.coded && !item.onwall) drawPiece(g, item, item.x, seatFeet(item.y), PalStage.scaleAt(item.y));
   }
-  /** The piece of furniture at a spot in a home, frontmost first. A painting on the wall counts. */
+  const HUNG = 34;     // the most a thing on the wall is across or tall
+  function hungPiece(g, item) {
+    const pic = madeArt(item) || furniturePicture(item.key, item.paint || 0), k = Math.min(1, HUNG / Math.max(pic.width, pic.height));
+    const w = Math.max(1, Math.round(pic.width * k)), h = Math.max(1, Math.round(pic.height * k)), top = Math.round(wallTop(item.y)) + Math.round((HUNG - h) / 2);
+    g.save(); g.translate(Math.round(item.x), 0); g.scale(item.flip ? -1 : 1, 1);
+    if (item.paint) g.filter = PAINTS[item.paint] || "none";
+    g.drawImage(pic, -Math.round(w / 2), top, w, h);
+    g.restore();
+  }
+  /** The piece of furniture at a spot in a home, frontmost first. A thing on the wall counts. */
   function furnitureAt(home, x, y) {
-    const hung = ((home && home.items) || []).find(item => item.pic && Math.abs(x - item.x) <= 20 && y >= wallTop(item.y) - 2 && y <= wallTop(item.y) + 32);
+    const hung = ((home && home.items) || []).find(item => (item.pic || item.onwall) && Math.abs(x - item.x) <= 20 && y >= wallTop(item.y) - 2 && y <= wallTop(item.y) + 36);
     if (hung) return hung;
-    return ((home && home.items) || []).filter(item => FURNITURE_ART[item.key] || item.art).sort((a, b) => b.y - a.y).find(item => {
+    return ((home && home.items) || []).filter(item => !item.onwall && (FURNITURE_ART[item.key] || item.art)).sort((a, b) => b.y - a.y).find(item => {
       const pic = madeArt(item) || furniturePicture(item.key), s = sizeOf(item) * PalStage.scaleAt(item.y), wide = pic.width * s / 2 + 4, tall = pic.height * s;
       return Math.abs(x - item.x) < wide && y > seatFeet(item.y) - tall && y < seatFeet(item.y) + 9;
     }) || null;
