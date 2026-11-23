@@ -3210,6 +3210,30 @@ FURNITURE = {
     "unicornpal": {"name": "Unicorn", "price": 0, "prize": 6, "toy": "magic"},
     "crystalball": {"name": "Crystal ball", "price": 0, "prize": 7, "toy": "magic"},
     "babydragon": {"name": "Baby dragon", "price": 0, "prize": 8, "toy": "sparks"},
+    "wishwell": {"name": "Wishing well", "price": 0, "prize": 9, "toy": "magic"},
+    "phoenix": {"name": "Phoenix", "price": 0, "prize": 11, "toy": "sparks"},
+    "goldpal": {"name": "Golden pal statue", "price": 0, "prize": 12, "toy": "cheer"},
+    # 🌟 Dream buys: big and dear, for saving up a long time. They're furniture like the rest.
+    "tower": {"name": "Castle tower", "price": 300, "dream": True, "toy": "bells"},
+    "balloonride": {"name": "Hot air balloon", "price": 350, "dream": True, "toy": "wheee"},
+    "coaster": {"name": "Rollercoaster", "price": 450, "dream": True, "toy": "wheee"},
+    "bigdragon": {"name": "Big dragon", "price": 500, "dream": True, "toy": "sparks"},
+    # 🎯 Won in the Home goals book (HOME_GOALS), never sold.
+    "dinoskel": {"name": "Dino skeleton", "price": 0, "goal": "finds_all", "toy": "magic"},
+    "fireworks": {"name": "Fireworks", "price": 0, "goal": "rooms_10", "toy": "party"},
+    # ⛏️ Found by digging in the Basement (DIG_FINDS). Each one is the finder's to put out.
+    "dig_bone": {"name": "Dino bone", "price": 0, "dig": True, "toy": "admire"},
+    "dig_shell": {"name": "Fossil shell", "price": 0, "dig": True, "toy": "admire"},
+    "dig_coin": {"name": "Old coin", "price": 0, "dig": True, "toy": "treasure"},
+    "dig_crystal": {"name": "Crystal", "price": 0, "dig": True, "toy": "glow"},
+    "dig_toycar": {"name": "Old toy car", "price": 0, "dig": True, "toy": "beep"},
+    "dig_pot": {"name": "Ancient pot", "price": 0, "dig": True, "toy": "admire"},
+    "dig_geode": {"name": "Geode", "price": 0, "dig": True, "toy": "glow"},
+    "dig_nugget": {"name": "Gold nugget", "price": 0, "dig": True, "toy": "treasure"},
+    "dig_ruby": {"name": "Ruby", "price": 0, "dig": True, "toy": "magic"},
+    "dig_amber": {"name": "Bug in amber", "price": 0, "dig": True, "toy": "admire"},
+    "dig_skull": {"name": "Dino skull", "price": 0, "dig": True, "toy": "admire"},
+    "dig_egg": {"name": "Golden egg", "price": 0, "dig": True, "toy": "magic"},
 }
 # A piece that's out can be painted another colour (0 is how it came), flipped, and made
 # small, normal or big. It's free: it's still the same piece.
@@ -3231,7 +3255,16 @@ HOME_WALLS = {"w_cream": {"name": "Cream walls", "price": 0}, "w_pink": {"name":
               "w_leaf": {"name": "Leafy walls", "price": 0, "room": "r_tree"},
               "w_space": {"name": "Space walls", "price": 0, "room": "r_space"},
               "w_sweets": {"name": "Lollipop walls", "price": 0, "room": "r_candy"},
-              "w_star": {"name": "Star walls", "price": 0, "prize": 7}}
+              "w_star": {"name": "Star walls", "price": 0, "prize": 7},
+              "w_rainbow": {"name": "Rainbow walls", "price": 0, "prize": 10},
+              "w_stone": {"name": "Stone walls", "price": 0, "room": "r_basement"},
+              "w_cave": {"name": "Cave walls", "price": 0, "room": "r_cave"},
+              "w_lab": {"name": "Lab walls", "price": 0, "room": "r_lab"},
+              "w_curtain": {"name": "Red curtains", "price": 0, "room": "r_cinema"},
+              "w_aqua": {"name": "Fish tank walls", "price": 0, "room": "r_aquarium"},
+              "w_bakery": {"name": "Cupcake walls", "price": 0, "room": "r_bakery"},
+              "w_wizard": {"name": "Magic walls", "price": 0, "room": "r_wizard"},
+              "w_jungle": {"name": "Jungle walls", "price": 0, "room": "r_dino"}}
 HOME_FLOORS = {"f_wood": {"name": "Wood floor", "price": 0}, "f_check": {"name": "Checked floor", "price": 30},
                "f_grass": {"name": "Grass floor", "price": 30}, "f_carpet": {"name": "Purple carpet", "price": 30},
                "f_tile": {"name": "Blue tiles", "price": 30}, "f_sand": {"name": "Sand floor", "price": 35},
@@ -3241,7 +3274,10 @@ HOME_FLOORS = {"f_wood": {"name": "Wood floor", "price": 0}, "f_check": {"name":
                "f_stage": {"name": "Stage floor", "price": 0, "room": "r_music"},
                "f_moon": {"name": "Moon floor", "price": 0, "room": "r_space"},
                "f_candy": {"name": "Candy floor", "price": 0, "room": "r_candy"},
-               "f_diamond": {"name": "Diamond floor", "price": 0, "prize": 8}}
+               "f_diamond": {"name": "Diamond floor", "price": 0, "prize": 8},
+               "f_stone": {"name": "Stone floor", "price": 0, "room": "r_basement"},
+               "f_crystal": {"name": "Crystal floor", "price": 0, "room": "r_cave"},
+               "f_starry": {"name": "Starry rug", "price": 0, "room": "r_wizard"}}
 # More rooms, bought in the shop. They join on in a row in the order they're bought, and
 # a pal walks from one to the next through an open doorway. Each kind comes with its own
 # walls and floor (the owner gets those to use anywhere) and something built in.
@@ -3260,7 +3296,17 @@ HOME_ROOMS = {"r_bed": {"name": "Bedroom", "icon": "🛏️", "price": 50, "wall
               "r_pool": {"name": "Pool room", "icon": "🏊", "price": 140, "wall": "w_sea", "floor": "f_tile"},
               "r_space": {"name": "Space room", "icon": "🚀", "price": 160, "wall": "w_space", "floor": "f_moon"},
               "r_secret": {"name": "Secret room", "icon": "🗝️", "price": 180, "wall": "w_castle", "floor": "f_sand"},
-              "r_candy": {"name": "Candy room", "icon": "🍭", "price": 200, "wall": "w_sweets", "floor": "f_candy"}}
+              "r_candy": {"name": "Candy room", "icon": "🍭", "price": 200, "wall": "w_sweets", "floor": "f_candy"},
+              "r_bakery": {"name": "Bakery", "icon": "🧁", "price": 90, "wall": "w_bakery", "floor": "f_check"},
+              "r_cinema": {"name": "Cinema", "icon": "🎬", "price": 130, "wall": "w_curtain", "floor": "f_red"},
+              "r_aquarium": {"name": "Aquarium", "icon": "🐠", "price": 150, "wall": "w_aqua", "floor": "f_sand"},
+              "r_wizard": {"name": "Wizard room", "icon": "🧙", "price": 170, "wall": "w_wizard", "floor": "f_starry"},
+              "r_dino": {"name": "Dino room", "icon": "🦖", "price": 190, "wall": "w_jungle", "floor": "f_grass"},
+              # ⛏️ Underground ("deep"): the Basement digs out a floor under the house, and the
+              # rooms that "need" it can only be built after it, and only go down there.
+              "r_basement": {"name": "Basement", "icon": "⛏️", "price": 100, "wall": "w_stone", "floor": "f_stone", "deep": True},
+              "r_cave": {"name": "Crystal cave", "icon": "💎", "price": 150, "wall": "w_cave", "floor": "f_crystal", "deep": True, "needs": "r_basement"},
+              "r_lab": {"name": "Secret lab", "icon": "🧪", "price": 170, "wall": "w_lab", "floor": "f_tile", "deep": True, "needs": "r_basement"}}
 HOME_FIRST = "Living room"
 # The Treehouse comes with the Treetop, a room of its own that starts on top of it.
 TREETOP = {"name": "Treetop", "icon": "🪺", "wall": "w_sky", "floor": "f_wood"}
@@ -3272,11 +3318,38 @@ TREETOP = {"name": "Treetop", "icon": "🪺", "wall": "w_sky", "floor": "f_wood"
 # room has the front door, so it stays on the ground.
 HOUSE_W, HOUSE_H = 6, 4
 STAIRS_X = (272, 48)       # from a room's left: where the stairs up are on an even floor, and on an odd one
+# ⛏️ Once the Basement is built, a home has HOUSE_DEEP floors under the ground too (floor -1).
+# A room down there hangs under a room on the ground. Its screens come after the floors above
+# (room_slot). The stairs down from the ground are at BASEMENT_STAIRS_X, clear of the front door.
+HOUSE_DEEP = 1
+HOUSE_SLOTS = HOUSE_W * (HOUSE_H + HOUSE_DEEP)
+BASEMENT_STAIRS_X = 200
+
+
+def stairs_x(floor):
+    """Where the stairs between this floor and the one above it are, from a room's left."""
+    return BASEMENT_STAIRS_X if floor < 0 else STAIRS_X[floor % 2]
+
+
+# ⛏️ Digging in the Basement: DIG_DAY digs a day at the dirt wall (DIG_X from the room's left).
+# Each dig finds one of these, by how likely it is out of 100. Something new goes into the
+# finder's things to put out. If it's one they have already, the spade digs once more, and
+# if that's one they have too, it pays DIG_COINS play coins instead.
+DIG_FINDS = {"dig_bone": ("🦴", 15), "dig_shell": ("🐚", 14), "dig_coin": ("🪙", 13), "dig_crystal": ("🔮", 12),
+             "dig_toycar": ("🚗", 10), "dig_pot": ("🏺", 9), "dig_geode": ("🪨", 7), "dig_nugget": ("✨", 6),
+             "dig_ruby": ("💎", 5), "dig_amber": ("🟠", 3), "dig_skull": ("💀", 3), "dig_egg": ("🥚", 3)}
+# 🗝️ The Secret room's password: up to SECRET_MAX letters, and SECRET_TRIES wrong guesses a minute.
+SECRET_MAX = 20
+SECRET_TRIES = 5
+DIG_DAY = 3
+DIG_X = 60
+DIG_COINS = 3
 # A home grows up as it fills: a point for each thing out (two for a drawing with code),
 # ROOM_POINTS for each room built, and one for each heart from a visitor. Each level
 # after the first wins a prize that can't be bought.
 HOME_LEVELS = (("Tiny hut", 0), ("Cozy cottage", 4), ("Happy house", 9), ("Big house", 15),
-               ("Super house", 22), ("Mansion", 30), ("Dream castle", 40), ("Sky palace", 55), ("Royal kingdom", 75))
+               ("Super house", 22), ("Mansion", 30), ("Dream castle", 40), ("Sky palace", 55), ("Royal kingdom", 75),
+               ("Star castle", 95), ("Cloud city", 120), ("Rainbow empire", 150), ("Galaxy palace", 190))
 ROOM_POINTS = 3
 HEART_POINTS_MAX = 10      # hearts count up to this many points
 COINS_HEART = 2            # the owner's, when a visitor gives their home a heart
@@ -3291,12 +3364,35 @@ SHOP_CHEAPEST = min(item["price"] for item in SHOP.values())     # the first thi
 HOME_TOYS = frozenset(item["toy"] for item in FURNITURE.values() if "toy" in item) | {"admire"}     # admire: a ✏️ drawn home thing
 HOME_ART = 5               # drawings a student can hang up in each room
 HOME_ITEMS = 12            # pieces of furniture in each room
+# 🎯 The Home goals book: (key, icon, what to do, what's counted, how many, coins). The owner
+# presses to collect the coins once it's done. A goal that a FURNITURE "goal" names wins
+# that thing too. The counts are in server.home_goal_counts.
+HOME_GOALS = (("things_5", "🛋️", "Put 5 things out in your home", "things", 5, 10),
+              ("things_15", "🛋️", "Put 15 things out", "things", 15, 20),
+              ("things_40", "🛋️", "Put 40 things out", "things", 40, 50),
+              ("full_room", "📦", "Put 8 things in one room", "fullest", 8, 20),
+              ("art_3", "🖼️", "Hang up 3 drawings or paintings", "art", 3, 15),
+              ("rooms_2", "🚪", "Build 2 rooms", "rooms", 2, 15),
+              ("rooms_5", "🚪", "Build 5 rooms", "rooms", 5, 30),
+              ("rooms_10", "🚪", "Build 10 rooms", "rooms", 10, 60),
+              ("rooms_all", "🏰", "Build every room there is", "rooms", None, 150),
+              ("upstairs", "⬆️", "Put a room upstairs", "upstairs", 1, 10),
+              ("basement", "⛏️", "Dig a basement", "deep", 1, 20),
+              ("digs_10", "⛏️", "Dig 10 times in your basement", "digs", 10, 20),
+              ("finds_6", "🦴", "Find 6 different treasures", "finds", 6, 30),
+              ("finds_all", "🦕", "Find every treasure", "finds", None, 100),
+              ("hearts_3", "❤️", "Get 3 hearts from friends", "hearts", 3, 15),
+              ("hearts_10", "❤️", "Get 10 hearts from friends", "hearts", 10, 40),
+              ("level_3", "🏡", "Make your home a Big house", "level", 3, 25),
+              ("level_6", "🏰", "Make your home a Dream castle", "level", 6, 60),
+              ("level_9", "⭐", "Make your home a Star castle", "level", 9, 100),
+              ("dream", "🌟", "Buy a dream thing", "dreams", 1, 50))
 HOME_FRONT = 80            # first room: its outside door is on the left, so things keep to the right of it
 
 
 def home_free(item):
     """Whether everyone has this thing for a home from the start."""
-    return not item["price"] and not item.get("prize") and not item.get("room")
+    return not item["price"] and not any(item.get(k) for k in ("prize", "room", "goal", "dig"))
 
 
 def home_level(points):

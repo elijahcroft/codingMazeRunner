@@ -117,6 +117,10 @@ Each student sees a one-time **✨ New in the Hang out!** card with Show me butt
 | 🌳 A world you walk into | The Hang out: walk up and down as well as along | Nothing |
 | 🗺️ Map | 🏞️ Go to: a picture of each place, who's there, 📍 where you are | Nothing |
 | 🏗️ House plan | Their home → 🏠 Home → 🏗️ My house plan | Nothing |
+| ⛏️ Basement and digging for treasure | 🛍️ Shop → 🔨 Rooms → Basement; then click the dirt wall down there | Nothing |
+| 🎯 Home goals | Their home → 🏠 Home → 🎯 Goals; a finished goal glows until it's pressed | Nothing |
+| 🗝️ Secret room password | The owner: 🏠 Home → 🚪 Rooms; a visitor clicks the shut door | Nothing |
+| 🌟 Dream buys | 🛍️ Shop → 🛋️ Furniture, at the bottom | Nothing |
 
 ## The pages
 
@@ -605,13 +609,37 @@ later visit.
   shows in the Hang out when one is reached.
 - **🏠 Home:** every student has a home that starts as one living room. Rooms bought in
   the Shop (Bedroom, Bathroom, Kitchen, Playroom, Art studio, Garden, Music room, Attic,
-  Library, Pet room, Game room, Treehouse, Pool room, Space room, Secret room and Candy
-  room, 50 to 200 coins) are laid out like a dollhouse, up to 6 rooms across and 4 floors
-  up. Rooms side by side join with open doorways, so the pal just walks from room to room,
+  Library, Pet room, Game room, Treehouse, Pool room, Space room, Secret room, Candy
+  room, Bakery, Cinema, Aquarium, Wizard room and Dino room, 50 to 200 coins) are laid out
+  like a dollhouse, up to 6 rooms across and 4 floors up. Rooms side by side join with open doorways, so the pal just walks from room to room,
   and a room with a room on top of it has stairs (the Treehouse has a ladder): click the
   stairs to go up, and click the top of the stairs in the room above to come back down.
   The signs on the stairs say where they go. The Treehouse comes with a free Treetop that
   starts on top of it.
+- **⛏️ Basement:** the Basement (100 coins) digs out a floor under the house, with stairs
+  down from the room above it. Two rooms are underground only and need the Basement first:
+  the Crystal cave (150) and the Secret lab (170). Any other room can be moved down there
+  too in the House plan, as long as it hangs under a room on the ground. The Basement has a
+  dirt wall: clicking it digs, 3 times a day. Each dig finds one of 12 treasures (Dino bone,
+  Fossil shell, Old coin... up to the rare Dino skull and Golden egg). A new one goes into
+  🛋️ My things to put out like furniture, on a little stand. One they already have gets a
+  second dig, and if that's one they have too, it pays 3 play coins.
+- **🗝️ Secret room:** its owner can give it a password in 🏠 Home → 🚪 Rooms (up to 20
+  letters; big or small letters don't matter). Visitors then find a shut purple door with a
+  keyhole, and clicking it asks for the password. The right one lets them in until they leave
+  the Hang out. Only the owner ever sees the password. 5 wrong guesses in a minute and they
+  have to wait. With no password, the Secret room is open like any other room.
+- **🎯 Home goals:** 🏠 Home → 🎯 Goals lists 20 things to do for a home (put out 5, 15 and
+  40 things, fill a room with 8, hang 3 drawings, build 2, 5, 10 and every room, put a room
+  upstairs, dig a basement, dig 10 times, find 6 and every treasure, get 3 and 10 hearts,
+  reach Big house, Dream castle and Star castle, buy a dream thing), each with a bar and its
+  coins (10 to 150). A finished one glows until the student presses it to collect, and the
+  tab shows 🎁 with how many are waiting. Finding every treasure also wins a Dino skeleton,
+  and building 10 rooms wins Fireworks. Neither can be bought. Goal coins don't count
+  towards the daily limit on play coins.
+- **🌟 Dream buys:** four big pieces of furniture on their own shelf at the bottom of the
+  Shop's furniture: Castle tower (300), Hot air balloon (350), Rollercoaster (450) and Big
+  dragon (500). Buying one tells the class feed.
 - **🏗️ House plan:** 🏠 Home → **🏗️ My house plan** shows the whole home with the front
   off: every room with its things in it, little roofs, 📍 where you are. Clicking a room goes
   there. **✋ Move rooms** picks a room up; then a ➕ spot (next to a room on the ground, or on
@@ -629,12 +657,13 @@ later visit.
   normal or big, and 🔁 flipped round, for free. Otherwise clicking a thing plays with it
   (balloons pop, the piano plays, the bed says Zzz, the puppy says Woof, the bath blows
   bubbles...). A rug and a pot plant are free.
-- **🏡 Home levels:** a home grows from Tiny hut to Royal kingdom (9 levels) on points:
+- **🏡 Home levels:** a home grows from Tiny hut to Galaxy palace (13 levels) on points:
   1 for each thing out, 2 for a drawing with code, 3 for each room built, and 1 for each
   ❤️ from a visitor (up to 10). Each level wins a prize that can't be bought (Gold
   trophy, Rainbow floor, Rainbow, Golden throne, Gold floor, Unicorn, then Crystal ball and
   Star walls at Sky palace (55 points), Baby dragon and Diamond floor at Royal kingdom
-  (75)), and the class feed
+  (75), Wishing well at Star castle (95), Rainbow walls at Cloud city (120), Phoenix at
+  Rainbow empire (150) and a Golden pal statue at Galaxy palace (190)), and the class feed
   says so. A level is kept once reached. A visitor can give each home one ❤️, which pays
   its owner 2 coins.
 - **Visiting:** friends visit from the Home tab, and the brown door in the Living room
