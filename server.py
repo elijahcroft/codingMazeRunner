@@ -6985,6 +6985,7 @@ def room_empty():
 pixel_room = dict(room_empty(), open=True, words=False)
 pixel_bigshow = {"n": 0, "show": None}     # 🎬 the last show the teacher put on the projector
 pixel_recap = {"n": 0, "recap": None}      # 📋 the last end-of-lesson recap the teacher put on it
+pixel_lesson = {"n": 0, "lesson": None}    # 🧩 the last Same problem the teacher put on it, with no names
 
 # ---- 🖼️ The class mural: one picture the whole class paints together -------------
 # It lives in the class state, so it survives a restart. Each square keeps the
@@ -11694,6 +11695,14 @@ def pixel_teacher(data):
         return pixel_big_show(data)
     if action == "recap":              # 📋 the end-of-lesson recap, full size on the projector
         return pixel_recap_show()
+    if action == "lesson":             # 🧩 a problem several students have, big on the projector, with no names
+        text = data.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return {"error": "Pick a problem first."}
+        count = data.get("count") if isinstance(data.get("count"), int) and not isinstance(data.get("count"), bool) else 0
+        pixel_lesson["n"] += 1
+        pixel_lesson["lesson"] = {"lesson_id": pixel_lesson["n"], "text": text.strip()[:300], "count": max(0, min(count, 99))}
+        return {"ok": True}
     if action == "end_game":           # no prizes: nobody finished the round
         game_finish("The teacher ended this game.")
         return {"ok": True}
@@ -11740,6 +11749,13 @@ def pixel_get(path, query):
             if not show or show["show_id"] <= after:
                 return {"n": pixel_bigshow["n"]}
             return show
+        if path == "/pixel/lesson":         # and for the next 🧩 Same problem
+            try:
+                after = int(query.get("after", ["0"])[0])
+            except ValueError:
+                after = 0
+            lesson = pixel_lesson["lesson"]
+            return lesson if lesson and lesson["lesson_id"] > after else {"n": pixel_lesson["n"]}
         if path == "/pixel/recap":          # and for the next 📋 Today's recap
             if query.get("now"):
                 return {"n": pixel_recap["n"]}

@@ -100,6 +100,16 @@
   .show-line.run .ln { color: #5a4208; }
   .hl-k { color: #ff9ecb; font-weight: 700; } .hl-c { color: #8ee06b; } .hl-s { color: #ffd98a; } .hl-n { color: #9fd6ff; } .hl-h { color: #8f88ab; }
   .show-line.run .hl-k, .show-line.run .hl-c, .show-line.run .hl-s, .show-line.run .hl-n, .show-line.run .hl-h { color: #1b1530; }
+  /* 🧩 A problem several students have: one big card the teacher talks over. No names. */
+  #lesson { position: fixed; inset: 0; z-index: 56; display: flex; align-items: center; justify-content: center; padding: 16px; background: #1b1530dd; }
+  #lesson[hidden] { display: none; }
+  .lesson-card { width: min(92vw, 1400px); display: flex; flex-direction: column; gap: 18px; padding: 26px 36px 30px; background: #fffdf6; border-radius: 26px; box-shadow: 0 18px 60px #0008; }
+  .lesson-bar { display: flex; align-items: center; gap: 14px; }
+  .lesson-bar h2 { flex: 1; margin: 0; font-size: clamp(28px, 3.4vw, 60px); line-height: 1.05; color: #d9477e; }
+  #lessonClose { font: inherit; font-size: clamp(18px, 1.7vw, 30px); font-weight: 900; padding: 8px 20px; border: 3px solid #2c5352; border-radius: 14px; background: #ffd27a; color: #2c5352; cursor: pointer; }
+  #lessonText { margin: 0; font-size: clamp(30px, 3.6vw, 68px); font-weight: 900; line-height: 1.25; color: #1b1530; }
+  #lessonText code { padding: 0 .25em; border-radius: 10px; background: #1f1933; color: #ffd27a; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  .lesson-foot { margin: 0; font-size: clamp(20px, 2vw, 36px); font-weight: 800; color: #2c5352; }
   /* 📋 Today's recap: the end-of-lesson celebration, full size over the world. */
   #recap { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 10px; background: #1b1530dd; }
   .recap-card { width: min(97vw, 1900px); height: min(94vh, 1040px); display: flex; flex-direction: column; gap: 8px; padding: 10px 18px 12px; background: #fffdf6; border-radius: 26px; box-shadow: 0 18px 60px #0008; }
@@ -176,6 +186,13 @@
       <div class="bigshow-stage" id="bigShowHost"><canvas id="bigShowStage" aria-label="The student's show on the theatre stage"></canvas></div>
       <div class="bigshow-code" id="bigShowCode" aria-label="The show's code. The line that is running is lit up."></div>
     </div>
+  </div>
+</div>
+<div id="lesson" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" hidden>
+  <div class="lesson-card">
+    <div class="lesson-bar"><h2 id="lessonTitle">🧩 A tricky one!</h2><button id="lessonClose" type="button">✕ Close</button></div>
+    <p id="lessonText"></p>
+    <p class="lesson-foot">🐣 Pip says: find that line in your code, fix it, and press Show time! again. Everyone gets this one at first. 💪</p>
   </div>
 </div>
 <div id="recap" role="dialog" aria-modal="true" aria-label="Today's recap" hidden>
@@ -800,6 +817,29 @@ async function pollBigShow() {
 
 // 📋 Today's recap: the end-of-lesson celebration, full size over the world.
 // The teacher's button posts it, and this is the same event + poll path as 🎬 Big screen.
+// 🧩 Same problem: the teacher's 📺 Show on the board. Code bits in Pip's words sit between two spaces.
+let lessonAfter = -1, lessonTimer = 0;
+function lessonHtml(text) {
+  const code = bit => !!bit && bit.length <= 40 && !bit.includes(". ") && /[()"'=:;+<>#\[\]]/.test(bit);
+  return text.split(/ {2,}/).map(bit => code(bit.trim()) ? ` <code>${esc(bit.trim())}</code> ` : esc(bit)).join("");
+}
+function closeLesson() { clearTimeout(lessonTimer); $("lesson").hidden = true; }
+$("lessonClose").addEventListener("click", closeLesson);
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("lesson").hidden) closeLesson(); });
+async function pollLesson() {
+  const data = await fetch(`/pixel/lesson?after=${Math.max(lessonAfter, 0)}`).then(r => r.json()).catch(() => null);
+  if (!data) return;
+  if (!data.lesson_id) { if (lessonAfter < 0 || data.n < lessonAfter) lessonAfter = data.n; return; }   // first ask, or the server restarted
+  if (lessonAfter < 0) { lessonAfter = data.lesson_id; return; }      // one from before this page opened: not now
+  lessonAfter = data.lesson_id;
+  $("lessonTitle").textContent = data.count > 1 ? `🧩 ${data.count} of us got this one!` : "🧩 A tricky one!";
+  $("lessonText").innerHTML = lessonHtml(data.text);
+  $("lesson").hidden = false;
+  clearTimeout(lessonTimer);
+  lessonTimer = setTimeout(closeLesson, 90000);
+}
+setInterval(pollLesson, 1500);
+pollLesson();
 let recapAfter = 0, recapLastId = 0, recapCloseTimer = 0;
 function recapDate(day) {
   const at = new Date(day + "T12:00:00");

@@ -51,6 +51,7 @@
   .same:empty { display: none; }
   .same p { margin: 0; padding: 6px 10px; border: 2px dashed var(--ink); border-radius: 8px; background: #f3fbfa; }
   .same b { color: var(--mint); }
+  .same .btn { margin-top: 4px; }
   .on-dot { color: var(--mint); font-size: 11px; margin-right: 3px; }
   .look-btn { padding: 0 5px; margin-left: 4px; font-size: 13px; }
   #look { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px; border: 3px solid var(--ink); border-radius: 12px; color: var(--ink); }
@@ -278,7 +279,8 @@ async function refresh() {
   $("needs").innerHTML = needs.length ? needs.map(s => `<button type="button" class="need ${esc(s.need.why)}" data-find="${esc(s.name)}">
       <canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas><span><b>${esc(s.name)}</b><small>${esc(s.need.text)}</small></span></button>`).join("")
     : `<span style="color:var(--soft)">${online ? `Nobody looks stuck. ${online} on Pixel Pals right now 👍` : "Nobody is on Pixel Pals right now."}</span>`;
-  $("same").innerHTML = (data.same || []).map(g => `<p>🧩 <b>Same problem for ${g.names.length}:</b> ${esc(g.names.join(", "))}<br><small>“${esc(g.text)}”: maybe show everyone on the board.</small></p>`).join("");
+  $("same").innerHTML = (data.same || []).map(g => `<p>🧩 <b>Same problem for ${g.names.length}:</b> ${esc(g.names.join(", "))}<br><small>“${esc(g.text)}”</small>
+    <button class="btn" data-lesson="${esc(g.text)}" data-count="${g.names.length}" title="A big card on the projector, with no names">📺 Show on the board</button></p>`).join("");
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
     <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}">
@@ -374,6 +376,13 @@ $("look").addEventListener("click", e => {
   if (e.target === $("look")) $("look").close();          // a click on the dimmed page outside
   const b = e.target.closest("[data-look-again]");
   if (b) showLook(b.dataset.lookAgain);
+});
+$("same").addEventListener("click", async e => {
+  const b = e.target.closest("[data-lesson]");
+  if (!b) return;
+  b.disabled = true;
+  const out = await call({action: "lesson", text: b.dataset.lesson, count: +b.dataset.count}).catch(() => null);
+  b.textContent = !out ? "Couldn't reach the server" : out.error || "📺 On the board now";
 });
 $("needs").addEventListener("click", e => {
   const b = e.target.closest("[data-find]");

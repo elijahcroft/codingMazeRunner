@@ -167,6 +167,21 @@ class NeedsYouNow(unittest.TestCase):
         entry["last_error"], entry["active"] = "Line 1: oops", 1000
         self.assertEqual(server.pixel_same_problems(server.pixel_overview()["students"], now=1010), [])
 
+    def test_a_same_problem_goes_on_the_board_with_no_names(self):
+        self.addCleanup(setattr, server, "pixel_lesson", server.pixel_lesson)
+        server.pixel_lesson = {"n": 0, "lesson": None}
+        self.assertEqual(server.pixel_get("/pixel/lesson", {"after": ["0"]}), {"n": 0})
+        self.assertIn("error", server.pixel_teacher({"action": "lesson", "text": "  "}))
+        out = server.pixel_teacher({"action": "lesson", "text": "Add a  :  at the very end of this line", "count": 4})
+        self.assertTrue(out["ok"])
+        got = server.pixel_get("/pixel/lesson", {"after": ["0"]})
+        self.assertEqual((got["lesson_id"], got["count"], got["text"]), (1, 4, "Add a  :  at the very end of this line"))
+        self.assertEqual(set(got), {"lesson_id", "text", "count"})          # no names reach the projector
+        self.assertEqual(server.pixel_get("/pixel/lesson", {"after": ["1"]}), {"n": 1})
+        server.pixel_teacher({"action": "lesson", "text": "x" * 900, "count": True})
+        got = server.pixel_get("/pixel/lesson", {"after": ["1"]})
+        self.assertEqual((len(got["text"]), got["count"]), (300, 0))
+
 
 if __name__ == "__main__":
     unittest.main()
