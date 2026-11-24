@@ -1163,6 +1163,7 @@ async function runShow() {
   // 👆 last, once everything else is in the box, so its "does it fit?" check sees the whole box
   if (out.stars[0] && out.rewards.first && !out.rewards.fixed && !out.rewards.remixed && !fixOn) lineAskFor(out.steps);
   guessPick = null;
+  Prizes.won(out.rewards);
   if (out.rewards.mastered) setTimeout(masteredCard, PalStage.calm ? 0 : 900);
   if (out.rewards.first) celebrate(out.rewards);
   else if (out.rewards.gained) { flyStars(out.rewards.gained); showRewards(out.rewards); }

@@ -18,7 +18,7 @@ CODE_MAX = 600
 ANSWER_AFTER = 2           # misses before an answer to follow shows
 TOY_COMMANDS = ("play", "say", "sound", "note", "hearts", "stars", "confetti", "jump", "spin", "dance", "wait")
 CHIPS = ("jump()", "hearts()", "stars()", "spin()", 'sound("boing")', 'note("C")', 'say("Wow!")')
-MS = {"play": 900, "say": 1300, "sound": 300, "hearts": 700, "stars": 700, "confetti": 700, "jump": 620, "spin": 560, "dance": 900}
+MS = {"play": 900, "say": 1300, "sound": 300, "hearts": 700, "stars": 700, "confetti": 700, "jump": 620, "spin": 560, "dance": 900, "wave": 900, "cheer": 900}
 
 
 OWN = {"stars": "twinkle", "snow": "snowfall"}       # stars() and snow() are a pal's commands already
@@ -41,16 +41,20 @@ def starter(toy, lv):
 
 def run(toy, code):
     """One go of a toy's code. Its own command is a def put above the student's lines."""
-    out = pixel.perform(f"def {own(toy)}():\n    play()\n" + code, commands=TOY_COMMANDS)
-    error, line = out["error"], out["line"]
+    return run_defs({own(toy): "play()"}, code, TOY_COMMANDS, "A toy", [own(toy), *(c for c in TOY_COMMANDS if c != "play")])
+
+
+def run_defs(defs, code, commands, who, can):
+    """Runs code with extra commands of its own ({name: what it does}), put above it as defs."""
+    out = pixel.perform("".join(f"def {name}():\n    {does}\n" for name, does in defs.items()) + code, commands=commands)
+    error, line, above = out["error"], out["line"], 2 * len(defs)
     closed = re.search(r"(\w+)\(\) isn't open yet", error or "")
     if closed:
-        error = (f"A toy can't {closed[1]}(). It can do: {own(toy)}(), "
-                 + ", ".join(f"{c}()" for c in TOY_COMMANDS if c != "play") + ".")
-    if error:              # the def above takes two lines that the student never sees
-        error = re.sub(r"\b([Ll]ine )(\d+)", lambda m: m[1] + str(max(1, int(m[2]) - 2)), error)
+        error = f"{who} can't {closed[1]}(). It can do: " + ", ".join(f"{c}()" for c in can) + "."
+    if error:              # the defs above take lines that the student never sees
+        error = re.sub(r"\b([Ll]ine )(\d+)", lambda m: m[1] + str(max(1, int(m[2]) - above)), error)
         if line and not error.startswith("Line "):
-            error = f"Line {max(1, line - 2)}: {error}"
+            error = f"Line {max(1, line - above)}: {error}"
     return out["steps"], error
 
 
@@ -70,6 +74,8 @@ def steps_for(steps, words_allowed):
             step = {"do": do, "name": s["name"]}
         elif do == "wait":
             step = {"do": do, "ms": min(2000, s["beats"] * 450)}
+        elif do == "power":       # 🤖 one of Bolt's own (pixel_bolt.py)
+            step = dict(s)
         elif do in MS:
             step = {"do": do}
         else:
@@ -127,13 +133,14 @@ def keep(mine, toy, code):
     mine["shapes"][key] = mine["shapes"].get(key, 0) + 1
 
 
-def answer(mine, toy, lv):
+def answer(mine, toy, lv, first=None, chips=CHIPS):
     """Some code that would charge right now, for a student who is stuck."""
-    for tail in ([], *[[a] for a in CHIPS], *[[a, b] for a in CHIPS for b in CHIPS if a != b]):
+    first = first or f"{own(toy)}()"
+    for tail in ([], *[[a] for a in chips], *[[a, b] for a in chips for b in chips if a != b]):
         if lv:
-            code = "\n".join(["for i in range(3):"] + ["    " + c for c in [f"{own(toy)}()", *tail]])
+            code = "\n".join(["for i in range(3):"] + ["    " + c for c in [first, *tail]])
         else:
-            code = "\n".join([f"{own(toy)}()", f"{own(toy)}()", *tail])
+            code = "\n".join([first, first, *tail])
         if not charges(mine, toy, code):
             return code
-    return f"{own(toy)}()\n" + "\n".join(CHIPS)
+    return first + "\n" + "\n".join(chips)

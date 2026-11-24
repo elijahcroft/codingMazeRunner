@@ -171,6 +171,8 @@ const PalStage = (() => {
     ball: {rows: ["....kkkkkk....", "..kkrrrwwrkk..", ".krrrrwwwrrrk.", ".krrrrrrrrrrk.", "kwwwwwwwwwwwwk", "kwwwwwwwwwwwwk",
                   "kbbbbbbbbbbbbk", "kbbbbbbbbbbbbk", ".kbbbbbbbbbbk.", ".kbbbbbbbbbbk.", "..kkbbbbbbkk..", "....kkkkkk...."], ink: {k: "#1b1530", r: "#e8294f", w: "#ffffff", b: "#2f6fe4"}},
   };
+  // 🛹 Rides, 🪽 things for the back and more to wear are in pixel_items.js. (A test may load this file on its own.)
+  const MORE = typeof PalItems === "undefined" ? {RIDES: {}, BACKS: {}, WEAR: {}, FACE_BELOW: {}} : PalItems;
   // Things to wear in the Hang out. Hats sit on the head, and faces on the eyes.
   const WEAR_ART = {
     party: {rows: ["....y....", "...kpk...", "...kpk...", "..kpypk..", "..kpypk..", ".kpypypk.", ".kpypypk.", "kpypypypk", "kkkkkkkkk"], ink: {k: "#1b1530", p: "#ff5fa2", y: "#ffd93b"}},
@@ -263,6 +265,7 @@ const PalStage = (() => {
                        givespark: ["#ff9a3c", "#ffd93b", "#7ab8ff", "#ffffff"],
                        glamspark: ["#ff5fa2", "#ffd93b", "#c5a3ff", "#ffffff"], pawspark: ["#8a5a3c", "#ffb3c8", "#ffffff", "#d9a066"],
                        bonespark: ["#ffffff", "#f3ead2", "#d9a066"]};
+  Object.assign(SPARKLE_INK, MORE.SPARKLES || {});
   const FRIEND_INK = {cat: "#ffc266", bunny: "#c5a3ff", kid: "#7ab8ff", bean: "#8ee06b"};
   const FRIEND_ART = {cat: "Cat", bunny: "Bunny", kid: "Kid", bean: "Bean"};
   // 🐾 Pets (pixel.py PETS): one chibi template, drawn by ~/pixel-night5/pets_art.py. 14 wide, 16 tall.
@@ -764,7 +767,76 @@ const PalStage = (() => {
       const member = makeMember(m, you);
       member.buddies = buddiesOf(member, m.buddies || []);
       member.pet = petOf(member, m.pet);
+      member.bolt = boltOf(member, m.bolt);
       return member;
+    }
+    // 🤖 Bolt goes along on the other side from a pet. It does its student's code, and says words like a pal.
+    function boltOf(member, bolt) {
+      if (!bolt) return null;
+      const x = clampX(member.x + 34), y = clampY(member.y - .02);
+      return {boltOf: member, stage: bolt.stage, x, y, tx: x, ty: y, flip: false, walking: false, queue: null, queueAt: 0, sound: false, act: null, actFrom: 0, actMs: 1, hop: 0};
+    }
+    const BOLT_SPARKS = {lights: ["#ff5f7a", "#ffd93b", "#3ddc84", "#7ab8ff"], bubbles: ["#d6f4ff", "#8ed6ec", "#ffffff"], rainbow: ["#ff5f7a", "#ffa95c", "#ffd93b", "#62c97a", "#5aa9f0", "#b98af0"],
+                         galaxy: ["#b98af0", "#35ffd8", "#ff8fd6", "#ffffff"]};
+    function boltStep(b, s, now) {
+      const top = roomBase(b) - 44;
+      b.act = s.do === "power" ? s.name : s.do; b.actFrom = now; b.actMs = s.ms;
+      if (s.do === "say") { bubble("b" + b.boltOf.seat, s.text, Math.min(5200, 1300 + s.text.length * 55)); if (b.sound) SFX.play("blip"); }
+      else if (s.do === "note") { floatUp("🎵 " + s.name, b.x, top); if (b.sound && s.name !== "rest") SFX.note(s.name, s.beats || 1); }
+      else if (s.do === "sound") { if (b.sound) SFX.play(s.name); }
+      else if (s.do === "hearts" || s.do === "stars" || s.do === "confetti") { roomFx(s.do, b.x); if (b.sound) SFX.play(FX_SOUND[s.do]); }
+      else if (s.do === "power") {
+        if (s.name === "beep") floatUp("🔊 beep!", b.x, top);
+        else if (s.name === "fireworks") { pop(b.x - 24, top - 40, ["#ff5f7a", "#ffd93b", "#ffffff"], 26); pop(b.x + 26, top - 56, ["#7ab8ff", "#35d0bd", "#ffffff"], 26); }
+        else if (BOLT_SPARKS[s.name]) pop(b.x, top + 24, BOLT_SPARKS[s.name], 24);
+        if (b.sound) SFX.play({beep: "blip", lights: "ding", fly: "whoosh", bubbles: "pop", fireworks: "yay", rainbow: "chime", galaxy: "chime"}[s.name]);
+      } else if (b.sound && MOVE_SOUND[s.do]) SFX.play(MOVE_SOUND[s.do]);
+    }
+    function stepBolt(m, b, dt, now) {
+      const lo = state.home ? Math.floor(m.x / W) * W + 14 : 8, hi = state.home ? lo + W - 28 : worldW() - 8;
+      let side = m.flip ? -1 : 1;
+      if (m.x + side * 34 < lo || m.x + side * 34 > hi) side = -side;
+      const tx = m.x + side * 34, ty = clampY(m.y - .02), gx = tx - b.x, gy = ty - b.y, far = Math.hypot(gx, gy * GROUND_DEEP);
+      b.walking = far > 2;
+      if (far > 400) { b.x = tx; b.y = ty; }            // its pal went through a door or to another place
+      else if (b.walking) {
+        const go = Math.min(1, dt * (far > 80 ? .16 : .1) / far);
+        b.x += gx * go; b.y += gy * go;
+        if (Math.abs(gx) > 1) b.flip = gx < 0;
+      }
+      if (b.queue && now >= b.queueAt) {
+        const s = b.queue.shift();
+        if (!s) b.queue = b.act = null;
+        else { boltStep(b, s, now); b.queueAt = now + s.ms; }
+      }
+      const ink = !calm && b.act && now - b.actFrom < b.actMs && BOLT_SPARKS[b.act];
+      if (ink && Math.random() < .3) sparks.push({x: b.x - 16 + Math.random() * 32, y: roomBase(b) - 4 - Math.random() * 40, vy: -.35, vx: 0, colour: ink[Math.floor(Math.random() * ink.length)], w: 2, h: 2, life: 800});
+      if (!calm && b.stage === 6 && Math.random() < .03) sparks.push({x: b.x - 14 + Math.random() * 28, y: roomBase(b) - Math.random() * 40, vy: -.1, vx: 0, colour: BOLT_SPARKS.galaxy[Math.floor(Math.random() * 4)], w: 2, h: 2, life: 700});
+    }
+    function paintBolt(b, now) {
+      const held = b.act ? Math.min(1, (now - b.actFrom) / b.actMs) : 1, act = held < 1 ? b.act : null, base = Math.round(roomBase(b)), x = Math.round(b.x);
+      const art = PalItems.bolt(b.stage, (b.stage === 2 || b.stage === 4 || b.stage === 6 ? now % 260 < 130 : now % 3400 < 130) || act === "lights" && now % 200 < 100 ? 1 : 0);
+      b.hop = act === "jump" ? Math.sin(held * Math.PI) * 24 : act === "fly" ? Math.sin(held * Math.PI) * (calm ? 24 : 46) : calm ? 0
+            : b.boltLost ? Math.abs(Math.sin(now / 500)) * 3 : b.walking ? Math.abs(Math.sin(now / 95)) * 2 : 0;
+      const sway = act === "dance" && !calm ? Math.sin(held * Math.PI * 6) * 4 : 0;
+      g.fillStyle = "#234a3526";
+      g.beginPath(); g.ellipse(x, base + 1, Math.max(5, 11 - b.hop / 4), 2.5, 0, 0, Math.PI * 2); g.fill();
+      g.save(); g.translate(x + Math.round(sway), base - Math.round(b.hop)); g.scale((b.flip ? -1 : 1) * (act === "spin" && !calm ? Math.cos(held * Math.PI * 4) || .1 : 1), 1);
+      g.drawImage(art, -art.width, -art.height * 2 + 2, art.width * 2, art.height * 2);
+      g.restore();
+      if (b.boltLost) {          // a "!" over the lost one, so it's easy to spot
+        const y = base - 60 - (calm ? 0 : Math.round(Math.abs(Math.sin(now / 350)) * 5));
+        g.fillStyle = "#1b1530"; g.fillRect(x - 4, y - 1, 8, 16);
+        g.fillStyle = "#ffd93b"; g.fillRect(x - 2, y + 1, 4, 7); g.fillRect(x - 2, y + 10, 4, 3);
+      }
+    }
+    // 🤝 A secret handshake: both pals do their own half, then cheer.
+    function playShake(a, b, halves, sound, now) {
+      [a, b].forEach((m, i) => {
+        m.rest = m.restNext = null; m.moodBefore = m.mood;
+        m.queue = halves[i].slice(); m.queueAt = now + 800; m.qSound = sound;
+        m.trail = m.bigFinish = true; m.perform = false;
+      });
     }
     // 🐾 A pet trots along just behind its pal, a little nearer the front.
     function petOf(member, pet) {
@@ -838,7 +910,7 @@ const PalStage = (() => {
       stars = [];
       for (const key of Object.keys(bubbles)) if (key.startsWith("s")) clearBubble(key);
     }
-    function clearTag(m) { if (m.tag) m.tag.remove(); }
+    function clearTag(m) { if (m.tag) m.tag.remove(); clearBubble("b" + m.seat); }
     const roomBase = groundOf;
     function setMove(m, name, now) {
       m.move = name; m.moveFrom = now; m.until = now + ROOM_LASTS[name]; m.bigHop = false;
@@ -884,14 +956,18 @@ const PalStage = (() => {
       for (const m of state.room) {
         const gx = m.tx - m.x, gy = m.ty - m.y, far = Math.hypot(gx, gy * GROUND_DEEP);
         if (far > 1) {
-          const go = Math.min(1, dt * .085 / far);
+          const go = Math.min(1, dt * (rideOf(m) && !m.queue ? .14 : .085) / far);     // 🛹 a ride is faster
           m.x += gx * go; m.y += gy * go;
           if (Math.abs(gx) > 1) m.flip = gx < 0;
           if (!m.move || m.move === "walk") { if (m.move !== "walk") m.moveFrom = now; m.move = "walk"; m.until = now + 200; }
         } else if (m.fiveWith) {
           const other = state.room.find(x => x.seat === m.fiveWith);
           m.fiveWith = 0;
-          if (other) highFive(m, other, now);
+          if (other) {
+            highFive(m, other, now);
+            if (m.fiveShake) playShake(m, other, m.fiveShake, m.me || other.me || !!hooks.everySound, now);
+          }
+          m.fiveShake = null;
         } else if (m.giveTo) {
           const other = state.room.find(x => x.seat === m.giveTo.seat), img = m.giveTo.img;
           m.giveTo = null;
@@ -919,6 +995,13 @@ const PalStage = (() => {
           if (!s) endMove(m, now);
           else { moveStep(m, s, now, m.qSound); m.queueAt = now + s.ms; }
         }
+        // 🛹 A ride leaves its own trail.
+        const ridden = rideOf(m);
+        if (ridden && ridden.trail && m.move === "walk" && !calm && !m.concealed && !m.tucked && now > (m.dustAt || 0)) {
+          m.dustAt = now + 60;
+          sparks.push({x: m.x + (m.flip ? 1 : -1) * (12 + Math.random() * 10), y: roomBase(m) - (ridden.hover || 0) - 2 - Math.random() * 10, vy: -.08 - Math.random() * .12,
+                       vx: (m.flip ? .3 : -.3) * Math.random(), colour: ridden.trail[Math.floor(Math.random() * ridden.trail.length)], w: 2, h: 2, life: 620});
+        }
         // A little puff of dust (or sand, or snow) from the feet now and then while walking.
         if (m.move === "walk" && !calm && !m.concealed && !m.tucked && now > (m.dustAt || 0)) {
           m.dustAt = now + 230;
@@ -940,7 +1023,7 @@ const PalStage = (() => {
                        colour: glow[Math.floor(Math.random() * glow.length)], w: 2, h: 2, life: 900});
         }
       }
-      for (const m of state.room) { stepBuddies(m, dt, now); if (m.pet) stepPet(m, m.pet, dt, now); }
+      for (const m of state.room) { stepBuddies(m, dt, now); if (m.pet) stepPet(m, m.pet, dt, now); if (m.bolt) stepBolt(m, m.bolt, dt, now); }
       syncHomePets();
       for (const p of homePets) stepHomePet(p, dt, now);
       petsMeet(now);
@@ -1173,6 +1256,67 @@ const PalStage = (() => {
       b.gotAt = now + flight;
       setMove(a, "wave", now);
     }
+    // ---- 🛹 What a pal rides. Games, sitting down and reading come first: the ride waits. ----
+    const rideOf = m => {
+      const key = (m.tryOn && performance.now() < m.tryOn.until && m.tryOn.slot === "ride" ? m.tryOn.key : m.wear && m.wear.ride);
+      return key && MORE.RIDES[key] && !m.playing && !m.rest && !m.prop && m.move !== "nap" ? MORE.RIDES[key] : null;
+    };
+    const rideKey = m => m.tryOn && performance.now() < m.tryOn.until && m.tryOn.slot === "ride" ? m.tryOn.key : m.wear.ride;
+    // How big a square of a ride is: a bit finer than a hat's.
+    const rideZoom = m => Math.max(1, Math.round(m.pup.scale * m.size / 16)) > 2 ? 2 : 1.5;
+    /** How high a ride lifts its pal's feet off the ground. */
+    function rideLift(m, r, now) {
+      const going = m.move === "walk", z = rideZoom(m);
+      const bob = calm ? 0 : r.bounce ? Math.abs(Math.sin(now / 170)) * r.bounce * (going ? 1 : .25) : r.hover ? Math.sin(now / 420 + m.seat) * 2 : going && r.sit ? Math.abs(Math.sin(now / 110)) * 2 : 0;
+      return {bob, lift: (r.h - r.seat[1]) * z + (r.hover || 0) + bob};
+    }
+    function drawRide(m, r, base, now) {
+      const z = rideZoom(m), going = m.move === "walk", fly = r.hover > 5;
+      const frame = r.frames && !calm && (going || fly) ? Math.floor(now / (going ? 130 : 260)) % r.frames : 0;
+      const img = MORE.ride(rideKey(m), frame), w = Math.round(img.width * z), h = Math.round(img.height * z);
+      g.save();
+      g.translate(Math.round(m.x), Math.round(base));
+      if (m.flip) g.scale(-1, 1);
+      g.drawImage(img, -Math.round((r.seat[0] + 1) * z), -h + Math.round(z), w, h);
+      g.restore();
+    }
+    // ---- 🪽 On a pal's back, behind it ----
+    function bodyOf(rig, size) {       // how far the body reaches each side of its middle, halfway down
+      if (!rig.reach) {
+        let left = size, right = 0;
+        for (let y = Math.round(rig.headTop + (rig.feet - rig.headTop) * .35); y <= rig.headTop + (rig.feet - rig.headTop) * .7; y++)
+          for (let x = 0; x < size; x++) if (rig.part[y * size + x]) { left = Math.min(left, x); right = Math.max(right, x); }
+        rig.reach = right >= left ? Math.max(2, Math.min(rig.axis + .5 - left, right + .5 - rig.axis)) : size / 4;
+      }
+      return rig.reach;
+    }
+    function drawBack(m, base, now) {
+      const key = m.tryOn && now < m.tryOn.until && m.tryOn.slot === "back" ? m.tryOn.key : m.wear.back, b = key && MORE.BACKS[key];
+      const rig = m.pup.rigOf(m.frame || 0);
+      if (!b || rig.empty) return;
+      const px = m.pup.scale, zoom = Math.max(1, Math.round(px * m.size / 16)), way = m.flip ? -1 : 1, x = Math.round(m.x);
+      const z = zoom > 2 ? 2 : 1.5;       // a bit finer than a hat, so wings don't hide the pals beside it
+      const top = rig.headTop == null ? rig.top : rig.headTop, tall = (rig.feet - top + 1) * px, reach = bodyOf(rig, m.size) * px;
+      const img = MORE.back(key, b.frames && !calm ? Math.floor(now / 140) % b.frames : 0), moving = m.move && m.move !== "nap";
+      if (b.kind === "wings") {
+        const flap = calm ? 1 : .82 + Math.sin(now / (b.fast ? 45 : moving ? 110 : 260)) * .18;
+        const w = Math.max(2, Math.round(img.width * z * flap)), h = Math.round(img.height * z), y = Math.round(base - tall * .5 - (b.root + 1) * z), off = Math.round(reach * .45);
+        g.drawImage(img, x + off, y, w, h);
+        g.save(); g.translate(x - off, 0); g.scale(-1, 1); g.drawImage(img, 0, y, w, h); g.restore();
+      } else if (b.kind === "cape") {
+        const w = Math.round(reach * 2.7), h = Math.round(tall * .62), sway = calm ? 0 : Math.round(Math.sin(now / (moving ? 120 : 500)) * (moving ? 3 : 1));
+        g.drawImage(img, x - Math.round(w / 2) - way * (moving ? 4 : 0) + sway, Math.round(base - tall * .62 - 2), w, h);
+      } else if (b.kind === "tails") {
+        const sway = calm ? 0 : Math.round(Math.sin(now / 420) * 2);
+        g.drawImage(img, x - Math.round(img.width * z / 2) + sway, Math.round(base - img.height * z - z), img.width * z, img.height * z);
+      } else if (b.kind === "float") {
+        const bob = calm ? 0 : Math.round(Math.sin(now / 500) * 2);
+        g.drawImage(img, x - way * Math.round(reach * .6) - Math.round(img.width * z / 2), Math.round(base - tall * .55 - img.height * z + bob), img.width * z, img.height * z);
+      } else {        // a pack, on the side away from where it's looking
+        const w = img.width * z, h = img.height * z;
+        g.drawImage(img, Math.round(x - way * reach * (b.big ? .35 : .75) - w / 2), Math.round(base - tall * .42 - h / 2), w, h);
+      }
+    }
     function drawWear(m, base) {
       const rig = m.pup.rigOf(m.frame || 0);
       if (rig.empty) return;
@@ -1190,7 +1334,7 @@ const PalStage = (() => {
       if (m.wear.face && eyes.length) {
         const cx = eyes.reduce((sum, e) => sum + (e.left + e.right + 1) / 2, 0) / eyes.length;
         const cy = eyes.reduce((sum, e) => sum + (e.top + e.bottom + 1) / 2, 0) / eyes.length;
-        const below = {moustache: [2, 6], clownnose: [1, 10], blush: [1, 9]}[m.wear.face];     // these sit under the eyes
+        const below = Object.assign({moustache: [2, 6], clownnose: [1, 10], blush: [1, 9]}, MORE.FACE_BELOW)[m.wear.face];     // these sit under the eyes
         place(m.wear.face, cx, below ? cy + Math.max(below[0], m.size / below[1]) : cy);
       }
       if (m.wear.hat) place(m.wear.hat, rig.axis + .5, (rig.headTop == null ? rig.top : rig.headTop) + 1, true);
@@ -1266,7 +1410,7 @@ const PalStage = (() => {
       const covers = typeof PalHang === "undefined" ? [] : (state.cover || []).map(c => ({cover: c, y: c.y}));
       const scenery = typeof PalHang === "undefined" ? [] : (state.scenery || []).map(p => ({scenery: p, y: p.y}));
       let mine = null;
-      for (const m of [...scenery, ...covers, ...state.placed, ...homePets, ...state.room.flatMap(p => p.pet ? [p, p.pet, ...p.buddies] : [p, ...p.buddies])].sort((a, b) => a.y - b.y)) {
+      for (const m of [...scenery, ...covers, ...state.placed, ...homePets, ...(state.lostBolt && !state.home ? [state.lostBolt] : []), ...state.room.flatMap(p => [p, p.pet, p.bolt, ...p.buddies].filter(Boolean))].sort((a, b) => a.y - b.y)) {
         if (m.scenery) {
           g.save(); g.globalCompositeOperation = "destination-out";
           PalHang.cutScenery(g, m.scenery);
@@ -1291,6 +1435,8 @@ const PalStage = (() => {
         }
         if (m.placed) { inDepth(m, m.pup.scale, () => paintThing(m, now, t)); continue; }
         if (m.homePet) { inDepth(m, 2, () => paintPet(m, now)); continue; }
+        if (m.boltLost) { inDepth(m, 2, () => paintBolt(m, now)); continue; }
+        if (m.boltOf) { const o = m.boltOf; if (!o.playing && !o.concealed && !o.tucked && !o.prop && !o.hidden) inDepth(m, 2, () => paintBolt(m, now)); continue; }
         if (m.petOf) {
           // Pets sit out games, except one: 👗 the pet walks the runway with its pal.
           const o = m.petOf, g = state.game, runway = !!(g && (g.kind === "fashion" && g.phase === "runway" && g.walker === o.seat
@@ -1317,11 +1463,14 @@ const PalStage = (() => {
           if (m.me && host) placeTag(m);
           continue;
         }
-        const frame = roomFrame(m.pup, m.move, now), rig = m.pup.rigOf(frame), held = (now - m.moveFrom) / ROOM_LASTS[m.move];
-        const moveName = m.move === "nap" ? "sleep" : m.move === "spin" ? null : m.move || m.rest;
+        const frame = roomFrame(m.pup, rideOf(m) && m.move === "walk" ? null : m.move, now), rig = m.pup.rigOf(frame), held = (now - m.moveFrom) / ROOM_LASTS[m.move];
+        const ridden = rideOf(m);
+        const moveName = ridden && (!m.move || m.move === "walk") ? (ridden.sit ? "sit" : null) : m.move === "nap" ? "sleep" : m.move === "spin" ? null : m.move || m.rest;
         const pose = livePose(rig, m.pup.lifeline, t + m.seat * 1.3, {move: moveName, moveT: (now - m.moveFrom) / 1000, jump: Math.min(1, held || 0),
                                                                        mood: m.mood, talk: now < m.talkUntil});
-        const hop = m.move === "jump" ? Math.sin(Math.min(1, held) * Math.PI) * (m.bigHop ? 90 : 44) : 0;
+        const up = m.move === "jump" ? Math.sin(Math.min(1, held) * Math.PI) * (m.bigHop ? 90 : 44) : 0;
+        const under = ridden ? rideLift(m, ridden, now) : {bob: 0, lift: 0}, rideBase = roomBase(m) - up - (ridden && ridden.hover || 0) - under.bob;
+        const hop = up + under.lift;
         m.hop = hop;
         m.k = snapScale(m.y, m.pup.scale, sharp);
         const drawPal = () => inDepth(m, m.pup.scale, () => {
@@ -1334,7 +1483,10 @@ const PalStage = (() => {
           g.strokeStyle = ring; g.lineWidth = 2.4; g.stroke();
           g.restore();
         }
+        if (ridden && ridden.under) drawRide(m, ridden, rideBase, now);
+        if (Math.abs(squeeze) > .4) drawBack(m, roomBase(m) - hop, now);
         m.pup.draw(g, frame, pose, m.x, roomBase(m) - hop, {flip: m.flip, squeeze});
+        if (ridden && !ridden.under) drawRide(m, ridden, rideBase, now);
         if (Math.abs(squeeze) > .4) drawWear(m, roomBase(m) - hop);
         if (Math.abs(squeeze) > .4) { drawHold(m, roomBase(m) - hop, rig, now); drawEat(m, roomBase(m) - hop, rig, now); }
         if (m.crown) drawBirthdayHat(m, roomBase(m) - hop);
@@ -1342,7 +1494,7 @@ const PalStage = (() => {
         });
         // A soft shadow on the ground under the pal. It stays down when the pal jumps, and shrinks.
         if (!rig.empty) inDepth(m, m.pup.scale, () => {
-          const wide = m.pup.scale * m.size * .44 * Math.max(.4, 1 - hop / 110);
+          const wide = ridden ? Math.max(m.pup.scale * m.size * .44, ridden.w * rideZoom(m) * .4) * Math.max(.4, 1 - up / 110) : m.pup.scale * m.size * .44 * Math.max(.4, 1 - hop / 110);
           g.fillStyle = "rgba(27, 21, 48, .2)";
           g.beginPath(); g.ellipse(Math.round(m.x), roomBase(m) + 1, wide, Math.max(1.5, wide * .3), 0, 0, Math.PI * 2); g.fill();
         });
@@ -1450,6 +1602,8 @@ const PalStage = (() => {
       paint: {ink: ["#ff5f7a", "#ffd93b", "#7ab8ff", "#62b083"], sound: "pop", word: "Splat! Art!"},
       woof: {ink: ["#ff8fc7", "#ffc9e3"], sound: "blip", word: "Woof woof!", jump: true}, meow: {ink: ["#ff8fc7", "#ffffff"], sound: "meow", word: "Meow!"},
       spin: {ink: ["#7ab8ff", "#62b083", "#ffffff"], sound: "whoosh", word: "Round and round!", move: "spin"},
+      boo: {ink: ["#ffffff", "#c5a3ff", "#4a3570"], sound: "boing", word: "Boo!", jump: true}, roar: {ink: ["#62b865", "#ffd93b", "#ffffff"], sound: "roar", word: "ROAR!"},
+      hoot: {ink: ["#a0744a", "#f0dcb8"], sound: "hoot", word: "Hoo hoo!"},
       admire: {ink: ["#ffd93b", "#ff8fc7", "#ffffff"], sound: "ding", word: "Somebody made this!"},
     };
     // A toy goes off for everyone, once the pal has walked over to it.
@@ -1584,6 +1738,22 @@ const PalStage = (() => {
         if (m.pet && was) { m.pet.x = was.x; m.pet.y = was.y; m.pet.flip = was.flip; }
         if (m.pet) pop(m.pet.x, roomBase(m.pet) - 14, ["#ffd93b", "#ffffff", "#ff8fc7"], 12);
         if (sound) SFX.play("pop");
+      } else if (e.kind === "bolt" && m) {
+        const was = m.bolt;
+        m.bolt = boltOf(m, e.bolt);
+        if (m.bolt && was) Object.assign(m.bolt, {x: was.x, y: was.y, flip: was.flip});
+        if (e.found) { m.tx = e.x; m.ty = e.y; }
+        if (!m.bolt) return;
+        if (e.steps) { m.bolt.queue = e.steps.slice(); m.bolt.queueAt = now + (e.grew ? 900 : 150); m.bolt.sound = sound || !!hooks.everySound; }
+        if (e.found || e.grew) {
+          pop(m.bolt.x, roomBase(m.bolt) - 20, ["#ffd93b", "#ffffff", "#3ddc84", "#7ab8ff"], 34);
+          floatUp(e.found ? "🤖 Found!" : "🤖 It grew!", m.bolt.x, roomBase(m.bolt) - 60, "combo");
+          if (sound || hooks.everySound) SFX.play("tada");
+        }
+      } else if (e.kind === "shake" && m) {
+        m.rest = m.restNext = null; m.moodBefore = m.mood;
+        m.queue = e.steps.slice(); m.queueAt = now + 200; m.qSound = sound;
+        m.trail = m.bigFinish = m.perform = false;
       } else if (e.kind === "patted" && m && m.pet) {
         m.pet.loveUntil = now + 1400;
         m.pet.hopFrom = now;
@@ -1653,7 +1823,7 @@ const PalStage = (() => {
         pop(m.x, roomBase(m) - 34, ["#ff8fc7", "#ffd93b", "#ffffff"], 14);
         if (sound || hooks.everySound) SFX.play(emoji === "👏" ? "clap" : "ding");
       } else if (e.kind === "five" && m) {
-        m.tx = e.x; m.ty = e.y; m.fiveWith = e.other; m.rest = m.restNext = null;
+        m.tx = e.x; m.ty = e.y; m.fiveWith = e.other; m.fiveShake = e.shake || null; m.rest = m.restNext = null;
         if (m.queue) endMove(m, now);
       } else if (e.kind === "shower") {
         stars = e.stars.map(fallingStar);
@@ -1737,13 +1907,14 @@ const PalStage = (() => {
         const b = bubbles[who];
         if (now > b.until) { b.el.remove(); delete bubbles[who]; continue; }
         const thing = who[0] === "t" && (state.placed || []).find(p => "t" + p.id === who);
-        const inRoom = (state.room || []).find(c => "s" + c.seat === who) || thing;
+        const bot = who[0] === "b" && ((state.room || []).find(c => c.bolt && "b" + c.seat === who) || {}).bolt;
+        const inRoom = (state.room || []).find(c => "s" + c.seat === who) || thing || bot;
         const m = inRoom || state.crew.find(c => c.kind === who);
         const x = (m ? m.x : state.x) - (inRoom ? state.camX : 0);
         b.el.style.display = x < -30 || x > W + 30 ? "none" : "";
         const half = host.clientWidth ? b.el.offsetWidth / 2 / host.clientWidth * 100 + 1 : 16;      // a wide bubble stays inside the picture
         const left = Math.max(Math.max(16, half), Math.min(Math.min(84, 100 - half), x / W * 100));
-        const tall = m ? 64 * (inRoom ? scaleAt(m.y) : 1) : palW * state.size;
+        const tall = m ? (bot ? 44 : 64) * (inRoom ? scaleAt(m.y) : 1) : palW * state.size;
         const floor = inRoom ? roomBase(inRoom) + 6 : FLOOR;
         const top = Math.max(2, (floor - tall - 12 - (m ? m.hop || (inRoom ? 0 : m.y) : state.y)) / H * 100);
         b.el.style.left = left + "%";
@@ -2120,6 +2291,12 @@ const PalStage = (() => {
         const gx = x - state.x, gy = y - (FLOOR - palW / 2);
         state.aim = [Math.abs(gx) > 14 ? Math.sign(gx) * (state.flip ? -1 : 1) : 0, Math.abs(gy) > 22 ? Math.sign(gy) : 0];
       },
+      /** Shows a ride or a thing for the back on your own pal for a little while, on this screen only. */
+      tryOn(slot, key, ms = 5000) {
+        const mine = state.room && state.room.find(m => m.me);
+        if (mine) { mine.tryOn = {slot, key, until: performance.now() + ms}; pop(mine.x, roomBase(mine) - 24, ["#ffd93b", "#ffffff", "#ff8fc7"], 16); }
+        return !!mine;
+      },
       roomStart, roomApply, roomStop, roomYou, roomSync, madeSync,
       /** What the page wants to know about: `caught(star)`, `moveEnded(pal)`, `everySound`. */
       roomHooks(h) { hooks = h; },
@@ -2145,6 +2322,7 @@ const PalStage = (() => {
   const ZED = rowsSprite(["kkkkk", "...k.", "..k..", ".k...", "kkkkk"], {k: "#1b1530"});
   const WEAR_SPRITES = {};
   for (const [key, {rows, ink}] of Object.entries(WEAR_ART)) WEAR_SPRITES[key] = rowsSprite(rows, ink);
+  for (const key of Object.keys(MORE.WEAR)) WEAR_SPRITES[key] = MORE.wear(key);
   // 🎂 A birthday crown with three little candles. It is only drawn on the birthday
   // child for the rest of the day; it is not a gift or a shop thing.
   const BIRTHDAY_HAT = rowsSprite(["r...r...r", "w...w...w", "k..kyk..k", "ky.kyk.yk", "kyykyykyk", "kyyyyyyyk", "kkkkkkkkk"],
@@ -2157,7 +2335,7 @@ const PalStage = (() => {
     WEAR_SPRITES[key] = rowsSprite(at.map(r => r.replace(/[cde]/g, ch => (dots[ch] ? ch : "."))), dots);
   }
   /** A small picture of something to wear. `own` is the picture of one a student drew. */
-  function wearPicture(key, own) { return WEAR_SPRITES[key] || (own ? ownWearSprite(own) : null); }
+  function wearPicture(key, own) { return WEAR_SPRITES[key] || (MORE.RIDES[key] || MORE.BACKS[key] ? MORE.picture(key) : own ? ownWearSprite(own) : null); }
   // ✏️ A student's own drawing, worn: {size, palette, rows}, one sprite each, kept.
   const OWN_WEAR = new Map();
   function ownWearSprite(art) {

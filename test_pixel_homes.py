@@ -221,10 +221,12 @@ class Homes(Fun):
             stage = f.read()
         with open("pixel_hangout.js", encoding="utf-8") as f:
             hang = f.read()
+        with open("pixel_items.js", encoding="utf-8") as f:
+            hang += f.read()
         for toy in pixel.HOME_TOYS:
             self.assertRegex(stage, rf"\b{toy}: {{ink:")
         for key in pixel.FURNITURE:
-            self.assertRegex(hang, rf"\n    {key}\(g, x, y\)")
+            self.assertRegex(hang, rf"\n    {key}\(g, x, y(, p = 0)?\)")
         for key in list(pixel.HOME_WALLS) + list(pixel.HOME_FLOORS):
             self.assertIn(f"{key}:", hang)
         for kind in list(pixel.HOME_ROOMS) + ["living"]:

@@ -881,7 +881,7 @@ class TheHangOut(unittest.TestCase):
         me = self.student("Mia", ())
         out = self.mission(me, "a1", self.FIRST)
         self.assertIn(out["rewards"]["gift"], pixel.BOX_GIFTS)
-        self.assertEqual(out["state"]["hang"]["gifts"], [out["rewards"]["gift"]])
+        self.assertEqual([g for g in out["state"]["hang"]["gifts"] if not pixel.GIFTS[g].get("level")], [out["rewards"]["gift"]])     # and ⭐ Level road things
         self.assertEqual(server.hang_meter()["points"], pixel.MISSION_POINTS)
         again = self.mission(me, "a1", self.FIRST)
         self.assertFalse(again["rewards"]["first"])

@@ -26,7 +26,7 @@ const Joy = (() => {
   const from = () => performance.now() - lastTap.at < 2500 ? lastTap : {x: innerWidth / 2, y: innerHeight / 2};
 
   // ---- ⭐ The level ring ----------------------------------------------------------------
-  let lv = null, waitingLevel = 0;
+  let lv = null, waitingLevel = 0, fromLevel = 0;
   const badge = document.getElementById("lvBadge");
   function paintRing() {
     if (!badge || !lv) return;
@@ -43,6 +43,7 @@ const Joy = (() => {
     if (was && (next.level < was.level || (next.level === was.level && next.into < was.into))) return;     // an older answer
     lv = next;
     if (was && next.level > was.level) {
+      if (!fromLevel) fromLevel = was.level;                   // the level they were at when the last card was up
       waitingLevel = next.level;
       badge && badge.style.setProperty("--p", 100);          // fill up all the way first...
       setTimeout(paintRing, calm() ? 0 : 700);                 // ...then start the new level's ring
@@ -61,14 +62,16 @@ const Joy = (() => {
     if (!lv) return;
     if (lv.spins > 0) { openCard(false); return; }
     const goal = Math.ceil((lv.level + 1) / 5) * 5;        // the next big one: a golden wheel (pixel.py SPIN_GOLDEN_EVERY), maybe a new tag
-    floatText(`⭐ Level ${lv.level} · ${lv.need - lv.into} more 🪙 to level ${lv.level + 1}\nLevel ${goal}: 🌟 golden wheel${TIERS[goal] ? ` + ${TIERS[goal]}` : ""}!`, badge, "joy-float-tip");
+    const road = typeof Prizes !== "undefined" && S && S.hang && S.hang.road && S.hang.road.find(([at]) => at > lv.level);      // ⭐ the next thing on the Level road
+    floatText(`⭐ Level ${lv.level} · ${lv.need - lv.into} more 🪙 to level ${lv.level + 1}${road ? `\nLevel ${road[0]}: 🎁 ${Prizes.item(road[1]).name}` : ""}\nLevel ${goal}: 🌟 golden wheel${TIERS[goal] ? ` + ${TIERS[goal]}` : ""}!`, badge, "joy-float-tip");
     SFX.play("click");
   });
 
   // ---- Something else on screen? Then the level up waits its turn ---------------------
   function busy() {
-    if (document.querySelector(".sheet:not([hidden]), .daily-shake, .quiz-sheet") || card.isConnected) return true;     // 🔮 a quiz answer can level up: wait till it's closed
+    if (document.querySelector(".sheet:not([hidden]), .daily-shake, .quiz-sheet, .unlock-sheet") || card.isConnected) return true;     // 🔮 a quiz answer can level up: wait till it's closed
     for (const id of ["giftCard", "hangNews"]) { const e = document.getElementById(id); if (e && !e.hidden) return true; }
+    if (typeof chestBusy === "function" && !document.getElementById("hangView").hidden && chestBusy()) return true;     // coding in the Hang out: it waits till the code works
     const game = typeof currentGame === "function" && currentGame();
     if (game && (game.joined || []).includes(roomInfo.you)) return true;      // in a game: its lobby, round and results come first
     if (typeof welcomeUntil !== "undefined" && performance.now() < welcomeUntil + 1500) return true;     // the Hang out's hello first
@@ -94,6 +97,14 @@ const Joy = (() => {
     cv.className = "joy-pal";
     return cv;
   }
+  // ⭐ What the Level road (pixel_items.py) gives at this level, and what comes next.
+  function roadHtml() {
+    if (typeof Prizes === "undefined" || !S || !S.hang || !S.hang.road) return "";
+    const won = S.hang.road.filter(([at]) => at > (fromLevel || lv.level - 1) && at <= lv.level), next = S.hang.road.find(([at]) => at > lv.level);
+    Prizes.roadWon(won.map(([, key]) => key));
+    return won.map(([, key]) => `<p class="joy-road won"><canvas data-prizepic="${key}"></canvas><b>🎁 You won: ${Prizes.item(key).name}!</b></p>`).join("") +
+      (next ? `<p class="joy-road"><canvas data-prizepic="${next[1]}"></canvas><span>Level ${next[0]} wins: <b>${Prizes.item(next[1]).name}</b></span></p>` : "");
+  }
   function openCard(levelUp) {
     waitingLevel = 0;
     if (card.isConnected || !lv) return;
@@ -104,11 +115,14 @@ const Joy = (() => {
       <div class="joy-hero"><span class="joy-star"><b>${lv.level}</b></span></div>
       ${levelUp && TIERS[lv.level] ? `<p class="joy-tier">🏷️ New: ${TIERS[lv.level]} in the Hang out!</p>` : ""}
       <p class="joy-say">${levelUp ? `Your pal is level ${lv.level}! Spin the wheel for a prize.` : `You have ${lv.spins === 1 ? "a spin" : lv.spins + " spins"} waiting. Every spin wins something!`}</p>
+      ${levelUp ? roadHtml() : ""}
       <p class="joy-gold-note">🌟 GOLDEN WHEEL! Coins x2! 🌟</p>
       <div class="joy-wheel-box"><canvas class="joy-wheel" width="520" height="520"></canvas><i class="joy-pointer" aria-hidden="true"></i></div>
       <p class="joy-prize" role="status"></p>
       <div class="joy-do"><button class="btn main joy-go">🎡 Spin!</button></div></div>`;
     card.querySelector(".joy-hero").prepend(palCanvas());
+    if (typeof Prizes !== "undefined") Prizes.paint(card);
+    fromLevel = 0;
     document.body.appendChild(card);
     drawWheel(card.querySelector(".joy-wheel"), angle, gold);
     card.querySelector(".joy-go").addEventListener("click", spin);

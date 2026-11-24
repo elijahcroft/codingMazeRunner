@@ -20,6 +20,7 @@ import re
 from collections import Counter
 
 from cycles import Brain, BotError, _Break, _Continue, _Frame, _TooLong, syntax_message
+import pixel_items
 
 SIZES = (16, 24, 32, 48)
 SPEEDS = (3, 6, 10)         # frames a second: slow, medium, fast
@@ -2973,6 +2974,7 @@ GIFTS = {
     "antlers": {"name": "Reindeer antlers", "slot": "hat", "goal": ["snowballs", 25]},
     "snowspark": {"name": "Snowflake sparkles", "slot": "sparkle", "goal": ["presents", 15]},
 }
+GIFTS.update(pixel_items.GIFTS)      # 🛹 rides, 🪽 things for the back, and more to wear
 FANCY_PRICE = 100          # wearables this dear go on the shop's ✨ Fancy shelf
 
 # ✏️ Wear your own drawing: a copy of one of your drawings, worn as a hat or on the face.
@@ -3123,7 +3125,7 @@ PET_COLLARS = {"red": {"name": "Red collar", "price": 15}, "blue": {"name": "Blu
 # 🎁 A surprise to open once a day in the Hang out. Every DAILY_EVERY-th day it's a golden egg.
 # Missing a day loses nothing: it counts days you came, not days in a row.
 DAILY_EVERY = 5
-NEWS = 3                   # ✨ which "New in the Hang out!" card is up: 1 was night 4's, 2 pets and the daily surprise, 3 Pip, the quiz, 🧠 and 💎
+NEWS = 4                   # ✨ which "New in the Hang out!" card is up: 1 was night 4's, 2 pets and the daily surprise, 3 Pip, the quiz, 🧠 and 💎, 4 rides and 🏆 Unlock
 DAILY_COINS = (10, 25)
 # 💕 Love: pats (from anyone), tricks and snacks. Each pet takes in PET_LOVE_DAY a day, and
 # wins something to wear at each step. The pictures are pixel_stage.js PET_DRESS.
@@ -3137,9 +3139,11 @@ PET_NAMES = ("Buttons", "Pickle", "Mochi", "Biscuit", "Peanut", "Sprinkles", "No
              "Pancake", "Doodle", "Sprout", "Ginger", "Kiwi", "Luna", "Bubblegum", "Marshmallow", "Pepper", "Ziggy Jr")
 
 
-BOX_GIFTS = tuple(key for key, gift in GIFTS.items() if not gift.get("class") and not gift.get("price") and not gift.get("goal"))
+BOX_GIFTS = tuple(key for key, gift in GIFTS.items() if not any(gift.get(k) for k in ("class", "price", "goal", "level")))
 GOAL_GIFTS = tuple(key for key, gift in GIFTS.items() if gift.get("goal"))
+LEVEL_GIFTS = tuple(key for key, gift in GIFTS.items() if gift.get("level"))
 WEAR_SLOTS = ("hat", "face", "sparkle")
+ROOM_SLOTS = WEAR_SLOTS + pixel_items.MORE_SLOTS     # what can be worn in the Hang out: code can only wear() the first three
 WEAR_KEYS = tuple(key for key, gift in GIFTS.items() if gift.get("slot") in WEAR_SLOTS)
 # A few friendly words a child might try first. They point at real things to wear.
 WEAR_ALIASES = {"hat": "party", "glasses": "shades", "sparkle": "goldspark", "sparkles": "goldspark"}
@@ -3286,6 +3290,7 @@ FURNITURE = {
     "dig_skull": {"name": "Dino skull", "price": 0, "dig": True, "toy": "admire"},
     "dig_egg": {"name": "Golden egg", "price": 0, "dig": True, "toy": "magic"},
 }
+FURNITURE.update(pixel_items.FURNITURE)
 # A piece that's out can be painted another colour (0 is how it came), flipped, and made
 # small, normal or big. It's free: it's still the same piece.
 FURN_PAINTS = 8
@@ -3329,6 +3334,8 @@ HOME_FLOORS = {"f_wood": {"name": "Wood floor", "price": 0}, "f_check": {"name":
                "f_stone": {"name": "Stone floor", "price": 0, "room": "r_basement"},
                "f_crystal": {"name": "Crystal floor", "price": 0, "room": "r_cave"},
                "f_starry": {"name": "Starry rug", "price": 0, "room": "r_wizard"}}
+HOME_WALLS.update(pixel_items.WALLS)
+HOME_FLOORS.update(pixel_items.FLOORS)
 # More rooms, bought in the shop. They join on in a row in the order they're bought, and
 # a pal walks from one to the next through an open doorway. Each kind comes with its own
 # walls and floor (the owner gets those to use anywhere) and something built in.
@@ -3452,7 +3459,7 @@ HOME_FRONT = 80            # first room: its outside door is on the left, so thi
 
 def home_free(item):
     """Whether everyone has this thing for a home from the start."""
-    return not item["price"] and not any(item.get(k) for k in ("prize", "room", "goal", "dig"))
+    return not item["price"] and not any(item.get(k) for k in ("prize", "room", "goal", "dig", "level", "set_prize"))
 
 
 def home_level(points):
@@ -3463,6 +3470,16 @@ def home_level(points):
 def home_prizes(level):
     """The keys of everything a home at this level has won."""
     return [key for key, item in {**FURNITURE, **HOME_WALLS, **HOME_FLOORS}.items() if 0 < item.get("prize", 0) <= level]
+
+
+def road_prizes(level):
+    """The keys of everything for a home that the ⭐ Level road has given a pal of this level."""
+    return [key for at, key in pixel_items.LEVEL_ROAD if at <= level and key not in GIFTS]
+
+
+def set_prizes(stuff):
+    """The keys of the big prizes for the 🧩 furniture sets that are all there in `stuff`."""
+    return [row["prize"] for row in pixel_items.SETS.values() if all(key in stuff for key in row["pieces"])]
 
 # Fishing at the beach: (picture, name, how often out of 100).
 FISH = {"minnow": ("🐟", "Little fish", 34), "stripy": ("🐠", "Stripy fish", 22), "shell": ("🐚", "Shell", 12), "boot": ("🥾", "Old boot", 10),

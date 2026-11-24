@@ -106,7 +106,9 @@ from urllib.parse import parse_qs, urlsplit
 import cake
 import cycles
 import pixel
+import pixel_bolt
 import pixel_grasp
+import pixel_items
 import pixel_power
 import planet
 import planet_farm
@@ -5911,7 +5913,7 @@ def pixel_entry(p):
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
                        ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
-                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("grasp", {}), ("power", {}), ("toy_code", {})):     # 🐾 everyone starts with one free egg
+                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("grasp", {}), ("power", {}), ("toy_code", {}), ("bolt", {}), ("shakes", {}), ("shake_count", 0)):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "designs" not in entry:      # 🖼️ kept drawings came later: start from the things this student drew and still has
         entry["designs"] = []
@@ -6131,6 +6133,200 @@ def room_tinker(p, spot, data):
     coins = pixel_pay(p, TINKER_COINS, play=False) if mine["coded"] <= TINKER_PAID else 0
     return {"ok": True, "ran": True, "charged": True, "bars": bars, "coins": coins,
             "message": f"⭐ It's your {TOY_WORDS[toy]} now! Everyone gets your version." + (f" +{coins} 🪙" if coins else "")
+                       + (" Some words are hidden: only words from 💬 Say can show." if hushed else "")}
+
+
+# ---- 🤖 Bolt, the lost robot, and 🤝 secret handshakes (pixel_bolt.py) ----------------------------
+def bolt_day():
+    return time.localtime(time.time()).tm_yday + time.localtime(time.time()).tm_year * 366
+
+
+def bolt_mine(entry):
+    """This student's Bolt. Each day it's lost again, until they find it."""
+    mine = entry["bolt"]
+    if mine.get("day") != bolt_day():
+        mine.update(day=bolt_day(), found=False, xp=mine.get("xp", 0), code=mine.get("code", ""))
+    return mine
+
+
+def bolt_row(entry):
+    mine = bolt_mine(entry)
+    return {"stage": pixel_bolt.stage(mine["xp"])} if mine["found"] else None
+
+
+def bolt_view(entry):
+    """Where this student's Bolt is hiding today, or that it's been found."""
+    mine = bolt_mine(entry)
+    at = pixel_bolt.stage(mine["xp"])
+    out = {"stage": at, "found": mine["found"], "xp": mine["xp"], "next": pixel_bolt.STAGES[at + 1] if at + 1 < len(pixel_bolt.STAGES) else None,
+           "name": pixel_bolt.STAGES[at][1], "from": pixel_bolt.STAGES[at][0]}
+    if not mine["found"]:
+        places = hang_places()
+        place = pixel_bolt.lost_place(bolt_day(), places)
+        x, y = pixel_bolt.SPOTS[place]
+        out["lost"] = {"place": place, "x": places.index(place) * pixel.PLACE_W + x, "y": y}
+    return out
+
+
+def code_miss(mine, message, answer, **more):
+    """A go that didn't charge: after a few, an answer to follow comes with it."""
+    mine["misses"] += 1
+    return dict(more, ok=True, message=message, answer=answer() if mine["misses"] >= pixel_power.ANSWER_AFTER else None)
+
+
+def code_charged(p, mine, kind, code, charge="tinker"):
+    """New code: it charges the battery, and pays a few coins for the first ones each day. (bars, coins)"""
+    mine["misses"] = 0
+    pixel_power.keep(mine, kind, code)
+    bars = power_charge(p, charge)
+    return bars, pixel_pay(p, TINKER_COINS, play=False) if mine["coded"] <= TINKER_PAID else 0
+
+
+def room_bolt(p, spot, data):
+    """find: this student's lost Bolt. poke: click one to see its code. look: open your own Bolt's code. Or code for it."""
+    entry, do, code, now = pixel_entry(p), data.get("do"), data.get("code"), time.time()
+    bolt = bolt_mine(entry)
+    if do == "find":
+        if bolt["found"] or spot["loc"]:
+            return {"error": "bad"}
+        lost = bolt_view(entry)["lost"]
+        bolt["found"] = True
+        spot["x"], spot["y"], spot["rest"] = max(8, lost["x"] - 26), lost["y"], None
+        spot["bolt"] = bolt_row(entry)
+        coins = pixel_pay(p, pixel_bolt.FOUND_COINS)
+        room_event("bolt", seat=spot["seat"], bolt=spot["bolt"], found=True, x=spot["x"], y=spot["y"])
+        pixel_save_soon()
+        return {"ok": True, "coins": coins, "view": bolt_view(entry)}
+    if do == "poke":
+        found = next(((pid, s) for pid, s in pixel_room["here"].items() if s["seat"] == data.get("seat")), None)
+        if not found or not found[1].get("bolt") or found[1]["loc"] != spot["loc"] or found[0] not in players:
+            return {"error": "bad"}
+        if now - found[1].get("bolted", 0) < pixel_bolt.POKE_GAP:
+            return {"error": "wait"}
+        found[1]["bolted"] = now
+        theirs = bolt_mine(pixel_entry(players[found[0]]))
+        steps, _ = pixel_bolt.run(theirs["code"] or pixel_bolt.starter(0), theirs["xp"])
+        room_event("bolt", seat=found[1]["seat"], bolt=found[1]["bolt"], steps=pixel_power.steps_for(steps, pixel_room["words"])[0])
+        return {"ok": True}
+    if not bolt["found"]:
+        return {"error": "bad"}
+    mine, lv = power_mine(entry), pixel_power.level(entry["solved"])
+    if code is None:
+        return {"ok": True, "code": bolt["code"] or pixel_bolt.starter(lv), "loops": lv, "chips": pixel_bolt.chips(bolt["xp"])}
+    if not isinstance(code, str) or len(code) > pixel_power.CODE_MAX:
+        return {"error": "That code is too long for Bolt."}
+    if pixel_bolt.MARK in code:
+        return {"error": "Bolt can't read that."}
+    if now - spot.get("tinkered", 0) < pixel_power.TINKER_GAP:
+        return {"error": "One moment..."}
+    spot["tinkered"] = now
+    steps, error = pixel_bolt.run(code, bolt["xp"])
+    steps, hushed = pixel_power.steps_for(steps, pixel_room["words"])
+
+    def answer():
+        return pixel_power.answer(mine, "bolt", lv, "beep()")
+    if error:
+        return code_miss(mine, "🐞 " + error, answer, ran=False)
+    if not steps:
+        return code_miss(mine, "Only words from 💬 Say can show. Try  say(\"Hello!\")" if hushed else "Nothing happens yet. Add  beep()", answer, ran=False)
+    bolt["code"], spot["bolted"] = code, now
+    was = pixel_bolt.stage(bolt["xp"])
+    why = "Change a number or a word, or add a line." if pixel_power.same(code, "bolt") in (pixel_power.same(pixel_bolt.starter(n), "bolt") for n in (0, 1)) \
+        else pixel_power.charges(mine, "bolt", code)
+    if not why:
+        bolt["xp"] += 1
+    spot["bolt"] = bolt_row(entry)
+    room_event("bolt", seat=spot["seat"], bolt=spot["bolt"], steps=steps, grew=spot["bolt"]["stage"] > was)
+    pixel_save_soon()
+    if why:
+        return code_miss(mine, f"Bolt did it! {why}", answer, ran=True, charged=False)
+    bars, coins = code_charged(p, mine, "bolt", code)
+    view = bolt_view(entry)
+    if view["stage"] > was:
+        pixel_feed_add(f"🤖 {hang_name(p)}'s robot grew into {view['name']}!")
+    return {"ok": True, "ran": True, "charged": True, "bars": bars, "coins": coins, "view": view, "grew": view["stage"] > was,
+            "power": pixel_bolt.STAGES[view["stage"]][2], "chips": pixel_bolt.chips(bolt["xp"]),
+            "message": "⭐ Bolt learned it!" + (f" +{coins} 🪙" if coins else "")
+                       + (" Some words are hidden: only words from 💬 Say can show." if hushed else "")}
+
+
+def shake_steps(p, other_id):
+    """This student's half of the handshake with that friend, or None."""
+    code = pixel_entry(p)["shakes"].get(other_id)
+    if not code:
+        return None
+    return pixel_power.steps_for(pixel_bolt.shake_run(code)[0], pixel_room["words"])[0][:pixel_bolt.SHAKE_STEPS] or None
+
+
+def shake_of(a, b):
+    """Both halves of the handshake two students have. A half that isn't there yet is None."""
+    return shake_steps(a, b["id"]), shake_steps(b, a["id"])
+
+
+def room_shake(p, spot, data):
+    """Opens your half of the secret handshake with a friend, or saves a new one."""
+    code, now = data.get("code"), time.time()
+    found = next(((pid, s) for pid, s in pixel_room["here"].items() if s["seat"] == data.get("seat")), None)
+    if not found or found[1] is spot or found[0] not in players:
+        return {"error": "Your friend has left the Hang out."}
+    other, q = found[1], players[found[0]]
+    entry, theirs, name = pixel_entry(p), pixel_entry(q), other["name"]
+    if name not in entry["friends"]:
+        return {"error": f"High-five {name} first!"}
+    mine, lv = power_mine(entry), pixel_power.level(entry["solved"])
+    if code is None:
+        return {"ok": True, "code": entry["shakes"].get(q["id"]) or pixel_bolt.SHAKE_STARTER, "loops": lv, "chips": list(pixel_bolt.SHAKE_CHIPS),
+                "name": name, "theirs": theirs["shakes"].get(p["id"]) if shake_steps(q, p["id"]) else None, "mine": q["id"] in entry["shakes"]}
+    if not isinstance(code, str) or len(code) > pixel_power.CODE_MAX:
+        return {"error": "That code is too long for a handshake."}
+    if now - spot.get("tinkered", 0) < pixel_power.TINKER_GAP:
+        return {"error": "One moment..."}
+    spot["tinkered"] = now
+    steps, error = pixel_bolt.shake_run(code)
+    steps, hushed = pixel_power.steps_for(steps, pixel_room["words"])
+
+    def answer():
+        return pixel_power.answer(mine, "shake", lv, "jump()", pixel_bolt.SHAKE_CHIPS)
+    if error:
+        return code_miss(mine, "🐞 " + error, answer, ran=False)
+    if not steps:
+        return code_miss(mine, "Only words from 💬 Say can show. Try  say(\"Wow!\")" if hushed else "Nothing happens yet. Add  jump()", answer, ran=False)
+    if pixel_power.same(code, "shake") == pixel_power.same(pixel_bolt.SHAKE_STARTER, "shake"):
+        room_event("shake", seat=spot["seat"], other=None, steps=steps)
+        return code_miss(mine, "It works! Now change it, so it's yours.", answer, ran=True, charged=False)
+    first = not all(shake_of(p, q))
+    entry["shakes"].pop(q["id"], None)
+    entry["shakes"][q["id"]] = code
+    for old in list(entry["shakes"])[:-pixel_bolt.SHAKES_KEPT]:
+        del entry["shakes"][old]
+    a, b = shake_of(p, q)
+    done = bool(a and b)
+    together = spot["loc"] == other["loc"]
+    if done and together:
+        room_high_five(p, spot, other["seat"], again=True)
+    elif together:
+        room_event("shake", seat=spot["seat"], other=other["seat"], steps=a)
+    pixel_save_soon()
+    why = pixel_power.charges(mine, "shake", code)
+    won = []
+    if done and first and q["id"] not in entry.get("shaken", []):
+        for kid, friend in ((p, q), (q, p)):
+            pixel_entry(kid).setdefault("shaken", []).append(friend["id"])
+            pixel_entry(kid)["shake_count"] += 1
+            pixel_pay(kid, pixel_bolt.SHAKE_COINS, play=False)
+        power_charge(q, "code")
+        pixel_feed_add(f"🤝 {hang_name(p)} and {hang_name(q)} made a secret handshake!")
+        pixel_power.keep(mine, "shake", code)
+        mine["misses"] = 0
+        bars, won = power_charge(p, "code"), [pixel_bolt.SHAKE_COINS]
+        room_event("shakedone", seat=spot["seat"], other=other["seat"], coins=pixel_bolt.SHAKE_COINS)
+    elif why:
+        return code_miss(mine, f"It works! {why}", answer, ran=True, charged=False)
+    else:
+        bars, _ = code_charged(p, mine, "shake", code)
+    return {"ok": True, "ran": True, "charged": True, "bars": bars, "done": done,
+            "message": (f"🤝 You have a secret handshake! +{won[0]} 🪙 each" if won else "🤝 New handshake! High-five to see it." if done
+                        else f"⭐ Saved! Now {name} adds a part.")
                        + (" Some words are hidden: only words from 💬 Say can show." if hushed else "")}
 
 
@@ -7121,13 +7317,35 @@ def pixel_progress(entry):
     """The counts that goal gifts are waiting on."""
     return {"gems": len(entry["found"]), "fish": len(entry["fish"]), "friends": len(entry["friends"]),
             "stars": pixel_stars(entry), "rounds": sum(entry.get("play_rounds", {}).values()), "chests": entry["chest_count"],
-            "presents": entry["present_count"], "snowballs": entry["snowballs"], "pets": len({pet["kind"] for pet in entry["pets"]})}
+            "presents": entry["present_count"], "snowballs": entry["snowballs"], "pets": len({pet["kind"] for pet in entry["pets"]}),
+            # 🏅 and what coding wins (pixel_items.CODE_GOALS). Lines are only looked up here, never saved: pixel_record does that.
+            "lines": entry["lines"] if "lines" in entry else pixel_lines(dict(entry)), "memory": entry.get("memory", 0),
+            "remixed": sum(k in pixel.LEVEL_BY_KEY for k in entry["remixed"]), "fixed": sum(k in pixel.LEVEL_BY_KEY for k in entry["fixed"]),
+            "mastered": sum(pixel_mastered(entry, k) for k in entry["remixed"] if k in pixel.LEVEL_BY_KEY),
+            "bolt": entry["bolt"].get("xp", 0), "shakes": entry["shake_count"]}
 
 
 def pixel_owned(entry):
     have = pixel_progress(entry)
     return (list(entry["gifts"]) + [r["key"] for r in hang_earned() if r["kind"] == "gift"]
-            + [k for k in pixel.GOAL_GIFTS if have[pixel.GIFTS[k]["goal"][0]] >= pixel.GIFTS[k]["goal"][1]])
+            + [k for k in pixel.GOAL_GIFTS if have[pixel.GIFTS[k]["goal"][0]] >= pixel.GIFTS[k]["goal"][1]]
+            + [k for k in pixel.LEVEL_GIFTS if pixel.pal_level(entry["earned"])[0] >= pixel.GIFTS[k]["level"]])
+
+
+def pixel_prizes(p):
+    """Hands over the things for a home that the ⭐ Level road and the 🧩 furniture sets have won.
+    Returns the keys that are new."""
+    entry = pixel_entry(p)
+    won = pixel.road_prizes(pixel.pal_level(entry["earned"])[0]) + pixel.set_prizes(entry["stuff"])
+    new = [key for key in won if key not in entry["stuff"]]
+    if new:
+        entry["stuff"] += new
+        for key in new:
+            if pixel.FURNITURE.get(key, {}).get("set_prize"):
+                row = pixel_items.SETS[pixel.FURNITURE[key]["set_prize"]]
+                pixel_feed_add(f"{row['icon']} {hang_name(p)} finished the {row['name']} set and won a {pixel.FURNITURE[key]['name'].lower()}!")
+        pixel_save_soon()
+    return new
 
 
 def pixel_bought_anything(entry):
@@ -7150,6 +7368,7 @@ def pixel_shop_nudge(entry):
 def pixel_state(p):
     entry = pixel_entry(p)
     party_eggs_sync(entry)
+    pixel_prizes(p)
     pixel_day_touch(p)
     frontier = pixel_frontier(entry)
     return {"you": {"name": p["name"]}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry),
@@ -7189,6 +7408,7 @@ def pixel_state(p):
                      "designs": entry["designs"], "copy_price": pixel.MADE_COPY_PRICE,
                      "market_prices": pixel.MARKET_PRICES, "market_each": pixel.MARKET_EACH,
                      "market_min": pixel.MARKET_MIN, "market_max": pixel.MARKET_MAX,
+                     "road": pixel_items.LEVEL_ROAD, "sets": {key: dict(row, pieces=list(row["pieces"])) for key, row in pixel_items.SETS.items()}, "code_goals": pixel_items.CODE_GOALS,
                      "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry),
                      "pets": entry["pets"], "pet_out": entry["pet_out"], "eggs": entry["eggs"], "pet_kinds": pixel.PETS,
                      "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM,
@@ -7291,6 +7511,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     eased = pixel.ease_clean(steps, eased)
     old = entry["solved"].get(key, [False] * 3)
     was_mastered = pixel_mastered(entry, key)
+    had_prizes = set(pixel_owned(entry))
     entry["solved"][key] = [a or b for a, b in zip(old, out["stars"])]
     entry["code"][key] = code
     if entry["last_error"] and not out["error"]:      # 🐞 an error, then code that runs: a bug squashed, for the recap
@@ -7425,6 +7646,16 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     coins = pixel_pay(p, pay, play=False)
     if gained:
         day_job(p, "star")
+    # 🔓 What this run won: 🏅 coding prizes and the ⭐ Level road, for the win card.
+    won = [k for k in pixel_owned(entry) if k not in had_prizes and (pixel.GIFTS[k].get("goal") or pixel.GIFTS[k].get("level"))]
+    for k in won:
+        if pixel.GIFTS[k].get("goal") and pixel.GIFTS[k]["goal"][0] in pixel_items.CODE_GOALS:
+            pixel_feed_add(f"🏅 {p['name']} unlocked the {pixel.GIFTS[k]['name']} by coding!")
+    won += pixel_prizes(p)
+    if won:
+        rewards["unlocked"], rewards["gifts"], rewards["stuff"] = won, pixel_owned(entry), entry["stuff"]
+    if first or remixed or fixed or mastered or gained:
+        rewards["progress"] = pixel_progress(entry)
     return dict(rewards, gained=gained, badges=earned, coins=coins)
 
 
@@ -7710,7 +7941,7 @@ def hang_name(p):
 def room_row(spot):
     return ({k: spot[k] for k in ("seat", "name", "x", "y", "mood", "rest", "pal", "buddies", "wear", "prop")}
             | {"hid": bool(spot.get("hid")), "wear_art": spot.get("wear_art", {}), "crown": bool(spot.get("crown")),
-               "hold": spot.get("hold"), "pet": spot.get("pet"), "lv": spot.get("lv", 1), "sleepy": bool(spot.get("sleepy"))})
+               "hold": spot.get("hold"), "pet": spot.get("pet"), "lv": spot.get("lv", 1), "sleepy": bool(spot.get("sleepy")), "bolt": spot.get("bolt")})
 
 
 def wear_art(entry):
@@ -8970,7 +9201,7 @@ DOING = {"wave": "👋 Waving", "dance": "💃 Dancing", "jump": "🦘 Jumping",
          "say": "💬 Talking", "fx": "✨ Making a party", "toy": "🎈 Playing", "fish": "🎣 Fishing", "mymove": "🌟 Doing their My Move",
          "perform": "🎤 Doing their show",
          "buy": "🛍️ Shopping", "wish": "🛍️ Shopping", "dig": "⛏️ Digging for treasure", "secret": "🗝️ At a secret door", "goal": "🎯 Home goals", "furnish": "🛋️ Decorating", "unfurnish": "🛋️ Decorating", "style": "🛋️ Decorating", "look": "🎨 Painting the walls",
-         "place": "🖼️ Showing a drawing", "find": "💎 Found a gem!", "five": "🙌 High-fiving", "walk": "🚶 Exploring", "go": "🚶 Exploring",
+         "place": "🖼️ Showing a drawing", "find": "💎 Found a gem!", "five": "🙌 High-fiving", "bolt": "🤖 With Bolt", "shake": "🤝 Making a handshake", "walk": "🚶 Exploring", "go": "🚶 Exploring",
          "catch": "🌠 Catching stars", "home": "🚪 Moving house to house", "chest": "🧰 Coding a chest open",
          "wedding": "💒 At a wedding", "wedding_pick": "💒 At a wedding", "birthday": "🎂 At a birthday party"}
 DOING_FOR = 20             # seconds a tap still counts as what they're doing
@@ -9128,10 +9359,11 @@ def room_view(p, after, watch=0):
                                and q["pixel"]["day_jobs"].get("paid"))
     if p:
         entry = pixel_entry(p)
+        pixel_prizes(p)
         out.update(coins=entry["coins"], play_left=pixel_play_cap(entry) - pixel_play_today(entry),
                    owned=pixel_owned(entry), progress=pixel_progress(entry), jobs=day_jobs_view(entry),
                    stuff=entry["stuff"], news=int(entry.get("news", 0) >= pixel.NEWS), shop_nudge=pixel_shop_nudge(entry),
-                   lv=pixel_level_view(entry), power=power_view(p))
+                   lv=pixel_level_view(entry), power=power_view(p), bolt=bolt_view(entry))
         if entry["paint_news"]:
             out["paint_news"] = entry["paint_news"]
         if entry["market_news"]:
@@ -9405,8 +9637,11 @@ def room_buy(p, key):
         grew = home_grow(p)
     if item.get("dream"):
         pixel_feed_add(f"🌟 {hang_name(p)} saved up for a {item['name'].lower()}!")
+    won = [k for k in pixel_prizes(p) if pixel.FURNITURE.get(k, {}).get("set_prize")]     # 🧩 that was the last piece of a set
     pixel_save_soon()
     out = {"ok": True, "coins": entry["coins"], "gifts": pixel_owned(entry), "stuff": entry["stuff"]}
+    if won:
+        out["set_won"] = {"key": won[0], "name": pixel.FURNITURE[won[0]]["name"], "set": pixel_items.SETS[pixel.FURNITURE[won[0]]["set_prize"]]["name"]}
     return dict(out, grew=grew) if grew else out
 
 
@@ -9583,13 +9818,13 @@ def pixel_big_show(data):
     return {"ok": True, "name": p["name"], "steps": len(steps)}
 
 
-def room_high_five(p, spot, other_seat):
+def room_high_five(p, spot, other_seat, again=False):
     """Your pal goes over and high-fives theirs. A first high-five is a new friend for both."""
     room, now = pixel_room, time.time()
     found = next(((pid, s) for pid, s in room["here"].items() if s["seat"] == other_seat), None)
     if not found or found[1] is spot or found[1]["loc"] != spot["loc"]:
         return {"error": "bad"}
-    if now - spot.get("fived", 0) < FIVE_GAP:
+    if now - spot.get("fived", 0) < FIVE_GAP and not again:
         return {"error": "wait"}
     spot["fived"] = now
     other = found[1]
@@ -9606,7 +9841,9 @@ def room_high_five(p, spot, other_seat):
         fresh.append(row["seat"])
         if len(pixel_entry(me)["friends"]) >= FIVES_FOR_BADGE:
             pixel_badge(me, "fives", earned if me is p else None)
-    room_event("five", seat=spot["seat"], other=other["seat"], x=spot["x"], y=spot["y"], fresh=fresh)
+    halves = shake_of(p, players[found[0]]) if found[0] in players else (None, None)      # 🤝 their secret handshake
+    room_event("five", seat=spot["seat"], other=other["seat"], x=spot["x"], y=spot["y"], fresh=fresh,
+               parts=[seat for seat, half in zip((spot["seat"], other["seat"]), halves) if half], **({"shake": halves} if all(halves) else {}))
     day_job(p, "five", who=other["real"])
     pixel_save_soon()
     return {"ok": True, "badges": earned, "friends": pixel_entry(p)["friends"]}
@@ -10010,7 +10247,7 @@ def room_wear(p, spot, slot, item):
         return {"error": "bad"}
     gift = pixel.GIFTS.get(item)
     own = next((w for w in entry["mywear"] if w["key"] == item), None)
-    if slot not in pixel.WEAR_SLOTS or (item is not None and not (gift and gift["slot"] == slot and item in pixel_owned(entry))
+    if slot not in pixel.ROOM_SLOTS or (item is not None and not (gift and gift["slot"] == slot and item in pixel_owned(entry))
                                         and not (own and own["slot"] == slot)):
         return {"error": "bad"}
     if own and own.get("sale"):
@@ -11626,10 +11863,12 @@ def room_do(p, data):
                 "mood": None, "rest": None, "seen": time.time(), "pal": room_compact(pixel_pal(entry)), "buddies": room_buddies(entry), "wear": dict(entry["wear"]),
                 "wear_art": wear_art(entry), "hold": hold_art(entry), "loc": 0, "prop": False, "hid": bool(entry.get("hide_name")),
                 "crown": bool(entry.get("birthday_crown_day") == pixel_day_name()), "pet": pet_row(entry),
-                "lv": pixel.pal_level(entry["earned"])[0], "power_at": time.time()}
+                "lv": pixel.pal_level(entry["earned"])[0], "power_at": time.time(), "bolt": bolt_row(entry)}
             power_touch(p)
             room_event("join", loc=0, member=room_row(spot))
         return {"ok": True, "you": spot["seat"]}
+    if not spot and what == "wear":      # 🔓 put on from the card for something just won, without being in the Hang out
+        return room_wear(p, None, data.get("slot"), data.get("item"))
     if not spot:
         return {"error": "join"}
     spot["seen"] = time.time()
@@ -11663,7 +11902,7 @@ def room_do(p, data):
             allowed = dressing and what in ("wear", "say", "move", "feel", "fx", "clap", "hidename")
             if what != "leave" and not allowed and not (game["kind"] in STILL_GAMES and what in ("clap", "say")):     # players can cheer each other on
                 return {"error": "You're in a game! Play it, or press Leave game in Games to do this."}
-    if what in ("five", "give") and game and game["phase"] in ("hiding", "playing") and data.get("seat") in game["joined"]:
+    if what in ("five", "give", "shake") and game and game["phase"] in ("hiding", "playing") and data.get("seat") in game["joined"]:
         return {"error": "Your friend is playing a game right now."}
     if what == "leave":
         room_leave(p["id"])
@@ -11764,6 +12003,10 @@ def room_do(p, data):
         return room_find(p, spot, data.get("key"))
     elif what == "tinker":
         return room_tinker(p, spot, data)
+    elif what == "bolt":
+        return room_bolt(p, spot, data)
+    elif what == "shake":
+        return room_shake(p, spot, data)
     elif what == "chest":
         return room_chest(p, spot, data)
     elif what == "present":
@@ -13186,6 +13429,7 @@ PAGES = {
     "/pixel/teacher": ("pixel_teacher.html", "text/html; charset=utf-8"),
     "/pixel/show": ("pixel_show.html", "text/html; charset=utf-8"),
     "/pixel/art.js": ("pixel_art.js", "text/javascript; charset=utf-8"),
+    "/pixel/items.js": ("pixel_items.js", "text/javascript; charset=utf-8"),
     "/pixel/rig.js": ("pixel_rig.js", "text/javascript; charset=utf-8"),
     "/pixel/stage.js": ("pixel_stage.js", "text/javascript; charset=utf-8"),
     "/pixel/gallery.js": ("pixel_gallery.js", "text/javascript; charset=utf-8"),
@@ -13196,8 +13440,10 @@ PAGES = {
     "/pixel/room.js": ("pixel_room.js", "text/javascript; charset=utf-8"),
     "/pixel/make.js": ("pixel_make.js", "text/javascript; charset=utf-8"),
     "/pixel/pets.js": ("pixel_pets.js", "text/javascript; charset=utf-8"),
+    "/pixel/prizes.js": ("pixel_prizes.js", "text/javascript; charset=utf-8"),
     "/pixel/grasp.js": ("pixel_grasp.js", "text/javascript; charset=utf-8"),
     "/pixel/joy.js": ("pixel_joy.js", "text/javascript; charset=utf-8"),
+    "/pixel/bolt.js": ("pixel_bolt.js", "text/javascript; charset=utf-8"),
     "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
     "/pixel/page.js": ("pixel_page.js", "text/javascript; charset=utf-8"),

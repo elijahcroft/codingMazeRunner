@@ -2212,9 +2212,21 @@ const PalHang = (() => {
       twinkle(g, x + 7, t - 18, 2.6, "#ffffff"); twinkle(g, x - 8, t - 4, 1.6, "#fff6c8");
     },
   };
+  // 🧩 More furniture, walls and floors, painted with the same brushes (pixel_items.js).
+  const BRUSHES = {oval, box, shape, line, glow, twinkle, heart};
+  const NEW_WALLS = PalItems.WALL_ART(BRUSHES), NEW_FLOORS = PalItems.FLOOR_ART(BRUSHES);
+  Object.assign(FURNITURE_ART, PalItems.FURNITURE(BRUSHES));
+  Object.assign(WALLS, PalItems.WALLS);
+  Object.assign(FLOORS, PalItems.FLOORS);
   function homeWall(g, wall) {
     const [colour, stripe] = WALLS[wall] || WALLS.w_cream;
     g.fillStyle = colour; g.fillRect(0, 0, W, FLOOR_TOP);
+    if (NEW_WALLS[wall]) {
+      g.save(); g.beginPath(); g.rect(0, 0, W, FLOOR_TOP); g.clip();
+      NEW_WALLS[wall](g, W, FLOOR_TOP, starX, starY);
+      g.restore();
+      return;
+    }
     if (wall === "w_sky") {
       const fill = g.createLinearGradient(0, 0, 0, FLOOR_TOP);
       fill.addColorStop(0, "#8fd0ee"); fill.addColorStop(1, "#e6f6ee");
@@ -2295,7 +2307,8 @@ const PalHang = (() => {
   function homeFloor(g, floor) {
     const plank = colour => { for (let r = 0; r < 5; r++) { line(g, [[0, ROOM_FLOOR + r * 14], [W, ROOM_FLOOR + r * 14]], colour, .8); for (let c = 0; c < 6; c++) line(g, [[c * 60 + r % 2 * 30, ROOM_FLOOR + r * 14], [c * 60 + r % 2 * 30, ROOM_FLOOR + r * 14 + 14]], colour, .8); } };
     g.fillStyle = FLOORS[floor] || FLOORS.f_wood; g.fillRect(0, ROOM_FLOOR, W, H - ROOM_FLOOR);
-    if (floor === "f_check") { for (let r = 0; r < 5; r++) for (let c = 0; c < 20; c++) if ((r + c) % 2) box(g, c * 16, ROOM_FLOOR + r * 14, 16, 14, 0, "#ffc9dc"); }
+    if (NEW_FLOORS[floor]) NEW_FLOORS[floor](g, W, ROOM_FLOOR, H, starX, starY);
+    else if (floor === "f_check") { for (let r = 0; r < 5; r++) for (let c = 0; c < 20; c++) if ((r + c) % 2) box(g, c * 16, ROOM_FLOOR + r * 14, 16, 14, 0, "#ffc9dc"); }
     else if (floor === "f_grass") { patches(g, "#b6df9f", ROOM_FLOOR + 6); flowers(g, ROOM_FLOOR + 10, ["#ff9fb5", "#fff0a8", "#c7b4f0"], 10); }
     else if (floor === "f_cloud") { for (let i = 0; i < 12; i++) cloud(g, (i * 67 + 21) % W, ROOM_FLOOR + 10 + (i * 23) % 56, .8, "#ffffff"); }
     else if (floor === "f_carpet") { for (let r = 0; r < 6; r++) for (let c = 0; c < 16; c++) oval(g, c * 20 + r % 2 * 10 + 5, ROOM_FLOOR + 6 + r * 11, 1.6, 1.2, "#cdbcf2"); }
@@ -2577,8 +2590,31 @@ const PalHang = (() => {
     g.save(); g.translate(x, y); g.scale(item.flip ? -s : s, s);
     if (item.paint) g.filter = PAINTS[item.paint] || "none";
     if (art) g.drawImage(art, -Math.round(art.width / 2), -art.height);
-    else FURNITURE_ART[item.key](g, 0, 0);
+    else FURNITURE_ART[item.key](g, 0, 0, item.p || 0);
     g.restore();
+  }
+  // A piece that moves isn't painted into its room: each of its pictures is made once and kept, and
+  // the one for right now goes on top, with the pieces standing in front of it on top of that.
+  const MOVING = new Set(PalItems.MOVING), moves = item => MOVING.has(item.key) && !item.onwall && !item.art;
+  const pieceArt = new Map(), PIECE_PAD = 4;
+  function pieceFrame(item, frame) {
+    const far = Math.round(PalStage.scaleAt(item.y) * 50) / 50, size = sizeOf(item) * far;
+    const key = [item.key, item.art ? JSON.stringify(item.art) : "", item.paint || 0, item.flip ? 1 : 0, size, frame].join("|");
+    if (!pieceArt.has(key)) {
+      if (pieceArt.size > 400) pieceArt.clear();
+      const half = Math.ceil(50 * size) + PIECE_PAD, tall = Math.ceil(104 * size) + PIECE_PAD;
+      pieceArt.set(key, {half, tall, cv: crisp(half * 2, tall + 12, ink => drawPiece(ink, Object.assign({}, item, {p: frame / PalItems.FRAMES}), half, tall, far))});
+    }
+    return pieceArt.get(key);
+  }
+  function movingPieces(g, home, slot, left, now, calm) {
+    const items = roomItems(home, slot).filter(item => !item.coded && !item.onwall && !item.pic).sort((a, b) => a.y - b.y);
+    const first = items.findIndex(moves);
+    if (first < 0) return;
+    for (const item of items.slice(first)) {
+      const frame = moves(item) && !calm ? Math.floor(now / 130 + item.x) % PalItems.FRAMES : 0, art = pieceFrame(item, frame);
+      g.drawImage(art.cv, Math.round(left + item.x) - art.half, Math.round(seatFeet(item.y)) - art.tall);
+    }
   }
   // ---- The house plan: each room has a spot, [column, floor] (pixel.py HOUSE_W) -----------
   const slotOf = room => room.at ? (room.at[1] < 0 ? HOUSE_H - 1 - room.at[1] : room.at[1]) * HOUSE_W + room.at[0] : 0;
@@ -2678,7 +2714,7 @@ const PalHang = (() => {
     if (below >= 0) stairsDown(g, stairsX(floor - 1), ladderRoom(room) && ladderRoom(rooms[below]));
     // Normal size sits beside a pal, and like a pal it's smaller at the back.
     // A ✏️ home thing with 💻 code isn't painted in: it stands in the room on its own, to move when it's clicked.
-    for (const item of roomItems(home, slot).sort((a, b) => a.y - b.y)) if (!item.coded && !item.onwall) drawPiece(g, item, item.x, seatFeet(item.y), PalStage.scaleAt(item.y));
+    for (const item of roomItems(home, slot).sort((a, b) => a.y - b.y)) if (!item.coded && !item.onwall && !moves(item)) drawPiece(g, item, item.x, seatFeet(item.y), PalStage.scaleAt(item.y));
   }
   const HUNG = 34;     // the most a thing on the wall is across or tall
   function hungPiece(g, item) {
@@ -3549,6 +3585,7 @@ const PalHang = (() => {
       if (inside) {
         // 1. A home: each room is one picture, behind everything.
         for (const i of showing) lo.drawImage(artFor(places[i], state.home, i), i * W - cam, 0);
+        for (const i of showing) if (places[i]) movingPieces(lo, state.home || {}, i, i * W - cam, now, calm);
       } else {
         // 1. Far away, the sky and hills slide past slowly; then the ground, at the pals' own
         // pace. Each place fades into the next. It only changes when the camera moves, so the

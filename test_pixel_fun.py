@@ -125,7 +125,8 @@ class Coins(Fun):
         self.assertNotIn("gemcrown", self.view(self.ben)["owned"])
 
     def test_every_goal_can_be_reached(self):
-        most = {"gems": len(pixel.HANG_FINDS), "fish": len(pixel.FISH), "stars": 3 * len(pixel.LEVELS), "friends": 30, "rounds": 999, "chests": 999, "presents": 999, "snowballs": 999, "pets": len(pixel.PETS)}
+        most = {"gems": len(pixel.HANG_FINDS), "fish": len(pixel.FISH), "stars": 3 * len(pixel.LEVELS), "friends": 30, "rounds": 999, "chests": 999, "presents": 999, "snowballs": 999, "pets": len(pixel.PETS),
+                "lines": 205, "memory": 36, "remixed": len(pixel.LEVELS), "fixed": sum(bool(lv["fix"]) for lv in pixel.LEVELS), "mastered": len(pixel.LEVELS), "bolt": 999, "shakes": 30}
         for key in pixel.GOAL_GIFTS:
             what, n = pixel.GIFTS[key]["goal"]
             self.assertLessEqual(n, most[what], key)

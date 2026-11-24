@@ -24,10 +24,11 @@ function powerSaw(out) {
   if (out && out.sleepy) powerCard();
 }
 function powerCard() {
-  if (roomPane === "tinker" || roomPane === "chest") return;
+  if (roomPane === "tinker" || roomPane === "chest" || codePane()) return;
   const el = $("powerCard"), next = nextCoding(), sleepy = power && power.sleepy;
   el.innerHTML = `<h3>${sleepy ? "😴 Your pal is sleepy" : "🔋 Pal power"}</h3><p>${sleepy ? "Code something to wake it up!" : "Coding fills the battery."}</p><div class="power-row">
     <button type="button" data-power="toy">🔧 Change a toy's code</button>
+    ${S.hang.bolt ? `<button type="button" data-power="bolt">🤖 ${S.hang.bolt.found ? "Code Bolt" : `Find Bolt (${esc(placeWord(S.hang.bolt.lost && S.hang.bolt.lost.place))})`}</button>` : ""}
     <button type="button" data-power="chest">🧰 Code a chest open</button>
     ${next && !next.free ? `<button type="button" data-power="mission">💻 ${next.fix ? "Fix it" : next.turn ? "Your turn" : "Mission"}: ${esc(next.name)} (fills it up)</button>` : ""}
     <button type="button" class="later" data-power="later">Not now</button></div>`;
@@ -41,6 +42,7 @@ $("powerCard").addEventListener("click", async e => {
   const what = b.dataset.power;
   if (what === "mission") { goCode(); return; }
   if (what === "later") return;
+  if (what === "bolt") { if (S.hang.bolt.found) openBot("bolt"); else findBolt(); return; }
   if (atHome()) {            // the toys and the chests are outside
     await goHome("out");
     for (let i = 0; i < 20 && atHome(); i++) await new Promise(r => setTimeout(r, 200));

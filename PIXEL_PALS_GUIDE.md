@@ -4,6 +4,44 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: 🤖 Bolt the lost robot and 🤝 secret handshakes (Nov 23)
+
+Two more things in the Hang out that students code. There is nothing to switch on.
+
+| What | How students find it | What they code |
+|---|---|---|
+| 🤖 **Bolt** | It hides in a different place each day, with a **!** over it. 🔋 and 🐾 Pets can walk them to it. Finding it pays 🪙 5 | Bolt follows them and does their code. Friends can click it to see. Every **new** thing they code makes it grow |
+| 🤝 **Secret handshake** | After a high-five, a yellow button offers one | Each friend codes one part. From then on their high-fives play both. The first time pays 🪙 10 each |
+
+- **Bolt grows 6 times** (after 2, 5, 9, 14, 20 and 30 new things). Each time it looks different and gets a new command: `lights()`, `fly()`, `bubbles()`, `fireworks()`, `rainbow()`, `galaxy()`. It keeps its code and its size for next time.
+- **They charge the 🔋 battery** like a toy's code does. A finished handshake charges both students more. A sleepy pal can do both.
+- The same code again adds nothing, and only changing numbers counts twice a day. The starter code has to be changed.
+- After 2 misses, an answer to copy shows. Any code that runs counts.
+- `say()` follows your typing rule. A handshake is only offered to friends who have high-fived, and an offer left alone twice isn't made again that visit.
+- 🏅 Coding Bolt and making handshakes win a robot antenna, a hover plate to ride, a high-five hat and friendship sparkles (🏆 Unlock).
+- A level up or prize wheel now waits while a student is in the middle of coding in the Hang out.
+
+## New: 🛹 rides, 🏆 Unlock and 🧩 furniture sets (Nov 23)
+
+Over 130 new things to work for. Students see a one-time **✨ New in Pixel Pals!** card. There is nothing to switch on.
+
+| What | Where students find it | How it's got |
+|---|---|---|
+| 🏆 **Unlock** | A new button in the Hang out. Everything there is to win is in one place, with how close they are | It's the place to send a student who asks "what do I do now?" |
+| 🛹 **Rides** (23) | 🛍️ Shop → 🛹 Rides & wings. The pal rides a skateboard, a shark, a T-rex, a dragon... and gets about faster | 12 to buy (🪙 60 to 500), 5 on the Level road, 6 only by coding |
+| 🪽 **Wings, capes and packs** (22) | The same shop tab. They flap and sway | 11 to buy (🪙 40 to 350), the rest by levels, coding, pets and chests |
+| ⭐ **Level road** | Top of 🏆 Unlock, and on the LEVEL UP card | 19 prizes from level 2 to level 30. Coins earned fill the level; spending never empties it |
+| 🏅 **Won by coding** | 🏆 Unlock. They can't be bought | Lines of code, 🧠 lines from memory, 🎨 Your turns, 🐞 Fix its, 💎 mastered missions and ⭐ stars. "Fix 3 bugs" wins a ladybug to ride |
+| 🧩 **Furniture sets** (9 sets) | 🏆 Unlock, and the 🛍️ Shop | Buy all 5 things in a set (🪙 205 to 360 in all) and win a big one that moves, like a kraken or a mega robot |
+| 🌟 **Dream buys that move** (4) | 🛍️ Shop → 🛋️ Furniture, at the bottom | Rainbow waterfall, Ferris wheel, Ice castle, Black hole (🪙 400 to 800) |
+| 🧢 More to wear (37), 🎨 walls and floors (13) | 🛍️ Shop, 🧢 Me | Bought, or on the Level road, or by coding |
+
+- Pressing a ride or wings in the Shop shows it on their own pal for 5 seconds, before they buy it.
+- A ride waits while the pal sits, naps or plays a game, so games stay fair.
+- Students with levels already get everything on the road up to their level straight away.
+- `wear()` in code still takes hats, faces and sparkles only. 🌿 Calm stops the flapping, bobbing and moving furniture.
+- Prices and goals are in `pixel_items.py`.
+
 ## New: 🔋 Pal power and 🔧 toy code (Nov 23)
 
 The Hang out runs on a battery, and only coding charges it. It starts full each day, at **Normal (15 min)**.
