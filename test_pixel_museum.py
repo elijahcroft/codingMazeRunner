@@ -81,7 +81,7 @@ class Unlocking(Museum):
         self.assertNotIn(pixel.MUSEUM, server.hang_places())
         self.assertEqual(server.hang_view()["next"], "🏛️ Museum")
         server.hang_fill(pixel.party_goal(meter["level"]))
-        self.assertEqual(server.hang_places()[-1], pixel.MUSEUM)
+        self.assertIn(pixel.MUSEUM, server.hang_places())
         self.assertEqual(self.events("party")[-1]["reward"]["key"], pixel.MUSEUM)
         self.assertIn("🥚", server.hang_view()["next"])              # then eggs, as before
         server.hang_fill(pixel.party_goal(meter["level"]))

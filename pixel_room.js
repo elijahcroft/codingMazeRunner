@@ -31,7 +31,7 @@ function tapCode(what, name) {
 }
 const PLACE_NAMES = {park: ["🌳", "Park"], wedding: ["💒", "Wedding"], beach: ["🏖️", "Beach"], night: ["🌙", "Night"],
                      snowy: ["⛄", "Snowy hill"], candy: ["🍭", "Candy land"], space: ["🚀", "Space"], sea: ["🌊", "Under the sea"],
-                     petpark: ["🐾", "Pet Park"], market: ["🛒", "Market"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"]};
+                     petpark: ["🐾", "Pet Park"], market: ["🛒", "Market"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"], funpark: ["🎡", "Fun Park"]};
 const SLOT_NAMES = {ride: "🛹 Rides", back: "🪽 Wings and capes", hat: "Hats", face: "Faces", sparkle: "Sparkles"};
 const ROOM_TIP = "👆 Click the ground to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
 const HOME_TIP = "Click the floor to walk. Walk through doorways, and click the stairs to go up or down! 🏗️ My house plan shows every room. The brown door goes outside.";
@@ -283,7 +283,7 @@ function buildRoomButtons() {
   } else if (roomPane === "mural") {
     buildMuralPane(box);
   } else if (roomPane === "do") {
-    box.innerHTML = ROOM_PANES.do.map(big).join("") +
+    box.innerHTML = Quest.doHtml() + (Quest.doHtml() ? `<h4>👋 Moves and faces</h4>` : "") + ROOM_PANES.do.map(big).join("") +
       (S.free_open && S.hang.free_show
         ? `<button data-perform="1"><span>🎤</span>My show<small>Play your Free stage show for everyone</small></button>` : "") +
       weddingButtonHtml();
@@ -1126,7 +1126,7 @@ function buildMePane(box) {
     `<button data-pal="${esc(d.key)}" aria-pressed="${S.pal === d.key}"><canvas data-palpic="${esc(d.key)}"></canvas>${esc(d.title || "My drawing")}</button>`).join("") : "";
   const book = S.hang.fish_book, fish = S.hang.fish;
   const hide = `<button class="wide" data-hidename aria-pressed="${!!S.hang.hide_name}"><span>🙈</span>${S.hang.hide_name ? "Your name tag is invisible to others. Click to show it." : "Make my name tag disappear"}</button>`;
-  box.innerHTML = hide + who + ownWearHtml(pics) + goals + (gifts.length ? "" : `<p class="me-note">Finish a mission or all 3 of today's 🎯 jobs to get a gift box! Click a 🔒 thing to see how to get it.</p>`) + slots +
+  box.innerHTML = hide + Quest.titlesHtml() + who + ownWearHtml(pics) + goals + (gifts.length ? "" : `<p class="me-note">Finish a mission or all 3 of today's 🎯 jobs to get a gift box! Click a 🔒 thing to see how to get it.</p>`) + slots +
     `<h4>🙌 Friends you've high-fived: ${friends.length}</h4><p class="me-note">${friends.length ? friends.map(esc).join(", ") : "Click a friend's pal to high-five them."}</p>` +
     `<h4>🎣 Fish book: ${Object.keys(fish).length} of ${Object.keys(book).length}</h4><p class="me-note fish-book">${Object.keys(book).map(k =>
       fish[k] ? `<span title="${esc(book[k][1])}">${book[k][0]}<small>×${fish[k]}</small></span>` : "❔").join(" ")}</p>` +
@@ -1222,6 +1222,13 @@ function nextCoding() {
   if (fix) return {key: fix.key, fix: true, name: fix.name};
   return S.free_open ? {key: "free", free: true, name: "Free stage"} : null;     // all done: there's always a show to make
 }
+/** 🪄 What a mission does towards its chapter's treasure, in a few words. */
+function questPrize(key) {
+  const c = Quest.target(key);
+  if (!c || !c.left || !c.levels.some(l => l.key === key)) return "";
+  const s = Quest.spell(c.key);
+  return c.left === 1 ? `${s.icon} Wins ${s.name} magic!` : `${s.icon} ${c.left} missions to ${s.name} magic`;
+}
 function paintNextMission() {
   const b = $("nextMission"), next = nextCoding();
   b.hidden = !next;
@@ -1233,7 +1240,7 @@ function paintNextMission() {
     ? `<b>🐞 Fix it: ${esc(next.name)}</b><small>Find the bug in Pip's code · +15 🪙</small>`
     : next.turn
     ? `<b>🎨 Your turn: ${esc(next.name)}</b><small>Change the code your own way · +15 🪙</small>`
-    : `<b>💻 Next mission: ${esc(next.name)}</b><small>Win up to 50 🪙${giftLeft ? " and a 🎁 gift box" : ""}</small>`;
+    : `<b>${questPrize(next.key).includes("Wins") ? `💻 ${esc(next.name)}: ${questPrize(next.key)}` : `💻 Next mission: ${esc(next.name)}`}</b><small>${questPrize(next.key) || `Win up to 50 🪙${giftLeft ? " and a 🎁 gift box" : ""}`}</small>`;
 }
 // ---- 📜 Pip waits in a corner of the Hang out with the next thing to code, and its prize ----------
 function paintPipQuest() {
@@ -1255,6 +1262,9 @@ async function openPipQuest() {
     const giftLeft = Object.entries(S.hang.catalog).some(([k, g]) => !g.class && !g.price && !g.goal && !S.hang.gifts.includes(k));
     const own = (level && level.ease || []).filter(Boolean), mem = own.reduce((a, n) => a + n, 0);
     prize.push(`🪙 up to ${(S.pay ? S.pay[0] + 3 * S.pay[1] : 50) + mem}`);
+    const magic = questPrize(next.key);
+    if (magic) prize.unshift(magic);
+    if (S.park && S.park.next) prize.push(`🧱 a brick for the ${S.park.rides[S.park.next].name}`);
     if (giftLeft) prize.push("🎁 a gift box");
     prize.push(`🎮 games pay +${more} more today`);
     if (own.length) prize.push(`🧠 ${own.length} line${own.length === 1 ? "" : "s"} to type yourself`);
@@ -1429,6 +1439,7 @@ function paintMeter(m) {
   $("meterNext").textContent = m.next ? `Next: ${m.next}` : "Next: a party!";
 }
 function roomEvent(e, you) {
+  Quest.event(e, you);         // 🪄 🎡
   if (["five", "shake", "shakedone", "rang", "cave"].includes(e.kind)) shakeEvent(e, you);     // 🤝 🔔 🪨
   if (e.kind === "mural") {                  // a batch of new squares from everyone
     if (e.mural) mergeMural(e.mural);
@@ -1557,6 +1568,7 @@ function roomState(data) {
   paintBolt(data.bolt);
   S.hang.bell = data.bell;
   if (roomStage) roomStage.state.cave = data.cave || null;
+  Quest.park(data.park);
   if (roomStage) {
     roomStage.state.tinkers = data.tinkers || [];
     roomStage.state.snowman = data.snowman || null;
@@ -1776,6 +1788,8 @@ function newsGo(where) {
   if (where === "bolt" && !S.hang.bolt) { tipFor("🤖 Bolt is resting today.", 4000); return; }
   if (where === "bolt") { if (S.hang.bolt && S.hang.bolt.found) openBot("bolt"); else findBolt(); return; }
   if (where === "shake") { tipFor("🤝 Click a friend's pal to high-five. Then press the yellow button.", 7000); return; }
+  if (where === "magic") { roomPane = "do"; buildRoomButtons(); $("roomButtons").scrollTop = 0; tipFor("🪄 Press one to do magic!", 5000); return; }
+  if (where === "park") { tap("go", {name: "funpark"}); setTimeout(() => Quest.openPark(), 900); return; }
   if (where === "ride" || where === "unlock") {
     roomPane = where === "ride" ? "shop" : "unlock";
     shopTab = "ride";
@@ -2330,6 +2344,7 @@ $("roomCanvas").addEventListener("click", async e => {
   if (thing && !(hit && !hit.me)) { pokeThing(thing); return; }
   const cave = !atHome() && roomStage.state.cave && PalHang.caveAt(roomStage.state.places, x, y);
   if (cave && !(hit && !hit.me)) { clickCave(cave, mine); return; }
+  if (!atHome() && !(hit && !hit.me) && Quest.parkClick(x, y)) return;        // 🎢
   const snowy = !atHome() && PalHang.villageAt(roomStage.state.places, x, y);
   if (snowy && !hit) { clickVillage(snowy, mine); return; }
   if (roomPane === "art") {

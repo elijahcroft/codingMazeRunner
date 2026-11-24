@@ -243,6 +243,10 @@
   .recap-shouts li { overflow-wrap: anywhere; }
   .recap-shouts .none { margin: 4px 0 0; font-size: clamp(14px, 1.25vw, 22px); color: #5f7c75; }
   .recap-foot { margin: 0; text-align: center; font-size: clamp(13px, 1.15vw, 20px); color: #5f7c75; }
+  #parkPill { padding: 3px 12px; border: 3px solid #1b1530; border-radius: 14px; background: #fff3dc; font-size: .85em; font-weight: 900; white-space: nowrap; color: #1b1530; }
+  #parkPill[hidden] { display: none; }
+  @media (max-width: 1250px) { #parkPill { display: none; } }
+  .tag[data-title]:not([data-title=""])::after { content: attr(data-title); display: block; margin: 0 -7px; padding: 0 6px 1px; border-radius: 0 0 8px 8px; background: #5b2a86; color: #fff; font-size: .82em; line-height: 1.25; text-align: center; -webkit-text-fill-color: #fff; }
   #rushPill { padding: 3px 14px; border: 3px solid #1b1530; border-radius: 14px; font-size: .95em; font-weight: 900; text-align: center; color: #1b1530;
     background: linear-gradient(90deg, #ffd23f, #fff6c2, #ffd23f); background-size: 200% 100%; animation: rush-shine 1.4s linear infinite; }
   #rushPill[hidden] { display: none; }
@@ -253,7 +257,7 @@
 <div class="page" id="page">
   <div class="meter-row"><span class="logo">🎨 Pixel Pals</span><span class="join">Join in: <span class="address" id="address"></span></span>
     <span>🎉 Class party</span><div class="track"><i id="bar"></i></div><span id="words"></span><span id="next"></span>
-    <div id="rushPill" role="status" hidden></div>
+    <span id="parkPill" hidden></span><div id="rushPill" role="status" hidden></div>
     <div class="views" id="views" role="group" aria-label="What is big on this screen"><button data-big="auto">✨ Auto</button><button data-big="hang">🌳 Hang out</button><button data-big="code">🎬 Shows</button></div></div>
   <section class="room" id="roomBox"><div class="screen" id="host"><canvas id="back" aria-hidden="true"></canvas><canvas id="stage" aria-label="Everyone's pals, hanging out"></canvas>
     <div id="placeTag" hidden></div><div id="followTag" hidden></div><button id="savePhoto" hidden>💾 Save the photo</button><div id="places"></div><span id="camWord"></span>
@@ -324,6 +328,8 @@
 <script src="/pixel/art.js"></script>
 <script src="/pixel/rig.js"></script>
 <script src="/pixel/items.js"></script>
+<script src="/pixel/park.js"></script>
+<script src="/pixel/magic.js"></script>
 <script src="/pixel/stage.js"></script>
 <script src="/pixel/hangout.js"></script>
 <script>
@@ -356,8 +362,15 @@ stage.state.scene = "park";
 stage.roomHooks({everySound: true});
 
 // ---- The camera: Auto goes to whoever's up to something, or you can drive -------------------
-const PLACE_W = PalStage.W, PLACE_WORD = {home: "🏠 Home", park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", market: "🛒 Market", museum: "🏛️ Museum", village: "❄️ Snow Village", cavern: "💎 Crystal cave"};
+const PLACE_W = PalStage.W, PLACE_WORD = {home: "🏠 Home", park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", market: "🛒 Market", museum: "🏛️ Museum", village: "❄️ Snow Village", cavern: "💎 Crystal cave", funpark: "🎡 Fun Park"};
 const cam = {mode: "auto", seat: null, x: 0, moveOn: 0, loc: 0};
+/** 🎡 What the class is building, always on the top row. */
+function paintPark(park) {
+  stage.state.park = park || null;
+  if (!park) return;
+  $("parkPill").hidden = !park.next;
+  if (park.next) $("parkPill").textContent = `${park.rides[park.next].icon} ${park.rides[park.next].name} 🧱 ${park.have} / ${park.need}`;
+}
 let people = [], homeName = "", homeRooms = [], homeData = null, watcher = null, game = null;
 let muralChangedAt = 0, muralShowNext = 0, lastMuralKey = "";     // 🖼️ gentle Auto visits, at most every 45 s
 // Which place the screen shows: 0 is outside, any other number is someone's home.
@@ -586,6 +599,7 @@ watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(
   // 🧰 Code chests: drawn in the world with what each asks for, and how many opened each today.
   stage.state.tinkers = data.tinkers || [];
   stage.state.cave = data.cave || null;
+  paintPark(data.park);
   stage.state.chests = (data.chests || []).filter(c => (data.world || []).includes(c.place));
   const opened = stage.state.chests.reduce((n, c) => n + c.count, 0);
   $("chestLine").hidden = !opened;
@@ -618,8 +632,10 @@ watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(
     else if (e.kind === "shower") banner("🌠 Star shower!", 3500);
     else if (e.kind === "levelup" && e.level % 5 === 0 && e.by)      // ⭐ a big level: 5, 10, 15...
       banner(`⭐ <b>${esc(e.by)}</b>'s pal reached level ${e.level}! ⭐`, 4500, true);
+    else if (e.kind === "parkopen") banner(`${e.icon} The ${esc(e.name)} is open! ${e.icon}<small>The class built it with code</small>`, 7000, true);
     else if (e.kind === "learned" && e.by)          // 🧠 learning moments: 50+ lines of code, a 💎, a perfect quiz
       banner(e.what === "lines" ? `💻 <b>${esc(e.by)}</b> has written ${esc(e.about)} lines of code! 💻`
+        : e.what === "magic" ? `🪄 <b>${esc(e.by)}</b> won ${esc(e.about)} magic! 🪄<small>A whole chapter coded</small>`
         : e.what === "master" ? `💎 <b>${esc(e.by)}</b> mastered ${esc(e.about)}! 💎<small>3 stars, their own change and a bug fixed</small>`
         : `🔮 <b>${esc(e.by)}</b> got every question right in Pip's Quiz! 🔮`, 4500, true);
     else if (e.kind === "rush") { refresh(); if (e.left > 0) banner(`⚡ DOUBLE COINS! ⚡<small>Every mission pays double for ${Math.round(e.left / 60)} minutes</small>`, 5000, true); }

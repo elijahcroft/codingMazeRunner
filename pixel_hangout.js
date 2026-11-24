@@ -981,6 +981,47 @@ const PalHang = (() => {
       ],
       front: {snow: ["#ffffff", "#e6e9f7"]},
     },
+    // 🎡 The Fun Park the class builds (pixel_park.js paints its rides on top).
+    funpark: {
+      back(g) {
+        sky(g, "#7a6fd0", "#ffd9c0");
+        glow(g, 160, 96, 110, "#fff0c877");
+        for (let i = 0; i < 16; i++) twinkle(g, (i * 71 + 23) % (W + 160) - 80, 6 + (i * 37) % 40, i % 3 ? .8 : 1.2, "#fff6d8");
+        cloud(g, 40, 30, 1.1, "#ffeaf0", "#e0b8d8"); cloud(g, 220, 22, 1.2, "#ffeaf0", "#e0b8d8"); cloud(g, 330, 38, 1, "#ffeaf0", "#e0b8d8");
+        // hot air balloons far off
+        [[104, 40, "#ff8fa8", "#ffe08a"], [296, 30, "#8fd0c8", "#fff0b0"]].forEach(([x, y, a, b]) => {
+          oval(g, x, y, 8, 9, a); oval(g, x, y, 4, 9, b); oval(g, x, y, 1.6, 9, a);
+          line(g, [[x - 4, y + 7], [x - 2, y + 13]], "#8a5a3a", 1); line(g, [[x + 4, y + 7], [x + 2, y + 13]], "#8a5a3a", 1); box(g, x - 3, y + 13, 6, 4, 1, "#b47a48");
+        });
+        hills(g, 100, "#c9a4d8", [[50, 66, 140], [220, 60, 320]]);
+        hills(g, 106, "#e0b4cc", [[90, 84, 170], [280, 82, 320]]);
+        [[-20, 1], [30, .8], [370, 1]].forEach(([x, s]) => { shape(g, [[x - 22 * s, 106], [x, 80 - 4 * s], [x + 22 * s, 106]], "#f2d0e0"); shape(g, [[x - 8 * s, 106], [x, 80 - 4 * s], [x + 8 * s, 106]], "#d98ab0"); });
+      },
+      floor(g) {
+        ground(g, 104, "#f3dfb6", "#e4c690");
+        patches(g, "#ead2a0", 110);
+        for (let r = 0; r < 4; r++) for (let i = 0; i < 12; i++) oval(g, (i * 29 + r * 13 + 8) % W, 118 + r * 16, 8, 2.2, "#dcbf8a");
+        for (let i = 0; i < 40; i++) box(g, (i * 61 + 7) % W, 110 + (i * 23) % 66, 2.6, 1.2, .5, ["#ff8fa8", "#ffd27a", "#8fd0c8", "#b9a4e8"][i % 4]);
+      },
+      props: [
+        ...[[18, "#ff8fa8"], [124, "#8fd0c8"], [228, "#ffd27a"]].map(([x]) => prop(120, g => lamp(g, x, 120, true))),
+        // the popcorn cart
+        prop(146, g => ink(g, g => {
+          oval(g, 112, 146, 16, 3, "#8a5a3a3a");
+          box(g, 100, 130, 24, 12, 1, "#e8294f"); for (let i = 0; i < 4; i++) box(g, 102 + i * 6, 130, 3, 12, 0, "#fff6fa");
+          box(g, 101, 117, 22, 13, 1, "#dff1fa"); for (let i = 0; i < 9; i++) oval(g, 104 + i * 2.2, 127 - (i * 5) % 7, 2, 1.8, i % 2 ? "#fff6d8" : "#ffe39a");
+          shape(g, [[97, 118], [112, 108], [127, 118]], "#ffd93b"); oval(g, 104, 144, 3, 3, "#27324f"); oval(g, 120, 144, 3, 3, "#27324f");
+        })),
+        // 🧱 the board that says how the building goes
+        prop(150, g => ink(g, g => {
+          oval(g, 40, 150, 18, 3, "#8a5a3a3a");
+          box(g, 27, 126, 3, 24, 1, "#8a5a3a"); box(g, 50, 126, 3, 24, 1, "#8a5a3a");
+          box(g, 20, 116, 40, 22, 2, "#6a4428"); box(g, 22, 118, 36, 18, 1, "#fff3dc");
+          [[26, 121], [34, 121], [42, 121], [30, 127], [38, 127], [46, 127]].forEach(([x, y]) => { box(g, x, y, 7, 4, .6, "#b9543a"); box(g, x + .6, y + .5, 5.6, 2.6, .5, "#d9694a"); });
+        })),
+      ],
+      front: {grass: ["#b98a5a", "#d9a86a"], bloom: ["#ff8fa8", "#ffd27a"]},
+    },
     // 💎 The Crystal cave, behind the cave door: crystals that sing, and this week's big one (caveLive).
     cavern: {
       back(g) {
@@ -1528,7 +1569,7 @@ const PalHang = (() => {
     petpark: [[70, .39]],
     museum: [[86, MUSEUM_SEAT_DEEP], [234, MUSEUM_SEAT_DEEP]],
     market: [],
-    village: [], cavern: [],
+    village: [], cavern: [], funpark: [],
     home: [],
   };
   // Things to play with: [x, depth, how tall the clickable part is, what it does].
@@ -1544,7 +1585,7 @@ const PalHang = (() => {
     petpark: [[122, .18, 40, "hoop"], [233, .65, 22, "fetch"], [160, .68, 16, "splash"]],
     museum: [],
     market: [],
-    village: [], cavern: [],
+    village: [], cavern: [], funpark: [],
     home: [],
   };
   // The gems: [x, depth]. There are three in each place, the same as HANG_FINDS.
@@ -1552,7 +1593,7 @@ const PalHang = (() => {
     park: [[70, .72], [168, .85], [304, .56]], wedding: [[22, .62], [160, .82], [300, .75]], beach: [[130, .82], [230, .59], [20, .75]],
     night: [[50, .69], [150, .82], [300, .62]], snowy: [[60, .78], [190, .62], [305, .82]], candy: [[90, .69], [240, .82], [20, .56]],
     space: [[80, .75], [240, .56], [310, .82]], sea: [[70, .74], [196, .59], [304, .83]],
-    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], market: [], village: [], cavern: [], home: [],
+    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], market: [], village: [], cavern: [], funpark: [], home: [],
   };
   // ❄️ The same spots as TREE_X, SNOWMAN_X and SNOWMAN_DEEP in pixel.py.
   const VILLAGE_TREE_X = 92, SNOWMAN_X = 238, SNOWMAN_DEEP = .49, SNOWMAN_REACH = 46;
@@ -1563,7 +1604,7 @@ const PalHang = (() => {
   const ORNAMENT_SLOTS = [[52, [-5, 5]], [64, [-10, 0, 10]], [76, [-15, -5, 5, 15]], [88, [-20, -10, 0, 10, 20]],
                           [100, [-20, -12, -4, 4, 12, 20]], [112, [-28, -20, -12, -4, 4, 12, 20, 28]]].flatMap(([y, xs]) => xs.map(dx => [dx, y]));
   const ORNAMENT_ORDER = ORNAMENT_SLOTS.map((_, i) => i * 11 % ORNAMENT_SLOTS.length);
-  const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market", museum: "Museum", village: "Snow Village", cavern: "Crystal cave"};
+  const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market", museum: "Museum", village: "Snow Village", funpark: "Fun Park", cavern: "Crystal cave"};
   const seatFeet = deep => PalStage.groundOf({y: deep});
   const placeAt = (places, x) => { const i = Math.floor(x / W); return places[i] ? {scene: places[i], left: i * W} : null; };
   /** The seat at a spot in the world (the furniture counts as well as the ground in front of it). */
@@ -3640,7 +3681,7 @@ const PalHang = (() => {
       const playing = state.game && ["hiding", "playing"].includes(state.game.phase), hiding = playing && state.game.kind === "hide";
       const covers = (state.cover || []).filter(c => c.x - cam > -40 && c.x - cam < W + 40).sort((a, b) => a.y - b.y);
       const inside = places.includes("home"), race = playing && ["race", "petrace"].includes(state.game.kind) ? state.game : null;
-      const locked = !inside && !places.includes("cavern") && places.filter(p => p !== "village").length < Object.keys(PLACES).length - 2 && !places.includes("village")
+      const locked = !inside && !places.includes("cavern") && places.filter(p => p !== "village" && p !== "funpark").length < Object.keys(PLACES).length - 3 && !places.includes("village")
         && Math.abs(places.length * W - cam - W) < 40;
       const edge = playing && cam > 320 - W && 640 - cam >= 0 && 640 - cam <= W ? 640 - cam : null;
       const t = now / 1000, calm = PalStage.calm;
@@ -3741,7 +3782,7 @@ const PalHang = (() => {
       }
       // 4. What moves: butterflies, fish, the fire, falling snow. (A painted fine pass costs
       // a slow laptop a lot, so there's none when nothing here moves.)
-      const moving = showing.filter(i => !calm && !inside || ["sea", "village", "cavern"].includes(places[i]) || places[i] === "night" && state.cave);
+      const moving = showing.filter(i => !calm && !inside || ["sea", "village", "cavern", "funpark"].includes(places[i]) || places[i] === "night" && state.cave);
       if (moving.length) finely(() => {
         for (const i of moving) {
           ink.save();
@@ -3751,6 +3792,7 @@ const PalHang = (() => {
           if (places[i] === "sea") seaLife(ink, t, calm);
           if (places[i] === "village") villageLive(ink, state, now);
           if (places[i] === "cavern") caveLive(ink, state, now);
+          if (places[i] === "funpark" && typeof PalPark !== "undefined") PalPark.live(ink, state.park);
           if (places[i] === "night" && state.cave) caveDoor(ink, state.cave, t);
           ink.restore();
         }
@@ -3840,6 +3882,9 @@ const PalHang = (() => {
       const cave = !inside && !playing && state.cave, night = places.indexOf("night") * W - cam + CAVE_DOOR, den = places.indexOf("cavern");
       if (cave && onScreen(night)) sign(g, night, cave.open ? "💎 Click to go in!" : `🪨 ${cave.lit.filter(Boolean).length} of 3 stones lit`, 64, 6);
       if (cave && den >= 0 && onScreen(den * W - cam + CAVE_BIG)) sign(g, den * W - cam + CAVE_BIG, `💎 This week: ${cave.name}`, 54, 6);
+      // 🎡 The Fun Park's rides, and how many bricks the next one still needs.
+      const fair = places.indexOf("funpark");
+      if (!inside && !playing && fair >= 0 && state.park && Math.abs(fair * W - cam) < W) for (const [x, words, top] of PalPark.signs(state.park)) if (onScreen(fair * W - cam + x)) sign(g, fair * W - cam + x, words, top, 6);
       if (edge !== null && !race) sign(g, edge - 48, "Play area ends here", 104);     // under the sign for the next place
       if (race) {
         sign(g, W / 2, race.kind === "petrace" ? "🐾 PET RACE: CHEER! 📣" : race.light === "red" ? "🔴 RED LIGHT: FREEZE!" : "🟢 GREEN LIGHT: RUN!", 8, 11);

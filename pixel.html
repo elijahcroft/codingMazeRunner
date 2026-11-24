@@ -1380,6 +1380,80 @@
   .joy-do .btn { font-size: 18px; padding: 8px 18px; }
   .joy-next { flex-basis: 100%; text-align: center; font-weight: 800; color: #5a4f7a; }
   body.calm .lv-badge, body.calm .joy-rays, body.calm .joy-card, body.calm .joy-word span, body.calm .joy-pal, body.calm .joy-star, body.calm .joy-pop { animation: none; }
+  /* ---- 🪄 Magic, 🗺️ the Missions map and the 🎡 Fun Park (pixel_quest.js) ---- */
+  .pips { display: inline-flex; gap: 2px; vertical-align: middle; }
+  .pips i { font-style: normal; font-size: 14px; line-height: 1; color: #b5adc9; }
+  .pips i.on { color: #7a3fe4; }
+  .next-prize { display: flex; align-items: center; gap: 10px; min-height: 72px; }
+  .next-prize p { flex: 1; display: grid; gap: 2px; font-size: 17px; line-height: 1.2; }
+  .next-prize small { font-size: 14px; font-weight: 700; color: #51466e; }
+  .next-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border: 2px solid var(--ink); border-radius: 12px; background: #efe3ff; font-size: 28px; }
+  .win-quest { margin: 0 0 6px; padding: 4px 10px; border-radius: 12px; background: #f0e8ff; font-size: 16px; font-weight: 800; text-align: center; color: #3b1f6b; }
+  .win-quest.got { background: linear-gradient(90deg, #fff0a8, #ffd0e6); font-size: 18px; }
+  #verdict .win-quest { margin-top: 5px; }
+  .quest-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 10px 0 4px; }
+  .quest-top p { display: grid; gap: 4px; margin: 0; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #f6f0ff; font-size: 16px; }
+  .quest-top p + p { background: #fff3dc; }
+  .quest-top small { font-size: 14px; font-weight: 700; color: #51466e; }
+  .map-ch { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 0 12px; align-items: center; margin-top: 10px; padding: 0 10px 12px 12px; border: 2px solid #d9cff0; border-left: 8px solid #d9cff0; border-radius: 14px; }
+  .map-ch.done { border-color: #8fd6a4; background: #f3fbf5; }
+  .map-ch:has(.lvl.here) { border-color: #ffc93b; background: #fffaea; }
+  .map-ch h3 { grid-column: 1 / -1; margin: 8px 0 6px; }
+  .treasure { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 6px 8px; border: 2px dashed #a58ad6; border-radius: 12px; background: #faf6ff; text-align: left; font: inherit; line-height: 1.15; cursor: pointer; color: var(--ink); }
+  .treasure:hover { background: #efe3ff; }
+  .treasure .t-icon { font-size: 32px; line-height: 1; }
+  .treasure > span:last-child { display: grid; gap: 2px; min-width: 0; }
+  .treasure b { font-size: 16px; }
+  .treasure small { font-size: 13px; font-weight: 800; color: #6a5a94; }
+  .treasure.got { border-style: solid; border-color: #4fb56f; background: #e8f9ed; }
+  .treasure.super { border-color: #d99a00; background: linear-gradient(90deg, #fff6c9, #ffe6f3); }
+  @media (max-width: 700px) { .map-ch { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+  .quest-sheet { z-index: 70; }
+  .quest-card { width: min(480px, 100%); gap: 6px; }
+  .quest-card.super { background: linear-gradient(#fffbe6, #ffe9a3); }
+  .quest-show { width: min(100%, 440px, 80vh); aspect-ratio: 320 / 176; border: 3px solid var(--ink); border-radius: 14px; image-rendering: pixelated; object-fit: contain; }
+  .quest-how { margin: 0; font-size: 16px; font-weight: 700; text-align: center; line-height: 1.3; }
+  .quest-how small { display: block; font-size: 14px; color: #51466e; }
+  .quest-title { margin: 0; padding: 2px 12px; border-radius: 99px; background: #efe3ff; font-size: 15px; font-weight: 700; }
+  .quest-icons { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0; font-size: 24px; }
+  .quest-chest { display: grid; justify-items: center; gap: 2px; padding: 10px 34px 14px !important; font-size: 20px !important; animation: quest-wobble 1.4s ease-in-out infinite; }
+  .quest-chest span { font-size: 84px; line-height: 1.1; }
+  .chest-pic { image-rendering: pixelated; vertical-align: middle; height: 1em; }
+  .treasure .chest-pic { width: 40px; height: auto; display: block; } .quest-chest .chest-pic { width: 150px; height: auto; display: block; margin: 6px 0; }
+  .win-card:has(.win-quest) .win-more { display: none; }
+  @keyframes quest-wobble { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-4deg) scale(1.04); } 85% { transform: rotate(4deg) scale(1.04); } }
+  body.calm .quest-chest { animation: none; }
+  .room-buttons .magic-row, .room-buttons .magic-all, .room-buttons .title-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+  .room-buttons .magic-row button { min-height: 62px; padding: 4px 2px; gap: 1px; font-size: 13px; line-height: 1.1; background: #efe3ff; color: #3b1f6b; }
+  .room-buttons .magic-row button span { font-size: 24px; }
+  .room-buttons .magic-row .super { background: linear-gradient(160deg, #fff0a8, #ffd0e6); box-shadow: 0 0 0 2px #e0a82e; }
+  .room-buttons .magic-row .locked { background: #f4f1f7; color: #6a6280; }
+  .room-buttons .magic-row .locked span { opacity: .5; }
+  .room-buttons .magic-row small { font-size: 11px; line-height: 1.1; }
+  .room-buttons .magic-row.wait [data-cast] { opacity: .45; }
+  .room-buttons .magic-all { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
+  .room-buttons .magic-all button { min-height: 54px; padding: 3px 2px; gap: 0; background: #f3f0f7; box-shadow: none; }
+  .room-buttons .magic-all button span { font-size: 22px; filter: grayscale(1); opacity: .5; }
+  .room-buttons .magic-all .got { background: #e4f6dd; }
+  .room-buttons .magic-all .got span { filter: none; opacity: 1; }
+  .room-buttons .magic-all .super { background: linear-gradient(160deg, #fff0a8, #ffd0e6); }
+  .room-buttons .magic-all small { font-size: 12px; font-weight: 800; }
+  .room-buttons .title-row { display: flex; flex-wrap: wrap; }
+  .room-buttons .title-row button { min-height: 36px; padding: 4px 12px; border-radius: 99px; font-size: 14px; }
+  .room-buttons .title-row .locked { opacity: .65; }
+  .tag[data-title]:not([data-title=""])::after { content: attr(data-title); display: block; margin: 0 -7px; padding: 0 6px 1px; border-radius: 0 0 8px 8px; background: #5b2a86; color: #fff; font-size: .82em; line-height: 1.25; text-align: center; text-shadow: none; -webkit-text-fill-color: #fff; }
+  .float.thrill { font-size: clamp(11px, 1.3vw, 16px); }
+  .park-card { width: min(560px, 100%); }
+  .park-list { display: grid; gap: 6px; width: 100%; }
+  .park-ride { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; align-items: center; padding: 4px 10px 4px 4px; border-radius: 12px; background: #f3f0f7; }
+  .park-ride canvas { width: 76px; height: 57px; border-radius: 9px; background: linear-gradient(#b7aef0, #ffe0cc); filter: grayscale(.9); opacity: .55; }
+  .park-ride p { display: grid; gap: 2px; margin: 0; text-align: left; font-size: 16px; line-height: 1.2; }
+  .park-ride small { font-size: 13px; font-weight: 700; color: #51466e; }
+  .park-ride.now { background: #fff3dc; box-shadow: 0 0 0 2px #ffb03a; } .park-ride.got { background: #e8f9ed; }
+  .park-ride.now canvas, .park-ride.got canvas { filter: none; opacity: 1; }
+  @media (max-height: 640px) { .park-ride canvas { width: 56px; height: 42px; } .park-ride { grid-template-columns: 56px minmax(0, 1fr); padding: 2px 8px 2px 2px; } .park-card { gap: 3px; } .quest-show { width: min(100%, 66vh); }
+    .win-card:has(.win-quest) { padding: 10px 22px; } .win-card:has(.win-quest) h2 { font-size: 26px; } .win-card:has(.win-quest) .win-stars { font-size: 34px; margin: 0; }
+    .win-card:has(.win-quest) .gift-box { padding: 2px 12px; font-size: 15px; } .win-card:has(.win-quest) .gift-box span { font-size: 40px; } .win-quest, .win-egg { margin-bottom: 3px !important; font-size: 15px !important; } .win-card:has(.win-quest) .win-do { margin-top: 4px; } }
 </style>
 </head>
 <body>
@@ -1669,8 +1743,9 @@
       <div class="news-card">
         <h2 id="hangNewsTitle">✨ New in Pixel Pals!</h2>
         <p class="news-sub">So many new things to work for! 🎉</p>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🪄</span><b>Magic: finish a chapter to win a trick</b><button data-news-go="magic">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🎡</span><b>Fun Park: our class builds it by coding</b><button data-news-go="park">Show me</button></div>
         <div class="news-row"><span class="news-emoji" aria-hidden="true">🛹</span><b>Rides and wings: go round on a dragon!</b><button data-news-go="ride">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🏆</span><b>Unlock: see everything you can win</b><button data-news-go="unlock">Show me</button></div>
         <div class="news-row"><span class="news-emoji" aria-hidden="true">🤖</span><b>Bolt the robot is lost! Find it and code it</b><button data-news-go="bolt">Show me</button></div>
         <div class="news-row"><span class="news-emoji" aria-hidden="true">🤝</span><b>Make a secret handshake with a friend</b><button data-news-go="shake">Show me</button></div>
         <button class="news-got" id="newsGotIt">Got it!</button>
@@ -1812,6 +1887,8 @@
 <script src="/pixel/art.js"></script>
 <script src="/pixel/rig.js"></script>
 <script src="/pixel/items.js"></script>
+<script src="/pixel/park.js"></script>
+<script src="/pixel/magic.js"></script>
 <script src="/pixel/stage.js"></script>
 <script src="/pixel/joy.js"></script>
 <script src="/pixel/gallery.js"></script>
@@ -1823,6 +1900,7 @@
 <script src="/pixel/paint.js"></script>
 <script src="/pixel/pets.js"></script>
 <script src="/pixel/prizes.js"></script>
+<script src="/pixel/quest.js"></script>
 <script src="/pixel/games.js"></script>
 <script src="/pixel/grasp.js"></script>
 <script src="/pixel/bolt.js"></script>

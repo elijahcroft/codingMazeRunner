@@ -105,6 +105,7 @@ const ALL_PYTHON = Object.keys(PYTHON);
 function pageEnter(data) {
   S = data;
   Prizes.hello(S.prize_hello);
+  Quest.sync();
   stage = PalStage.create($("stageCanvas"), $("stageHost"));
   stage.slow($("slow").getAttribute("aria-pressed") === "true");
   stage.setPal(currentPal());
@@ -503,7 +504,7 @@ function startFix() {
   verdict(`<p>🐞 <b>Fix it!</b> ${fmt(view.fix.ask)}</p><p>Press <b>▶ Show time!</b> to see what goes wrong. Then find the bug in the code and fix it.</p>`);
   $("code").focus();
 }
-function fixDone() {
+function fixDone(out) {
   view.fix.done = true;
   fixOn = false;
   confettiBurst();
@@ -511,7 +512,7 @@ function fixDone() {
   const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
   $("caption").textContent = "Bug fixed!";
   verdict(`<p><b>🐞 Bug fixed! You found it and fixed it. Real coders do that every day!</b></p>
-    <p class="next">${nextButton(next)}</p>`, "good");
+    <p class="next">${nextButton(next)}</p>${Quest.brickLine(out.rewards)}`, "good");
 }
 
 // 😌 Out of a Your turn or Fix it, with code that works on the page and the next thing to do.
@@ -1146,7 +1147,7 @@ async function runShow() {
   if (out.stars[0]) easeDone = {};          // counted: each line's step moves once a finish
   drawGoals(out.stars.map((g, i) => g || view.best[i]));
   view.best = out.stars.map((g, i) => g || view.best[i]);
-  if (out.rewards.fixed) { stage.cheer(); fixDone(); }
+  if (out.rewards.fixed) { stage.cheer(); fixDone(out); }
   else if (out.rewards.remixed) { stage.cheer(); remixDone(out); }
   else if (fixOn) {
     stage.sigh();
@@ -1170,6 +1171,7 @@ async function runShow() {
   if (out.stars[0] && out.rewards.first && !out.rewards.fixed && !out.rewards.remixed && !fixOn) lineAskFor(out.steps);
   guessPick = null;
   Prizes.won(out.rewards);
+  Quest.won(out.rewards);
   if (out.rewards.mastered) setTimeout(masteredCard, PalStage.calm ? 0 : 900);
   if (out.rewards.first) celebrate(out.rewards);
   else if (out.rewards.gained) { flyStars(out.rewards.gained); showRewards(out.rewards); }
@@ -1270,7 +1272,7 @@ function remixDone(out) {
   const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
   $("caption").textContent = "You changed the code yourself!";
   verdict(`<p><b>🎨 Your turn: done! You changed the code yourself. That's real coding!</b></p>
-    <p class="next">${nextButton(next)}${fixButton()}</p>`, "good");
+    <p class="next">${nextButton(next)}${fixButton()}</p>${Quest.brickLine(out.rewards)}`, "good");
 }
 // 👆 After a first finish, one quick optional question that ties a line to what the pal did:
 // "Which line made your pal wave?" Tapping a line number lights that line up in the code.
@@ -1320,7 +1322,7 @@ function missionDone(out) {
 function verdict(html, kind) {
   const box = $("verdict");
   box.className = "panel" + (kind ? " " + kind : "");
-  box.innerHTML = html || `<p style="color:var(--ink-soft)">Pip is watching. Your result shows up here.</p>`;
+  box.innerHTML = html || Quest.idle() || `<p style="color:var(--ink-soft)">Pip is watching. Your result shows up here.</p>`;
   // Error messages are the longest reading on the page, so they can be heard too.
   if (kind === "bad" && "speechSynthesis" in window)
     box.insertAdjacentHTML("afterbegin", `<button class="btn verdict-read" data-read="1" title="Read this to me">🔈 Read it</button>`);
@@ -1429,9 +1431,10 @@ function celebrate(r) {
   if (r.gained) flyStars(r.gained);
   if ((r.badges && r.badges.length) || r.coins) showRewards({badges: r.badges, coins: r.coins});
   if (r.eggs) S.hang.eggs = r.eggs;
+  const questNote = () => { const said = $("winBody").querySelector(".win-quest"); if (!said) $("winBody").insertAdjacentHTML("beforeend", Quest.winLines(r)); };
   const eggNote = () => { if (r.egg && !$("winBody").querySelector(".win-egg")) $("winBody").insertAdjacentHTML("beforeend",
     `<p class="guess-said win-egg">🥚 You finished the whole chapter! A ${esc(r.egg_name.toLowerCase())} for you. Hatch it in the Hang out: 🐾 Pets.</p>`); };
-  const after = () => { eggNote(); return r.move ? showMoveNames(r) : showWinButtons(r); };
+  const after = () => { eggNote(); questNote(); return r.move ? showMoveNames(r) : showWinButtons(r); };
   if (!r.gift) { after(); return; }
   $("winBody").innerHTML = luckyLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
@@ -1481,13 +1484,13 @@ function nameThen(done) {
 
 // ---- Missions and trophies ---------------------------------------------------------------------
 function openMissions() {
-  $("missionList").innerHTML = S.chapters.map(ch => `<h3>${ch.icon} ${esc(ch.name)}</h3><div class="lvls">${
+  $("missionList").innerHTML = Quest.mapTop() + S.chapters.map(ch => `<section class="map-ch${S.magic.won[ch.key] ? " done" : ""}"><h3>${ch.icon} ${esc(ch.name)}</h3><div class="lvls">${
     ch.levels.map(l => {
       const n = l.stars.filter(Boolean).length;
       // 🪙 what's still to earn here: the first finish and each star not got yet
       const pay = S.pay && l.open ? (l.stars[0] ? 0 : S.pay[0]) + (3 - n) * S.pay[1] : 0;
       return `<button class="lvl${l.key === mode ? " here" : ""}" data-mission="${esc(l.key)}" ${l.open ? "" : "disabled"}>${l.open ? "" : "🔒 "}${esc(l.name)}${masteredLevel(l) ? " 💎" : `${l.remixed ? " 🎨" : ""}${l.fixed ? " 🐞" : ""}`}<span class="${n ? "" : "none"}">${"★".repeat(n)}${"☆".repeat(3 - n)}${pay ? ` <b class="lvl-pay">🪙 ${pay}</b>` : ""}</span></button>`;
-    }).join("")}</div>`).join("") +
+    }).join("")}</div>${Quest.treasure(ch.key)}</section>`).join("") +
     `<h3>🎬 Free stage</h3><div class="lvls"><button class="lvl${mode === "free" ? " here" : ""}" data-mission="free" ${S.free_open ? "" : "disabled"}>${S.free_open ? "" : "🔒 "}Free stage<span class="none">${S.free_open ? "Any show you like" : "Finish My Move"}</span></button></div>`;
   $("trophies").innerHTML = S.badges.map(b =>
     `<div class="trophy${b.got ? " got" : ""}"><i>${b.icon}</i><span><b>${esc(b.name)}</b>${esc(b.how)}</span></div>`).join("");

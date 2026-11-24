@@ -1,0 +1,287 @@
+// Pixel Pals: what coding wins, where kids see it. 🪄 Magic and 🏷️ titles (one of each for every chapter,
+// pixel_magic.py), the treasure chest that gives them, the Missions map, and the 🎡 Fun Park's board.
+"use strict";
+
+const Quest = (() => {
+  const spell = key => S.magic.spells[key];
+  const chapters = () => S.chapters.map(ch => {
+    const done = ch.levels.filter(l => l.stars[0]).length, gems = ch.levels.filter(masteredLevel).length;
+    return {key: ch.key, icon: ch.icon, name: ch.name, levels: ch.levels, done, gems, all: ch.levels.length, left: ch.levels.length - done};
+  });
+  const chestPic = () => `<img class="chest-pic" src="${PalMagic.chest()}" alt="">`;
+  const pips = (have, all, on = "●") => `<span class="pips" aria-hidden="true">${Array.from({length: all}, (_, i) => `<i class="${i < have ? "on" : ""}">${i < have ? on : "○"}</i>`).join("")}</span>`;
+  const more = n => `${n} more mission${n === 1 ? "" : "s"}`;
+  /** The chapter to point at: the one this mission is in if it isn't finished, or else the next to finish, or to master. */
+  function target(level = null) {
+    const all = chapters();
+    return all.find(c => c.left && c.levels.some(l => l.key === level)) || all.find(c => c.left && c.levels.some(l => l.open)) || all.find(c => c.left)
+      || all.find(c => c.gems < c.all) || null;
+  }
+
+  // ---- A pal doing its magic, in a canvas, until the canvas is taken off the page ----------------
+  function show(cv, key, big) {
+    const W = 320, H = 176, g = cv.getContext("2d"), pal = currentPal() || S.pip, pup = PalStage.puppet(pal, Math.max(1, Math.round(46 / pal.size)), 5);
+    const rig = pup.rigOf(0), tall = rig.empty ? 40 : (rig.feet - (rig.headTop == null ? rig.top : rig.headTop) + 1) * pup.scale;
+    const ms = spell(key).ms * (big ? 1.4 : 1), began = performance.now();
+    cv.width = W * 2; cv.height = H * 2;
+    const frame = now => {
+      if (!cv.isConnected) return;
+      requestAnimationFrame(frame);
+      const t = (now - began) % (ms + 900);
+      g.setTransform(2, 0, 0, 2, 0, 0);
+      g.imageSmoothingEnabled = false;
+      const sky = g.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#4a3a8f"); sky.addColorStop(.72, "#b88ad6"); sky.addColorStop(.73, "#7fbf8c"); sky.addColorStop(1, "#5fa370");
+      g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      const x = W / 2, base = H - 26, name = PalMagic.MOVE[key];
+      g.fillStyle = "#1b153033"; g.beginPath(); g.ellipse(x, base + 1, 20, 5, 0, 0, 7); g.fill();
+      const on = t < ms, move = on && (name === "dance" || name === "cheer" && t < 1400) ? name : null;
+      const draw = () => pup.draw(g, 0, PalStage.livePose(rig, pup.lifeline, now / 1000, {move, moveT: t / 1000, mood: "happy"}), x, base, {});
+      if (on) PalMagic.draw(g, key, {x, base, t, ms, big, seed: Math.floor((now - began) / (ms + 900)) * 7 + 3, name: S.you.name, tall, calm: PalStage.calm}, draw);
+      else draw();
+    };
+    requestAnimationFrame(frame);
+  }
+
+  // ---- 👀 See it, and the treasure chest -----------------------------------------------------------
+  const sheet = document.createElement("div");
+  sheet.className = "joy-sheet quest-sheet";
+  sheet.setAttribute("role", "dialog");
+  sheet.setAttribute("aria-modal", "true");
+  const close = () => { sheet.remove(); PalStage.SFX.play("click"); };
+  function put(label, html, focus = ".btn.main") {
+    sheet.setAttribute("aria-label", label);
+    sheet.innerHTML = html;
+    document.body.appendChild(sheet);
+    const b = sheet.querySelector(focus);
+    if (b) b.focus();
+  }
+  /** One chapter's magic, playing on their own pal, and how to win it. */
+  function preview(key) {
+    const c = chapters().find(x => x.key === key), s = spell(key), level = S.magic.won[key] || 0;
+    const go = c.levels.find(l => l.open && !l.stars[0]) || (level === 1 ? c.levels.find(l => !masteredLevel(l)) : null);
+    const how = !level ? `Finish <b>${c.icon} ${esc(c.name)}</b> to win it: ${more(c.left)}. ${pips(c.done, c.all)}`
+      : level === 1 ? `It's yours! Get all the 💎 in <b>${c.icon} ${esc(c.name)}</b> to make it <b>SUPER</b>. ${pips(c.gems, c.all, "💎")}<small>💎 = 3 stars, Your turn and Fix it.</small>`
+      : "It's yours, and it's SUPER!";
+    PalStage.SFX.play("pop");
+    put(s.name + " magic", `<div class="joy-card quest-card${level === 2 ? " super" : ""}"><p class="joy-word small">${s.icon} ${level === 2 ? "SUPER " : ""}${esc(s.name)}</p>
+      <canvas class="quest-show" aria-label="${esc(s.say)}"></canvas><p class="joy-say">${esc(s.say)}</p>
+      <p class="quest-how">${how}</p><p class="quest-title">🏷️ Title: <b>${esc(s.title)}</b></p>
+      <div class="joy-do">${go ? `<button class="btn main" data-view="stage" data-mission="${esc(go.key)}">💻 ${level ? "Work on it" : `Code it: ${esc(go.name)}`}</button>` : ""}
+      ${level === 1 ? `<button class="btn" data-quest-super="${key}">👀 See SUPER</button>` : ""}<button class="btn${go ? "" : " main"}" data-quest-close="1">Close</button></div></div>`);
+    show(sheet.querySelector(".quest-show"), key, level === 2);
+  }
+  const waiting = [];
+  const busy = () => sheet.isConnected || !$("win").hidden || !$("shelf").hidden || document.querySelector(".sheet:not([hidden]), .joy-sheet, .quiz-sheet, .daily-shake") || ["giftCard", "hangNews"].some(id => $(id) && !$(id).hidden);
+  setInterval(() => { if (waiting.length && S && !$("app").hidden && !busy() && !document.querySelector("#yourTurn.on")) chest(waiting.shift()); }, 600);
+  function chest(won) {
+    if (won.hello) { hello(); return; }
+    const c = chapters().find(x => x.key === won.key);
+    PalStage.SFX.play("gift");
+    put("A treasure chest", `<div class="joy-rays" aria-hidden="true"></div><div class="joy-card quest-card"><p class="joy-word small">${won.super ? "💎 All mastered! 💎" : "🏁 Chapter finished!"}</p>
+      <p class="joy-say">${won.super ? `You have every 💎 in ${c.icon} ${esc(c.name)}.` : `You finished ${c.icon} ${esc(c.name)}!`}</p>
+      <button class="quest-chest btn main" data-quest-open="${won.key}" data-super="${won.super ? 1 : ""}"><span aria-hidden="true">${won.super ? "💎" : chestPic()}</span>Tap to open!</button></div>`);
+  }
+  function opened(key, big) {
+    const s = spell(key), out = !S.hang.needs && !S.lesson;
+    PalStage.SFX.play("jackpot");
+    Joy.party(big ? 200 : 130);
+    put("Your treasure", `<div class="joy-rays" aria-hidden="true"></div><div class="joy-card quest-card${big ? " super" : ""}"><p class="joy-word small">🪄 ${big ? "SUPER " : ""}${esc(s.name)}!</p>
+      <canvas class="quest-show" aria-label="${esc(s.say)}"></canvas><p class="joy-say">${big ? "Your magic is SUPER now! Bigger and longer." : `You won this magic! ${esc(s.say)}`}</p>
+      ${big ? "" : `<p class="quest-title">🏷️ And a title: <b>${esc(s.title)}</b></p>`}<p class="quest-how">Use it in the Hang out: press <b>👋 Do</b>, then 🪄.</p>
+      <div class="joy-do">${big ? "" : `<button class="btn main" data-quest-title="${key}">🏷️ Wear my title</button>`}${out ? `<button class="btn" data-quest-hang="1">🎉 Try it!</button>` : ""}<button class="btn${big ? " main" : ""}" data-quest-close="1">Yay!</button></div></div>`);
+    show(sheet.querySelector(".quest-show"), key, big);
+  }
+  /** 🎁 Once: the magic their coding had already won before there was magic. */
+  function hello() {
+    const keys = Object.keys(S.magic.won);
+    post("/pixel/news", {id: me, magic: true}).catch(() => {});
+    S.magic.hello = false;
+    if (!keys.length) return;
+    const best = keys[keys.length - 1], supers = keys.filter(k => S.magic.won[k] === 2).length;
+    PalStage.SFX.play("jackpot");
+    Joy.party(140);
+    put("Your magic", `<div class="joy-rays" aria-hidden="true"></div><div class="joy-card quest-card"><p class="joy-word small">🪄 You know magic!</p>
+      <canvas class="quest-show" aria-label="${esc(spell(best).say)}"></canvas>
+      <p class="joy-say">Your coding already won ${keys.length === 1 ? "this magic" : `${keys.length} magic tricks`}${supers ? `, and ${supers} ${supers === 1 ? "is" : "are"} SUPER` : ""}!</p>
+      <p class="quest-icons">${keys.map(k => `<span title="${esc(spell(k).name)}">${spell(k).icon}</span>`).join("")}</p>
+      <p class="quest-how">In the Hang out press <b>👋 Do</b>, then 🪄. Finish more chapters to win more!</p>
+      <div class="joy-do"><button class="btn main" data-quest-close="1">Yay! 🎉</button></div></div>`);
+    show(sheet.querySelector(".quest-show"), best, S.magic.won[best] === 2);
+  }
+  sheet.addEventListener("click", async e => {
+    const pick = name => { const el = e.target.closest(`[data-${name}]`); return el && el.getAttribute(`data-${name}`); };
+    if (pick("quest-open")) { const b = e.target.closest("[data-quest-open]"); opened(b.dataset.questOpen, !!b.dataset.super); return; }
+    if (pick("quest-super")) { const key = pick("quest-super"), cv = sheet.querySelector(".quest-show"), fresh = cv.cloneNode(); cv.replaceWith(fresh); show(fresh, key, true); e.target.closest("button").remove(); PalStage.SFX.play("chime"); return; }
+    if (pick("quest-title")) { const key = pick("quest-title"); close(); await wearTitle(key); return; }
+    if (pick("quest-hang")) { close(); document.querySelector('[data-view="hang"]').click(); goPane(); return; }
+    if (pick("quest-code")) { close(); goCode(); return; }
+    if (pick("mission")) { sheet.remove(); closeSheets(); return; }        // the page opens the mission
+    if (pick("quest-close") || e.target === sheet && !waiting.length && !sheet.querySelector(".quest-chest")) close();
+  });
+  addEventListener("keydown", e => { if (e.key === "Escape" && sheet.isConnected && !sheet.querySelector(".quest-chest")) sheet.remove(); });
+  document.addEventListener("click", e => { const b = e.target.closest("[data-magic]"); if (b && S && S.magic) preview(b.dataset.magic); });
+
+  // ---- After a mission run --------------------------------------------------------------------------
+  function won(r) {
+    if (r.park) S.park = r.park;
+    if (r.spell) waiting.push({key: r.spell.key, super: r.spell.super});
+  }
+  /** Two short lines for the win card: how far the chapter's treasure is, and the brick. */
+  function winLines(r) {
+    const c = chapters().find(x => x.levels.some(l => l.key === mode)), s = c && spell(c.key);
+    const prize = !c ? "" : r.spell ? `<p class="win-quest got">🎉 ${r.egg ? "And treasure" : "Chapter finished! Treasure"} is waiting!</p>`
+      : c.left ? `<p class="win-quest">${s.icon} ${esc(s.name)} magic: <b>${more(c.left)}</b> ${pips(c.done, c.all)}</p>` : "";
+    return prize + brickLine(r);
+  }
+  function brickLine(r) {
+    if (!r.bricks || !r.park) return "";
+    const p = r.park, ride = r.ride && p.rides[r.ride];
+    if (ride) return `<p class="win-quest got">${ride.icon} Your brick finished the <b>${esc(ride.name)}</b>! The class can ride it now!</p>`;
+    return p.next ? `<p class="win-quest">🧱 +${r.bricks} for the class ${p.rides[p.next].icon} ${esc(p.rides[p.next].name)}: <b>${p.have} of ${p.need}</b></p>` : "";
+  }
+  // ---- The box under the stage while they code: the next treasure --------------------------------------
+  function idle() {
+    if (!S || !S.magic || !view || view.free) return "";
+    const c = target(mode);
+    if (!c) return "";
+    const s = spell(c.key), sup = !c.left;
+    return `<div class="next-prize"><span class="next-icon" aria-hidden="true">${s.icon}</span><p><b>🎁 Next: ${sup ? "SUPER " : ""}${esc(s.name)} magic</b>
+      <small>${sup ? `Get the 💎 in ${c.icon} ${esc(c.name)}` : `${more(c.left)} to win it`} ${sup ? pips(c.gems, c.all, "💎") : pips(c.done, c.all)}</small></p><button class="btn" data-magic="${c.key}">👀 See it</button></div>`;
+  }
+  // ---- 🗺️ Missions: every chapter with its treasure ----------------------------------------------------
+  function treasure(key) {
+    const c = chapters().find(x => x.key === key), s = spell(key), level = S.magic.won[key] || 0;
+    const words = level === 2 ? "⭐ SUPER!" : level ? `✔ Won! SUPER: ${pips(c.gems, c.all, "💎")}` : `${more(c.left)} ${pips(c.done, c.all)}`;
+    return `<button class="treasure${level ? " got" : ""}${level === 2 ? " super" : ""}" data-magic="${key}"><span class="t-icon" aria-hidden="true">${level ? s.icon : chestPic()}</span>
+      <span><b>${level ? "" : s.icon + " "}${esc(s.name)}</b><small>${words}</small></span></button>`;
+  }
+  function mapTop() {
+    const won = Object.keys(S.magic.won).length, all = S.chapters.length, c = target(), p = S.park;
+    return `<div class="quest-top"><p><b>🪄 Magic won: ${won} of ${all}</b><i class="goal-bar"><i style="width:${won / all * 100}%"></i></i><small>Finish a chapter to open its ${chestPic()} treasure.</small></p>` +
+      (p && p.next ? `<p><b>${p.rides[p.next].icon} Our class builds: ${esc(p.rides[p.next].name)}</b><i class="goal-bar"><i style="width:${p.have / p.need * 100}%"></i></i><small>🧱 ${p.have} of ${p.need}. Every mission is a brick!</small></p>` : "") + `</div>`;
+  }
+  // ---- 👋 Do: the magic they have, and the next one to win ---------------------------------------------
+  /** 🎉 Try it!: 👋 Do, with the magic at the top, as soon as the Hang out has opened. */
+  function goPane(tries = 20) {
+    if (roomInfo && roomInfo.you && !$("hangView").hidden) { document.querySelector('#roomTabs [data-pane="do"]').click(); return; }
+    if (tries) setTimeout(() => goPane(tries - 1), 250);
+  }
+  let readyAt = 0;
+  function doHtml() {
+    if (!S.magic.on) return "";
+    const keys = Object.keys(S.magic.won), c = target(), next = c && c.left ? c : null, wait = readyAt > performance.now();
+    return `<h4>🪄 Magic: ${keys.length} of ${S.chapters.length}</h4><div class="magic-row${wait ? " wait" : ""}" id="magicRow">` +
+      (next ? `<button data-magic="${next.key}" class="locked"><span>${spell(next.key).icon}</span>${esc(spell(next.key).name)}<small>🔒 ${more(next.left)}</small></button>` : "") +
+      keys.reverse().map(k =>        // the newest first
+        `<button data-cast="${k}" class="${S.magic.won[k] === 2 ? "super" : ""}"><span>${spell(k).icon}</span>${esc(spell(k).name)}</button>`).join("") + `</div>`;
+  }
+  async function cast(key) {
+    PalStage.SFX.wake();
+    const out = await tap("magic", {key});
+    if (!out || out.error) { if (out && out.error.length > 3) tipFor(out.error, 3500); return; }
+    readyAt = performance.now() + out.wait * 1000;
+    const row = $("magicRow");
+    if (row) row.classList.add("wait");
+    setTimeout(() => { const r = $("magicRow"); if (r && readyAt <= performance.now() + 60) r.classList.remove("wait"); }, out.wait * 1000);
+  }
+  async function wearTitle(key) {
+    const out = await post("/pixel/room/do", {id: me, what: "title", key}).catch(() => null);
+    if (!out || !out.ok) return;
+    S.magic.title = key;
+    showRewards({badges: [{icon: "🏷️", name: key ? S.magic.titles[key] : "No title"}]});
+    if (roomPane === "me" && stopRoom) buildRoomButtons();
+  }
+  function titlesHtml() {
+    const have = S.magic.titles, c = target(), next = c && c.left ? c : null;
+    return `<h4>🏷️ Your title: ${Object.keys(have).length} of ${S.chapters.length + 1}</h4><div class="title-row"><button data-title="" aria-pressed="${!S.magic.title}">None</button>` +
+      Object.entries(have).map(([k, t]) => `<button data-title="${k}" aria-pressed="${S.magic.title === k}">${esc(t)}</button>`).join("") +
+      (next ? `<button class="locked" data-magic="${next.key}">🔒 ${esc(spell(next.key).title)}</button>` : "") + `</div>`;
+  }
+  // ---- 🏆 Unlock: all the magic there is ---------------------------------------------------------------
+  function unlockHtml() {
+    return `<h4>🪄 Magic, won by finishing chapters</h4><div class="magic-all">` + chapters().map(c => {
+      const level = S.magic.won[c.key] || 0;
+      return `<button data-magic="${c.key}" class="${level ? "got" : ""}${level === 2 ? " super" : ""}" title="${esc(spell(c.key).name)}"><span>${spell(c.key).icon}</span><small>${level === 2 ? "⭐" : level ? "✔" : `${c.done}/${c.all}`}</small></button>`;
+    }).join("") + `</div>`;
+  }
+  $("roomButtons").addEventListener("click", e => {
+    const b = e.target.closest("[data-cast]"), t = e.target.closest("[data-title]");
+    if (b) cast(b.dataset.cast);
+    else if (t) wearTitle(t.dataset.title);
+    else if (e.target.closest("[data-park]")) openPark();
+  });
+
+  // ---- 🎡 The Fun Park ------------------------------------------------------------------------------------
+  let boardSeen = "";
+  function park(view) {
+    if (!view) { if (roomStage) roomStage.state.park = null; return; }
+    S.park = view;
+    if (roomStage) roomStage.state.park = view;
+    const board = sheet.isConnected && sheet.querySelector(".park-list");
+    const now = JSON.stringify([view.open, view.have, view.by]);
+    if (board && now !== boardSeen) { boardSeen = now; board.innerHTML = parkRows(); paintRides(); }
+  }
+  function parkRows() {
+    const p = S.park;
+    return Object.entries(p.rides).map(([key, r]) => {
+      const open = p.open.includes(key), now = p.next === key, by = p.by[key] || [];
+      const names = by.length ? `${open ? "Built by" : "Helping:"} ${by.slice(0, 6).map(esc).join(", ")}${by.length > 6 ? ` and ${by.length - 6} more` : ""}` : "";
+      return `<div class="park-ride${open ? " got" : now ? " now" : ""}"><canvas data-ride="${key}"></canvas><p><b>${r.icon} ${esc(r.name)}</b>` +
+        (open ? `<small>✔ Open! ${names}</small>` : now ? `<i class="goal-bar"><i style="width:${p.have / p.need * 100}%"></i></i><small>🧱 ${p.have} of ${p.need}. ${names}</small>` : `<small>🔒 🧱 ${r.bricks} bricks</small>`) + `</p></div>`;
+    }).join("");
+  }
+  function paintRides() {
+    sheet.querySelectorAll("[data-ride]").forEach(cv => { cv.width = 192; cv.height = 144; PalPark.picture(cv.getContext("2d"), cv.dataset.ride, 192, 144); });
+  }
+  function openPark() {
+    const p = S.park, next = nextCoding();
+    PalStage.SFX.play("pop");
+    put("Our Fun Park", `<div class="joy-card quest-card park-card"><p class="joy-word small">🎡 Our Fun Park</p>
+      <p class="joy-say">${p.next ? "The class builds it with bricks." : "The class built it all! 🎉"} You added <b>🧱 ${p.mine || 0}</b>.</p>
+      <div class="park-list">${parkRows()}</div><p class="quest-how">🧱 A brick for every mission, Your turn and Fix it.</p>
+      <div class="joy-do">${next && !next.free && p.next ? `<button class="btn main" data-quest-code="1">💻 Code a brick</button>` : ""}<button class="btn" data-quest-close="1">Close</button></div></div>`, ".btn");
+    paintRides();
+  }
+  /** A click in the Fun Park, at a spot in the world. True when it was for a ride or the board. */
+  function parkClick(x, y) {
+    const places = roomStage.state.places || [], left = places.indexOf("funpark") * PalStage.W, p = roomStage.state.park;
+    if (left < 0 || !p || x < left || x >= left + PalStage.W) return false;
+    const dx = x - left;
+    if (dx > 16 && dx < 64 && y > 112 && y < 152) { openPark(); return true; }
+    const key = PalPark.at(dx, y, p);
+    if (!key) return false;
+    if (key === p.next) { openPark(); return true; }
+    if (!p.open.includes(key)) return false;
+    const mine = myMember();
+    if (mine && mine.rest === "ride:" + key) { tipFor("👇 Click the ground to get off.", 3500); return true; }
+    tap("ride", {key}).then(out => {
+      if (out && out.error) { if (out.error.length > 4) tipFor(out.error, 4000); }
+      else if (key !== "fireworks") tipFor(`${p.rides[key].icon} Hop on! Click the ground to get off.`, 4500);
+    });
+    return true;
+  }
+  // ---- What happens in the Hang out -----------------------------------------------------------------------
+  const told = new Set();
+  function event(e, you) {
+    if (e.kind === "parkopen") {
+      banner(`${e.icon} The ${esc(e.name)} is open!<small>The class built it with code. Go to 🎡 Fun Park!</small>`, 6000, true);
+      PalStage.SFX.play("party");
+      Joy.party(160);
+    } else if (e.kind === "magicoff") {
+      S.magic.on = e.on;
+      if (roomPane === "do") buildRoomButtons();
+    } else if (e.kind === "fireworks") {
+      const mine = myMember();
+      if (mine && Math.abs(mine.x - e.x - PalStage.W / 2) < PalStage.W) banner(`🎆 <b>${esc(e.by)}</b> set off the fireworks!`, 3000);
+    } else if (e.kind === "magic" && e.seat !== you && !S.magic.won[e.key] && !told.has(e.key) && roomStage) {
+      const who = roomStage.state.room && roomStage.state.room.find(m => m.seat === e.seat), mine = myMember(), c = chapters().find(x => x.key === e.key);
+      if (!who || !mine || Math.abs(who.x - mine.x) > PalStage.W / 2) return;        // only one they can see
+      told.add(e.key);
+      tipFor(`🪄 ${spell(e.key).icon} ${spell(e.key).name} magic! Finish ${c.icon} ${c.name} to win it.`, 5500);
+    }
+  }
+  /** The state just came: older students get their card once. */
+  function sync() { if (S.magic && S.magic.hello && Object.keys(S.magic.won).length && !waiting.some(w => w.hello)) waiting.push({hello: true}); }
+  return {preview, won, winLines, brickLine, idle, treasure, mapTop, doHtml, titlesHtml, unlockHtml, openPark, park, parkClick, event, sync, target, spell, pending: () => waiting.length > 0 || sheet.isConnected};
+})();

@@ -56,7 +56,7 @@ const Prizes = (() => {
         `</div><button class="set-prize${done ? " got" : ""}" data-unlocktip="${row.prize}"><canvas data-prizepic="${row.prize}"></canvas><span><small>${done ? "You won" : "Wins"}</small>${esc(item(row.prize).name)}</span></button></div>`).join("");
   }
   function build(box) {
-    box.innerHTML = roadHtml() + codeHtml() + setsHtml();
+    box.innerHTML = Quest.unlockHtml() + roadHtml() + codeHtml() + setsHtml();
     paint(box);
     const road = $("levelRoad"), next = road.querySelector(".next");
     if (next) road.scrollLeft += next.getBoundingClientRect().left - road.getBoundingClientRect().left - road.clientWidth / 2 + next.clientWidth / 2;
@@ -99,7 +99,7 @@ const Prizes = (() => {
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-modal", "true");
   sheet.setAttribute("aria-label", "You unlocked something");
-  const busy = () => sheet.isConnected || !$("shelf").hidden || document.querySelector(".sheet:not([hidden]), .joy-sheet, .quiz-sheet, .daily-shake") || ["giftCard", "hangNews"].some(id => $(id) && !$(id).hidden);
+  const busy = () => sheet.isConnected || typeof Quest !== "undefined" && Quest.pending() || !$("shelf").hidden || document.querySelector(".sheet:not([hidden]), .joy-sheet, .quiz-sheet, .daily-shake") || ["giftCard", "hangNews"].some(id => $(id) && !$(id).hidden);
   function card(keys, words) { if (keys.length) waiting.push({keys, words}); }
   function open({keys, words, hello}) {
     if (hello) post("/pixel/news", {id: me, prizes: true}).catch(() => {});

@@ -680,7 +680,7 @@ const PalStage = (() => {
 
     const BUDDY_SPOTS = [[-34, .12], [34, .12], [-58, -.1]];
     const DUST = {park: "#d9c594", wedding: "#fbd3e0", beach: "#e9d29a", night: "#5d8f88", snowy: "#ffffff", village: "#ffffff", cavern: "#8f7fd0",
-                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", market: "#eadcc0", museum: "#e2d6c0", home: "#d9b98a"};
+                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", market: "#eadcc0", museum: "#e2d6c0", funpark: "#e9cfa8", home: "#d9b98a"};
     const worldW = () => (state.places || ["park"]).length * W;
     const clampX = x => Math.max(8, Math.min(worldW() - 8, x)), clampY = y => Math.max(0, Math.min(1, y));
     function placedThing(p) {
@@ -854,7 +854,7 @@ const PalStage = (() => {
     function makeMember(m, you) {
       return {seat: m.seat, name: m.name, x: m.x, y: m.y, tx: m.x, ty: m.y, flip: false, mood: m.mood, move: null, moveFrom: 0, until: 0,
               talkUntil: 0, me: m.seat === you, rest: m.rest || null, restNext: null, wear: m.wear || {}, wearArt: m.wear_art || {}, holdArt: m.hold || null, size: m.pal.size, queue: null, spotUntil: 0, trail: false, sparked: 0,
-              crown: !!m.crown, lv: m.lv || 1, sleepy: !!m.sleepy, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
+              crown: !!m.crown, lv: m.lv || 1, title: m.title || "", magic: null, sleepy: !!m.sleepy, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
     }
     function roomStart(data, you) {
       roomStop();
@@ -953,6 +953,15 @@ const PalStage = (() => {
       }
       if (hooks.moveEnded) hooks.moveEnded(m);
     }
+    // 🎢 In the Fun Park: the ride a pal is on, and where its seat is in the world right now.
+    const PARK_ON = typeof PalPark !== "undefined", MAGIC_ON = typeof PalMagic !== "undefined";
+    const riding = m => PARK_ON && m.rest && m.rest.startsWith("ride:") && PalPark.seats[m.rest.slice(5)] ? m.rest.slice(5) : null;
+    const parkLeft = () => Math.max(0, (state.places || []).indexOf("funpark")) * W;
+    function rideSeat(m) {
+      const n = state.room.filter(p => p.rest === m.rest).sort((a, b) => a.seat - b.seat).indexOf(m);
+      const at = PalPark.seat(riding(m), n);
+      return Object.assign(at, {n, x: at.x + parkLeft()});
+    }
     function roomStep(dt, now) {
       for (const m of state.room) {
         const gx = m.tx - m.x, gy = m.ty - m.y, far = Math.hypot(gx, gy * GROUND_DEEP);
@@ -982,7 +991,13 @@ const PalStage = (() => {
           if (m.me || hooks.everySound) SFX.play("gift");
         }
         if (m.eat) eatStep(m, now);
-        if (far <= 1 && m.restNext) { m.rest = m.restNext; m.restNext = null; }
+        if (far <= 1 && m.restNext) { m.rest = m.restNext; m.restNext = null; if (riding(m)) { m.move = null; m.thrillAt = now + 1200; if (m.me || hooks.everySound) SFX.play("ding"); } }
+        if (m.magic && now - m.magic.from > m.magic.ms) m.magic = null;
+        if (riding(m) && now > (m.thrillAt || 0)) {        // 🎢 a happy shout now and then
+          const at = rideSeat(m);
+          m.thrillAt = now + 7000 + m.seat * 137 % 3000;
+          floatUp(PalPark.THRILL[riding(m)], at.x, at.y - 30, "thrill");
+        }
         if (far <= 1 && m.toyNext) {
           if (m.toySteps) {        // 🔧 someone's own code for this toy
             m.moodBefore = m.mood; m.queue = m.toySteps.slice(); m.queueAt = now + 150; m.qSound = m.toySound;
@@ -1041,7 +1056,7 @@ const PalStage = (() => {
       const span = !state.camera && mine && hooks.span && hooks.span(mine);
       // 🐾 In a Pet race, your camera runs with your pet.
       const racing = mine && mine.pet && state.game && state.game.kind === "petrace" && state.game.phase === "playing" && state.game.joined.includes(mine.seat);
-      const aim = Math.max(span ? span[0] : 0, Math.min((span ? span[1] : worldW()) - W, state.camera ? state.camera() : racing ? mine.pet.x - W / 3 : mine ? mine.x - W / 2 : state.camX));
+      const aim = Math.max(span ? span[0] : 0, Math.min((span ? span[1] : worldW()) - W, state.camera ? state.camera() : racing ? mine.pet.x - W / 3 : mine ? riding(mine) ? parkLeft() : mine.x - W / 2 : state.camX));
       state.camX = Math.abs(aim - state.camX) > W * 1.5 || state.camSnap ? aim : state.camX + (aim - state.camX) * Math.min(1, dt * .006);
       state.camSnap = false;
       if (mine && !mine.playing && hooks.caught) for (const star of stars) {
@@ -1469,6 +1484,8 @@ const PalStage = (() => {
           if (m.me && host) placeTag(m);
           continue;
         }
+        if (riding(m)) { paintRider(m, now, t); continue; }
+        m.seatAt = null;
         const frame = roomFrame(m.pup, rideOf(m) && m.move === "walk" ? null : m.move, now), rig = m.pup.rigOf(frame), held = (now - m.moveFrom) / ROOM_LASTS[m.move];
         const ridden = rideOf(m);
         const moveName = ridden && (!m.move || m.move === "walk") ? (ridden.sit ? "sit" : null) : m.move === "nap" ? "sleep" : m.move === "spin" ? null : m.move || m.rest;
@@ -1504,8 +1521,11 @@ const PalStage = (() => {
           g.fillStyle = "rgba(27, 21, 48, .2)";
           g.beginPath(); g.ellipse(Math.round(m.x), roomBase(m) + 1, wide, Math.max(1.5, wide * .3), 0, 0, Math.PI * 2); g.fill();
         });
-        drawPal();
-        if (m.me) mine = {m, drawPal};
+        if (m.magic && MAGIC_ON && now >= m.magic.from) {
+          PalMagic.draw(g, m.magic.key, {x: m.x, base: roomBase(m), t: now - m.magic.from, ms: m.magic.ms, big: m.magic.big, seed: m.magic.seed, calm,
+                                         name: m.hid ? "Secret pal" : m.name, tall: rig.empty ? 40 : (rig.feet - (rig.headTop == null ? rig.top : rig.headTop) + 1) * m.pup.scale * m.k}, drawPal);
+        } else drawPal();
+        if (m.me && !m.magic) mine = {m, drawPal};
         if (host) placeTag(m);
       }
       // Your own pal never gets lost: behind a tree or a bench, a see-through copy of it shows
@@ -1521,6 +1541,25 @@ const PalStage = (() => {
         g.drawImage(PROPS.star, Math.round(star.x - PROPS.star.width / 2), Math.round(y) + bob);
       }
     }
+    // 🎢 A pal on a Fun Park ride sits in its seat, with the front of the seat over its legs.
+    function paintRider(m, now, t) {
+      const key = riding(m), at = rideSeat(m), rig = m.pup.rigOf(0), size = at.size * 40 / Math.max(24, m.pup.scale * m.size);
+      m.seatAt = {x: at.x, y: at.y + 4};
+      g.save();
+      g.translate(at.x, at.y); g.rotate(at.tilt || 0); g.scale(size, size); g.translate(-m.x, -roomBase(m));
+      const flip = !!at.flip, was = m.flip;
+      m.flip = flip;
+      if (!rig.empty) {
+        m.pup.draw(g, 0, livePose(rig, m.pup.lifeline, t + m.seat * 1.3, {move: key === "wheel" ? "sit" : "cheer", moveT: t + m.seat, mood: m.mood || "happy"}), m.x, roomBase(m), {flip});
+        drawWear(m, roomBase(m));
+      }
+      m.flip = was;
+      g.restore();
+      g.save(); g.translate(parkLeft(), 0);
+      PalPark.over(g, key, at.n);
+      g.restore();
+      if (host) placeTag(m);
+    }
     // Draws one pal (or a buddy, or a drawing someone put out) at the size its depth gives
     // it, growing from its feet, so everything worked out for a full-size pal still fits.
     function inDepth(m, px, draw) {
@@ -1535,11 +1574,12 @@ const PalStage = (() => {
       if (!m.tag) {
         m.tag = document.createElement("div");
         m.tag.className = "tag" + (m.me ? " me" : "");
+        m.titleText = "";
         m.tag.textContent = m.name;
         m.tagText = m.name;
         host.appendChild(m.tag);
       }
-      const x = m.x - state.camX;
+      const x = (m.seatAt ? m.seatAt.x : m.x) - state.camX;
       // A tag off the picture needs no work at all; it is picked up again when it
       // slides back in. Writing the same words every frame makes the page lay the
       // whole room out again 60 times a second, so only write when they change.
@@ -1550,6 +1590,10 @@ const PalStage = (() => {
       if (m.tag.style.display === "none") m.tag.style.display = "";
       const team = m.team === "blue" ? "🔵 " : m.team === "orange" ? "🟠 " : "";
       const level = m.lv > 1 ? `⭐${m.lv} ` : "";        // ⭐ the pal's level (pixel_joy.js)
+      if (m.titleText !== m.title) {          // 🏷️ the title under the name
+        m.titleText = m.title;
+        m.tag.dataset.title = m.title || "";
+      }
       const words = m.tucked && m.me ? "You · Hidden" : m.hid && m.me ? "You · Name hidden" : (m.sleepy ? "😴 " : "") + team + level + m.name + (m.role ? " · " + m.role : "");
       if (m.tagText !== words) {
         m.tag.textContent = words; m.tagText = words;
@@ -1557,7 +1601,7 @@ const PalStage = (() => {
         for (const [, cls] of TAG_TIERS) m.tag.classList.toggle(cls, !!tier && tier[1] === cls);
       }
       m.tag.style.left = x / W * 100 + "%";
-      m.tag.style.top = (roomBase(m) + 2) / H * 100 + "%";
+      m.tag.style.top = (m.seatAt ? m.seatAt.y : roomBase(m) + 2) / H * 100 + "%";
     }
     // ⭐ Name tags dress up with the pal's level: gold at 5, rainbow at 10, galaxy at 20 (pixel_joy.js TIERS).
     const TAG_TIERS = [[5, "lv-gold"], [10, "lv-rainbow"], [20, "lv-galaxy"]];
@@ -1793,7 +1837,30 @@ const PalStage = (() => {
         if (sound) SFX.play("pop");
       } else if (e.kind === "name" && m) {
         m.name = e.name; m.hid = !!e.hid;
+        if ("title" in e) m.title = e.title;
         if (m.tag && !m.me) m.tag.style.display = m.hid ? "none" : "";
+      } else if (e.kind === "title" && m) {
+        m.title = e.title;
+        if (e.title) floatUp(`🏷️ ${e.title}`, m.x, roomBase(m) - 70, "combo");
+        if (sound) SFX.play("pop");
+      } else if (e.kind === "magic" && m && MAGIC_ON) {        // 🪄
+        m.magic = {key: e.key, big: e.big, from: now, ms: e.ms, seed: e.seed || 0};
+        m.rest = m.restNext = null;
+        if (PalMagic.MOVE[e.key]) { setMove(m, PalMagic.MOVE[e.key], now); m.until = now + Math.min(e.ms, PalMagic.MOVE[e.key] === "dance" ? e.ms : 1400); }
+        if (e.key === "k" || e.key === "u") for (const p of state.room) if (p !== m && !p.playing && !riding(p) && Math.abs(p.x - m.x) < 110) {        // the pals near it join in
+          if (e.key === "u") { setMove(p, "dance", now); p.until = now + e.ms - 400; }
+          else setTimeout(() => { if (state.room && state.room.includes(p)) setMove(p, "jump", performance.now()); }, Math.abs(p.x - m.x) * 7);
+        }
+        if (sound || hooks.everySound || e.big) SFX.play(PalMagic.SOUND[e.key] || "tada");
+      } else if (e.kind === "fireworks") {        // 🎆 over the Fun Park, for everyone who's there
+        const left = parkLeft(), roll = n => { const s = Math.sin(n * 91.7 + e.seed) * 9973; return s - Math.floor(s); };
+        for (let i = 0; i < (calm ? 5 : 12); i++) setTimeout(() => {
+          if (!state.room) return;
+          const x = left + 30 + roll(i) * 260, y = 16 + roll(i + 40) * 44, ink = [["#ff5f7a", "#ffc0cb"], ["#ffd93b", "#ffffff"], ["#4aa8f0", "#d0e8ff"], ["#4fd08a", "#e0ffe8"], ["#b98af0", "#f0e0ff"]][i % 5];
+          burst(k => { const a = k / 30 * Math.PI * 2, v = 1 + (k % 3) * .55; return {x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: .018, colour: ink[k % 2], w: 2, h: 2, life: 1500}; }, 30);
+          const here = state.room.find(p => p.me);
+          if (hooks.everySound || here && Math.abs(here.x - left - W / 2) < W) SFX.play(i % 3 ? "pop" : "drum");
+        }, i * 420);
       } else if (e.kind === "crown" && m) {
         m.crown = !!e.on;
         if (sound) SFX.play(e.on ? "tada" : "pop");

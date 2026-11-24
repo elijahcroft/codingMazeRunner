@@ -107,6 +107,7 @@ import cake
 import cycles
 import pixel
 import pixel_bolt
+import pixel_magic
 import pixel_grasp
 import pixel_items
 import pixel_power
@@ -5903,6 +5904,7 @@ def pixel_migrate_dressup():
 def pixel_entry(p):
     pixel_migrate_dressup()
     pixel_migrate_pets()
+    park_now()
     entry = p.setdefault("pixel", {})
     for key, value in (("drawings", []), ("pal", ""), ("solved", {}), ("code", {}),
                        ("badges", []), ("runs", {}), ("misses", {}), ("last_error", ""), ("active", 0),
@@ -5913,7 +5915,7 @@ def pixel_entry(p):
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
                        ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
-                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("grasp", {}), ("power", {}), ("toy_code", {}), ("bolt", {}), ("shakes", {}), ("shake_count", 0), ("crystals", []), ("bell", "")):     # 🐾 everyone starts with one free egg
+                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("grasp", {}), ("title", ""), ("bricks", 0), ("power", {}), ("toy_code", {}), ("bolt", {}), ("shakes", {}), ("shake_count", 0), ("crystals", []), ("bell", "")):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "designs" not in entry:      # 🖼️ kept drawings came later: start from the things this student drew and still has
         entry["designs"] = []
@@ -5985,6 +5987,140 @@ def lesson_start(need):
     room_event("lesson", loc=None)
 
 
+# ---- 🪄 Magic, 🏷️ titles and the 🎡 Fun Park (pixel_magic.py): all won only by coding ----------------
+def magic_won(entry):
+    """{chapter: 1 for its magic, 2 for SUPER} for every chapter this student has finished."""
+    out = {}
+    for i, ch in enumerate(pixel.CHAPTERS):
+        keys = [lv["key"] for lv in pixel.LEVELS if lv["chapter"] == i]
+        if all((entry["solved"].get(k) or [False])[0] for k in keys):
+            out[ch["key"]] = 2 if all(pixel_mastered(entry, k) for k in keys) else 1
+    return out
+
+
+def magic_titles(entry):
+    won = magic_won(entry)
+    titles = {ch: pixel_magic.SPELLS[ch]["title"] for ch in won}
+    if len(won) == len(pixel.CHAPTERS):
+        titles["all"] = pixel_magic.ALL_TITLE
+    return titles
+
+
+def title_of(entry):
+    return magic_titles(entry).get(entry["title"], "")
+
+
+def magic_view(entry):
+    won = magic_won(entry)
+    if not entry.get("magic_hello") and not won:
+        entry["magic_hello"] = True       # nothing to show: everything from now on gets its own card
+    return {"on": not pixel_class.get("magic_off"), "spells": pixel_magic.SPELLS, "won": won, "title": entry["title"], "titles": magic_titles(entry),
+            "all_title": pixel_magic.ALL_TITLE, "hello": not entry.get("magic_hello")}
+
+
+def room_magic(p, spot, key):
+    """One go of a chapter's magic, seen by everyone who's in the same place."""
+    if pixel_class.get("magic_off"):
+        return {"error": "Magic is resting today."}
+    level = magic_won(pixel_entry(p)).get(key, 0) if isinstance(key, str) else 0
+    if not level:
+        return {"error": "Finish that chapter first to win its magic."}
+    now = time.time()
+    left = spot.get("magic_until", 0) - now
+    if left > 0:
+        return {"error": f"🪄 Your magic is ready again in {math.ceil(left)} seconds.", "wait": math.ceil(left)}
+    if spot.get("prop"):
+        return {"error": "Turn off Be a prop first."}
+    if (spot["rest"] or "").startswith("ride:"):
+        return {"error": "Get off the ride first. Click the ground!"}
+    ms = round(pixel_magic.SPELLS[key]["ms"] * (pixel_magic.SUPER_MORE if level == 2 else 1))
+    spot["magic_until"] = now + ms / 1000 + pixel_magic.GAP
+    room_event("magic", seat=spot["seat"], key=key, big=level == 2, ms=ms, seed=random.randrange(1000))
+    return {"ok": True, "wait": math.ceil(ms / 1000 + pixel_magic.GAP)}
+
+
+def room_title(p, spot, key):
+    """🏷️ The title on the name tag: one that's won, or "" for none. Works outside the Hang out too."""
+    entry = pixel_entry(p)
+    if key and (not isinstance(key, str) or key not in magic_titles(entry)):
+        return {"error": "Finish that chapter first to win its title."}
+    entry["title"] = key or ""
+    pixel_save_soon()
+    if spot:
+        spot["title"] = title_of(entry)
+        room_event("title", seat=spot["seat"], title="" if spot.get("hid") else spot["title"])
+    return {"ok": True, "title": entry["title"]}
+
+
+def park_now():
+    """The class's Fun Park: {"bricks", "by": {ride: [who helped, in order]}}. Made the first time it's
+    asked for; the place went in before the Snow Village, so drawings left there move along with it."""
+    if "park" not in pixel_class:
+        pixel_class["park"] = {"bricks": 0, "by": {}}
+        if winter():
+            edge = hang_places().index(pixel_magic.PARK) * pixel.PLACE_W
+            for row in pixel_class.get("placed", []):
+                if row["x"] >= edge:
+                    row["x"] += pixel.PLACE_W
+    return pixel_class["park"]
+
+
+def park_view(p=None):
+    park = park_now()
+    done, have, need = pixel_magic.stage(park["bricks"])
+    names = lambda key: [hang_name(players[pid]) for pid in park["by"].get(key, []) if pid in players and not pixel_entry(players[pid]).get("hide_name")]
+    out = {"open": pixel_magic.RIDE_ORDER[:done], "have": have, "need": need, "next": pixel_magic.RIDE_ORDER[done] if need else None,
+           "rides": pixel_magic.RIDES, "by": {key: names(key) for key in pixel_magic.RIDE_ORDER[:done + 1]}}
+    return dict(out, mine=pixel_entry(p)["bricks"]) if p else out
+
+
+def park_brick(p, n):
+    """🧱 Puts this student's bricks in. Returns the ride that opened, if one did."""
+    park = park_now()
+    opened = None
+    for _ in range(n):
+        done = pixel_magic.stage(park["bricks"])[0]
+        if done == len(pixel_magic.RIDE_ORDER):
+            break
+        by = park["by"].setdefault(pixel_magic.RIDE_ORDER[done], [])
+        if p["id"] not in by:
+            by.append(p["id"])
+        park["bricks"] += 1
+        pixel_entry(p)["bricks"] += 1
+        if pixel_magic.stage(park["bricks"])[0] > done:
+            opened = pixel_magic.RIDE_ORDER[done]
+            ride = pixel_magic.RIDES[opened]
+            pixel_feed_add(f"{ride['icon']} The class built the {ride['name']}!")
+            room_event("parkopen", loc=None, ride=opened, icon=ride["icon"], name=ride["name"], moment=True)
+    room_event("brick", loc=None, by=hang_name(p))
+    return opened
+
+
+def room_ride(p, spot, key):
+    """🎢 Onto a ride the class has built, or 🎆 the fireworks go off."""
+    park = park_view()
+    if spot["loc"] or not isinstance(key, str) or key not in pixel_magic.RIDES:
+        return {"error": "bad"}
+    if key not in park["open"]:
+        return {"error": f"The {pixel_magic.RIDES[key]['name']} isn't built yet. Every mission adds a 🧱 brick!"}
+    if spot.get("prop"):
+        return {"error": "Turn off Be a prop first."}
+    ride, left, now = pixel_magic.RIDES[key], hang_places().index(pixel_magic.PARK) * pixel.PLACE_W, time.time()
+    if key == "fireworks":
+        if now - pixel_room.get("fireworks", 0) < pixel_magic.FIREWORKS_GAP:
+            return {"error": "🎆 The fireworks are loading. Try again soon!"}
+        pixel_room["fireworks"] = now
+        room_event("fireworks", loc=0, x=left, by=spot["name"], seed=random.randrange(1000))
+        return {"ok": True}
+    rest = "ride:" + key
+    if spot["rest"] != rest and sum(s["rest"] == rest for s in pixel_room["here"].values()) >= ride["seats"]:
+        return {"error": f"The {ride['name']} is full. Wait for a friend to get off!"}
+    spot.update(x=left + ride["x"], y=ride["deep"], rest=rest)
+    spot.pop("bite", None)
+    room_event("rest", seat=spot["seat"], name=rest, x=spot["x"], y=spot["y"])
+    return {"ok": True}
+
+
 # ---- 🔋 Pal power: the Hang out runs on a battery that only coding charges -------------------------
 # It runs down only while the pal is in the Hang out, and a new day starts full. An empty one makes the
 # pal sleepy: it can still walk, sit, talk and visit. It's kept on the student's record, so a reload,
@@ -5993,7 +6129,7 @@ POWER_TICK = 30            # the most seconds one look at the clock can take, so
 POWER_GRACE = {"make": 900, "paint": 900, "sew": 900, "design": 900, "mural": 60}     # a drawing in progress can be finished
 POWER_STOPS = {"fx", "fish", "dig", "snowball", "ornament", "mural", "paint", "market", "buy", "mystery", "furnish",
                "unfurnish", "look", "style", "place", "unplace", "poke", "mymove", "perform", "wear", "sew", "unsew", "make",
-               "make_again", "eat", "hold", "unmake", "pet", "toss", "prop", "toy", "wedding", "openhouse", "give"}
+               "make_again", "eat", "hold", "unmake", "pet", "toss", "prop", "toy", "wedding", "openhouse", "give", "magic", "ride"}
 POWER_WORDS = "😴 Your pal is sleepy. Code something to wake it up!"
 
 
@@ -7553,7 +7689,7 @@ def pixel_state(p):
     pixel_day_touch(p)
     frontier = pixel_frontier(entry)
     return {"you": {"name": p["name"]}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry), "prize_hello": prize_hello(entry),
-            "lesson": lesson_of(p),
+            "lesson": lesson_of(p), "magic": magic_view(entry), "park": park_view(p),
             "pay": [pixel.COINS_FIRST, pixel.COINS_STAR], "play_more": pixel.PLAY_PER_MISSION, "quiz_left": pixel_quiz_left(p), "master_coins": pixel.MASTER_COINS,
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
@@ -7692,7 +7828,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     eased = pixel.ease_clean(steps, eased)
     old = entry["solved"].get(key, [False] * 3)
     was_mastered = pixel_mastered(entry, key)
-    had_prizes = set(pixel_owned(entry))
+    had_prizes, had_magic = set(pixel_owned(entry)), magic_won(entry)
     entry["solved"][key] = [a or b for a, b in zip(old, out["stars"])]
     entry["code"][key] = code
     if entry["last_error"] and not out["error"]:      # 🐞 an error, then code that runs: a bug squashed, for the recap
@@ -7827,6 +7963,17 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     coins = pixel_pay(p, pay, play=False)
     if gained:
         day_job(p, "star")
+    # 🧱 A brick for the class's Fun Park, and 🪄 what finishing or mastering a whole chapter wins.
+    bricks = bool(first) + bool(remixed) + bool(fixed)
+    if bricks:
+        rewards["bricks"], rewards["ride"] = bricks, park_brick(p, bricks)
+        rewards["park"] = park_view(p)
+    for ch, level in magic_won(entry).items():
+        if had_magic.get(ch, 0) < level:
+            spell = pixel_magic.SPELLS[ch]
+            rewards["spell"] = {"key": ch, "super": level == 2}
+            pixel_feed_add(f"🪄 {p['name']} won {'SUPER ' if level == 2 else ''}{spell['name']} magic!")
+            room_event("learned", what="magic", about=("SUPER " if level == 2 else "") + spell["name"], by=hang_name(p))
     # 🔓 What this run won: 🏅 coding prizes and the ⭐ Level road, for the win card.
     won = [k for k in pixel_owned(entry) if k not in had_prizes and (pixel.GIFTS[k].get("goal") or pixel.GIFTS[k].get("level"))]
     for k in won:
@@ -8122,7 +8269,7 @@ def hang_name(p):
 def room_row(spot):
     return ({k: spot[k] for k in ("seat", "name", "x", "y", "mood", "rest", "pal", "buddies", "wear", "prop")}
             | {"hid": bool(spot.get("hid")), "wear_art": spot.get("wear_art", {}), "crown": bool(spot.get("crown")),
-               "hold": spot.get("hold"), "pet": spot.get("pet"), "lv": spot.get("lv", 1), "sleepy": bool(spot.get("sleepy")), "bolt": spot.get("bolt")})
+               "hold": spot.get("hold"), "pet": spot.get("pet"), "lv": spot.get("lv", 1), "sleepy": bool(spot.get("sleepy")), "bolt": spot.get("bolt"), "title": "" if spot.get("hid") else spot.get("title", "")})
 
 
 def wear_art(entry):
@@ -8194,7 +8341,7 @@ def hang_earned():
 
 def hang_places():
     return (list(pixel.HANG_PLACES) + [r["key"] for r in hang_earned() if r["kind"] == "place"]
-            + [pixel.MARKET] + ([pixel.MUSEUM] if museum_open() else []) + ([pixel.VILLAGE] if winter() else [])
+            + [pixel.MARKET] + ([pixel.MUSEUM] if museum_open() else []) + [pixel_magic.PARK] + ([pixel.VILLAGE] if winter() else [])
             + ([pixel_bolt.CAVE] if pixel_room.get("cave", {}).get("open") else []))
 
 
@@ -9497,7 +9644,7 @@ def room_person(spot):
     elif did and time.time() - did[1] < DOING_FOR:
         doing = did[0]
     elif spot["rest"]:
-        doing = {"sit": "🪑 Sitting", "read": "📖 Reading"}.get(spot["rest"], "")
+        doing = "🎢 On a ride" if spot["rest"].startswith("ride:") else {"sit": "🪑 Sitting", "read": "📖 Reading"}.get(spot["rest"], "")
     else:
         doing = ""
     return {"seat": spot["seat"], "name": spot["name"], "loc": spot["loc"], "home": hang_name(owner) if owner else "", "where": where, "doing": doing}
@@ -9527,6 +9674,7 @@ def room_view(p, after, watch=0):
            "class_jobs": [DAY_JOBS[k][:2] for k in day_pick(day_order()[1], lambda k: k != "hoop" or "petpark" in hang_places())]}
     out["tinkers"] = [] if loc else tinkers_view()
     out["cave"] = None if loc else cave_view(p)
+    out["park"] = None if loc else park_view(p)
     house = openhouse_at(loc) if loc else None
     out["openhouse"] = openhouse_public(house, spot["seat"] if spot else None) if house else None
     out["house_invite"] = openhouse_invite(spot)
@@ -10075,7 +10223,7 @@ def room_find(p, spot, key):
 
 
 PLACE_WORDS = {"park": "Park", "wedding": "Wedding", "beach": "Beach", "night": "Night", "snowy": "Snowy hill", "candy": "Candy land", "space": "Outer space",
-               "sea": "Under the sea", "petpark": "Pet Park", "market": "Market", "museum": "Museum", "village": "Snow Village", "cavern": "Crystal cave"}
+               "sea": "Under the sea", "petpark": "Pet Park", "market": "Market", "museum": "Museum", "village": "Snow Village", "cavern": "Crystal cave", "funpark": "Fun Park"}
 
 
 def chests_today(entry):
@@ -12053,10 +12201,12 @@ def room_do(p, data):
                 "mood": None, "rest": None, "seen": time.time(), "pal": room_compact(pixel_pal(entry)), "buddies": room_buddies(entry), "wear": dict(entry["wear"]),
                 "wear_art": wear_art(entry), "hold": hold_art(entry), "loc": 0, "prop": False, "hid": bool(entry.get("hide_name")),
                 "crown": bool(entry.get("birthday_crown_day") == pixel_day_name()), "pet": pet_row(entry),
-                "lv": pixel.pal_level(entry["earned"])[0], "power_at": time.time(), "bolt": bolt_row(entry)}
+                "lv": pixel.pal_level(entry["earned"])[0], "power_at": time.time(), "bolt": bolt_row(entry), "title": title_of(entry)}
             power_touch(p)
             room_event("join", loc=0, member=room_row(spot))
         return {"ok": True, "you": spot["seat"]}
+    if not spot and what == "title":     # 🏷️ put on from the treasure card
+        return room_title(p, None, data.get("key"))
     if not spot and what == "wear":      # 🔓 put on from the card for something just won, without being in the Hang out
         return room_wear(p, None, data.get("slot"), data.get("item"))
     if not spot:
@@ -12201,6 +12351,12 @@ def room_do(p, data):
         return room_cave(p, spot, data)
     elif what == "bell":
         return room_bell(p, spot, data)
+    elif what == "magic":
+        return room_magic(p, spot, data.get("key"))
+    elif what == "title":
+        return room_title(p, spot, data.get("key"))
+    elif what == "ride":
+        return room_ride(p, spot, data.get("key"))
     elif what == "chest":
         return room_chest(p, spot, data)
     elif what == "present":
@@ -12283,7 +12439,7 @@ def room_do(p, data):
         pixel_entry(p)["hide_name"] = bool(data.get("on"))
         spot["name"] = hang_name(p)
         spot["hid"] = bool(pixel_entry(p)["hide_name"])
-        room_event("name", seat=seat, name=spot["name"], hid=spot["hid"])
+        room_event("name", seat=seat, name=spot["name"], hid=spot["hid"], title="" if spot["hid"] else spot.get("title", ""))
         pixel_save_soon()
         return {"ok": True, "on": pixel_entry(p)["hide_name"]}
     elif what == "prop":
@@ -12600,7 +12756,7 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "memory": not pixel_class.get("memory_off"),
-            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "normal"), "bolt_on": not pixel_class.get("bolt_off"),
+            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "normal"), "bolt_on": not pixel_class.get("bolt_off"), "magic_on": not pixel_class.get("magic_off"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
@@ -12875,6 +13031,10 @@ def pixel_teacher(data):
                 spot["bolt"] = bolt_row(pixel_entry(players[pid]))
                 room_event("bolt", seat=spot["seat"], bolt=spot["bolt"])
         return {"ok": True}
+    if action == "magic":              # 🪄 Magic in the Hang out, on or off
+        pixel_class["magic_off"] = not data.get("on")
+        room_event("magicoff", loc=None, on=bool(data.get("on")))
+        return {"ok": True}
     if action == "power_fill":         # 🔋 a full battery for one student, on a hard day
         kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
         if not kids:
@@ -13085,6 +13245,10 @@ def pixel_post(path, data):
         entry = pixel_entry(p)
         if path == "/pixel/news" and data.get("prizes"):     # 🎁 the card of what they'd already won is seen
             entry["prize_hello"] = True
+            save_state()
+            return {"ok": True}
+        if path == "/pixel/news" and data.get("magic"):      # 🪄 and the one of the magic they'd already won
+            entry["magic_hello"] = True
             save_state()
             return {"ok": True}
         if path == "/pixel/news":          # ✨ the one-time "New!" card is seen: never show it again
@@ -13649,6 +13813,9 @@ PAGES = {
     "/pixel/prizes.js": ("pixel_prizes.js", "text/javascript; charset=utf-8"),
     "/pixel/grasp.js": ("pixel_grasp.js", "text/javascript; charset=utf-8"),
     "/pixel/joy.js": ("pixel_joy.js", "text/javascript; charset=utf-8"),
+    "/pixel/quest.js": ("pixel_quest.js", "text/javascript; charset=utf-8"),
+    "/pixel/magic.js": ("pixel_magic.js", "text/javascript; charset=utf-8"),
+    "/pixel/park.js": ("pixel_park.js", "text/javascript; charset=utf-8"),
     "/pixel/bolt.js": ("pixel_bolt.js", "text/javascript; charset=utf-8"),
     "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),

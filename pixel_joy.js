@@ -69,7 +69,7 @@ const Joy = (() => {
 
   // ---- Something else on screen? Then the level up waits its turn ---------------------
   function busy() {
-    if (document.querySelector(".sheet:not([hidden]), .daily-shake, .quiz-sheet, .unlock-sheet") || card.isConnected) return true;     // 🔮 a quiz answer can level up: wait till it's closed
+    if (document.querySelector(".sheet:not([hidden]), .daily-shake, .quiz-sheet, .unlock-sheet") || card.isConnected || typeof Quest !== "undefined" && Quest.pending()) return true;     // 🔮 a quiz answer can level up: wait till it's closed
     for (const id of ["giftCard", "hangNews"]) { const e = document.getElementById(id); if (e && !e.hidden) return true; }
     if (typeof chestBusy === "function" && !document.getElementById("hangView").hidden && chestBusy()) return true;     // coding in the Hang out: it waits till the code works
     if (typeof remixOn !== "undefined" && (remixOn || fixOn) && document.querySelector('nav [data-view="stage"].on')) return true;     // in the middle of a Your turn or a Fix it
