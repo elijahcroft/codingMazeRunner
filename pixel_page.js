@@ -104,6 +104,7 @@ const ALL_PYTHON = Object.keys(PYTHON);
 // ---- Getting going --------------------------------------------------------------------
 function pageEnter(data) {
   S = data;
+  Prizes.hello(S.prize_hello);
   stage = PalStage.create($("stageCanvas"), $("stageHost"));
   stage.slow($("slow").getAttribute("aria-pressed") === "true");
   stage.setPal(currentPal());

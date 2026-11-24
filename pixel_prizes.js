@@ -99,15 +99,16 @@ const Prizes = (() => {
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-modal", "true");
   sheet.setAttribute("aria-label", "You unlocked something");
-  const busy = () => sheet.isConnected || document.querySelector(".sheet:not([hidden]), .joy-sheet, .quiz-sheet, .daily-shake") || ["giftCard", "hangNews"].some(id => $(id) && !$(id).hidden);
+  const busy = () => sheet.isConnected || !$("shelf").hidden || document.querySelector(".sheet:not([hidden]), .joy-sheet, .quiz-sheet, .daily-shake") || ["giftCard", "hangNews"].some(id => $(id) && !$(id).hidden);
   function card(keys, words) { if (keys.length) waiting.push({keys, words}); }
-  function open({keys, words}) {
+  function open({keys, words, hello}) {
+    if (hello) post("/pixel/news", {id: me, prizes: true}).catch(() => {});
     const key = keys[0], it = item(key), worn = wearable(key);
-    sheet.innerHTML = `<div class="joy-rays" aria-hidden="true"></div><div class="joy-card unlock-card"><p class="joy-word small">🔓 UNLOCKED!</p>
+    sheet.innerHTML = `<div class="joy-rays" aria-hidden="true"></div><div class="joy-card unlock-card"><p class="joy-word small">${hello ? "🎁 Look what you won!" : "🔓 UNLOCKED!"}</p>
       <div class="unlock-pics">${keys.map(k => `<span><canvas data-prizebig="${k}"></canvas><b>${esc(item(k).name)}</b></span>`).join("")}</div>
       <p class="joy-say">${esc(words)}</p>
       <div class="joy-do">${worn ? `<button class="btn main" data-unlock-wear="${key}">👉 Put on the ${esc(it.name)}</button> ` : ""}<button class="btn${worn ? "" : " main"}" data-unlock-close="1">Yay! 🎉</button></div></div>`;
-    sheet.querySelectorAll("[data-prizebig]").forEach(cv => pictureInto(cv, cv.dataset.prizebig, 5));
+    sheet.querySelectorAll("[data-prizebig]").forEach(cv => pictureInto(cv, cv.dataset.prizebig, keys.length > 2 ? 3 : 5));
     document.body.appendChild(sheet);
     PalStage.SFX.play("jackpot");
     Joy.party(140);
@@ -127,6 +128,12 @@ const Prizes = (() => {
   addEventListener("keydown", e => { if (e.key === "Escape" && sheet.isConnected) sheet.remove(); });
   setInterval(() => { if (waiting.length && !busy() && !$("app").hidden) open(waiting.shift()); }, 600);
 
+  /** 🎁 Once: what their coding had already won them before there were prizes. The best ones, then how many more. */
+  function hello(keys) {
+    if (!keys || !keys.length || waiting.some(w => w.hello)) return;
+    const more = keys.length - 4;
+    waiting.push({keys: keys.slice(0, 4), hello: true, words: `You won ${keys.length === 1 ? "this" : "these"} for the coding you already did!${more > 0 ? ` And ${more} more: see 🏆 Unlock in the Hang out.` : ""}`});
+  }
   /** What a mission run won. Level road things show on the LEVEL UP card, so this is only what coding won. */
   function won(r) {
     if (r.progress) S.hang.progress = r.progress;
@@ -147,6 +154,6 @@ const Prizes = (() => {
   function roadWon(keys) {
     for (const k of keys) if (!has(k)) (wearable(k) ? S.hang.gifts : S.hang.stuff).push(k);
   }
-  return {item, paint, build, tip, shopFor, card, won, next, roadWon};
+  return {item, paint, build, tip, shopFor, card, hello, won, next, roadWon};
 })();
 const buildUnlockPane = Prizes.build;

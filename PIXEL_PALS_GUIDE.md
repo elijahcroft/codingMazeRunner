@@ -20,7 +20,7 @@ Two more things in the Hang out that students code. They are on. To turn them of
 - `say()` follows your typing rule. A handshake is only offered to friends who have high-fived, and an offer left alone twice isn't made again that visit.
 - 🏅 Coding Bolt and making handshakes win a robot antenna, a hover plate to ride, a high-five hat and friendship sparkles (🏆 Unlock).
 - 🎯 The 🎨 Your turn and 🐞 Fix it buttons now say which prize they win next, with how close the student is.
-- A level up or prize wheel now waits while a student is in the middle of coding in the Hang out.
+- A level up or prize wheel now waits while a student is in the middle of coding in the Hang out, or of a Your turn or Fix it.
 
 ## New: 🛹 rides, 🏆 Unlock and 🧩 furniture sets (Nov 23)
 
@@ -39,7 +39,7 @@ Over 130 new things to work for. Students see a one-time **✨ New in Pixel Pals
 
 - Pressing a ride or wings in the Shop shows it on their own pal for 5 seconds, before they buy it.
 - A ride waits while the pal sits, naps or plays a game, so games stay fair.
-- Students with levels already get everything on the road up to their level straight away.
+- Students with levels already get everything on the road up to their level straight away. They see a **🎁 Look what you won!** card once, the next time they come on.
 - `wear()` in code still takes hats, faces and sparkles only. 🌿 Calm stops the flapping, bobbing and moving furniture.
 - Prices and goals are in `pixel_items.py`.
 

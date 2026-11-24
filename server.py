@@ -7356,6 +7356,17 @@ def pixel_prizes(p):
     return new
 
 
+def prize_hello(entry):
+    """🎁 What coding had already won a student before the prizes came, the best first, for a card they see once."""
+    if entry.get("prize_hello"):
+        return []
+    won = [k for k in pixel_owned(entry) if pixel.GIFTS[k].get("level") or (pixel.GIFTS[k].get("goal") or [""])[0] in pixel_items.CODE_GOALS]
+    if not won:
+        entry["prize_hello"] = True       # nothing to show: everything from now on gets its own card
+    show = ("ride", "back", "hat", "face", "sparkle")
+    return sorted(won, key=lambda k: (show.index(pixel.GIFTS[k]["slot"]), -(pixel.GIFTS[k].get("level") or pixel.GIFTS[k]["goal"][1])))
+
+
 def pixel_bought_anything(entry):
     """Whether this student has ever bought in the Shop (or made a Wear-my-drawing).
     Box gifts, goal gifts, home prizes and the walls a room comes with are not in
@@ -7379,7 +7390,7 @@ def pixel_state(p):
     pixel_prizes(p)
     pixel_day_touch(p)
     frontier = pixel_frontier(entry)
-    return {"you": {"name": p["name"]}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry),
+    return {"you": {"name": p["name"]}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry), "prize_hello": prize_hello(entry),
             "lesson": lesson_of(p),
             "pay": [pixel.COINS_FIRST, pixel.COINS_STAR], "play_more": pixel.PLAY_PER_MISSION, "quiz_left": pixel_quiz_left(p), "master_coins": pixel.MASTER_COINS,
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
@@ -12898,6 +12909,10 @@ def pixel_post(path, data):
         if not p:
             return {"error": "join"}
         entry = pixel_entry(p)
+        if path == "/pixel/news" and data.get("prizes"):     # 🎁 the card of what they'd already won is seen
+            entry["prize_hello"] = True
+            save_state()
+            return {"ok": True}
         if path == "/pixel/news":          # ✨ the one-time "New!" card is seen: never show it again
             if entry.get("news", 0) < pixel.NEWS:
                 entry["news"] = pixel.NEWS

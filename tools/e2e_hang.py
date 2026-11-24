@@ -214,7 +214,7 @@ def close_level_cards(d):
     """These students finish missions to open the Hang out, so they level up and the ⭐ LEVEL UP!
     wheel card (pixel_joy.js) would sit over the world. Close it whenever it comes up. A page
     load forgets this, so it's set again after every reload."""
-    d.js("setInterval(() => { const x = document.querySelector('.joy-sheet .joy-x'); if (x) x.click(); }, 250)")
+    d.js("setInterval(() => { const x = document.querySelector('.joy-sheet .joy-x, .joy-sheet [data-unlock-close]'); if (x) x.click(); }, 250)")
 
 
 def login(d, name, report):

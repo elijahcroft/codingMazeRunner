@@ -159,5 +159,27 @@ class Prizes(Room):
             self.assertIn(what, hang["progress"])
 
 
+class Hello(unittest.TestCase):
+    def entry(self, **more):
+        p = {"id": "x", "name": "Ana"}
+        entry = server.pixel_entry(p)
+        entry.update(more)
+        return entry
+
+    def test_a_student_with_levels_sees_what_they_already_won_until_they_have_seen_it(self):
+        entry = self.entry(earned=1500)
+        keys = server.prize_hello(entry)
+        self.assertEqual(pixel.GIFTS[keys[0]]["slot"], "ride")
+        self.assertEqual(server.prize_hello(entry), keys)
+        entry["prize_hello"] = True
+        self.assertEqual(server.prize_hello(entry), [])
+
+    def test_a_new_student_never_gets_it(self):
+        entry = self.entry()
+        self.assertEqual(server.prize_hello(entry), [])
+        entry["earned"] = 1500
+        self.assertEqual(server.prize_hello(entry), [])
+
+
 if __name__ == "__main__":
     unittest.main()
