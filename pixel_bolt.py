@@ -1,10 +1,11 @@
-"""🤖 Bolt, the lost robot, and 🤝 secret handshakes: two more things in the Hang out that run on code.
+"""🤖 Bolt the lost robot, 🤝 secret handshakes, 🪨 the cave door and 🔔 doorbells: things in the Hang out that run on code.
 
 Bolt hides somewhere new each day. It follows the student who finds it, does what they code, and
 grows as they code it. A handshake is two bits of code, one from each friend: from then on their
 high-fives play both.
 """
 import ast
+import random
 
 import pixel
 import pixel_power
@@ -71,3 +72,36 @@ def run(code, xp):
 
 def shake_run(code):
     return pixel_power.run_defs({}, code, SHAKE_MOVES, "A handshake", SHAKE_MOVES)
+
+
+# ---- 🪨 The cave door, at Night: three stones, each lit by a different student's code, open the
+# Crystal cave. It shuts when the Hang out is empty, so every class opens it again.
+CAVE = "cavern"
+CAVE_STONES = 3
+CAVE_COINS = 10            # for lighting a stone
+CAVE_X, CAVE_DEEP = 240, .12          # the door in the Night place (pixel_hangout.js CAVE_DOOR)
+CRYSTAL_COINS = 10         # for touching this week's crystal, once
+CAVE_NOTES = ("C", "D", "E", "F", "G", "A", "B", "C2")      # the little crystals sing these, left to right
+CRYSTALS = ("Ruby", "Amber", "Emerald", "Sapphire", "Amethyst", "Diamond")
+
+
+def cave_job(day, opened, stone):
+    """The puzzle on one of the stones. They get harder from left to right, and change each time the door shuts."""
+    return random.Random(f"cave {day} {opened} {stone}").choice(pixel.RACE_JOBS[stone])
+
+
+def cave_week(day):
+    """Which week this is, counting from day 1: each has its own crystal."""
+    return day // 7
+
+
+# ---- 🔔 Doorbells: what a student's door does when a friend visits ----------------------------------
+BELL_MOVES = ("say", "sound", "note", "hearts", "stars", "confetti", "wait")
+BELL_CHIPS = ("ring()", 'say("Hello!")', 'sound("tada")', "hearts()", "stars()", 'note("C")')
+BELL_STARTER = 'ring()\nsay("Hello!")\n'
+BELL_GAP = 3               # seconds between two rings of one door
+
+
+def bell_run(code):
+    steps, error = pixel_power.run_defs({"ring": f'say("{MARK}ring")'}, code, BELL_MOVES, "A doorbell", ["ring", *BELL_MOVES])
+    return [{"do": "power", "name": "ring", "ms": 900} if s["do"] == "say" and s["text"] == MARK + "ring" else s for s in steps], error

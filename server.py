@@ -5913,7 +5913,7 @@ def pixel_entry(p):
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
                        ("pets", []), ("pet_out", -1), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
-                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("grasp", {}), ("power", {}), ("toy_code", {}), ("bolt", {}), ("shakes", {}), ("shake_count", 0)):     # 🐾 everyone starts with one free egg
+                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("grasp", {}), ("power", {}), ("toy_code", {}), ("bolt", {}), ("shakes", {}), ("shake_count", 0), ("crystals", []), ("bell", "")):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "designs" not in entry:      # 🖼️ kept drawings came later: start from the things this student drew and still has
         entry["designs"] = []
@@ -6253,6 +6253,168 @@ def room_bolt(p, spot, data):
     return {"ok": True, "ran": True, "charged": True, "bars": bars, "coins": coins, "view": view, "grew": view["stage"] > was,
             "power": pixel_bolt.STAGES[view["stage"]][2], "chips": pixel_bolt.chips(bolt["xp"]),
             "message": "⭐ Bolt learned it!" + (f" +{coins} 🪙" if coins else "")
+                       + (" Some words are hidden: only words from 💬 Say can show." if hushed else "")}
+
+
+# ---- 🪨 The cave door --------------------------------------------------------------------------------
+def cave_left():
+    """Where the Crystal cave starts in the world, or None while it's shut."""
+    places = hang_places()
+    return places.index(pixel_bolt.CAVE) * pixel.PLACE_W if pixel_bolt.CAVE in places else None
+
+
+def cave_view(p=None):
+    """The three stones, as everyone sees them, and this week's crystal. None while the teacher has it off."""
+    if pixel_class.get("bolt_off"):
+        return None
+    cave, week = pixel_room["cave"], pixel_bolt.cave_week(bolt_day())
+    out = {"open": cave["open"], "lit": [row and row["name"] for row in cave["lit"]], "crystal": week % len(pixel_bolt.CRYSTALS),
+           "name": pixel_bolt.CRYSTALS[week % len(pixel_bolt.CRYSTALS)], "week": week}
+    if p:
+        out["have"] = week in pixel_entry(p)["crystals"]
+    return out
+
+
+def cave_wait(p):
+    """Why this student has to leave the next stone to a friend, or "". Once everyone here has lit one, anyone can."""
+    lit = {row["pid"] for row in pixel_room["cave"]["lit"] if row}
+    if p["id"] in lit and not set(pixel_room["here"]) <= lit:
+        return "You lit a stone! Now ask a friend to light the next one. 🤝"
+    return ""
+
+
+def room_cave(p, spot, data):
+    """look: the stones. A stone with code: try to light it. go: walk in. note: a crystal sings. crystal: touch this week's."""
+    if pixel_class.get("bolt_off"):
+        return {"error": "The cave is resting today."}
+    do, cave, now, entry = data.get("do"), pixel_room["cave"], time.time(), pixel_entry(p)
+    if spot["loc"]:
+        return {"error": "Go out the door first!"}
+    if do in ("go", "note", "crystal"):
+        left = cave_left()
+        if left is None:
+            return {"error": "The cave is shut. Light all 3 stones!"}
+        if do == "go":
+            spot["x"], spot["y"] = room_free_spot(left, left + pixel.PLACE_W, spot)
+            spot["rest"] = None
+            spot.pop("bite", None)
+            room_event("go", seat=spot["seat"], x=spot["x"], y=spot["y"])
+            return {"ok": True}
+        if not left <= spot["x"] < left + pixel.PLACE_W:
+            return {"error": "Walk into the cave first!"}
+        if do == "note":
+            n = data.get("n")
+            if type(n) is not int or not 0 <= n < len(pixel_bolt.CAVE_NOTES):
+                return {"error": "bad"}
+            room_event("cavenote", seat=spot["seat"], crystal=n)
+            return {"ok": True}
+        view = cave_view(p)
+        if view["have"]:
+            return {"ok": True, "have": True, "message": f"💎 You have this week's {view['name']}. A new one comes next week!"}
+        entry["crystals"].append(view["week"])
+        coins = pixel_pay(p, pixel_bolt.CRYSTAL_COINS)
+        room_event("cavecrystal", seat=spot["seat"])
+        pixel_save_soon()
+        return {"ok": True, "coins": coins, "message": f"💎 You got the {view['name']}! That's {len(entry['crystals'])}. +{coins} 🪙"}
+    jobs = [pixel_bolt.cave_job(bolt_day(), cave["opened"], i) for i in range(pixel_bolt.CAVE_STONES)]
+    n, code = data.get("stone"), data.get("code")
+    if n is None:
+        return {"ok": True, "open": cave["open"], "wait": cave_wait(p),
+                "stones": [{"icons": pixel.race_icons(job["want"], job.get("notes")), "job": job["job"], "by": row and row["name"]}
+                           for job, row in zip(jobs, cave["lit"])]}
+    if type(n) is not int or not 0 <= n < len(jobs):
+        return {"error": "bad"}
+    if cave["open"]:
+        return {"error": "The cave is open! Walk in."}
+    if cave["lit"][n]:
+        return {"error": f"{cave['lit'][n]['name']} lit this stone already. Try another one!"}
+    if cave_wait(p):
+        return {"error": cave_wait(p)}
+    job, mine = jobs[n], power_mine(entry)
+    if code is None:
+        return {"ok": True, "code": "", "loops": job.get("loops", 0), "chips": pixel.chest_chips(job), "name": job["job"],
+                "icons": pixel.race_icons(job["want"], job.get("notes"))}
+    if not isinstance(code, str) or len(code) > CODE_MAX:
+        return {"error": "That code is too long for a stone."}
+    if now - spot.get("tinkered", 0) < CODE_RUN_GAP:
+        return {"error": "One moment..."}
+    spot["tinkered"] = now
+    out = pixel.race_check(job, code, "The stone wants")
+    if not out["ok"]:
+        return code_miss(mine, out["message"], lambda: job["answer"], ran=False)
+    mine["misses"] = 0
+    cave["lit"][n] = {"pid": p["id"], "name": spot["name"]}
+    coins = pixel_pay(p, pixel_bolt.CAVE_COINS, play=False)
+    bars = power_charge(p, "code")
+    code_spotlight(spot, job, out["steps"], now, "🪨 Lit a stone!", False)
+    done = all(cave["lit"])
+    if done:
+        cave.update(open=True, opened=cave["opened"] + 1)
+        names = list(dict.fromkeys(row["name"] for row in cave["lit"]))
+        pixel_feed_add(f"🪨 {' and '.join([', '.join(names[:-1])] * bool(names[:-1]) + names[-1:])} coded the cave door open!")
+    room_event("cave", loc=None, by=spot["name"], lit=sum(map(bool, cave["lit"])), open=done, moment=True)
+    pixel_save_soon()
+    return {"ok": True, "ran": True, "charged": True, "bars": bars, "coins": coins, "done": done,
+            "message": f"🪨 You lit a stone! +{coins} 🪙" + (" The cave is open!" if done else "")}
+
+
+# ---- 🔔 Doorbells --------------------------------------------------------------------------------------
+def bell_rings(p, host, home):
+    """A friend came in: the door does its student's code, and the student hears about it wherever they are.
+    Returns what the door does, for the friend: their screen starts again at home, after this event."""
+    if pixel_class.get("bolt_off"):
+        return None
+    code, now, owner = pixel_entry(host)["bell"], time.time(), pixel_room["here"].get(host["id"])
+    if owner:
+        room_event("rang", seat=owner["seat"], by=hang_name(p), coded=bool(code))
+    if code and now - home.get("rang", 0) >= pixel_bolt.BELL_GAP:
+        home["rang"] = now
+        return bell_play(home, code)
+    return None
+
+
+def bell_play(home, code):
+    steps = pixel_power.steps_for(pixel_bolt.bell_run(code)[0], pixel_room["words"])[0]
+    bell = {"x": room_left(home, 0) + 34, "steps": steps}
+    room_event("bell", loc=home["id"], **bell)
+    return bell
+
+
+def room_bell(p, spot, data):
+    """Opens a student's doorbell code, or saves it and plays it."""
+    if pixel_class.get("bolt_off"):
+        return {"error": "Doorbells are resting today."}
+    entry, code, now = pixel_entry(p), data.get("code"), time.time()
+    mine, lv, home = power_mine(entry), pixel_power.level(entry["solved"]), home_of(entry)
+    if spot["loc"] != home["id"]:
+        return {"error": "Go to your own home to code its doorbell."}
+    if code is None:
+        return {"ok": True, "code": entry["bell"] or pixel_bolt.BELL_STARTER, "loops": lv, "chips": list(pixel_bolt.BELL_CHIPS)}
+    if not isinstance(code, str) or len(code) > pixel_power.CODE_MAX:
+        return {"error": "That code is too long for a doorbell."}
+    if pixel_bolt.MARK in code:
+        return {"error": "A doorbell can't read that."}
+    if now - spot.get("tinkered", 0) < pixel_power.TINKER_GAP:
+        return {"error": "One moment..."}
+    spot["tinkered"] = now
+    steps, error = pixel_bolt.bell_run(code)
+    steps, hushed = pixel_power.steps_for(steps, pixel_room["words"])
+
+    def answer():
+        return pixel_power.answer(mine, "bell", lv, "ring()", pixel_bolt.BELL_CHIPS[1:])
+    if error:
+        return code_miss(mine, "🐞 " + error, answer, ran=False)
+    if not steps:
+        return code_miss(mine, "Only words from 💬 Say can show. Try  say(\"Hello!\")" if hushed else "Nothing happens yet. Add  ring()", answer, ran=False)
+    entry["bell"] = code
+    bell_play(home, code)
+    pixel_save_soon()
+    why = "Change a word, or add a line." if pixel_power.same(code, "bell") == pixel_power.same(pixel_bolt.BELL_STARTER, "bell") else pixel_power.charges(mine, "bell", code)
+    if why:
+        return code_miss(mine, f"It works! {why}", answer, ran=True, charged=False)
+    bars, coins = code_charged(p, mine, "bell", code)
+    return {"ok": True, "ran": True, "charged": True, "bars": bars, "coins": coins,
+            "message": "🔔 That's your doorbell now!" + (f" +{coins} 🪙" if coins else "")
                        + (" Some words are hidden: only words from 💬 Say can show." if hushed else "")}
 
 
@@ -7330,7 +7492,7 @@ def pixel_progress(entry):
             "lines": entry["lines"] if "lines" in entry else pixel_lines(dict(entry)), "memory": entry.get("memory", 0),
             "remixed": sum(k in pixel.LEVEL_BY_KEY for k in entry["remixed"]), "fixed": sum(k in pixel.LEVEL_BY_KEY for k in entry["fixed"]),
             "mastered": sum(pixel_mastered(entry, k) for k in entry["remixed"] if k in pixel.LEVEL_BY_KEY),
-            "bolt": entry["bolt"].get("xp", 0), "shakes": entry["shake_count"]}
+            "bolt": entry["bolt"].get("xp", 0), "shakes": entry["shake_count"], "crystals": len(entry["crystals"])}
 
 
 def pixel_owned(entry):
@@ -7709,7 +7871,7 @@ room_news = threading.Condition()
 def room_empty():
     return {"seq": 0, "seats": 0, "here": {}, "events": [], "shower": None, "next_shower": 0,
             "shower_after_birthday": False, "game": None, "game_serial": 0,
-            "wedding": None, "wedding_serial": 0, "birthday": None, "birthday_serial": 0, "openhouses": [], "tinkers": {}}
+            "wedding": None, "wedding_serial": 0, "birthday": None, "birthday_serial": 0, "openhouses": [], "tinkers": {}, "cave": {"lit": [None] * pixel_bolt.CAVE_STONES, "open": False, "opened": 0}}
 
 
 pixel_room = dict(room_empty(), open=True, words=False)
@@ -8032,7 +8194,8 @@ def hang_earned():
 
 def hang_places():
     return (list(pixel.HANG_PLACES) + [r["key"] for r in hang_earned() if r["kind"] == "place"]
-            + [pixel.MARKET] + ([pixel.MUSEUM] if museum_open() else []) + ([pixel.VILLAGE] if winter() else []))
+            + [pixel.MARKET] + ([pixel.MUSEUM] if museum_open() else []) + ([pixel.VILLAGE] if winter() else [])
+            + ([pixel_bolt.CAVE] if pixel_room.get("cave", {}).get("open") else []))
 
 
 def museum_open():
@@ -9220,7 +9383,7 @@ DOING = {"wave": "👋 Waving", "dance": "💃 Dancing", "jump": "🦘 Jumping",
          "say": "💬 Talking", "fx": "✨ Making a party", "toy": "🎈 Playing", "fish": "🎣 Fishing", "mymove": "🌟 Doing their My Move",
          "perform": "🎤 Doing their show",
          "buy": "🛍️ Shopping", "wish": "🛍️ Shopping", "dig": "⛏️ Digging for treasure", "secret": "🗝️ At a secret door", "goal": "🎯 Home goals", "furnish": "🛋️ Decorating", "unfurnish": "🛋️ Decorating", "style": "🛋️ Decorating", "look": "🎨 Painting the walls",
-         "place": "🖼️ Showing a drawing", "find": "💎 Found a gem!", "five": "🙌 High-fiving", "bolt": "🤖 With Bolt", "shake": "🤝 Making a handshake", "walk": "🚶 Exploring", "go": "🚶 Exploring",
+         "place": "🖼️ Showing a drawing", "find": "💎 Found a gem!", "five": "🙌 High-fiving", "bolt": "🤖 With Bolt", "shake": "🤝 Making a handshake", "cave": "🪨 At the cave", "bell": "🔔 Coding a doorbell", "walk": "🚶 Exploring", "go": "🚶 Exploring",
          "catch": "🌠 Catching stars", "home": "🚪 Moving house to house", "chest": "🧰 Coding a chest open",
          "wedding": "💒 At a wedding", "wedding_pick": "💒 At a wedding", "birthday": "🎂 At a birthday party"}
 DOING_FOR = 20             # seconds a tap still counts as what they're doing
@@ -9363,6 +9526,7 @@ def room_view(p, after, watch=0):
            "people": [room_person(s) for s in room["here"].values()], "loc": loc,
            "class_jobs": [DAY_JOBS[k][:2] for k in day_pick(day_order()[1], lambda k: k != "hoop" or "petpark" in hang_places())]}
     out["tinkers"] = [] if loc else tinkers_view()
+    out["cave"] = None if loc else cave_view(p)
     house = openhouse_at(loc) if loc else None
     out["openhouse"] = openhouse_public(house, spot["seat"] if spot else None) if house else None
     out["house_invite"] = openhouse_invite(spot)
@@ -9382,7 +9546,7 @@ def room_view(p, after, watch=0):
         out.update(coins=entry["coins"], play_left=pixel_play_cap(entry) - pixel_play_today(entry),
                    owned=pixel_owned(entry), progress=pixel_progress(entry), jobs=day_jobs_view(entry),
                    stuff=entry["stuff"], news=int(entry.get("news", 0) >= pixel.NEWS), shop_nudge=pixel_shop_nudge(entry),
-                   lv=pixel_level_view(entry), power=power_view(p), bolt=bolt_view(entry))
+                   lv=pixel_level_view(entry), power=power_view(p), bolt=bolt_view(entry), bell=bool(entry["bell"]))
         if entry["paint_news"]:
             out["paint_news"] = entry["paint_news"]
         if entry["market_news"]:
@@ -9532,11 +9696,13 @@ def room_home(p, spot, data):
             return {"error": "That friend isn't here right now."}
     home = home_of(pixel_entry(host))
     room_go(spot, home["id"], room_left(home, 0) + 60 + spot["seat"] * 37 % 90, .5)       # just inside the front door
+    bell = None
     if host is not p:
         day_job(p, "visit")
+        bell = bell_rings(p, host, home)
     grew = home_grow(p) if host is p else None      # a home furnished before levels catches up here
     pixel_save_soon()
-    return {"ok": True, "grew": grew} if grew else {"ok": True}
+    return dict({"ok": True}, **({"grew": grew} if grew else {}), **({"bell": bell} if bell else {}))
 
 
 def room_furnish(p, spot, data):
@@ -9909,7 +10075,7 @@ def room_find(p, spot, key):
 
 
 PLACE_WORDS = {"park": "Park", "wedding": "Wedding", "beach": "Beach", "night": "Night", "snowy": "Snowy hill", "candy": "Candy land", "space": "Outer space",
-               "sea": "Under the sea", "petpark": "Pet Park", "market": "Market", "museum": "Museum", "village": "Snow Village"}
+               "sea": "Under the sea", "petpark": "Pet Park", "market": "Market", "museum": "Museum", "village": "Snow Village", "cavern": "Crystal cave"}
 
 
 def chests_today(entry):
@@ -10213,6 +10379,8 @@ def room_place(p, spot, data):
         return {"error": "bad"}
     if now - spot.get("placed", 0) < pixel.PLACE_GAP:
         return {"error": "wait"}
+    if not spot["loc"] and hang_places()[int(x // pixel.PLACE_W)] == pixel_bolt.CAVE:
+        return {"error": "The cave shuts later, so drawings can't stay here. Try outside!"}
     spot["placed"] = now
     if spot["loc"]:
         home = home_of(entry)
@@ -11876,6 +12044,7 @@ def room_do(p, data):
         pixel_day_touch(p)
         if not spot:
             if not room["here"]:
+                room["cave"].update(lit=[None] * pixel_bolt.CAVE_STONES, open=False)      # 🪨 a new class: the door is shut again
                 room["next_shower"] = time.time() + SHOWER_FIRST
             room["seats"] += 1
             x, y = room_free_spot(0, hang_width())
@@ -12028,6 +12197,10 @@ def room_do(p, data):
         return room_bolt(p, spot, data)
     elif what == "shake":
         return room_shake(p, spot, data)
+    elif what == "cave":
+        return room_cave(p, spot, data)
+    elif what == "bell":
+        return room_bell(p, spot, data)
     elif what == "chest":
         return room_chest(p, spot, data)
     elif what == "present":
@@ -12696,6 +12869,7 @@ def pixel_teacher(data):
         return {"ok": True}
     if action == "bolt":               # 🤖 Bolt and new handshakes, on or off
         pixel_class["bolt_off"] = not data.get("on")
+        room_event("cave", loc=None)
         for pid, spot in pixel_room["here"].items():
             if pid in players:
                 spot["bolt"] = bolt_row(pixel_entry(players[pid]))

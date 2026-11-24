@@ -182,6 +182,113 @@ class Shake(Base):
         self.assertEqual(len(server.shake_steps(self.ana, self.ben["id"])), pixel_bolt.SHAKE_STEPS)
 
 
+class Cave(Base):
+    def setUp(self):
+        super().setUp()
+        self.cal = self.kid("Cal")
+
+    def cave(self, p, **more):
+        server.pixel_room["here"][p["id"]].update(tinkered=0)
+        return server.room_do(p, dict(more, what="cave"))
+
+    def answer(self, n):
+        return pixel_bolt.cave_job(server.bolt_day(), server.pixel_room["cave"]["opened"], n)["answer"]
+
+    def light(self, p, n):
+        return self.cave(p, stone=n, code=self.answer(n))
+
+    def open(self):
+        return [self.light(p, n) for n, p in enumerate((self.ana, self.ben, self.cal))]
+
+    def test_three_students_open_it_and_everyone_can_walk_in(self):
+        self.assertNotIn("cavern", server.hang_places())
+        self.assertIn("error", self.cave(self.ana, do="go"))
+        outs = self.open()
+        self.assertEqual([o["done"] for o in outs], [False, False, True])
+        self.assertEqual(outs[0]["coins"], pixel_bolt.CAVE_COINS)
+        self.assertEqual(server.hang_places()[-1], "cavern")
+        dee = self.kid("Dee")
+        self.assertTrue(self.cave(dee, do="go")["ok"])
+        self.assertGreaterEqual(server.pixel_room["here"][dee["id"]]["x"], server.cave_left())
+        self.assertIn("Ana, Ben and Cal", server.pixel_feed[-1]["text"])
+
+    def test_each_student_lights_one_until_everyone_here_has(self):
+        self.assertTrue(self.light(self.ana, 0)["charged"])
+        self.assertIn("ask a friend", self.light(self.ana, 1)["error"])
+        self.assertIn("lit this stone already", self.light(self.ben, 0)["error"])
+        server.room_leave(self.ben["id"])
+        server.room_leave(self.cal["id"])
+        self.assertTrue(self.light(self.ana, 1)["charged"])          # the only one here: nobody is left to ask
+        self.assertTrue(self.light(self.ana, 2)["done"])
+
+    def test_it_shuts_once_the_hang_out_is_empty(self):
+        self.open()
+        for p in (self.ana, self.ben, self.cal):
+            server.room_leave(p["id"])
+        self.kid("Dee")
+        self.assertNotIn("cavern", server.hang_places())
+        self.assertEqual(server.cave_view()["lit"], [None] * 3)
+
+    def test_every_stone_can_be_answered_with_its_own_buttons(self):
+        for day in range(40):
+            for n in range(3):
+                job = pixel_bolt.cave_job(day, 0, n)
+                self.assertTrue(pixel.race_check(job, job["answer"])["ok"], job)
+
+    def test_a_wrong_try_says_why_and_then_shows_an_answer(self):
+        self.assertIsNone(self.cave(self.ana, stone=0, code="nope()")["answer"])
+        answer = self.cave(self.ana, stone=0, code="nope()")["answer"]
+        self.assertTrue(self.cave(self.ana, stone=0, code=answer)["charged"])
+
+    def test_the_crystal_is_one_a_week(self):
+        self.open()
+        self.assertIn("Walk into", self.cave(self.ana, do="crystal")["error"])
+        self.cave(self.ana, do="go")
+        self.assertIn("You got the", self.cave(self.ana, do="crystal")["message"])
+        self.assertTrue(self.cave(self.ana, do="crystal")["have"])
+        self.assertEqual(len(server.pixel_entry(self.ana)["crystals"]), 1)
+        self.assertIn("crystalcrown", server.pixel_owned(server.pixel_entry(self.ana)))
+        self.assertTrue(self.cave(self.ana, do="note", n=3)["ok"])
+        self.assertEqual(self.last("cavenote")["crystal"], 3)
+        self.assertIn("error", self.cave(self.ana, do="note", n=99))
+
+    def test_a_sleepy_pal_can_light_one_and_wakes(self):
+        self.empty()
+        self.assertTrue(self.light(self.ana, 0)["charged"])
+        self.assertGreater(server.power_mine(server.pixel_entry(self.ana))["left"], .5)
+
+    def test_nobodys_id_is_sent(self):
+        self.open()
+        self.assertNotIn(self.ana["id"], str(server.cave_view(self.ben)) + str(self.cave(self.ben)) + str(server.pixel_room["events"]))
+
+
+class Bell(Base):
+    def test_a_visit_rings_it_and_the_owner_hears(self):
+        self.do("home")
+        self.assertFalse(self.do("bell", code=pixel_bolt.BELL_STARTER)["charged"])
+        self.assertTrue(self.do("bell", code='ring()\nhearts()\nsay("Hello!")')["charged"])
+        self.do("home", out=True)
+        server.home_of(server.pixel_entry(self.ana))["rang"] = 0
+        out = self.do("home", self.ben, seat=self.seat(self.ana))
+        bell = self.last("bell")
+        self.assertEqual(out["bell"]["steps"], bell["steps"])          # the visitor's own screen plays it from here
+        self.assertEqual([s["do"] for s in bell["steps"]], ["power", "hearts", "say"])
+        self.assertEqual(bell["loc"], server.home_of(server.pixel_entry(self.ana))["id"])
+        self.assertEqual((self.last("rang")["by"], self.last("rang")["coded"]), ("Ben", True))
+
+    def test_it_is_coded_at_home_and_follows_the_typing_rule(self):
+        self.assertIn("own home", self.do("bell", code="ring()")["error"])
+        self.do("home")
+        self.do("bell", code='ring()\nsay("rude words")')
+        self.assertNotIn("rude words", str(self.last("bell")))
+        self.assertIn("doorbell can't jump()", self.do("bell", code="jump()")["message"])
+
+    def test_no_bell_still_tells_the_owner_so_they_can_make_one(self):
+        self.do("home", self.ben, seat=self.seat(self.ana))
+        self.assertFalse(self.last("rang")["coded"])
+        self.assertFalse([e for e in server.pixel_room["events"] if e["kind"] == "bell"])
+
+
 class Off(Base):
     def test_the_teacher_can_turn_it_off_and_nothing_is_lost(self):
         self.bolt(do="find")
@@ -194,6 +301,9 @@ class Off(Base):
         self.assertIsNone(server.bolt_view(server.pixel_entry(self.ana)))
         self.assertIn("error", self.bolt(code="jump()\nbeep()"))
         self.assertIn("error", self.shake("jump()\nwave()"))
+        self.assertIn("error", self.do("cave"))
+        self.assertIn("error", self.do("bell"))
+        self.assertIsNone(server.cave_view(self.ana))
         self.five()
         self.assertNotIn("parts", self.last("five"))          # no new offers
         self.assertIn("shake", self.last("five"))             # the ones made still play

@@ -4,16 +4,19 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
-## New: 🤖 Bolt the lost robot and 🤝 secret handshakes (Nov 23)
+## New: 🤖 Bolt, 🤝 secret handshakes, 🪨 the cave door and 🔔 doorbells (Nov 23)
 
-Two more things in the Hang out that students code. They are on. To turn them off: **🤖 Bolt and secret handshakes** on the teacher page. Nothing is lost while it is off.
+Four more things in the Hang out that students code. They are on. To turn them all off: **🤖 Bolt, handshakes, doorbells and the cave** on the teacher page. Nothing is lost while it is off.
 
 | What | How students find it | What they code |
 |---|---|---|
 | 🤖 **Bolt** | It hides in a different place each day, with a **!** over it. 🔋 and 🐾 Pets can walk them to it. Finding it pays 🪙 5 | Bolt follows them and does their code. Friends can click it to see. Every **new** thing they code makes it grow |
 | 🤝 **Secret handshake** | After a high-five, a yellow button offers one | Each friend codes one part. From then on their high-fives play both. The first time pays 🪙 10 each |
+| 🪨 **Cave door** | A big rock at 🌙 Night with 3 stones | Each stone has a puzzle, from easy to hard, and each of 3 students lights one (🪙 10). Then the 💎 Crystal cave opens for everyone |
+| 🔔 **Doorbell** | 🏠 Home → 🚪 Rooms. A friend's visit also tells them about it | What their door does when a friend visits. They hear it ring wherever they are |
 
 - **Bolt grows 6 times** (after 2, 5, 9, 14, 20 and 30 new things). Each time it looks different and gets a new command: `lights()`, `fly()`, `bubbles()`, `fireworks()`, `rainbow()`, `galaxy()`. It keeps its code and its size for next time.
+- **The cave** shuts when everyone has left the Hang out, so each class opens it again, with new puzzles. A student lights one stone, then asks a friend. If fewer than 3 students are there, they can light more once everyone has lit one. Inside, crystals sing a note when clicked, and a big crystal (a new one each week) can be collected once. Drawings can't be left there.
 - **They charge the 🔋 battery** like a toy's code does. A finished handshake charges both students more. A sleepy pal can do both.
 - The same code again adds nothing, and only changing numbers counts twice a day. The starter code has to be changed.
 - After 2 misses, an answer to copy shows. Any code that runs counts.

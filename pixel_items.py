@@ -26,6 +26,7 @@ RIDES = {
     "bugride": {"name": "Ladybug", "goal": ["fixed", 3]}, "paintbrush": {"name": "Flying paintbrush", "goal": ["remixed", 3]},
     "codetrain": {"name": "Code train", "goal": ["lines", 100]}, "shootingstar": {"name": "Shooting star", "goal": ["memory", 4]},
     "boltboard": {"name": "Hover plate", "goal": ["bolt", 12]},
+    "batride": {"name": "Giant bat", "goal": ["crystals", 3]},
     "robotride": {"name": "Robot walker", "goal": ["mastered", 3]}, "gemdragon": {"name": "Crystal dragon", "goal": ["mastered", 12]},
 }
 # 🪽 Worn on the back.
@@ -65,7 +66,7 @@ WEARS = {
     "gemhat": {"name": "Big gem hat", "slot": "hat", "goal": ["mastered", 6]}, "bughat": {"name": "Bug catcher hat", "slot": "hat", "goal": ["fixed", 1]},
     "brainhat": {"name": "Brain hat", "slot": "hat", "goal": ["memory", 1]}, "brushhat": {"name": "Paint pot hat", "slot": "hat", "goal": ["remixed", 1]},
     "keyhat": {"name": "Keyboard hat", "slot": "hat", "goal": ["lines", 50]}, "medalspecs": {"name": "Gold star glasses", "slot": "face", "goal": ["stars", 45]},
-    "antennahat": {"name": "Robot antenna", "slot": "hat", "goal": ["bolt", 3]}, "handhat": {"name": "High-five hat", "slot": "hat", "goal": ["shakes", 2]},
+    "crystalcrown": {"name": "Crystal crown", "slot": "hat", "goal": ["crystals", 1]}, "antennahat": {"name": "Robot antenna", "slot": "hat", "goal": ["bolt", 3]}, "handhat": {"name": "High-five hat", "slot": "hat", "goal": ["shakes", 2]},
     "shakespark": {"name": "Friendship sparkles", "slot": "sparkle", "goal": ["shakes", 5]},
     "masterspark": {"name": "Code master sparkles", "slot": "sparkle", "goal": ["mastered", 9]},
 }

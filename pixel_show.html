@@ -356,7 +356,7 @@ stage.state.scene = "park";
 stage.roomHooks({everySound: true});
 
 // ---- The camera: Auto goes to whoever's up to something, or you can drive -------------------
-const PLACE_W = PalStage.W, PLACE_WORD = {home: "🏠 Home", park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", market: "🛒 Market", museum: "🏛️ Museum", village: "❄️ Snow Village"};
+const PLACE_W = PalStage.W, PLACE_WORD = {home: "🏠 Home", park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", market: "🛒 Market", museum: "🏛️ Museum", village: "❄️ Snow Village", cavern: "💎 Crystal cave"};
 const cam = {mode: "auto", seat: null, x: 0, moveOn: 0, loc: 0};
 let people = [], homeName = "", homeRooms = [], homeData = null, watcher = null, game = null;
 let muralChangedAt = 0, muralShowNext = 0, lastMuralKey = "";     // 🖼️ gentle Auto visits, at most every 45 s
@@ -585,6 +585,7 @@ watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(
   $("jobsDone").textContent = data.jobs_done ? ` · ✅ ${data.jobs_done} done` : "";
   // 🧰 Code chests: drawn in the world with what each asks for, and how many opened each today.
   stage.state.tinkers = data.tinkers || [];
+  stage.state.cave = data.cave || null;
   stage.state.chests = (data.chests || []).filter(c => (data.world || []).includes(c.place));
   const opened = stage.state.chests.reduce((n, c) => n + c.count, 0);
   $("chestLine").hidden = !opened;

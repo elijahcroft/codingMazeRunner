@@ -731,7 +731,7 @@ def main():
         wait_join(driver, args.name)
         # Missions level the pal up, and the ⭐ LEVEL UP! wheel card (pixel_joy.js) would sit over the
         # page. Close it whenever it comes up: this checks the typing guide, not the wheel.
-        driver.js("setInterval(() => { const x = document.querySelector('.joy-sheet .joy-x'); if (x) x.click(); }, 250)")
+        driver.js("setInterval(() => { const x = document.querySelector('.joy-sheet .joy-x, .joy-sheet [data-unlock-close]'); if (x) x.click(); }, 250)")
         report["student"] = driver.js("return me")
         report["viewport"] = driver.js("return [innerWidth, innerHeight]")
         open_code(driver)

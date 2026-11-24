@@ -579,6 +579,11 @@ const PalHang = (() => {
   //          pal behind one is hidden by it and a pal in front of it is not.
   //   front: a strip along the very bottom that slides past a little faster than the ground.
   const prop = (feet, draw) => ({feet, draw});
+  // 🪨 The cave door at Night (pixel_bolt.py CAVE_X), and the crystals in the cave, left to right, as CAVE_NOTES.
+  const CAVE_DOOR = 240, CAVE_BIG = 160;
+  const CAVE_CRYSTALS = [[34, "#ff5f7a", "#ffc3d0"], [64, "#ff9a3c", "#ffd9b0"], [92, "#e8c02e", "#fff6c2"], [118, "#3ddc84", "#c9f8da"],
+                         [202, "#35c8e8", "#d0f4fb"], [228, "#5a8ff0", "#d3e0ff"], [256, "#9a6ff0", "#e6dcff"], [286, "#ff6fd0", "#ffd6f2"]];
+  const CAVE_WEEKS = [["#e8294f", "#ff9fb0"], ["#ff9a3c", "#ffe0b0"], ["#2fa84f", "#a9f0bd"], ["#2f6fe4", "#a9ccff"], ["#8a4fe0", "#d9c0ff"], ["#8fdcf0", "#ffffff"]];     // pixel_bolt.py CRYSTALS
   const PLACES = {
     park: {
       back(g) {
@@ -867,6 +872,14 @@ const PalHang = (() => {
           shape(g, [[155, 119], [158, 108], [160, 112], [163, 106], [165, 119]], "#ffe39a");
           line(g, [[148, 120], [172, 116]], "#6d4a35", 3); line(g, [[148, 116], [172, 120]], "#7d573f", 3);
         })),
+        // the cave door: a big old rock. Its three stones are painted over it as they light up.
+        prop(117, g => ink(g, g => {
+          oval(g, CAVE_DOOR, 117, 25, 3, "#1d3f4466");
+          shape(g, [[216, 117], [219, 98], [227, 84], [238, 78], [250, 82], [260, 95], [264, 117]], "#4b5570");
+          shape(g, [[216, 117], [219, 98], [227, 84], [238, 78], [233, 92], [226, 117]], "#66718f");
+          shape(g, [[240, 80], [250, 82], [258, 95], [250, 92]], "#59647f");
+          shape(g, [[228, 117], [229, 103], [235, 95], [245, 95], [251, 103], [252, 117]], "#39415a");
+        })),
         prop(130, g => bench(g, 128, 130)),
         prop(130, g => bench(g, 194, 130)),
         prop(134, g => telescope(g, 262, 134)),
@@ -967,6 +980,29 @@ const PalHang = (() => {
         }),
       ],
       front: {snow: ["#ffffff", "#e6e9f7"]},
+    },
+    // 💎 The Crystal cave, behind the cave door: crystals that sing, and this week's big one (caveLive).
+    cavern: {
+      back(g) {
+        sky(g, "#1b1440", "#43307a", 120);
+        glow(g, 160, 70, 90, "#8f6fe055");
+        for (let i = 0; i < 9; i++) oval(g, SPAN[0] + i * 62, 112, 46, 34 + i * 17 % 22, i % 2 ? "#2c2160" : "#352870");
+        // the roof, and what hangs from it
+        for (let x = SPAN[0], i = 0; x < SPAN[1]; x += 15, i++) shape(g, [[x - 11, 0], [x + 11, 0], [x, 14 + i * 29 % 30]], i % 2 ? "#120d2e" : "#1a133c");
+        for (let i = 0; i < 40; i++) oval(g, starX(i), 34 + i * 23 % 62, .7, .7, ["#8ff0ff", "#ff9fe0", "#ffe39a"][i % 3]);
+      },
+      floor(g) {
+        ground(g, 104, "#5a4a94", "#3a2d6c");
+        patches(g, "#6656a4", 110, 10);
+        oval(g, 160, 124, 46, 9, "#2f2560"); oval(g, 160, 123, 42, 7.5, "#4a3c8a");
+        [[60, 160, 26], [250, 156, 30]].forEach(([x, y, r]) => { oval(g, x, y, r, r * .22, "#35509a"); oval(g, x - 4, y - 1, r * .6, r * .1, "#6f9fe0"); });
+        [[24, 140], [118, 168], [212, 170], [304, 138]].forEach(([x, y]) => { mushroom(g, x, y); glow(g, x, y - 3, 9, "#8ff0ff66"); });
+      },
+      props: [
+        prop(108, g => rock(g, 16, 108, 2.4, "#2c2160", "#4a3c8a")), prop(108, g => rock(g, 306, 108, 2.4, "#2c2160", "#4a3c8a")),
+        ...CAVE_CRYSTALS.map(([x, c, light]) => prop(116, g => crystal(g, x, 116, 1.25, c, light))),
+      ],
+      front: {rocks: ["#2c2160", "#4a3c8a"]},
     },
     candy: {
       back(g) {
@@ -1492,7 +1528,7 @@ const PalHang = (() => {
     petpark: [[70, .39]],
     museum: [[86, MUSEUM_SEAT_DEEP], [234, MUSEUM_SEAT_DEEP]],
     market: [],
-    village: [],
+    village: [], cavern: [],
     home: [],
   };
   // Things to play with: [x, depth, how tall the clickable part is, what it does].
@@ -1508,7 +1544,7 @@ const PalHang = (() => {
     petpark: [[122, .18, 40, "hoop"], [233, .65, 22, "fetch"], [160, .68, 16, "splash"]],
     museum: [],
     market: [],
-    village: [],
+    village: [], cavern: [],
     home: [],
   };
   // The gems: [x, depth]. There are three in each place, the same as HANG_FINDS.
@@ -1516,7 +1552,7 @@ const PalHang = (() => {
     park: [[70, .72], [168, .85], [304, .56]], wedding: [[22, .62], [160, .82], [300, .75]], beach: [[130, .82], [230, .59], [20, .75]],
     night: [[50, .69], [150, .82], [300, .62]], snowy: [[60, .78], [190, .62], [305, .82]], candy: [[90, .69], [240, .82], [20, .56]],
     space: [[80, .75], [240, .56], [310, .82]], sea: [[70, .74], [196, .59], [304, .83]],
-    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], market: [], village: [], home: [],
+    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], market: [], village: [], cavern: [], home: [],
   };
   // ❄️ The same spots as TREE_X, SNOWMAN_X and SNOWMAN_DEEP in pixel.py.
   const VILLAGE_TREE_X = 92, SNOWMAN_X = 238, SNOWMAN_DEEP = .49, SNOWMAN_REACH = 46;
@@ -1527,7 +1563,7 @@ const PalHang = (() => {
   const ORNAMENT_SLOTS = [[52, [-5, 5]], [64, [-10, 0, 10]], [76, [-15, -5, 5, 15]], [88, [-20, -10, 0, 10, 20]],
                           [100, [-20, -12, -4, 4, 12, 20]], [112, [-28, -20, -12, -4, 4, 12, 20, 28]]].flatMap(([y, xs]) => xs.map(dx => [dx, y]));
   const ORNAMENT_ORDER = ORNAMENT_SLOTS.map((_, i) => i * 11 % ORNAMENT_SLOTS.length);
-  const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market", museum: "Museum", village: "Snow Village"};
+  const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market", museum: "Museum", village: "Snow Village", cavern: "Crystal cave"};
   const seatFeet = deep => PalStage.groundOf({y: deep});
   const placeAt = (places, x) => { const i = Math.floor(x / W); return places[i] ? {scene: places[i], left: i * W} : null; };
   /** The seat at a spot in the world (the furniture counts as well as the ground in front of it). */
@@ -1564,6 +1600,15 @@ const PalHang = (() => {
     if (Math.abs(dx - SNOWMAN_X) < 26 && y > 96 && y < seatFeet(SNOWMAN_DEEP) + 12) return {what: "snowman", x: at.left + SNOWMAN_X, y: SNOWMAN_DEEP};
     if (Math.abs(dx - VILLAGE_TREE_X) < 34 && y > 30 && y < seatFeet(.34) + 6) return {what: "tree", x: at.left + VILLAGE_TREE_X, y: .31};
     return null;
+  }
+  /** 🪨 What a click at the cave door or in the Crystal cave landed on. */
+  function caveAt(places, x, y) {
+    const at = placeAt(places, x), dx = at ? x - at.left : 0;
+    if (at && at.scene === "night" && Math.abs(dx - CAVE_DOOR) < 18 && y > 80 && y < 119) return {what: "door", x: at.left + CAVE_DOOR, y: .3};
+    if (!at || at.scene !== "cavern") return null;
+    if (Math.abs(dx - CAVE_BIG) < 20 && y > 70 && y < 128) return {what: "crystal", x: at.left + CAVE_BIG, y: .42};
+    const n = CAVE_CRYSTALS.findIndex(([cx]) => Math.abs(dx - cx) < 12);
+    return n >= 0 && y > 96 && y < 119 ? {what: "note", n, x: at.left + CAVE_CRYSTALS[n][0], y: .2} : null;
   }
   /** The 🧰 chest this pal is standing at and hasn't opened today. The chests come from the server. */
   function chestAt(places, x, deep, chests) {
@@ -3098,6 +3143,35 @@ const PalHang = (() => {
     if (state.snowmanDone && now - state.snowmanDone < 4000) snowmanBuilt(g, SNOWMAN_X, seatFeet(SNOWMAN_DEEP), .62);
     else snowmanGrowing(g, SNOWMAN_X, seatFeet(SNOWMAN_DEEP), man.balls, man.need);
   }
+  // 🪨 The three stones in the cave door, or the way in once it's open.
+  function caveDoor(g, cave, t) {
+    if (cave.open) {
+      shape(g, [[229, 117], [230, 104], [236, 96], [244, 96], [250, 104], [251, 117]], "#150f33");
+      glow(g, CAVE_DOOR, 110, 15, "#b98af099"); twinkle(g, 236, 106, 2, "#8ff0ff"); twinkle(g, 244, 112, 1.6, "#ff9fe0");
+      return;
+    }
+    (cave.lit || []).forEach((by, i) => {
+      const x = CAVE_DOOR - 9 + i * 9, y = i === 1 ? 102 : 107, c = ["#35ffd8", "#ffd93b", "#ff6fd0"][i];
+      oval(g, x, y, 3.4, 3.8, "#242b40");
+      if (by) { glow(g, x, y, 10, c + "bb"); oval(g, x, y, 2.6, 3, c); oval(g, x - .8, y - 1, .9, .9, "#ffffff"); }
+      else oval(g, x, y, 2.4, 2.8, PalStage.calm || Math.sin(t * 2 + i * 2) < .6 ? "#59647f" : "#7f8bab");
+    });
+  }
+  // 💎 The Crystal cave: this week's big crystal, the pet that's visiting, and the little ones lighting up as they sing.
+  function caveLive(g, state, now) {
+    const cave = state.cave || {crystal: 0, week: 0}, [c, light] = CAVE_WEEKS[cave.crystal || 0], t = now / 1000, calm = PalStage.calm, kinds = Object.keys(PalStage.PET_ART);
+    glow(g, CAVE_BIG, 100, 44 + (calm ? 0 : Math.sin(t * 1.5) * 4), c + "88");
+    shape(g, [[142, 122], [138, 106], [146, 94], [151, 122]], c); shape(g, [[169, 122], [175, 98], [182, 108], [178, 122]], c);
+    shape(g, [[148, 124], [146, 88], [160, 70], [174, 88], [172, 124]], c); shape(g, [[148, 124], [146, 88], [160, 70], [158, 124]], light);
+    line(g, [[160, 70], [166, 90], [163, 124]], "#ffffff99", 1);
+    if (cave.have === false) for (let i = 0; i < 3; i++) twinkle(g, CAVE_BIG - 14 + i * 14, 82 + (calm ? 0 : Math.sin(t * 3 + i * 2) * 4), 2.4, "#ffffff");
+    const pet = PalStage.petPicture(kinds[cave.week % kinds.length], 2);
+    if (pet) g.drawImage(pet, 206 - pet.width / 2, 134 - pet.height - (calm ? 0 : Math.abs(Math.sin(t * 2)) * 2));
+    for (const s of state.caveSung || []) {
+      const [x, colour] = CAVE_CRYSTALS[s.n], k = 1 - (now - s.at) / 900;
+      if (k > 0) { glow(g, x, 108, 22 * k + 6, colour + "cc"); twinkle(g, x, 98 - (1 - k) * 22, 3, colour); }
+    }
+  }
   // Mist where one place turns into the next.
   function seam(g, x) {
     const fill = g.createLinearGradient(x - 34, 0, x + 34, 0);
@@ -3566,7 +3640,7 @@ const PalHang = (() => {
       const playing = state.game && ["hiding", "playing"].includes(state.game.phase), hiding = playing && state.game.kind === "hide";
       const covers = (state.cover || []).filter(c => c.x - cam > -40 && c.x - cam < W + 40).sort((a, b) => a.y - b.y);
       const inside = places.includes("home"), race = playing && ["race", "petrace"].includes(state.game.kind) ? state.game : null;
-      const locked = !inside && places.filter(p => p !== "village").length < Object.keys(PLACES).length - 1 && !places.includes("village")
+      const locked = !inside && !places.includes("cavern") && places.filter(p => p !== "village").length < Object.keys(PLACES).length - 2 && !places.includes("village")
         && Math.abs(places.length * W - cam - W) < 40;
       const edge = playing && cam > 320 - W && 640 - cam >= 0 && 640 - cam <= W ? 640 - cam : null;
       const t = now / 1000, calm = PalStage.calm;
@@ -3667,7 +3741,7 @@ const PalHang = (() => {
       }
       // 4. What moves: butterflies, fish, the fire, falling snow. (A painted fine pass costs
       // a slow laptop a lot, so there's none when nothing here moves.)
-      const moving = showing.filter(i => !calm && !inside || places[i] === "sea" || places[i] === "village");
+      const moving = showing.filter(i => !calm && !inside || ["sea", "village", "cavern"].includes(places[i]) || places[i] === "night" && state.cave);
       if (moving.length) finely(() => {
         for (const i of moving) {
           ink.save();
@@ -3676,6 +3750,8 @@ const PalHang = (() => {
           if (!calm) drift(ink, places[i], t, false);
           if (places[i] === "sea") seaLife(ink, t, calm);
           if (places[i] === "village") villageLive(ink, state, now);
+          if (places[i] === "cavern") caveLive(ink, state, now);
+          if (places[i] === "night" && state.cave) caveDoor(ink, state.cave, t);
           ink.restore();
         }
       });
@@ -3760,6 +3836,10 @@ const PalHang = (() => {
         if (onScreen(sx)) sign(g, sx, `⛄ ${man.balls} of ${man.need}: click to roll!`, 90, 6);
         if (onScreen(tx)) sign(g, tx, `🎄 Class tree: ${(state.tree || []).length}`, 6, 6);
       }
+      // 🪨 The cave door says how many stones are lit, and the Crystal cave says what's in it this week.
+      const cave = !inside && !playing && state.cave, night = places.indexOf("night") * W - cam + CAVE_DOOR, den = places.indexOf("cavern");
+      if (cave && onScreen(night)) sign(g, night, cave.open ? "💎 Click to go in!" : `🪨 ${cave.lit.filter(Boolean).length} of 3 stones lit`, 64, 6);
+      if (cave && den >= 0 && onScreen(den * W - cam + CAVE_BIG)) sign(g, den * W - cam + CAVE_BIG, `💎 This week: ${cave.name}`, 54, 6);
       if (edge !== null && !race) sign(g, edge - 48, "Play area ends here", 104);     // under the sign for the next place
       if (race) {
         sign(g, W / 2, race.kind === "petrace" ? "🐾 PET RACE: CHEER! 📣" : race.light === "red" ? "🔴 RED LIGHT: FREEZE!" : "🟢 GREEN LIGHT: RUN!", 8, 11);
@@ -3796,5 +3876,5 @@ const PalHang = (() => {
   /** Hides the part of a pal (already drawn on the stage, at world x) that stands behind a
       piece of scenery. */
   const cutScenery = (g, piece) => g.drawImage(piece.mask, piece.x, piece.top);
-  return {start, cutScenery, placePicture, seatAt, toyAt, toysOf, gemAt, chestAt, presentAt, villageAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, digAt, secretAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, marketAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
+  return {start, cutScenery, placePicture, seatAt, toyAt, toysOf, gemAt, chestAt, presentAt, villageAt, caveAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, digAt, secretAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, marketAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
 })();

@@ -31,7 +31,7 @@ function tapCode(what, name) {
 }
 const PLACE_NAMES = {park: ["🌳", "Park"], wedding: ["💒", "Wedding"], beach: ["🏖️", "Beach"], night: ["🌙", "Night"],
                      snowy: ["⛄", "Snowy hill"], candy: ["🍭", "Candy land"], space: ["🚀", "Space"], sea: ["🌊", "Under the sea"],
-                     petpark: ["🐾", "Pet Park"], market: ["🛒", "Market"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"]};
+                     petpark: ["🐾", "Pet Park"], market: ["🛒", "Market"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"]};
 const SLOT_NAMES = {ride: "🛹 Rides", back: "🪽 Wings and capes", hat: "Hats", face: "Faces", sparkle: "Sparkles"};
 const ROOM_TIP = "👆 Click the ground to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
 const HOME_TIP = "Click the floor to walk. Walk through doorways, and click the stairs to go up or down! 🏗️ My house plan shows every room. The brown door goes outside.";
@@ -692,7 +692,7 @@ function buildHomePaneNow(box) {
   const {furniture, walls, floors, stuff, levels} = S.hang, home = roomInfo && roomInfo.home;
   const others = ((roomInfo && roomInfo.people) || []).filter(m => m.seat !== roomInfo.you);
   const rooms = home ? `<h4>🚪 ${home.mine ? "Your rooms" : "Rooms"}</h4>` +
-    `<button class="wide plan-open" data-plan="1"><span>🏗️</span>${home.mine ? "My house plan<small>See every room, and move them where you like</small>" : "See the whole house"}</button>` + home.rooms.map((r, i) =>
+    `<button class="wide plan-open" data-plan="1"><span>🏗️</span>${home.mine ? "My house plan<small>See every room, and move them where you like</small>" : "See the whole house"}</button>` + (home.mine && S.hang.bolt ? `<button class="wide" data-bell="1"><span>🔔</span>${S.hang.bell ? "Change my doorbell" : "Code a doorbell"}<small>It plays when a friend visits</small></button>` : "") + home.rooms.map((r, i) =>
     `<button data-goroom="${i}" aria-pressed="${i === roomNow()}"><span>${r.locked ? "🔒" : (S.hang.rooms[r.kind] || {icon: "🛋️"}).icon}</span>${esc(r.name)}${r.locked ? "<small>Locked: click to type the password</small>" : ""}</button>`).join("") +
     (home.mine && home.more ? `<button data-pane="shop" data-roomshop="1"><span>🔨</span>Build a room<small>in the 🛍️ Shop</small></button>` : "") : "";
   const visit = others.length ? `<h4>🚪 Visit a friend's home</h4>` + others.map(m => `<button data-home="${m.seat}"><span>🏡</span>${esc(m.name)}</button>`).join("") : "";
@@ -772,7 +772,7 @@ async function goHome(where) {
   PalStage.SFX.wake();
   const out = await tap("home", where === "out" ? {out: true} : where === "mine" ? {} : {seat: +where});
   if (out && out.error) tipFor(out.error);
-  else if (out && out.ok && where !== "out") { roomPane = "home"; homeTab = "things"; buildRoomButtons(); $("roomButtons").scrollTop = 0; homeGrew(out.grew); }
+  else if (out && out.ok && where !== "out") { roomPane = "home"; homeTab = "things"; buildRoomButtons(); $("roomButtons").scrollTop = 0; homeGrew(out.grew); if (out.bell) bellHere(out.bell); }
 }
 async function furnish(data) {
   PalStage.SFX.play("pop");
@@ -1070,7 +1070,7 @@ const GOAL_WORDS = {gems: ["💎", n => `Find ${n} gems`], fish: ["🎣", n => `
                     rounds: ["🎮", n => `Play ${n} game rounds`], stars: ["⭐", n => `Earn ${n} mission stars`],
                     chests: ["🧰", n => `Code ${n} chests open`], presents: ["🎁", n => `Find ${n} presents in winter`],
                     snowballs: ["⛄", n => `Roll ${n} snowballs onto the class snowman`], pets: ["🐾", n => `Hatch ${n} different pets`],
-                    bolt: ["🤖", n => `Code ${n} new things for Bolt`], shakes: ["🤝", n => `Make ${n} secret handshakes`],
+                    crystals: ["💎", n => `Get ${n} weekly crystal${n === 1 ? "" : "s"} in the cave`], bolt: ["🤖", n => `Code ${n} new things for Bolt`], shakes: ["🤝", n => `Make ${n} secret handshakes`],
                     lines: ["💻", n => `Write ${n} lines of code`], memory: ["🧠", n => `Type ${n} line${n === 1 ? "" : "s"} from memory`],
                     remixed: ["🎨", n => `Do ${n} Your turn${n === 1 ? "" : "s"}`], fixed: ["🐞", n => `Fix ${n} bug${n === 1 ? "" : "s"} in 🐞 Fix it`],
                     mastered: ["💎", n => `Master ${n} mission${n === 1 ? "" : "s"} (3 stars, Your turn and Fix it)`]};
@@ -1429,7 +1429,7 @@ function paintMeter(m) {
   $("meterNext").textContent = m.next ? `Next: ${m.next}` : "Next: a party!";
 }
 function roomEvent(e, you) {
-  if (e.kind === "five" || e.kind === "shake" || e.kind === "shakedone") shakeEvent(e, you);     // 🤝
+  if (["five", "shake", "shakedone", "rang", "cave"].includes(e.kind)) shakeEvent(e, you);     // 🤝 🔔 🪨
   if (e.kind === "mural") {                  // a batch of new squares from everyone
     if (e.mural) mergeMural(e.mural);
     else if (Array.isArray(e.cells) && roomInfo && roomInfo.mural) for (const cell of e.cells) applyMuralCell(cell[0], cell[1], cell[2] || "");
@@ -1555,6 +1555,8 @@ function roomState(data) {
   paintJobs(data.jobs);
   paintPower(open ? data.power : null);
   paintBolt(data.bolt);
+  S.hang.bell = data.bell;
+  if (roomStage) roomStage.state.cave = data.cave || null;
   if (roomStage) {
     roomStage.state.tinkers = data.tinkers || [];
     roomStage.state.snowman = data.snowman || null;
@@ -2326,6 +2328,8 @@ $("roomCanvas").addEventListener("click", async e => {
   const thing = roomPane !== "art" && thingAt(x, y);
   // A friend under the click is a high-five, even if a coded drawing is under them.
   if (thing && !(hit && !hit.me)) { pokeThing(thing); return; }
+  const cave = !atHome() && roomStage.state.cave && PalHang.caveAt(roomStage.state.places, x, y);
+  if (cave && !(hit && !hit.me)) { clickCave(cave, mine); return; }
   const snowy = !atHome() && PalHang.villageAt(roomStage.state.places, x, y);
   if (snowy && !hit) { clickVillage(snowy, mine); return; }
   if (roomPane === "art") {

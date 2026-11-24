@@ -679,7 +679,7 @@ const PalStage = (() => {
     let hooks = {}, stars = [];
 
     const BUDDY_SPOTS = [[-34, .12], [34, .12], [-58, -.1]];
-    const DUST = {park: "#d9c594", wedding: "#fbd3e0", beach: "#e9d29a", night: "#5d8f88", snowy: "#ffffff", village: "#ffffff",
+    const DUST = {park: "#d9c594", wedding: "#fbd3e0", beach: "#e9d29a", night: "#5d8f88", snowy: "#ffffff", village: "#ffffff", cavern: "#8f7fd0",
                   candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", market: "#eadcc0", museum: "#e2d6c0", home: "#d9b98a"};
     const worldW = () => (state.places || ["park"]).length * W;
     const clampX = x => Math.max(8, Math.min(worldW() - 8, x)), clampY = y => Math.max(0, Math.min(1, y));
@@ -786,10 +786,11 @@ const PalStage = (() => {
       else if (s.do === "sound") { if (b.sound) SFX.play(s.name); }
       else if (s.do === "hearts" || s.do === "stars" || s.do === "confetti") { roomFx(s.do, b.x); if (b.sound) SFX.play(FX_SOUND[s.do]); }
       else if (s.do === "power") {
-        if (s.name === "beep") floatUp("🔊 beep!", b.x, top);
+        if (s.name === "ring") floatUp("🔔 ding dong!", b.x, top);
+        else if (s.name === "beep") floatUp("🔊 beep!", b.x, top);
         else if (s.name === "fireworks") { pop(b.x - 24, top - 40, ["#ff5f7a", "#ffd93b", "#ffffff"], 26); pop(b.x + 26, top - 56, ["#7ab8ff", "#35d0bd", "#ffffff"], 26); }
         else if (BOLT_SPARKS[s.name]) pop(b.x, top + 24, BOLT_SPARKS[s.name], 24);
-        if (b.sound) SFX.play({beep: "blip", lights: "ding", fly: "whoosh", bubbles: "pop", fireworks: "yay", rainbow: "chime", galaxy: "chime"}[s.name]);
+        if (b.sound) SFX.play({ring: "bells", beep: "blip", lights: "ding", fly: "whoosh", bubbles: "pop", fireworks: "yay", rainbow: "chime", galaxy: "chime"}[s.name]);
       } else if (b.sound && MOVE_SOUND[s.do]) SFX.play(MOVE_SOUND[s.do]);
     }
     function stepBolt(m, b, dt, now) {
@@ -1022,6 +1023,11 @@ const PalStage = (() => {
           sparks.push({x: m.x - 14 + Math.random() * 28, y: roomBase(m) - 6 - Math.random() * 46 - (m.hop || 0), vy: -.15, vx: 0,
                        colour: glow[Math.floor(Math.random() * glow.length)], w: 2, h: 2, life: 900});
         }
+      }
+      if (state.bell && now >= state.bell.queueAt) {
+        const s = state.bell.queue.shift();
+        if (!s || !state.home) state.bell = null;
+        else { boltStep(state.bell, s, now); state.bell.queueAt = now + s.ms; }
       }
       for (const m of state.room) { stepBuddies(m, dt, now); if (m.pet) stepPet(m, m.pet, dt, now); if (m.bolt) stepBolt(m, m.bolt, dt, now); }
       syncHomePets();
@@ -1750,6 +1756,16 @@ const PalStage = (() => {
           floatUp(e.found ? "🤖 Found!" : "🤖 It grew!", m.bolt.x, roomBase(m.bolt) - 60, "combo");
           if (sound || hooks.everySound) SFX.play("tada");
         }
+      } else if (e.kind === "cavenote") {       // 💎 a crystal in the cave sings, for everyone who's in there
+        state.caveSung = [...(state.caveSung || []).filter(s => now - s.at < 900), {n: e.crystal, at: now}];
+        const me = state.room.find(x => x.seat === state.you), cave = (state.places || []).indexOf("cavern");
+        if (hooks.everySound || me && Math.floor(me.x / W) === cave) SFX.note(["C", "D", "E", "F", "G", "A", "B", "C2"][e.crystal], 1);
+      } else if (e.kind === "cavecrystal" && m) {
+        pop(m.x, roomBase(m) - 40, ["#ffffff", "#b98af0", "#8ff0ff", "#ffd93b"], 40);
+        floatUp("💎", m.x, roomBase(m) - 70, "combo");
+        if (sound || hooks.everySound) SFX.play("jackpot");
+      } else if (e.kind === "bell") {           // 🔔 a doorbell does its student's code
+        state.bell = {boltOf: {seat: "door"}, x: e.x, y: .04, queue: e.steps.slice(), queueAt: now + 500, sound: true};
       } else if (e.kind === "shake" && m) {
         m.rest = m.restNext = null; m.moodBefore = m.mood;
         m.queue = e.steps.slice(); m.queueAt = now + 200; m.qSound = sound;
@@ -1907,7 +1923,7 @@ const PalStage = (() => {
         const b = bubbles[who];
         if (now > b.until) { b.el.remove(); delete bubbles[who]; continue; }
         const thing = who[0] === "t" && (state.placed || []).find(p => "t" + p.id === who);
-        const bot = who[0] === "b" && ((state.room || []).find(c => c.bolt && "b" + c.seat === who) || {}).bolt;
+        const bot = who === "bdoor" ? state.bell : who[0] === "b" && ((state.room || []).find(c => c.bolt && "b" + c.seat === who) || {}).bolt;
         const inRoom = (state.room || []).find(c => "s" + c.seat === who) || thing || bot;
         const m = inRoom || state.crew.find(c => c.kind === who);
         const x = (m ? m.x : state.x) - (inRoom ? state.camX : 0);
