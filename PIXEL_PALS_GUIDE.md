@@ -6,7 +6,7 @@ your own character do something fun, and show the class.
 
 ## New: 🤖 Bolt the lost robot and 🤝 secret handshakes (Nov 23)
 
-Two more things in the Hang out that students code. There is nothing to switch on.
+Two more things in the Hang out that students code. They are on. To turn them off: **🤖 Bolt and secret handshakes** on the teacher page. Nothing is lost while it is off.
 
 | What | How students find it | What they code |
 |---|---|---|
@@ -19,6 +19,7 @@ Two more things in the Hang out that students code. There is nothing to switch o
 - After 2 misses, an answer to copy shows. Any code that runs counts.
 - `say()` follows your typing rule. A handshake is only offered to friends who have high-fived, and an offer left alone twice isn't made again that visit.
 - 🏅 Coding Bolt and making handshakes win a robot antenna, a hover plate to ride, a high-five hat and friendship sparkles (🏆 Unlock).
+- 🎯 The 🎨 Your turn and 🐞 Fix it buttons now say which prize they win next, with how close the student is.
 - A level up or prize wheel now waits while a student is in the middle of coding in the Hang out.
 
 ## New: 🛹 rides, 🏆 Unlock and 🧩 furniture sets (Nov 23)

@@ -1771,6 +1771,7 @@ function newsGo(where) {
   if (where === "pip") { openPipQuest(); return; }
   if (where === "quiz") { if (S.quiz_left) openQuiz(); else openPipQuest(); return; }
   if (where === "code") { goCode(); return; }
+  if (where === "bolt" && !S.hang.bolt) { tipFor("🤖 Bolt is resting today.", 4000); return; }
   if (where === "bolt") { if (S.hang.bolt && S.hang.bolt.found) openBot("bolt"); else findBolt(); return; }
   if (where === "shake") { tipFor("🤝 Click a friend's pal to high-five. Then press the yellow button.", 7000); return; }
   if (where === "ride" || where === "unlock") {

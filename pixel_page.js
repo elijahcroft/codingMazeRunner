@@ -465,7 +465,12 @@ function remixButton() {
 }
 // On the win card the button says the job itself, so it's plain how small it is.
 function winTurnButton() {
-  return view.remix.done || remixOn ? "" : ` <button class="btn win-turn${view.try_first ? " main" : ""}" data-remix="1"><b>🎨 Your turn: +${view.remix.coins} 🪙 · 💎</b><small>${fmt(view.remix.ask)}</small></button>`;
+  return view.remix.done || remixOn ? "" : ` <button class="btn win-turn${view.try_first ? " main" : ""}" data-remix="1"><b>🎨 Your turn: +${view.remix.coins} 🪙 · 💎</b><small>${fmt(view.remix.ask)}</small>${prizeLine("remixed", true)}</button>`;
+}
+// 🎯 What doing this wins next, on the button that does it.
+function prizeLine(what, pic = false) {
+  const p = Prizes.next(what);
+  return p ? `<span class="win-prize">${pic ? `<canvas data-prizepic="${p.key}"></canvas>` : "🎁 "}${esc(p.words)}</span>` : "";
 }
 // One extra button after a mission: Your turn first, then Fix it.
 function extraButton() {
@@ -476,14 +481,14 @@ function extraButton() {
 let fixOn = false, fixHint = false;
 function fixCard() {
   const f = view.fix;
-  if (!fixOn) return `<p>🐞 Fix it: ${fmt(f.ask)}</p><button class="btn main" data-fix="1">Fix Pip's code +${f.coins} 🪙</button>${gemStep()}`;
+  if (!fixOn) return `<p>🐞 Fix it: ${fmt(f.ask)}</p><button class="btn main" data-fix="1">Fix Pip's code +${f.coins} 🪙${prizeLine("fixed")}</button>${gemStep()}`;
   return `<p>🐞 Fix it: ${fmt(f.ask)}</p><p class="turn-hint">Find the bug in the code and fix it, then press <b>▶ Show time!</b></p>` +
     (fixHint ? `<p class="turn-hint">💡 ${fmt(f.hint)}</p>` : `<button class="btn" data-fix-hint="1">💡 Where's the bug?</button>`) +
     ` <button class="btn" data-fix-reset="1">↩ Pip's code again</button>`;
 }
 function fixButton() {
   const f = view.fix;
-  return !f || f.done || fixOn || !view.best[0] ? "" : ` <button class="btn" data-fix="1" title="Your turn and Fix it win this mission's 💎">🐞 Fix it +${f.coins} 🪙 · 💎</button>`;
+  return !f || f.done || fixOn || !view.best[0] ? "" : ` <button class="btn" data-fix="1" title="Your turn and Fix it win this mission's 💎">🐞 Fix it +${f.coins} 🪙 · 💎${prizeLine("fixed")}</button>`;
 }
 function startFix() {
   remixOn = false;
@@ -1380,6 +1385,10 @@ function confettiBurst() {
   box.innerHTML = Array.from({length: 46}, (_, i) =>
     `<i style="left:${Math.random() * 100}%;background:${colours[i % 5]};animation-delay:${Math.random() * .5}s;animation-duration:${1.3 + Math.random()}s"></i>`).join("");
 }
+function showWinButtons(r) {
+  $("winDo").innerHTML = winButtons(r);
+  Prizes.paint($("winDo"));
+}
 function winButtons(r) {
   const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
   const hang = !S.hang.needs;
@@ -1421,7 +1430,7 @@ function celebrate(r) {
   if (r.eggs) S.hang.eggs = r.eggs;
   const eggNote = () => { if (r.egg && !$("winBody").querySelector(".win-egg")) $("winBody").insertAdjacentHTML("beforeend",
     `<p class="guess-said win-egg">🥚 You finished the whole chapter! A ${esc(r.egg_name.toLowerCase())} for you. Hatch it in the Hang out: 🐾 Pets.</p>`); };
-  const after = () => { eggNote(); return r.move ? showMoveNames(r) : ($("winDo").innerHTML = winButtons(r)); };
+  const after = () => { eggNote(); return r.move ? showMoveNames(r) : showWinButtons(r); };
   if (!r.gift) { after(); return; }
   $("winBody").innerHTML = luckyLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
@@ -1448,7 +1457,7 @@ function showMoveNames(r) {
   const unlocked = r.free_opened ? `<p class="guess-said">🔓 New: 🎬 Free stage, with stage toys like  scene("beach")  and  friend("cat")!</p>` : "";
   $("winBody").insertAdjacentHTML("beforeend", `${unlocked}${moveMeaning(r.move)}<p class="win-ask">Pick a name for your move:</p>${nameTiles()}`);
   $("winDo").innerHTML = "";
-  nameThen(() => { $("winDo").innerHTML = winButtons(r); });
+  nameThen(() => showWinButtons(r));
 }
 function askMoveName() {
   $("winTitle").textContent = "Rename your move";

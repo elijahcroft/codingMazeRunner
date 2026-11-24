@@ -1085,6 +1085,9 @@
   .win-do:empty { display: none; }
   .win-turn { order: 1; flex: 1 1 100%; display: grid; gap: 2px; white-space: normal; line-height: 1.2; background: #efe6ff; }
   .win-turn small { font-size: 15px; font-weight: 700; }
+  .win-prize { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 900; color: #2f6f2e; }
+  .main:not(.win-turn) .win-prize { color: inherit; }
+  .win-prize canvas { max-height: 30px; image-rendering: pixelated; }
   .win-ask { margin: 8px 0 6px; font-weight: 900; }
   .move-perks { list-style: none; margin: 8px 0 0; padding: 0; font-size: 15px; font-weight: 700; color: #5f7c75; text-align: left; display: inline-block; }
   .move-perks .on { color: #2d6a68; }

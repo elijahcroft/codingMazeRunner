@@ -10,9 +10,9 @@ const codePaneBusy = () => codePane() && !botDone;
 
 // ---- 🤖 Bolt ----------------------------------------------------------------------------------------
 function paintBolt(view) {
-  if (!view) return;
-  S.hang.bolt = view;
-  if (roomStage) roomStage.state.lostBolt = view.lost ? Object.assign({boltLost: true, stage: view.stage}, view.lost) : null;
+  if (view === undefined) return;
+  S.hang.bolt = view;             // null: the teacher has it off
+  if (roomStage) roomStage.state.lostBolt = view && view.lost ? Object.assign({boltLost: true, stage: view.stage}, view.lost) : null;
 }
 function boltPictureInto(cv, stage, zoom = 3) {
   const img = PalItems.bolt(stage);
@@ -174,8 +174,8 @@ function shakeEvent(e, you) {
   if (!you || (e.seat !== you && e.other !== you)) return;
   const seat = e.seat === you ? e.other : e.seat, friend = roomStage && roomStage.state.room.find(m => m.seat === seat);
   if (!friend) return;
-  if (e.kind === "five" && !e.shake && !(e.parts || []).includes(you))      // after the high-five itself
-    setTimeout(() => offerShake(seat, friend.name, (e.parts || []).includes(seat)), 1800);
+  if (e.kind === "five" && e.parts && !e.shake && !e.parts.includes(you))      // after the high-five itself
+    setTimeout(() => offerShake(seat, friend.name, e.parts.includes(seat)), 1800);
   else if (e.kind === "shake" && e.other === you) {
     offerShake(seat, friend.name, true);
     PalStage.SFX.play("ding");

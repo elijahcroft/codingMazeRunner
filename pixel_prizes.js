@@ -136,9 +136,17 @@ const Prizes = (() => {
     const keys = r.unlocked.filter(k => S.hang.catalog[k] && S.hang.catalog[k].goal);
     card(keys, keys.length === 1 ? `${GOAL_WORDS[S.hang.catalog[keys[0]].goal[0]][0]} You won it by coding. You can't buy it!` : "You won these by coding. You can't buy them!");
   }
+  /** 🎯 The next prize for this kind of coding, for the button that does it: its name, or how close it is. */
+  function next(what) {
+    const goal = k => S.hang.catalog[k].goal || [], have = (S.hang.progress || {})[what] || 0;
+    const key = Object.keys(S.hang.catalog).filter(k => goal(k)[0] === what && !has(k)).sort((a, b) => goal(a)[1] - goal(b)[1])[0];
+    if (!key) return null;
+    const n = goal(key)[1];
+    return {key, words: n - have <= 1 ? `Wins the ${item(key).name}!` : `${have} of ${n} to win the ${item(key).name}`};
+  }
   function roadWon(keys) {
     for (const k of keys) if (!has(k)) (wearable(k) ? S.hang.gifts : S.hang.stuff).push(k);
   }
-  return {item, paint, build, tip, shopFor, card, won, roadWon};
+  return {item, paint, build, tip, shopFor, card, won, next, roadWon};
 })();
 const buildUnlockPane = Prizes.build;

@@ -182,6 +182,26 @@ class Shake(Base):
         self.assertEqual(len(server.shake_steps(self.ana, self.ben["id"])), pixel_bolt.SHAKE_STEPS)
 
 
+class Off(Base):
+    def test_the_teacher_can_turn_it_off_and_nothing_is_lost(self):
+        self.bolt(do="find")
+        self.bolt(code="spin()\nbeep()")
+        self.five()
+        self.shake("spin()\nwave()")
+        self.shake("dance()\nwave()", self.ben, self.ana)
+        server.pixel_teacher({"action": "bolt", "on": False})
+        self.assertIsNone(server.pixel_room["here"][self.ana["id"]]["bolt"])
+        self.assertIsNone(server.bolt_view(server.pixel_entry(self.ana)))
+        self.assertIn("error", self.bolt(code="jump()\nbeep()"))
+        self.assertIn("error", self.shake("jump()\nwave()"))
+        self.five()
+        self.assertNotIn("parts", self.last("five"))          # no new offers
+        self.assertIn("shake", self.last("five"))             # the ones made still play
+        server.pixel_teacher({"action": "bolt", "on": True})
+        self.assertIsNotNone(server.pixel_room["here"][self.ana["id"]]["bolt"])
+        self.assertEqual(self.bolt()["code"], "spin()\nbeep()")
+
+
 class Prizes(Base):
     def test_coding_bolt_and_handshakes_win_things(self):
         entry = server.pixel_entry(self.ana)

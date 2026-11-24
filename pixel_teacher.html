@@ -227,6 +227,7 @@
       <label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="roomTyping"> Let them type their own words</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="When on, the guide shows less for a kind of line each time a student types it well: every key, then the whole line, then gaps, then from memory. More help comes back by itself when they miss. When off, every line shows every key."><input type="checkbox" id="memoryOn" checked> 🪜 Ease students into typing lines themselves</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Before a new idea, students tap one part of some code and watch what changes. Before one line of a kind they know, they pick it by what it does. Labels under the keys say what each piece is for. No marks, no timer, and a Skip on each."><input type="checkbox" id="graspOn" checked> 💡 Help students see what code means</label>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Bolt hides in the Hang out each day and does what its student codes. After a high-five, two students can each code half of a handshake. When off, Bolt is away and no new handshakes are offered. Nothing is lost."><input type="checkbox" id="boltOn" checked> 🤖 Bolt and secret handshakes</label>
     </div>
     <p id="roomGame" style="margin:8px 0 0;font-size:14px;font-weight:800" hidden></p>
     <p id="roomOpenHouse" style="margin:4px 0 0;font-size:14px;font-weight:800" hidden></p>
@@ -379,6 +380,7 @@ async function refresh() {
   $("roomOpen").textContent = room.open ? "Close the Hang out" : "Open the Hang out";
   $("roomTyping").checked = room.words;
   $("graspOn").checked = data.grasp_on !== false;
+  $("boltOn").checked = data.bolt_on !== false;
   $("memoryOn").checked = data.memory !== false;
   $("lessonOff").hidden = $("lessonWho").hidden = !data.lesson;
   $("lessonOn").textContent = data.lesson ? "📚 Start again from 0" : "📚 Start lesson time";
@@ -775,6 +777,7 @@ $("powerWho").addEventListener("click", async e => {
   if (b) { await call({action: "power_fill", name: b.dataset.powerFill}); refresh(); }
 });
 $("graspOn").addEventListener("change", async e => { await call({action: "grasp", on: e.target.checked}); refresh(); });
+$("boltOn").addEventListener("change", async e => { await call({action: "bolt", on: e.target.checked}); refresh(); });
 $("memoryOn").addEventListener("change", async e => { await call({action: "memory", on: e.target.checked}); refresh(); });
 $("roomTyping").addEventListener("change", async e => { await call({action: "room_words", on: e.target.checked}); refresh(); });
 $("strip").addEventListener("click", e => {

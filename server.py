@@ -6151,11 +6151,15 @@ def bolt_mine(entry):
 
 def bolt_row(entry):
     mine = bolt_mine(entry)
+    if pixel_class.get("bolt_off"):
+        return None
     return {"stage": pixel_bolt.stage(mine["xp"])} if mine["found"] else None
 
 
 def bolt_view(entry):
-    """Where this student's Bolt is hiding today, or that it's been found."""
+    """Where this student's Bolt is hiding today, or that it's been found. None while the teacher has it off."""
+    if pixel_class.get("bolt_off"):
+        return None
     mine = bolt_mine(entry)
     at = pixel_bolt.stage(mine["xp"])
     out = {"stage": at, "found": mine["found"], "xp": mine["xp"], "next": pixel_bolt.STAGES[at + 1] if at + 1 < len(pixel_bolt.STAGES) else None,
@@ -6186,6 +6190,8 @@ def room_bolt(p, spot, data):
     """find: this student's lost Bolt. poke: click one to see its code. look: open your own Bolt's code. Or code for it."""
     entry, do, code, now = pixel_entry(p), data.get("do"), data.get("code"), time.time()
     bolt = bolt_mine(entry)
+    if pixel_class.get("bolt_off"):
+        return {"error": "Bolt is resting today."}
     if do == "find":
         if bolt["found"] or spot["loc"]:
             return {"error": "bad"}
@@ -6267,6 +6273,8 @@ def room_shake(p, spot, data):
     """Opens your half of the secret handshake with a friend, or saves a new one."""
     code, now = data.get("code"), time.time()
     found = next(((pid, s) for pid, s in pixel_room["here"].items() if s["seat"] == data.get("seat")), None)
+    if pixel_class.get("bolt_off"):
+        return {"error": "Handshakes are resting today."}
     if not found or found[1] is spot or found[0] not in players:
         return {"error": "Your friend has left the Hang out."}
     other, q = found[1], players[found[0]]
@@ -9842,8 +9850,10 @@ def room_high_five(p, spot, other_seat, again=False):
         if len(pixel_entry(me)["friends"]) >= FIVES_FOR_BADGE:
             pixel_badge(me, "fives", earned if me is p else None)
     halves = shake_of(p, players[found[0]]) if found[0] in players else (None, None)      # 🤝 their secret handshake
-    room_event("five", seat=spot["seat"], other=other["seat"], x=spot["x"], y=spot["y"], fresh=fresh,
-               parts=[seat for seat, half in zip((spot["seat"], other["seat"]), halves) if half], **({"shake": halves} if all(halves) else {}))
+    more = {} if pixel_class.get("bolt_off") else {"parts": [seat for seat, half in zip((spot["seat"], other["seat"]), halves) if half]}
+    if all(halves):
+        more["shake"] = halves
+    room_event("five", seat=spot["seat"], other=other["seat"], x=spot["x"], y=spot["y"], fresh=fresh, **more)
     day_job(p, "five", who=other["real"])
     pixel_save_soon()
     return {"ok": True, "badges": earned, "friends": pixel_entry(p)["friends"]}
@@ -12406,7 +12416,7 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "memory": not pixel_class.get("memory_off"),
-            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "normal"),
+            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "normal"), "bolt_on": not pixel_class.get("bolt_off"),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
@@ -12672,6 +12682,13 @@ def pixel_teacher(data):
         for pid in list(pixel_room["here"]):
             if pid in players:
                 power_touch(players[pid])
+        return {"ok": True}
+    if action == "bolt":               # 🤖 Bolt and new handshakes, on or off
+        pixel_class["bolt_off"] = not data.get("on")
+        for pid, spot in pixel_room["here"].items():
+            if pid in players:
+                spot["bolt"] = bolt_row(pixel_entry(players[pid]))
+                room_event("bolt", seat=spot["seat"], bolt=spot["bolt"])
         return {"ok": True}
     if action == "power_fill":         # 🔋 a full battery for one student, on a hard day
         kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]

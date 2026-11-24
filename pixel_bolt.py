@@ -21,7 +21,7 @@ FOUND_COINS = 5
 POKE_GAP = 4               # seconds before one Bolt does its code again for a click
 # Where it can hide: x in the place, and how deep.
 SPOTS = {"park": (200, .86), "beach": (200, .84), "night": (200, .86), "snowy": (120, .86), "candy": (150, .86),
-         "space": (170, .86), "sea": (190, .86), "petpark": (200, .86)}
+         "space": (170, .86), "sea": (190, .86), "petpark": (242, .86)}
 
 SHAKE_MOVES = ("jump", "spin", "wave", "dance", "cheer", "hearts", "stars", "confetti", "say", "sound", "note", "wait")
 SHAKE_CHIPS = ("jump()", "spin()", "wave()", "dance()", "hearts()", 'sound("boing")', 'say("Wow!")')
