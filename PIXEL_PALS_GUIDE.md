@@ -4,6 +4,23 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: the Hang out opens step by step, and fewer pop-ups (Nov 29)
+
+The class save showed most students stopped coding right after the Hang out opened at 3 missions. So:
+
+| What | How it works |
+|---|---|
+| 🔓 **The Hang out opens step by step** | A new student starts with 🎯 Games, 👋 Do, 💬 Say, 🏞️ Go to, 🧢 Me and 🏆 Unlock. Coding opens the rest two at a time: 🏠 Home and 🐾 Pets after 5 missions, 🛍️ Shop and 🖼️ Art after 7, ✏️ Make and 🎉 Party after 9. Your turns and Fix its count too |
+| 🔒 **A shut button** | Says how many missions are left, with a 💻 Code a mission now button. A shut 🏠 Home still lets them visit a friend's home, and a shut 🖼️ Art still has the 🧱 Class mural, so every job of the day can be done |
+| 🎉 **When one opens** | The win card says so, the button gets a NEW tag, a banner says it the next time they come into the Hang out, and the projector's feed says "Ana opened 🏠 Home and 🐾 Pets by coding!" |
+| 👋 **Back for another lesson** | A student who already has a pal starts on 💻 Code at their next mission (mission 1 for someone who only drew), not on Draw. Brand-new students still start in Draw |
+| 🎡 **LEVEL UP waits** | The prize wheel no longer pops up between missions. The win card says "⭐ Level 7! Tap the ⭐ ring up top to spin the 🎡 wheel", and the wheel comes up in the Hang out or when they tap the ring |
+
+- **Students who were already in the Hang out keep every button.** Only new students (under 3 missions) get the steps.
+- **Turn it off:** untick 🔓 **Hang out opens step by step as students code** in the Hang out box on the teacher page, and every button opens for everyone at once. Tick it again to go back to steps.
+- 🏆 **Unlock** lists the shut buttons first, and the box under the stage in Code says what opens next.
+- **Also new:** the teacher page has a bar at the top to jump to its main parts; an iPad held upright gets a one-column page; the Hang out runs smoother with a full class on a slow laptop.
+
 ## New: 🪄 Magic, 🏷️ titles, 🍓 growing pets and the 🎡 Fun Park (Nov 24)
 
 All of it is won only by coding. Nothing here can be bought.
