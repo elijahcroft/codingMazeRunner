@@ -1267,7 +1267,11 @@ function nextCoding() {
 }
 /** 🪄 What a mission does towards its chapter's treasure, in a few words. */
 function questPrize(key) {
-  const c = Quest.target(key);
+  const c = Quest.target(key), shut = S.hang.shut || {}, soon = Object.keys(shut).length ? Math.min(...Object.values(shut)) : 0;
+  if (soon && (!c || !c.left || soon <= c.left)) {         // 🔓 more of the Hang out is the nearer prize
+    const panes = Object.keys(shut).filter(p => shut[p] === soon).map(p => TAB_NAMES[p]).join(" and ");
+    return soon === 1 ? `🔓 Opens ${panes}!` : `🔓 ${soon} missions to open ${panes}`;
+  }
   if (!c || !c.left || !c.levels.some(l => l.key === key)) return "";
   const s = Quest.spell(c.key);
   return c.left === 1 ? `${s.icon} Wins ${s.name} magic!` : `${s.icon} ${c.left} missions to ${s.name} magic`;
