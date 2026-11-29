@@ -262,7 +262,7 @@ class TogetherClassroomTests(unittest.TestCase):
         self.assertNotIn("loop", entry["badges"])
         self.assertIn("first", entry["badges"])
         # The next level is open, and the offer is over here.
-        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b1")
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "k1")   # Memory Lane comes before 1B1
         self.assertEqual(server.planet_frontier(server.players[pid]), planet.SITE_ORDER.index("1b1"))
         self.assertFalse(self.get(f"/planet/site?id={pid}&site=1b")["can_together"])
         # Sending the same program again earns nothing more.
