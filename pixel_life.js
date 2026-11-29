@@ -154,7 +154,8 @@ function closeLife() {
 
 function fitLifeScreen() {
   const wrap = $("lifeHost").parentElement, host = $("lifeHost");
-  const width = Math.min(wrap.clientWidth - 8, (wrap.clientHeight - 8) * 16 / 9);
+  const narrow = matchMedia("(max-width: 900px)").matches;       // 📱 one column: the page scrolls, so the full width
+  const width = narrow ? wrap.clientWidth - 8 : Math.min(wrap.clientWidth - 8, (wrap.clientHeight - 8) * 16 / 9);
   host.style.width = Math.max(120, Math.floor(width)) + "px";
 }
 
