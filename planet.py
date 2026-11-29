@@ -5334,6 +5334,17 @@ def twin_loops(s):
     return {way: loop for way, loop in loops.items() if way not in plain}
 
 
+def twin_check(s):
+    """For "Teach your rover to check" on an if level: the answer, when it is
+    one if and one else with a single drive each (P47, P48), else None."""
+    lines = s["reference"].rstrip("\n").split("\n")
+    drive = r"^    (north|south|east|west)\(\d*\)$"
+    if len(lines) == 4 and lines[0].startswith("if ") and lines[2] == "else:" \
+            and re.match(drive, lines[1]) and re.match(drive, lines[3]):
+        return s["reference"]
+    return None
+
+
 def kit_error(zone, error):
     """A level with its own short list of words (the practice parks, schools
     and Star Voyage): a word from elsewhere isn't "unlocked later". jump() is

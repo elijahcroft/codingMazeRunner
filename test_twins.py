@@ -55,6 +55,11 @@ class TwinEngineTests(unittest.TestCase):
         self.assertEqual(planet.twin_loops(planet.find_site("p45")[2]), {})   # east both ways
         self.assertEqual(planet.twin_loops(planet.find_site("p47")[2]), {})   # an if level
 
+    def test_teach_to_check_is_the_if_and_else_on_the_first_fork_levels(self):
+        self.assertEqual(planet.twin_check(planet.find_site("p47")[2]), planet.find_site("p47")[2]["reference"])
+        self.assertIsNone(planet.twin_check(planet.find_site("p49")[2]))   # a loop with an if in it
+        self.assertIsNone(planet.twin_check(planet.find_site("p39")[2]))
+
     def test_only_these_two_zones_have_twins(self):
         keys = {s["key"] for z in planet.ZONES + planet.PRACTICE_ZONES for s in z["sites"] if s.get("twin")}
         self.assertEqual(keys, {s["key"] for s in TWIN_SITES})

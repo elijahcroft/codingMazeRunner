@@ -2356,7 +2356,8 @@ function finished() {
   // in one place (and classmates who cleared it are named below).
   // Missed many times, and for a while: the rover offers to build the answer
   // with them, so the way out of a level that's too hard is a win.
-  if (site.twin && run.end !== "goal" && run.end !== "error" && lookTarget(scene.code)) buttons.unshift(`<button class="go trick" onclick="teachLookTwin()">🪄 Teach ${esc(roverName())} to look</button>`);
+  if (site.twin && run.end !== "goal" && run.end !== "error" && (lookTarget(scene.code) || checkTarget(scene.code)))
+    buttons.unshift(`<button class="go trick" onclick="teachLookTwin()">🪄 Teach ${esc(roverName())} to ${lookTarget(scene.code) ? "look" : "check"}</button>`);
   if (site.can_together && run.end !== "goal" && !site.together) buttons.push(togetherButton());
   if (sitesRewards && sitesRewards.can_skip) buttons.push(`<button class="quiet" onclick="skipSite()">⏭ Skip for now</button>`);
   // A def that never ran is the likeliest reason a program stopped short.
@@ -2650,17 +2651,25 @@ function lookTarget(code) {
   }
   return changed ? out.join("\n") + "\n" : null;
 }
+// On an if level (P47, P48): code that only drives becomes the if and else.
+function checkTarget(code) {
+  if (!site || !site.twin || !site.check) return null;
+  const lines = code.split("\n").map(x => x.trim()).filter(Boolean);
+  return lines.length && lines.every(x => /^(north|south|east|west)\(\d*\)$/.test(x)) ? site.check : null;
+}
 function teachLookTwin() {
-  const target = lookTarget($("code").value);
+  const target = lookTarget($("code").value) || checkTarget($("code").value);
   if (!target) return $("code").focus();
   note("shortcut_taken");
   hideBanner();
-  const mask = target.replace(/\bwhile\b/g, "w____").replace(/\blook\(/g, "l___(");
+  const mask = target.replace(/\bwhile\b/g, "w____").replace(/\blook\(/g, "l___(")
+    .replace(/^if\b/gm, "i_").replace(/^else:/gm, "e___:");
   site.handed = true; site.coached = {run: null, text: "", step: 0};
   site.typing = {target, mask};
   replaceText(0, $("code").value.length, mask);
   if (scene) say("I'll look first!");
-  showBanner("", `🪄 No more counting: ${roverName()} keeps going until the next square says stop, on any map. Finish the words, then press Transmit ▶`);
+  showBanner("", target.startsWith("if") ? `🪄 Now ${roverName()} looks first, then picks the way, on any map. Finish the words, then press Transmit ▶`
+    : `🪄 No more counting: ${roverName()} keeps going until the next square says stop, on any map. Finish the words, then press Transmit ▶`);
   goToBlank();
 }
 const SHORTCUT_BLANK = /range\(_\)/;

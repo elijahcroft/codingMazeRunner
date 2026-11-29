@@ -809,7 +809,8 @@ both. Let the rover look and stop by itself" with the loop's first line. A miss 
 says "add a line like south(2)" and doesn't offer Try it by hand, since both lead back to
 counting. On Look-Out Point a counted route gets **🪄 Teach your rover to look** instead: each
 straight drive becomes that level's while loop, with `while` and `look` left as blanks to type
-in with the letter-by-letter helper. 🙌 Build it together, hints and Skip work as everywhere else. A student who
+in with the letter-by-letter helper. On P47 and P48 it's **🪄 Teach your rover to check**: the
+drive becomes the level's `if`/`else`, with `if`, `else` and `look` to finish. 🙌 Build it together, hints and Skip work as everywhere else. A student who
 cleared one of these levels before it had a twin map, with code that has no `while` or `if`,
 sees a small 🗺 on its tile in Levels and gets one toast inviting them back (after their
 first 3 wins of the visit, like other news). A first win with an idea shows on the class

@@ -4159,6 +4159,7 @@ def planet_site(p, key):
             twin = planet.twin_variant(s, planet.variant_index(p["id"], s))
             view["twin"] = {"map": twin["map"], "dir": twin.get("dir", 1)}
             view["loops"] = planet.twin_loops(s)
+            view["check"] = planet.twin_check(s)
     view["warmup"] = planet_class_settings["warmup"]
     if key in planet_levels:
         wins = entry.get("level_wins", {})
