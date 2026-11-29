@@ -4286,7 +4286,9 @@ def planet_record(p, key, code, results):
             entry["badges"].append(key_)
             icon, name, how = PLANET_BADGES[key_]
             earned.append({"icon": icon, "name": name, "how": how})
-            feed(f"{icon} {p['name']} earned {name}")
+            # A first win with an idea says the idea, for the class to hear.
+            feed(f"{icon} {p['name']} won with {IDEA_WORDS[key_]} for the first time!"
+                 if key_ in IDEA_WORDS else f"{icon} {p['name']} earned {name}")
 
     if key == planet.UNCHARTED["key"]:
         reached = sum(r["reached"] for r in results)
@@ -5387,6 +5389,8 @@ def planet_report():
 
 
 IDEA_BADGES = ("loop", "while", "if", "def", "variable")   # in the order the levels teach them
+IDEA_WORDS = {"loop": "a for loop", "while": "a while loop", "if": "an if",
+              "def": "a function of their own", "variable": "a variable"}
 
 
 def planet_class():
