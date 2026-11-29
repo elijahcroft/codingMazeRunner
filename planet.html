@@ -5843,7 +5843,10 @@ function hearNotice(notice) {
 }
 // The teacher opened or closed the Rover Farm (its own page: planet_farm.html).
 let farmOpen = null;
+// A brand-new student's first lesson is the levels: the farm button waits for
+// 8 wins (the end of Practice Park), so the first minutes have one thing to do.
 function farmSet(on, tell) {
+  on = on && !!state && state.zones.flatMap(z => z.sites).filter(s => s.solved != null).length >= 8;
   if (on === farmOpen) return;
   farmOpen = on;
   $("farmButton").hidden = !on;
