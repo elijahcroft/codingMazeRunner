@@ -33,9 +33,11 @@ import argparse
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -105,6 +107,9 @@ class Driver:
             raise WebDriverError(f"{method} {path}: {e.code} {self._read_error(e)[:700]}") from None
 
     def _new_session(self, browser_bin, width, height):
+        # Our own profile folder, removed in close(): chromedriver's own one stayed behind
+        # whenever chromedriver was stopped before Chromium had quit (~30 MB each, in /tmp).
+        self.profile = tempfile.mkdtemp(prefix="pq-e2e-chrome-")
         caps = {
             "capabilities": {"alwaysMatch": {
                 "browserName": "chrome",
@@ -112,7 +117,7 @@ class Driver:
                     "binary": browser_bin,
                     "args": ["--headless=new", "--no-sandbox", "--disable-gpu",
                              "--disable-dev-shm-usage", "--log-level=3",
-                             f"--window-size={width},{height}"],
+                             f"--window-size={width},{height}", f"--user-data-dir={self.profile}"],
                 },
                 "goog:loggingPrefs": {"browser": "ALL"},
             }}
@@ -258,6 +263,8 @@ class Driver:
                 self.proc.kill()
             except Exception:
                 pass
+        if getattr(self, "profile", None):
+            shutil.rmtree(self.profile, ignore_errors=True)
 
 
 # ---------------------------------------------------------------------------

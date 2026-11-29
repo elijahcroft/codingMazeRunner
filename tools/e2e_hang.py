@@ -556,6 +556,11 @@ def walk_checks(a, b, p, report):
             time.sleep(.7)
             moved = mine(a)
             report.check("the arrow keys walk your pal", moved and moved["x"] >= after["x"] + 8, [after, moved])
+            for _ in range(15):          # let the walk from the click and the right arrow finish first
+                if (mine(a) or {}).get("move") != "walk":
+                    break
+                time.sleep(.2)
+            moved = mine(a)
             press_key(a, KEYS["Up"])
             time.sleep(.7)
             up = mine(a)
