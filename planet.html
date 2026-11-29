@@ -4744,6 +4744,20 @@ async function sameCode() {
   site.misses = out.misses; site.can_together = out.can_together;
   if (playing && scene === was) rewards = {badges: [], unlocked: [], found: [], new_stars: 0, can_skip: out.can_skip, helpers: out.helpers};
 }
+// The same code again right after it won does the same thing again, so it
+// isn't sent: the rover replays it here and points at the next level. (In the
+// class's saves, 311 of 378 wins were followed by the very same code, a median
+// 7 s later, and every one of those runs queued again on the class screen.)
+// Halloween's nightly houses change every run, so those still go out.
+function sameWin() {
+  note("same_win");
+  clearToasts();
+  say("Done it! Same code, same trip.");
+  if (last()) togglePlay();
+  const next = nextUp();
+  toast("🎉", "You've done this one!", next ? "Press here for the next level. Or change your code to try for fewer ticks." : "Change your code to try for fewer ticks.",
+        next ? () => openSite(next.key) : null);
+}
 async function transmit() {
   if (busy || !me || !site) return;
   if (gapAt() >= 0) {
@@ -4762,6 +4776,7 @@ async function transmit() {
   // Pressed again while the rover is still driving this same code: it heard.
   if (playing && !scout && scene.code === $("code").value) return say("I'm on it!");
   if (!scout && site.key !== "7" && site.lastMissed && scene.code === $("code").value && $("code").value === site.lastSent) return sameCode();
+  if (!scout && site.key !== "7" && !site.halloween && site.lastSent != null && !site.lastMissed && scene && scene.code === $("code").value && $("code").value === site.lastSent) return sameWin();
   busy = true;
   clearToasts();
   state.you.ran = true; nudgeFirstRun();

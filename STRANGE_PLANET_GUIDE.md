@@ -167,6 +167,12 @@ says "Same code, same trip!", and the banner asks for a change. Half of all trie
 row used to be the same code. After a miss the cursor is back in the code, at the end
 of it if the program stopped short.
 
+**Sending the same code after a win doesn't send it either.** The rover replays it on
+the student's screen, says "Done it!", and a toast and the banner point at ▶ Next level
+(or at changing the code to try for fewer ticks). In the saves, 311 of 378 wins were
+followed straight away by the very same code, and each of those runs queued again on the
+class screen. Halloween's nightly levels, whose houses change every run, still send it.
+
 **One step at a time.** ⏭ next to Play moves the replay on by one step and lights up
 the line that did it.
 
