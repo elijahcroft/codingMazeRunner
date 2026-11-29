@@ -55,8 +55,16 @@ const Prizes = (() => {
         row.pieces.map(k => `<button class="${has(k) ? "got" : ""}" data-setpiece="${k}" title="${esc(item(k).name)}"><canvas data-prizepic="${k}"></canvas><small>${has(k) ? "✔" : `🪙 ${item(k).price}`}</small></button>`).join("") +
         `</div><button class="set-prize${done ? " got" : ""}" data-unlocktip="${row.prize}"><canvas data-prizepic="${row.prize}"></canvas><span><small>${done ? "You won" : "Wins"}</small>${esc(item(row.prize).name)}</span></button></div>`).join("");
   }
+  function tabsHtml() {        // 🔓 Hang out buttons still shut: the first thing coding opens
+    const shut = S.hang.shut || {};
+    if (!Object.keys(shut).length) return "";
+    const groups = {};
+    for (const [p, left] of Object.entries(shut)) (groups[left] = groups[left] || []).push(p);
+    return `<h4>🔓 More of the Hang out</h4>` + Object.entries(groups).sort((a, b) => a[0] - b[0]).map(([left, panes]) =>
+      `<button class="wide" data-pane="${panes[0]}"><span>🔒</span>${panes.map(p => TAB_NAMES[p]).join(" and ")}<small>${missionsWord(+left)} to open</small></button>`).join("");
+  }
   function build(box) {
-    box.innerHTML = Quest.unlockHtml() + roadHtml() + codeHtml() + setsHtml();
+    box.innerHTML = tabsHtml() + Quest.unlockHtml() + roadHtml() + codeHtml() + setsHtml();
     paint(box);
     const road = $("levelRoad"), next = road.querySelector(".next");
     if (next) road.scrollLeft += next.getBoundingClientRect().left - road.getBoundingClientRect().left - road.clientWidth / 2 + next.clientWidth / 2;
