@@ -741,6 +741,7 @@ function buildHomePaneNow(box) {
   if (!home || !home.mine) {
     const heart = home ? `<button class="wide" data-heart="1" ${home.hearted ? "disabled" : ""}><span>❤️</span>${home.hearted ? "You gave this home a heart" : "Give this home a heart"}</button>` : "";
     box.innerHTML = (home ? homeLevelCard(home) : "") + `<p class="me-note">${home ? `You're visiting ${esc(home.name)}'s home. Walk through the doorways and click their things to play!`
+      : shutLeft("shop") ? `Everyone has a home. Put your things in it now. In ${missionsWord(shutLeft("shop"))} the 🛍️ Shop opens, for more things and rooms!`
       : "Everyone has a home. Fill yours with things from the 🛍️ Shop, build more rooms, and make it grow into a castle!"}</p>` + heart +
       `${shutLeft("home") ? "" : `<button class="wide" data-home="mine"><span>🏠</span>Go to my home</button>`}${home ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : ""}` +
       (home ? rooms : "") + visit;
