@@ -274,7 +274,8 @@ function buildRoomButtons() {
     return `<button data-tap="${what}" data-name="${name}"><span>${icon}</span>${esc(word)}${code ? `<code class="tap-code">${esc(code).replace("(", "(<wbr>")}</code>` : ""}</button>`;
   };
   if (shutLeft(roomPane) && !visitingHome()) {     // 🔓 not open yet: say how much coding opens it
-    box.innerHTML = shutHtml(roomPane) + (roomPane === "home" ? (atHome() ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : "") + friendHomes() : "");
+    box.innerHTML = shutHtml(roomPane) + (roomPane === "home" ? (atHome() ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : "") + friendHomes() : "") +
+      (roomPane === "art" ? `<button class="wide" data-pane="mural"><span>🧱</span>Class mural<small>Paint a square with the whole class. That's open now!</small></button>` : "");
   } else if (roomPane === "games") {
     buildGamePane(box);
   } else if (roomPane === "chest") {
