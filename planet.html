@@ -199,6 +199,7 @@
   .tile:disabled { cursor: default; opacity: .5; box-shadow: inset 0 0 0 1px var(--edge); background: transparent; }
   .tile:disabled b { color: var(--dim); }
   .tile .tgift { position: absolute; top: 6px; right: 8px; font-size: 15px; }
+  .tile .ttwin { position: absolute; bottom: 5px; right: 7px; font-size: 14px; }
   .tile .tlock { font-size: 18px; }
   .tile .tlock small { display: block; font: 700 12px var(--ui); color: var(--haze); }
   @media (max-width: 700px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } .levels-button span { display: none; } .zone-bar { display: none; } .zone-prog b { min-width: 0; } }
@@ -2842,6 +2843,7 @@ function useState(data) {
   renderFunctions();
   if (site) renderSiteNav();
   renderClassLevels();
+  if (me) twinNews();
 }
 
 // The rank beside the stars: its icon, a bar to the next one, and the words on hover.
@@ -3003,7 +3005,7 @@ function openLevels() {
         const n = got(s), cls = [s.key === here ? "now" : "", s.key === next ? "next" : "", n && n === s.stars.length ? "gold" : n || s.solved != null ? "done" : ""].join(" ");
         const label = `${siteLabel(s.key)} ${s.name}${s.open ? `, ${n} of ${plural(s.stars.length, "star")}` : ", locked"}`;
         return s.open
-          ? `<button class="tile ${cls}" data-key="${esc(s.key)}" aria-label="${esc(label)}"><b>${siteLabel(s.key)}</b><span class="tname">${esc(s.name)}</span>${levelLine(s)}<span class="tstars">${s.stars.map(x => x ? "<i>★</i>" : "★").join("")}</span>${s.gift ? '<span class="tgift" title="A mystery gift is hidden here">🎁</span>' : ""}</button>`
+          ? `<button class="tile ${cls}" data-key="${esc(s.key)}" aria-label="${esc(label)}"><b>${siteLabel(s.key)}</b><span class="tname">${esc(s.name)}</span>${levelLine(s)}<span class="tstars">${s.stars.map(x => x ? "<i>★</i>" : "★").join("")}</span>${s.gift ? '<span class="tgift" title="A mystery gift is hidden here">🎁</span>' : ""}${s.twin_todo ? '<span class="ttwin" title="It has a 🗺 twin map now. Can your code win both?">🗺</span>' : ""}</button>`
           : `<button class="tile" disabled aria-label="${esc(label)}"><b>${siteLabel(s.key)}</b><span class="tname">${esc(s.name)}</span><span class="tlock">🔒${s.after ? `<small>after ${esc(s.after)}</small>` : ""}</span></button>`;
       }).join("")}</div></section>`;
   }).join("");
@@ -3033,6 +3035,15 @@ function voyageNext() {
 // A student who has only just joined hears about new levels once they've won
 // a few: in the first minutes, a toast about Paint Planet pulls them off P1.
 function settledIn() { return !!state && state.zones.flatMap(z => z.sites).filter(s => s.solved != null).length >= 3; }
+// Levels a student cleared by counting, before they had twin maps: said once.
+function twinNews() {
+  const todo = state.zones.flatMap(z => z.sites).filter(s => s.twin_todo);
+  if (!todo.length || !settledIn() || recall(`planetTwins:${me}`) === "1" || recall("planetIntroSeen") !== "1") return;
+  store(`planetTwins:${me}`, "1");
+  setTimeout(() => toast("🗺", "Twin maps on Look-Out Point and Fork Road!",
+    `Your code there has to win your map and a twin map now. ${plural(todo.length, "level")} to try again: press here.`,
+    () => openSite(todo[0].key)), 2600);
+}
 function renderVoyage() {
   const next = voyageNext();
   $("voyageButton").hidden = !next;
@@ -5548,7 +5559,7 @@ function closeIntro() {
   welcomeHalloween();
   // The first state arrived while the intro was open, when both of these
   // stay quiet. Now the student can hear about Star Voyage and class levels.
-  if (me && state) { renderVoyage(); renderClassLevels(); }
+  if (me && state) { renderVoyage(); renderClassLevels(); twinNews(); }
 }
 
 // ---- Wiring ----------------------------------------------------------------------------------

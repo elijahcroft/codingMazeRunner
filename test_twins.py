@@ -114,6 +114,17 @@ class TwinServerTests(unittest.TestCase):
         row = next(r for r in server.planet_class()["students"] if r["id"] == pid)
         self.assertEqual(row["ideas"], ["while"])
 
+    def test_a_level_cleared_by_counting_before_twins_is_marked_to_try_again(self):
+        pid = self.post("/join", {"name": "Ada"})["id"]
+        entry = server.planet_entry(server.players[pid])
+        entry["solved"].update(p39=5, p40=4)
+        entry["code"].update(p39="east(5)\n", p40='while look("south") != "rock":\n    south()\n')
+        sites = {s["key"]: s for z in self.get(f"/planet/state?id={pid}")["zones"] for s in z["sites"]}
+        self.assertTrue(sites["p39"]["twin_todo"])
+        self.assertFalse(sites["p40"]["twin_todo"])
+        self.assertFalse(sites["p41"]["twin_todo"])   # (not cleared yet)
+        self.assertFalse(sites["p1"]["twin_todo"])
+
     def test_other_levels_have_one_map(self):
         pid = self.post("/join", {"name": "Ada"})["id"]
         self.assertNotIn("twin", self.get(f"/planet/site?id={pid}&site=p1"))

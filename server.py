@@ -3557,6 +3557,15 @@ def school_open(p, zone):
     return planet.SITE_ORDER.index(first) <= planet_frontier(p)
 
 
+def twin_todo(entry, s):
+    """A 🗺 twin level this student cleared before it had a twin map, with
+    code that doesn't use the level's idea (it counted squares): worth
+    coming back to."""
+    if not s.get("twin") or s["key"] not in entry["solved"]:
+        return False
+    return not re.search(r"\b(while|if)\b", entry["code"].get(s["key"], ""))
+
+
 def school_next(entry, key):
     """The school site to do before main-route site `key`, or None. Only before
     its zone's first site, so nobody already in the zone is sent back."""
@@ -3968,7 +3977,8 @@ def planet_state(p):
                 "sites": [{"key": s["key"], "name": s["name"],
                            "solved": entry["solved"].get(s["key"]),
                            "stars": shown_stars(s["key"], entry["stars"].get(s["key"], [False] * 3)),
-                           "open": True, "gift": gift_for(p, s["key"]) is not None}
+                           "open": True, "gift": gift_for(p, s["key"]) is not None,
+                           "twin_todo": twin_todo(entry, s)}
                           for s in zone["sites"]]})
         moved_on = any(k in entry["solved"] for k in planet.SITE_ORDER)
         current = next((k for k in planet.PRACTICE_ORDER if k not in entry["solved"]
