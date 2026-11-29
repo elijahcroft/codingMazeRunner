@@ -2335,7 +2335,8 @@ function finished() {
   const driveFirst = easyClass() && (!zoneOf(site.key).practice || site.typed) && site.solved == null && !typesOwn("closing");
   if (!["goal", "error"].includes(run.end) && (misses >= 3 || kidsMode() || driveFirst)) {
     const zone = zoneOf(site.key);
-    if (site.key !== "7") buttons.push(`<button class="quiet" onclick="toggleScout()">🕹 Try it by hand</button>`);
+    // (Not on a twin level: a drive by hand counts squares, the one thing that can't win both maps.)
+    if (site.key !== "7" && !site.twin) buttons.push(`<button class="quiet" onclick="toggleScout()">🕹 Try it by hand</button>`);
     if (misses >= 3 && zone.hints.length < zone.hint_count) buttons.push(`<button class="quiet" onclick="openPop($('radioPop'), $('radioButton'))">📻 Get a hint</button>`);
   }
   // Many misses in a row: the next site can open, so nobody stays stuck
