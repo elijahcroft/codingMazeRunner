@@ -330,6 +330,7 @@ const PalStage = (() => {
     cv.width = w; cv.height = h;
     return cv;
   }
+  const KEEP_POSES = 80;             // pictures of poses kept for each pal (see picture() in puppet)
   const scratches = new Map();      // one small canvas for each size, shared by every pal's new poses
   function scratch(wide) {
     let one = scratches.get(wide);
@@ -369,7 +370,7 @@ const PalStage = (() => {
     function picture(i, pose) {
       const rig = rigOf(i), tidy = PixelRig.tidy(pose), key = i + JSON.stringify(tidy);
       let cv = kept.get(key);
-      if (cv) return cv;
+      if (cv) { kept.delete(key); kept.set(key, cv); return cv; }        // used again: it goes to the back of the queue
       const out = PixelRig.render(rig, frames[i] || frames[0], tidy), wide = rig.wide;
       // One pixel a square, then blown up in one go: a square at a time was hundreds of
       // fillRects for every new pose, and with a whole class walking that was most of a frame.
@@ -380,11 +381,19 @@ const PalStage = (() => {
         px.data.set(rgba[out[n]], n * 4);
       }
       sg.putImageData(px, 0, 0);
-      cv = sprite(wide * scale, wide * scale);
+      // 🧠 A walking pal makes new poses all the time (hundreds a minute), so only the last
+      // KEEP_POSES are kept, and the oldest one's canvas is painted over for the new pose:
+      // keeping 500 of them each was a lot of memory for a class of pals on a Chromebook.
+      if (kept.size >= KEEP_POSES) {
+        const [oldKey, old] = kept.entries().next().value;
+        kept.delete(oldKey);
+        if (old.width === wide * scale) cv = old;
+      }
+      cv = cv || sprite(wide * scale, wide * scale);
       const g = cv.getContext("2d");
+      g.clearRect(0, 0, cv.width, cv.height);
       g.imageSmoothingEnabled = false;
       g.drawImage(small, 0, 0, wide * scale, wide * scale);
-      if (kept.size > 500) kept.clear();
       kept.set(key, cv);
       return cv;
     }
