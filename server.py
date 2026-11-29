@@ -7009,7 +7009,10 @@ def home_plan_fill(home):
             spots.append(list(at))
             continue
         tree = next((r for r in rooms[:n] if r.get("key") == "r_tree"), None) if room.get("key") == "r_treetop" else None
-        spots.append([0, 0] if not n else home_free_spot(spots, tree and tree["at"], rules["dug"], n in rules["deep"]))
+        spot = [0, 0] if not n else home_free_spot(spots, tree and tree["at"], rules["dug"], n in rules["deep"])
+        if spot is None:        # an underground room with no ground room above it left (an old save): the ground, not a crash
+            spot = home_free_spot(spots, None, rules["dug"])
+        spots.append(spot)
         room["at"] = spots[-1]
     for room, spot in zip(rooms, spots):
         room["at"] = spot
@@ -9984,6 +9987,12 @@ def room_buy(p, key):
     if item.get("needs") and item["needs"] not in entry["stuff"]:
         need = pixel.HOME_ROOMS[item["needs"]]
         return {"error": f"{item['name']} is underground! Build a {need['icon']} {need['name']} first."}
+    if item["kind"] == "room":      # 🏗️ there has to be a spot for it in the house plan
+        rooms = home_rooms(home_of(entry))
+        rules = home_plan_rules(rooms + [{"key": key}])
+        if home_free_spot([list(r["at"]) for r in rooms], None, rules["dug"], bool(item.get("deep"))) is None:
+            return {"error": "There's no space under your house for another underground room. Build a room on the ground first, then dig under it!"
+                    if item.get("deep") else "Your house is full! There's no space for another room."}
     if entry["coins"] < item["price"]:
         return {"error": f"You need {item['price'] - entry['coins']} more coins. A coding mission pays the most!"}
     entry["coins"] -= item["price"]

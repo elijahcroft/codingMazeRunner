@@ -28,6 +28,24 @@ class Basement(Fun):
         self.do(p, "climb", room=n)
         return server.room_left(server.home_of(self.entry(p)), n)
 
+    def test_no_second_underground_room_without_a_ground_room_over_it(self):
+        self.build(self.mia, "r_basement")           # under the Living room: the only spot underground
+        coins = self.entry(self.mia)["coins"] = pixel.HOME_ROOMS["r_lab"]["price"]
+        out = self.do(self.mia, "buy", key="r_lab")
+        self.assertIn("no space under your house", out["error"])
+        self.assertEqual(self.entry(self.mia)["coins"], coins)        # nothing spent
+        self.build(self.mia, "r_bed")
+        self.assertTrue(self.build(self.mia, "r_lab")["ok"])          # now there's a room on the ground to dig under
+        self.assertEqual(self.rooms(self.mia)[-1]["at"], [1, -1])
+
+    def test_an_old_home_with_a_room_that_had_no_spot_still_opens(self):
+        self.build(self.mia, "r_basement")
+        home = server.home_of(self.entry(self.mia))
+        home["rooms"].append({"key": "r_lab", "id": 999, "wall": "w_lab", "floor": "f_tile", "items": [], "art": []})
+        server.home_plan_fill(home)
+        self.assertTrue(all(r.get("at") for r in server.home_rooms(home)))
+        self.assertTrue(self.do(self.mia, "home")["ok"])
+
     def test_the_basement_goes_under_the_living_room_and_its_screen_comes_after_the_floors(self):
         self.build(self.mia, "r_bed")
         self.build(self.mia, "r_basement")
