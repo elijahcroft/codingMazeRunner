@@ -187,7 +187,8 @@ the line that did it.
   class gets less carried over: see "Leaving the practice parks" below.
 - **✍️ Warm-ups** before the sites that bring in a new idea: 1A (commands),
   1B (`for`), 1C (`while`), 2A (a variable and `report()`), 3B (`if`/`else`),
-  4B (`def`), B4 (`elif`) and B5 (a `def` with a number). Over the editor,
+  4B (`def`), B4 (`elif`) and B5 (a `def` with a number), and for a younger
+  class P39 (`while`), P47 (`if`) and P52 (`def`). Over the editor,
   the student types the idea's shape one key at a time: the next key glows,
   a wrong one shakes and names the key to look for ("Shift + 9" for `(`),
   and Tab pushes a line in. Then they change one thing ("make it repeat 8
@@ -596,7 +597,9 @@ board while they work.
       by zone with names. Each student's card says how they're doing
       (🚀 just ran, ✎ typing, ✋ misses in a row, 💤 no run for 3+ min), the
       level they're really on (a practice level in easy mode too), their
-      progress, and what their last missed run told them. A card flashes
+      progress, what their last missed run told them, and the ideas they've
+      won a level with: 🔁 for loop · 👀 while · 🔀 if · 🧩 def · 🏷 variable, lit
+      or dim, so you can see who counted their way through. A card flashes
       green or amber when they run. Sort by **Needs help first**, **Furthest
       along** or **A–Z**, or find a name.
 - [ ] The admin key and the three class switches are under **⚙ Settings**.
@@ -802,7 +805,11 @@ run, and after a run each tab replays its own drive with a ✓ or ✗. A route c
 map wins one and never both, and the banner says so: "Counting squares fits one map, never
 both. Let the rover look and stop by itself" with the loop's first line. A miss there never
 says "add a line like south(2)" and doesn't offer Try it by hand, since both lead back to
-counting. 🙌 Build it together, hints and Skip work as everywhere else. Why: before this,
+counting. 🙌 Build it together, hints and Skip work as everywhere else. A student who
+cleared one of these levels before it had a twin map, with code that has no `while` or `if`,
+sees a small 🗺 on its tile in Levels and gets one toast inviting them back (after their
+first 3 wins of the visit, like other news). A first win with an idea shows on the class
+screen's ticker as "👀 lucas won with a while loop for the first time!". Why: before this,
 1 win in 49 on Look-Out Point used `while`, and none in 27 on Fork Road used `if`.
 (`east(50)`, "drive until something stops me", still wins Look-Out levels. That's a real
 idea, not counting, so it was left.)
