@@ -752,8 +752,8 @@ words letter by letter and press **Transmit**:
 | ⛸ Ice Rink | P17–P24 | one press slides until something stops it |
 | 🔮 Pad Park | P25–P30 | magic pads: drive onto one, pop out of its partner; P30 is one drive in a loop |
 | 🐸 Jump Park | P31–P38 | `jump("east")` over craters and rocks; while scouting, space (or 🦘 then an arrow, or Shift+arrow) jumps |
-| 👀 Look-Out Point | P39–P46 | `look("east")` and `while` loops: everyone's paths are a different length, so a loop that looks beats counting |
-| 🔀 Fork Road | P47–P51 | `if` and `else`: maps that differ between neighbours, a `for` loop with an `if` in it, and a path finder that works on any staircase |
+| 👀 Look-Out Point | P39–P46 | `look("east")` and `while` loops: the code drives a 🗺 twin map with a longer path too, so a loop that looks beats counting |
+| 🔀 Fork Road | P47–P51 | `if` and `else`: a 🗺 twin map with the rock on the other side, a `for` loop with an `if` in it, and a path finder that works on any staircase |
 | 🎓 Trick School | P52–P57 | `def`: teach the rover a trick, call it, put it in a loop, give it a number |
 | 🔢 Number Lab | P58–P63 | variables: name a number, change one number to fit your own field, `n = n + 1` stairs and spirals |
 
@@ -782,6 +782,19 @@ Look-Out Point, Fork Road, Trick School and Number Lab are typed: there's no
 driving by hand first, because the code is the lesson (🕹 Scout is still there
 for looking around). Trick School and Number Lab also give all three stars,
 not one: the 🧩 or 🔢 star is for using the new idea, and ✂️ is for keeping it short.
+
+**🗺 Twin maps (Look-Out Point and Fork Road).** On these 13 levels the code drives the
+student's own map *and* a twin map, and the level only counts when both reach the beacon.
+On Look-Out Point the twin's path is always longer than theirs; on Fork Road the rock is on
+the other side. Tabs over the map (🗺 Your map / 🗺 Twin map) show either one before a
+run, and after a run each tab replays its own drive with a ✓ or ✗. A route counted off the
+map wins one and never both, and the banner says so: "Counting squares fits one map, never
+both. Let the rover look and stop by itself" with the loop's first line. A miss there never
+says "add a line like south(2)" and doesn't offer Try it by hand, since both lead back to
+counting. 🙌 Build it together, hints and Skip work as everywhere else. Why: before this,
+1 win in 49 on Look-Out Point used `while`, and none in 27 on Fork Road used `if`.
+(`east(50)`, "drive until something stops me", still wins Look-Out levels. That's a real
+idea, not counting, so it was left.)
 
 **Leaving the practice parks.** In the parks a level takes about 40 seconds: drive it,
 finish the words, Transmit. The first levels where students type the whole program
