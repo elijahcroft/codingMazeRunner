@@ -1334,7 +1334,8 @@ function verdict(html, kind) {
 function fitScreen() {
   const wrap = $("stageHost").parentElement, room = wrap.getBoundingClientRect();
   if (!room.width) return;
-  const w = Math.floor(Math.min(room.width - 6, (room.height - 6) * 16 / 9));
+  const narrow = matchMedia("(max-width: 900px)").matches;       // 📱 one column: the page scrolls, so the full width
+  const w = Math.floor(narrow ? room.width - 6 : Math.min(room.width - 6, (room.height - 6) * 16 / 9));
   $("stageHost").style.width = w + "px";
 }
 let hintsShown = 0;

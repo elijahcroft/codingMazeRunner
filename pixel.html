@@ -1471,6 +1471,16 @@
   @media (max-height: 640px) { .park-ride canvas { width: 56px; height: 42px; } .park-ride { grid-template-columns: 56px minmax(0, 1fr); padding: 2px 8px 2px 2px; } .park-card { gap: 3px; } .quest-show { width: min(100%, 66vh); }
     .win-card:has(.win-quest) { padding: 10px 22px; } .win-card:has(.win-quest) h2 { font-size: 26px; } .win-card:has(.win-quest) .win-stars { font-size: 34px; margin: 0; }
     .win-card:has(.win-quest) .gift-box { padding: 2px 12px; font-size: 15px; } .win-card:has(.win-quest) .gift-box span { font-size: 40px; } .win-quest, .win-egg { margin-bottom: 3px !important; font-size: 15px !important; } .win-card:has(.win-quest) .win-do { margin-top: 4px; } }
+  /* ---- 📱 A tablet held upright (or any screen under 900 wide): one column, and the page scrolls ---- */
+  @media (max-width: 900px) {
+    .app { min-width: 0; height: auto; min-height: 100vh; grid-template-rows: auto auto; }
+    .bar { flex-wrap: wrap; }
+    .desk, .stage-view, .life-view, .hang-view { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+    .stage-view > *, .hang-view > * { min-height: 0; }
+    .editor { min-height: 200px; }
+    .screen-wrap { flex: none; overflow: visible; }
+    .bar > * { flex: none; }
+  }
 </style>
 </head>
 <body>

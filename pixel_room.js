@@ -75,7 +75,8 @@ const roomTipNow = () => (atHome() ? HOME_TIP : inRound() ? gameTip(currentGame(
 function fitRoomScreen() {
   const host = $("roomHost"), wrap = host.parentElement, main = wrap.parentElement;
   const tall = main.clientHeight - $("meterBar").closest(".hang-meter").offsetHeight - $("roomTip").offsetHeight - $("gameStatus").offsetHeight - $("houseStatus").offsetHeight - 62;     // the gaps and the frame
-  const width = Math.min(wrap.clientWidth - 16, tall * 16 / 9);
+  const narrow = matchMedia("(max-width: 900px)").matches;       // 📱 one column: the page scrolls, so the full width
+  const width = narrow ? wrap.clientWidth - 16 : Math.min(wrap.clientWidth - 16, tall * 16 / 9);
   host.style.width = Math.max(120, Math.floor(width)) + "px";
 }
 
