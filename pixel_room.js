@@ -1746,6 +1746,7 @@ function lookForGem(mine) {
 
 // ---- Coming and going ------------------------------------------------------------------------
 function openRoom() {
+  if (codePane()) { roomPane = "do"; botJob = null; }      // 🤖 a Bolt or handshake box left open last visit starts again from 👋 Do
   if (!roomStage) {
     roomStage = PalStage.create($("roomCanvas"), $("roomHost"));
     roomStage.roomHooks({
@@ -2371,8 +2372,8 @@ $("roomCanvas").addEventListener("click", async e => {
   if (secret >= 0) { secretAsk(secret); return; }
   const dirt = atHome() && PalHang.digAt(roomInfo.home, x, y);
   if (dirt) { dig(dirt); return; }
-  if (!mkGiveArmed() && clickBolt(x, y, palAt(x, y))) return;      // 🤖
   const chestHere = !atHome() && PalHang.chestAt(roomStage.state.places, x, depth, S.hang.chests);
+  if (!mkGiveArmed() && !chestHere && clickBolt(x, y, palAt(x, y))) return;      // 🤖 (a Bolt standing by a chest doesn't steal the chest's click)
   chestWanted = chestHere ? chestHere.place : null;     // a click on a chest asks for it; a click anywhere else walks past chests
   const pier = !atHome() && PalHang.fishAt(roomStage.state.places, x, y);
   const front = pier && palAt(x, y);

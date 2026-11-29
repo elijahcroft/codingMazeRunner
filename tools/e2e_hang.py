@@ -618,7 +618,8 @@ def do_sit_toy_gem_fish_chest(a, b, p, report):
       for (let x = i * PalStage.W + 4; x < (i + 1) * PalStage.W; x += 5)
         for (let deep = 0; deep <= 1; deep += .03) {
           const k = PalHang.gemAt(places, x, deep, found);
-          if (k && Math.abs(x - me.x) > 34) return {k, x, y: deep}; }
+          const bolts = roomStage.state.room.map(m => m.bolt).filter(Boolean);     // a click on a 🤖 Bolt opens its code instead
+          if (k && Math.abs(x - me.x) > 34 && !bolts.some(b => Math.abs(b.x - x) < 40)) return {k, x, y: deep}; }
       return null; })()""", empty)
     if gem:
         tap_world(a, gem["x"], gem["y"], report)

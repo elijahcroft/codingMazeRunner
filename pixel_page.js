@@ -276,7 +276,10 @@ function flashToast(words) {
 }
 async function refreshState() {
   const data = await get("/pixel/state?id=" + encodeURIComponent(me)).catch(() => null);
-  if (data && data.you) { S = data; shelfList = data.drawings; showStars(); }
+  if (data && data.you) {
+    if (S && S.hang && data.hang && !("bolt" in data.hang)) data.hang.bolt = S.hang.bolt;     // 🤖 Bolt comes with the Hang out, not with the state
+    S = data; shelfList = data.drawings; showStars();
+  }
 }
 function fillPalPick() {
   const options = S.drawings.filter(d => d.frames[0].replace(/\./g, "")).map(d => `<option value="${esc(d.key)}">${esc(d.title || "My drawing")}</option>`);

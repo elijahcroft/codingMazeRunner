@@ -99,7 +99,7 @@ function leaveBot() {
 }
 function buildBotPane(box) {
   box.classList.add("games-pane");
-  if (!botJob) { box.innerHTML = ""; return; }
+  if (!botJob || (roomPane === "bolt" && !S.hang.bolt)) { box.innerHTML = ""; return; }
   const b = S.hang.bolt, shake = roomPane === "shake";
   if (roomPane === "cave" && botJob.stones) { buildCavePane(box); return; }
   const head = roomPane === "bell" ? `<span class="chest-icon" aria-hidden="true">🔔</span><div><h4>Your doorbell</h4></div>`
