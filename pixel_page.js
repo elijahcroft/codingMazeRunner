@@ -180,6 +180,7 @@ function dropRun() {
   setRunLine(0);
 }
 async function showView(name) {
+  if (!S) return;                    // nobody has joined on this page yet
   if (name === "hang") await refreshState();
   if (S.lesson && name !== "stage") {
     flashToast(lessonWords());
