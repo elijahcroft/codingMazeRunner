@@ -1801,6 +1801,7 @@ function tabsNews() {
   const news = freshTabs().filter(p => !told.includes(p) && !shutLeft(p));
   if (!news.length) return;
   try { localStorage.setItem("pp-tabs-told", JSON.stringify(told.concat(news))); } catch (_) { return; }
+  welcomeUntil = performance.now() + 7200;      // 🎡 a LEVEL UP waits until this has been read, like the first welcome
   setTimeout(() => banner(`🔓 New in your Hang out: ${news.map(p => TAB_NAMES[p]).join(" and ")}!<small>Tap ${news.length > 1 ? "them" : "it"} on the right.</small>`, 6000, true), 1200);
 }
 // ✨ The one-time New! card: big rows that jump to the four new things in the Hang out.
