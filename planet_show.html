@@ -376,7 +376,8 @@ function playRun(run) {
 }
 // Before anyone has run: the student who typed last, live.
 function followCoder() {
-  const s = students.filter(x => x.typed && x.now.code.trim()).sort((a, b) => b.typed - a.typed)[0];
+  // (Only someone here now: last lesson's code under "Coding now" looked live.)
+  const s = students.filter(x => x.here && x.typed && x.now.code.trim()).sort((a, b) => b.typed - a.typed)[0];
   if (!s) return;
   const n = s.now, pos = String(n.pos);
   if (!stage.run || stage.run.id !== s.id || stage.run.pos !== pos || stage.run.site !== n.site)
