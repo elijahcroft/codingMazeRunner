@@ -2079,7 +2079,7 @@ const PalStage = (() => {
         const m = inRoom || state.crew.find(c => c.kind === who);
         const x = (m ? m.x : state.x) - (inRoom ? state.camX : 0);
         const show = x < -30 || x > W + 30 ? "none" : "";
-        if (b.show !== show) { b.show = show; b.el.style.display = show; if (!show) b.hostW = -1; }      // hidden, it has no width: measure it again when it shows
+        if (b.show !== show) { b.show = show; b.el.style.display = show; if (!show) b.hostW = -1; }      // showing again: measure it next frame (hidden, it had no width)
         const half = hostW && b.w ? b.w / 2 / hostW * 100 + 1 : 16;      // a wide bubble stays inside the picture
         const left = Math.max(Math.max(16, half), Math.min(Math.min(84, 100 - half), x / W * 100));
         const tall = m ? (bot ? 44 : 64) * (inRoom ? scaleAt(m.y) : 1) : palW * state.size;
