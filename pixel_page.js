@@ -1425,7 +1425,13 @@ function luckyLine(r) {
 }
 // 🔓 Coding just opened more of the Hang out.
 const tabsWords = panes => `🔓 You opened ${panes.map(p => TAB_NAMES[p]).join(" and ")} in the Hang out!`;
-const tabsLine = r => r.tabs_opened && !r.hang_opened ? `<p class="guess-said win-tabs">${tabsWords(r.tabs_opened)}</p>` : "";
+function tabsLine(r) {
+  if (r.tabs_opened && !r.hang_opened) return `<p class="guess-said win-tabs">${tabsWords(r.tabs_opened)}</p>`;
+  const shut = S.hang.shut || {}, soon = r.hang_opened && Object.keys(shut).length ? Math.min(...Object.values(shut)) : 0;
+  if (!soon) return "";            // 🎉 the Hang out just opened: say what a bit more coding opens in it
+  const panes = Object.keys(shut).filter(p => shut[p] === soon);
+  return `<p class="guess-said win-tabs">🔓 Code ${missionsWord(soon)} to open ${panes.map(p => TAB_NAMES[p]).join(" and ")} in it too!</p>`;
+}
 function celebrate(r) {
   const n = view.best.filter(Boolean).length;
   winRow++;
