@@ -3281,11 +3281,12 @@ function challengeChip() {
 }
 // What the student has taught the rover: the big ideas of coding, each lit up
 // by a win that used it (their badges), and the next one to teach.
+// In the order both routes teach them, so "teach me next!" is what's coming up.
 const IDEAS = [["loop", "🔁", "Repeat moves", "for i in range(3):"],
-               ["variable", "🏷", "Remember a number", "steps = 4"],
                ["while", "👀", "Keep checking", 'while look("east") != "rock":'],
                ["if", "🔀", "Decide for itself", 'if look("east") == "rock":'],
                ["def", "🧩", "Learn a new move", "def zigzag():"],
+               ["variable", "🏷", "Remember a number", "steps = 4"],
                ["nested", "🌀", "Loops inside loops", "for i in range(3):  for j in range(2):"],
                ["print", "🔬", "Tell you what it sees", "print(tick())"]];
 function ideasKnown() {
