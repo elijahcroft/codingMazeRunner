@@ -5287,10 +5287,19 @@ for _key, _map in (("p39", carve([("east", 10)])), ("p40", carve([("south", 8)])
     next(x for z in (LOOKOUT, FORK_ROAD) for x in z["sites"] if x["key"] == _key)["twin_extra"] = [{"map": _map}]
 
 
+_twins = {}
+
+
 def twin_variant(s, own):
     """A student's twin map: the next longer one, by how long the level's
     answer drives there, or (where they're all as long, like a fork) the one
-    as far round the list as it gets."""
+    as far round the list as it gets. (Worked out once: the maps don't change.)"""
+    if (s["key"], own) not in _twins:
+        _twins[s["key"], own] = _twin_variant(s, own)
+    return _twins[s["key"], own]
+
+
+def _twin_variant(s, own):
     zi, zone, _ = find_site(s["key"])
     length = lambda v: drive(s["reference"], v, zone["rules"], zi)["ticks"]
     mine = length(s["variants"][own])
