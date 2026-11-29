@@ -235,11 +235,14 @@ def win_info(d):
     }
 
 
+SETUP_STARS = 3   # P1-P3, one star each, played before the browsers open
+
+
 def as_maker(d, key, code):
     run_code(d, code, win=True)
     info = win_info(d)
     check("It's live!" in info["note"], f"{key} published: {info['note']!r}")
-    check(info["total"] == 0, f"{key} earns no class stars")
+    check(info["total"] == SETUP_STARS, f"{key} earns no class stars")
 
 
 # ---- server ---------------------------------------------------------------------------------
@@ -286,6 +289,10 @@ def main():
         admin("planet_maker", on=True)
         for name in ("Ada", "Bo", "Cleo"):
             print(f"  joined {name}: {join(name)}")
+        # News toasts wait for a student's first 3 wins: everyone has played a bit.
+        for name in ("Ada", "Bo", "Cleo"):
+            for key, code in (("p1", "east(3)\n"), ("p2", "south(3)\n"), ("p3", "east(3)\nsouth(3)\n")):
+                post("/planet/run", {"id": join(name), "site": key, "code": code})
         ada, a = student("Ada")
         bo, b = student("Bo")
         cleo, c = student("Cleo", 1280, 720, intro_seen=False)
@@ -454,7 +461,7 @@ def main():
         run_code(b, "east()\n", win=True)
         info = win_info(b)
         check("It's live!" not in info["note"], "only the maker is told a level went live")
-        check(info["total"] == 0, "a class level does not add a class star")
+        check(info["total"] == SETUP_STARS, "a class level does not add a class star")
         check("Another class level" in info["actions"], "Bo is offered another class level")
         shot(b, "15_bo_moo_won")
         b.click("#celeActions .go")

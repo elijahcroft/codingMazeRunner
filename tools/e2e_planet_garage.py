@@ -643,6 +643,15 @@ def calm(driver, base, pid):
 
 def late_toast(base, pid):
     print("\n-- the late new-levels toast --")
+    # News toasts wait for a student's first 3 wins.
+    import planet
+    wins = lambda: sum(s["solved"] is not None for z in http(base, f"/planet/state?id={pid}")["zones"] for s in z["sites"])
+    for key in ("1a", "1b", "1b1", "1b2", "1c", "v1", "v2", "v3"):
+        if wins() >= 3:
+            break
+        s = planet.find_site(key)[2]
+        http(base, "/planet/run", {"id": pid, "site": key,
+                                   "code": planet.answer_for(key, planet.variant_index(pid, s))})
     opened = wd.new(1366, 768)
     try:
         opened.go(base + "/planet")
