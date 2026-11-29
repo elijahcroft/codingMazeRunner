@@ -5348,6 +5348,9 @@ def planet_report():
     return {"sites": sites, "zones": zones}
 
 
+IDEA_BADGES = ("loop", "while", "if", "def", "variable")   # in the order the levels teach them
+
+
 def planet_class():
     """The teacher's overview and the projector's class view: where everyone
     is, how stuck they are, their stars, their rover and code right now, and
@@ -5383,6 +5386,8 @@ def planet_class():
                      "solved": len(entry["solved"]),
                      "stars": star_count(entry),
                      "badges": len(entry["badges"]),
+                     # The coding ideas they've won a level with, for the teacher's card.
+                     "ideas": [k for k in IDEA_BADGES if k in entry["badges"]],
                      "look": entry["look"], "rover_name": entry.get("rover_name", ""),
                      # The rarest thing they're wearing, for their card's frame.
                      "flair": max((RARITY_OF.get(kv, "common") for kv in entry["look"].items()),

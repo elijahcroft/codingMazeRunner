@@ -99,6 +99,12 @@ class TwinServerTests(unittest.TestCase):
         self.assertTrue(all(r["reached"] for r in out["runs"]))
         self.assertIn("p47", server.players[pid]["planet"]["solved"])
 
+    def test_the_teacher_sees_the_ideas_a_student_has_won_with(self):
+        pid = self.post("/join", {"name": "Ada"})["id"]
+        self.post("/planet/run", {"id": pid, "site": "p39", "code": planet.find_site("p39")[2]["reference"]})
+        row = next(r for r in server.planet_class()["students"] if r["id"] == pid)
+        self.assertEqual(row["ideas"], ["while"])
+
     def test_other_levels_have_one_map(self):
         pid = self.post("/join", {"name": "Ada"})["id"]
         self.assertNotIn("twin", self.get(f"/planet/site?id={pid}&site=p1"))

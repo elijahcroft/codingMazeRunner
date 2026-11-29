@@ -154,6 +154,10 @@
   @keyframes flash-win { 0% { box-shadow: inset 0 0 0 3px var(--mint), 0 0 40px rgba(140,242,198,.8); background: #1e3b35; } }
   @keyframes flash-miss { 0% { box-shadow: inset 0 0 0 3px var(--amber), 0 0 30px rgba(255,181,71,.5); } }
   .card-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .ideas { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  .ideas span { font-size: 12px; padding: 1px 6px 1px 3px; border-radius: 99px; background: rgba(255,255,255,.05); opacity: .38; filter: grayscale(1); white-space: nowrap; }
+  .ideas span.on { opacity: 1; filter: none; background: rgba(140,242,198,.14); }
+  .ideas small { font-size: 11px; margin-left: 2px; }
   .card-top canvas { width: 54px; height: 54px; flex: none; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #3c3170, #1d1838); }
   .card-top .nm { min-width: 0; flex: 1; }
   .card-top .nm b { display: block; font-size: 18px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -510,6 +514,13 @@ function triesHtml(s) {
   const list = s.tries.slice().reverse().map(t => `<div class="try"><b class="${t.end === "goal" ? "ok" : ""}">${esc(ENDED[t.end] || t.end)}</b> <small>${esc(ago(t.at))}</small> ${esc(t.said || "")}<pre>${esc(t.code)}</pre></div>`).join("");
   return `<details class="tries" data-id="${esc(s.id)}"${openTries.has(s.id) ? " open" : ""}><summary>${s.tries.length === 1 ? "Last try" : `Last ${s.tries.length} tries`} on this level</summary>${list}</details>`;
 }
+// The ideas they've won a level with, lit; the rest dim, in the order they're taught.
+const IDEA_ICONS = [["loop", "🔁", "for loop"], ["while", "👀", "while loop"], ["if", "🔀", "if"], ["def", "🧩", "def"], ["variable", "🏷", "variable"]];
+function ideasHtml(s) {
+  const has = new Set(s.ideas || []);
+  return `<div class="ideas" title="Ideas they've used in code that won a level">${IDEA_ICONS.map(([k, icon, name]) =>
+    `<span class="${has.has(k) ? "on" : ""}" title="${has.has(k) ? `Won a level with a ${name}` : `No win with a ${name} yet`}">${icon}<small>${name}</small></span>`).join("")}</div>`;
+}
 function cardHtml(s, data, st) {
   const w = whereOf(s, data), pct = 100 * Math.min(1, w.done / Math.max(1, w.of));
   const stars = (s.stars_now || []).map(x => x ? "<i>★</i>" : "★").join("");
@@ -521,7 +532,7 @@ function cardHtml(s, data, st) {
     <div class="loc"><span class="tag">${esc(siteTag(w.key))}</span><span class="sn">${esc(w.name)}</span><span class="mini-stars">${stars}</span><small>${ZONE_ICONS[w.zoneKey] || ""} ${esc(w.zone)}</small></div>
     <div class="prog" title="${w.done} of ${w.of} ${w.what} done"><span style="width:${pct}%"></span></div>
     <div class="prog-l"><span>${w.done} of ${w.of} ${w.what}</span><span>${s.played.minutes ? `⏱ ${s.played.minutes} min today · ` : ""}last run ${esc(ago(s.active))}</span></div>
-    ${dots}${said}${skipped}${s.voyage.done && !s.voyage.now ? `<div class="voyage-line">🚀 ${s.voyage.done} of ${data.voyage_sites} Star Voyage levels</div>` : ""}${s.halloween.invited || s.halloween.candy ? `<div class="spooky-line">🎃 ${w.what === "Halloween levels" ? `★ ${s.halloween.stars} Halloween stars` : `${s.halloween.done} of ${data.halloween_sites} Halloween levels`} · 🍬 ${s.halloween.candy} candy${s.halloween.invited ? "" : " · not invited now"}</div>` : ""}
+    ${ideasHtml(s)}${dots}${said}${skipped}${s.voyage.done && !s.voyage.now ? `<div class="voyage-line">🚀 ${s.voyage.done} of ${data.voyage_sites} Star Voyage levels</div>` : ""}${s.halloween.invited || s.halloween.candy ? `<div class="spooky-line">🎃 ${w.what === "Halloween levels" ? `★ ${s.halloween.stars} Halloween stars` : `${s.halloween.done} of ${data.halloween_sites} Halloween levels`} · 🍬 ${s.halloween.candy} candy${s.halloween.invited ? "" : " · not invited now"}</div>` : ""}
     <div class="acts">${data.halloween ? `<button class="btn small invite${s.halloween.invited ? " on" : ""}" onclick="admin('planet_invite', '${esc(s.id)}', {on: ${!s.halloween.invited}})" title="${s.halloween.invited ? "Invited to Halloween night. Press to take the invitation back (their candy stays)." : "Invite this student to Halloween night: ten trick-or-treat levels open on their screen."}">${s.halloween.invited ? "🎃 Invited ✓" : "🎃 Invite"}</button>` : ""}${s.site !== "7" ? `<button class="btn small" onclick="admin('planet_unlock', '${esc(s.id)}')" title="Open the next level of the main route for this student">🔓 Unlock next</button>` : ""}${s.now && s.now.code ? `<button class="btn small" onclick="admin('planet_spotlight', '${esc(s.id)}')" title="Put this student's last transmitted code on the class screen, without their name">📽 Show code</button>` : ""}${s.runs_total ? `<button class="btn small" onclick="replayOf('${esc(s.id)}')" title="Play this student's last run on the big screen above">▶ Replay</button>` : ""}${s.look && s.look.art ? `<button class="btn small" onclick="admin('planet_wipe_paint', '${esc(s.id)}')" title="Take off the paint this student made in the Paint Shop (back to Moonstone). Use it if it isn't right for the class screen.">🧽 Wipe paint</button>` : ""}${s.rover_name ? `<button class="btn small" onclick="admin('planet_wipe_name', '${esc(s.id)}')" title="Take the name off this student's rover. Use it if it isn't right for the Rover Lounge.">🧽 Wipe name</button>` : ""}<button class="btn small warn" data-remove="${esc(s.id)}" title="Take this student off Strange Planet (their progress here is lost)">✕</button></div>
     ${triesHtml(s)}`;
 }
