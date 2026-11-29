@@ -1433,11 +1433,11 @@ function tabsLine(r) {
   return `<p class="guess-said win-tabs">🔓 Code ${missionsWord(soon)} to open ${panes.map(p => TAB_NAMES[p]).join(" and ")} in it too!</p>`;
 }
 function celebrate(r) {
-  const n = view.best.filter(Boolean).length;
+  const n = view.best.filter(Boolean).length, lvLine = Joy.levelLine();
   winRow++;
   $("winTitle").textContent = mode === "m1" ? "Your own move!" : r.hang_opened ? "The Hang out is open!" : "You did it!";
   $("winStars").innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? "on" : ""}" style="animation-delay:${i * 180}ms">★</span>`).join("");
-  $("winBody").innerHTML = luckyLine(r) + tabsLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r);
+  $("winBody").innerHTML = luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r);
   $("winDo").innerHTML = "";
   $("win").hidden = false;
   confettiBurst();
@@ -1453,7 +1453,7 @@ function celebrate(r) {
     `<p class="guess-said win-egg">🥚 You finished the whole chapter! A ${esc(r.egg_name.toLowerCase())} for you. Hatch it in the Hang out: 🐾 Pets.</p>`); };
   const after = () => { eggNote(); questNote(); return r.move ? showMoveNames(r) : showWinButtons(r); };
   if (!r.gift) { after(); return; }
-  $("winBody").innerHTML = luckyLine(r) + tabsLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
+  $("winBody").innerHTML = luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
   $("giftLater").addEventListener("click", after);
   $("giftOpen").addEventListener("click", () => {

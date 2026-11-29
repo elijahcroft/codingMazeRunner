@@ -72,7 +72,7 @@ const Joy = (() => {
     if (document.querySelector(".sheet:not([hidden]), .daily-shake, .quiz-sheet, .unlock-sheet") || card.isConnected || typeof Quest !== "undefined" && Quest.pending()) return true;     // 🔮 a quiz answer can level up: wait till it's closed
     for (const id of ["giftCard", "hangNews"]) { const e = document.getElementById(id); if (e && !e.hidden) return true; }
     if (typeof chestBusy === "function" && !document.getElementById("hangView").hidden && chestBusy()) return true;     // coding in the Hang out: it waits till the code works
-    if (typeof remixOn !== "undefined" && (remixOn || fixOn) && document.querySelector('nav [data-view="stage"].on')) return true;     // in the middle of a Your turn or a Fix it
+    if (document.querySelector('nav [data-view="stage"].on')) return true;     // 💻 coding: the win card says it, and the ⭐ ring waits to be tapped
     const game = typeof currentGame === "function" && currentGame();
     if (game && (game.joined || []).includes(roomInfo.you)) return true;      // in a game: its lobby, round and results come first
     if (typeof welcomeUntil !== "undefined" && performance.now() < welcomeUntil + 1500) return true;     // the Hang out's hello first
@@ -438,5 +438,12 @@ const Joy = (() => {
   setTimeout(askRush, 1500);
 
   const burst = n => party(n, from());      // a little burst where the last click was
-  return {busy, sync, coinsNow, coins, party, burst, paint, floatText, askRush, get level() { return lv; }};
+  /** One line for the win card when that mission levelled the pal up: the wheel itself waits off the Code page. */
+  let saidLevel = 0;
+  function levelLine() {
+    if (!(waitingLevel > 0) || !lv || lv.level <= saidLevel) return "";
+    saidLevel = lv.level;
+    return `<p class="win-lucky">⭐ LEVEL UP! You're level ${lv.level}! Tap the ⭐ ring up top to spin the 🎡 wheel.</p>`;
+  }
+  return {busy, sync, levelLine, coinsNow, coins, party, burst, paint, floatText, askRush, get level() { return lv; }};
 })();
