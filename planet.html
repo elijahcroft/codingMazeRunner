@@ -3358,7 +3358,9 @@ function renderKit(zi) {
                   battery: site.battery != null, in_sun: site.battery != null, beacon_x: text.includes("G"), beacon_y: text.includes("G"),
                   drill: site.drills != null, drills_left: site.drills != null, has_key: keys, key_x: keys, key_y: keys,
                   next_x: flags, next_y: flags, flags_left: flags, cargo: home, home_x: home, home_y: home};
-  const names = [...COMMANDS, ...site.sensors.filter(n => USEFUL[n] !== false)];
+  // The drive-first levels have no if or while yet: a sensor chip there only
+  // lands in the middle of a word (one kid's P2 had "westat_beacon()(3)").
+  const names = [...COMMANDS, ...site.sensors.filter(n => USEFUL[n] !== false && !(kidsMode() && !LINE_CHIPS.includes(n)))];
   $("kit").setAttribute("aria-label", `Commands and sensors: click one to ${typesOwn("brackets") ? "see how to type it" : "add it"}`);
   $("kit").innerHTML = names.map(n => {
     const cmd = LINE_CHIPS.includes(n), fresh = SENSOR_ZONE[n] === zi && zi > 0 || n === "knock" && site.key === "h1";
