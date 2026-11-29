@@ -41,6 +41,9 @@
   }
   #map { position: relative; height: 66px; display: flex; border-radius: 14px; overflow: hidden; cursor: pointer; background: #fffdf6; }
   #map .place { flex: 1 1 0; min-width: 0; overflow: hidden; padding: 2px 5px; font-size: clamp(9px, .6vw, 13px); line-height: 1.15; color: #5f7c75; border-left: 2px solid #e8efe4; }
+  #map .place { container-type: inline-size; }
+  #map .place b { font-weight: inherit; }
+  @container (max-width: 64px) { #map .place span { display: none; } #map .place b { display: block; text-align: center; font-size: 16px; } }     /* many places: the icon alone, not "Sn" "hil" */
   #map .view { position: absolute; top: 0; bottom: 0; background: #ffd27a55; border: 2px solid #f5b83d; border-radius: 10px; pointer-events: none; }
   #map .who { position: absolute; bottom: 5px; transform: translateX(-50%); padding: 0 6px; background: #2c5352; color: #fffdf6; border-radius: 8px; font-size: 13px; white-space: nowrap; }
   .cam select { font: inherit; color: inherit; border: 0; border-radius: 12px; background: #fffdf6; padding: 8px 10px; cursor: pointer; width: clamp(90px, 16vw, 220px); min-width: 90px; max-width: 220px; }
@@ -524,7 +527,8 @@ function paintWorld() {
   // Only replace a list when it really changed: rebuilding every 250 ms threw away
   // a click or a keyboard focus that landed at the wrong moment.
   // In a home, the map has a cell for each spot in the house plan: a room's name, or empty.
-  const mapHtml = places.map((p, i) => `<div class="place">${p === "home" ? `🏠 ${esc(homeRooms[homeData ? PalHang.roomAtSlot(homeData, i) : i] || homeName)}` : PLACE_WORD[p] || ""}</div>`).join("") +
+  const mapWord = text => { const [icon, ...rest] = text.split(" "); return `<b>${icon}</b> <span>${rest.join(" ")}</span>`; };      // a narrow box shows only the icon
+  const mapHtml = places.map((p, i) => `<div class="place">${mapWord(p === "home" ? `🏠 ${esc(homeRooms[homeData ? PalHang.roomAtSlot(homeData, i) : i] || homeName)}` : PLACE_WORD[p] || "")}</div>`).join("") +
     `<div class="view" style="left:${left / wide * 100}%;width:${PLACE_W / wide * 100}%"></div>` +
     mapNames(list, wide);
   if ($("map").innerHTML !== mapHtml) $("map").innerHTML = mapHtml;
