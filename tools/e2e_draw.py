@@ -442,6 +442,7 @@ def wait_enter(driver, name="Draw E2E"):
         driver.click("#joinButton")
     driver.wait("return !document.getElementById('app').hidden && typeof art!=='undefined' && !!art",
                 30, "the app")
+    back_to_draw(driver)
     if not driver.js("return document.getElementById('shelf').hidden"):
         if driver.js("return !document.getElementById('closeShelf').hidden"):
             driver.click("#closeShelf")
@@ -451,6 +452,8 @@ def wait_enter(driver, name="Draw E2E"):
 
 
 def wait_draw(driver):
+    if driver.js("return !document.getElementById('app').hidden && !document.getElementById('stageView').hidden"):
+        back_to_draw(driver)
     driver.wait("return !document.getElementById('drawView').hidden && "
                 "typeof art !== 'undefined' && !!art", 20, "the Draw tab")
 
@@ -1645,6 +1648,15 @@ def wait_join_reload(driver, name="Draw E2E"):
         driver.click("#joinButton")
     driver.wait("return !document.getElementById('app').hidden && typeof art!=='undefined' && !!art",
                 30, "the app after reload")
+    back_to_draw(driver)
+
+
+def back_to_draw(driver):
+    """Someone coming back with a drawing starts on 💻 Code: these checks are about Draw."""
+    time.sleep(.8)
+    if driver.js("return document.getElementById('drawView').hidden"):
+        driver.js("document.querySelector('nav [data-view=\"draw\"]').click()")
+        driver.wait("return !document.getElementById('drawView').hidden", 15, "Draw after a reload")
 
 
 def art_sq(driver):
