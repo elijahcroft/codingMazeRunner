@@ -71,6 +71,16 @@ class HangTabs(unittest.TestCase):
         self.assertTrue(server.pixel_teacher({"action": "tabs", "on": True})["ok"])
         self.assertIn("home", server.hang_shut(server.pixel_entry(ana)))
 
+    def test_the_teacher_sees_what_each_student_still_has_shut(self):
+        ana = self.kid("Ana")
+        for _ in range(3):
+            self.run_next(ana)
+        row = next(r for r in server.pixel_overview()["students"] if r["name"] == "Ana")
+        self.assertEqual(row["shut"]["home"], 2)
+        server.pixel_class["tabs_open"] = True
+        row = next(r for r in server.pixel_overview()["students"] if r["name"] == "Ana")
+        self.assertEqual(row["shut"], {})
+
 
 if __name__ == "__main__":
     unittest.main()
