@@ -528,7 +528,8 @@ function paintWorld() {
   // a click or a keyboard focus that landed at the wrong moment.
   // In a home, the map has a cell for each spot in the house plan: a room's name, or empty.
   const mapWord = text => { const [icon, ...rest] = text.split(" "); return `<b>${icon}</b> <span>${rest.join(" ")}</span>`; };      // a narrow box shows only the icon
-  const mapHtml = places.map((p, i) => `<div class="place">${mapWord(p === "home" ? `🏠 ${esc(homeRooms[homeData ? PalHang.roomAtSlot(homeData, i) : i] || homeName)}` : PLACE_WORD[p] || "")}</div>`).join("") +
+  const mapTitle = (p, i) => p === "home" ? esc(homeRooms[homeData ? PalHang.roomAtSlot(homeData, i) : i] || homeName) : esc((PLACE_WORD[p] || "").split(" ").slice(1).join(" "));
+  const mapHtml = places.map((p, i) => `<div class="place" title="${mapTitle(p, i)}">${mapWord(p === "home" ? `🏠 ${esc(homeRooms[homeData ? PalHang.roomAtSlot(homeData, i) : i] || homeName)}` : PLACE_WORD[p] || "")}</div>`).join("") +
     `<div class="view" style="left:${left / wide * 100}%;width:${PLACE_W / wide * 100}%"></div>` +
     mapNames(list, wide);
   if ($("map").innerHTML !== mapHtml) $("map").innerHTML = mapHtml;

@@ -1413,7 +1413,8 @@ def projector_checks(a, b, p, report):
     time.sleep(1)
     ps = pstate(p)
     report.check("the projector shows everyone", len(ps["people"]) >= 3, ps["people"])
-    report.check("the projector's map lists the places", "Park" in ps["map"] and "Wedding" in ps["map"], ps["map"])
+    report.check("the projector's map lists the places",       # a narrow place shows just its icon
+                 ("Park" in ps["map"] or "🌳" in ps["map"]) and ("Wedding" in ps["map"] or "💒" in ps["map"]), ps["map"])
     report.check("the projector's Look at lists Outside", any("Outside" in x for x in ps["places"]), ps["places"])
     # Keyboard activation: a plain click (what Enter on a focused button fires) must work.
     p.js("""(() => { const b=[...document.querySelectorAll('#people button')].find(x => x.innerText.includes(arguments[0])); b && b.click(); })()""",
