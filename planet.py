@@ -5317,6 +5317,23 @@ def _twin_variant(s, own):
     return s["variants"][(own + max(1, n // 2)) % n]
 
 
+def twin_loops(s):
+    """For "Teach your rover to look" on a twin level: each way the answer
+    drives with a one-line while loop, as {"east": 'while look("east") !=
+    "rock":\n    east()'}. A way it also drives by hand (P45) is left out."""
+    lines = s["reference"].rstrip("\n").split("\n")
+    loops, plain = {}, set()
+    for i, line in enumerate(lines):
+        m = re.match(r"^(north|south|east|west)\(\d*\)$", line)
+        if m:
+            plain.add(m.group(1))
+        body = lines[i + 1].strip() if i + 1 < len(lines) else ""
+        if line.startswith("while ") and line.endswith(":") and re.match(r"^(north|south|east|west)\(\)$", body) \
+                and not (i + 2 < len(lines) and lines[i + 2].startswith(" ")):
+            loops[body[:-2]] = f"{line}\n    {body}"
+    return {way: loop for way, loop in loops.items() if way not in plain}
+
+
 def kit_error(zone, error):
     """A level with its own short list of words (the practice parks, schools
     and Star Voyage): a word from elsewhere isn't "unlocked later". jump() is

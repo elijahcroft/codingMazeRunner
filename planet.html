@@ -2356,6 +2356,7 @@ function finished() {
   // in one place (and classmates who cleared it are named below).
   // Missed many times, and for a while: the rover offers to build the answer
   // with them, so the way out of a level that's too hard is a win.
+  if (site.twin && run.end !== "goal" && run.end !== "error" && lookTarget(scene.code)) buttons.unshift(`<button class="go trick" onclick="teachLookTwin()">🪄 Teach ${esc(roverName())} to look</button>`);
   if (site.can_together && run.end !== "goal" && !site.together) buttons.push(togetherButton());
   if (sitesRewards && sitesRewards.can_skip) buttons.push(`<button class="quiet" onclick="skipSite()">⏭ Skip for now</button>`);
   // A def that never ran is the likeliest reason a program stopped short.
@@ -2630,6 +2631,37 @@ function teachLook() {
   replaceText(start, start + lines[found.at].length, "while not at_beacon():");
   if (scene) say("I'll watch for it!");
   showBanner("", `🪄 No more counting: ${roverName()} keeps going until it's at the beacon. Press Transmit ▶`);
+}
+// On a 🗺 twin level of Look-Out Point, a counted drive can become the level's
+// while loop: each east(5) turns into "keep going east until the next square
+// is rock", with while and look left for the student to finish. Only where
+// the answer drives each way one way (P45 goes east by loop and by hand: no).
+function lookTarget(code) {
+  if (!site || !site.twin || !site.loops) return null;
+  const lines = code.split("\n").map(x => x.trim()).filter(Boolean);
+  const drive = /^(north|south|east|west)\((\d*)\)$/;
+  if (!lines.length || !lines.every(x => drive.test(x))) return null;
+  const out = [];
+  let changed = false;
+  for (const line of lines) {
+    const way = drive.exec(line)[1], loop = site.loops[way];
+    if (loop) { changed = true; if (out[out.length - 1] !== loop) out.push(loop); }
+    else out.push(line);
+  }
+  return changed ? out.join("\n") + "\n" : null;
+}
+function teachLookTwin() {
+  const target = lookTarget($("code").value);
+  if (!target) return $("code").focus();
+  note("shortcut_taken");
+  hideBanner();
+  const mask = target.replace(/\bwhile\b/g, "w____").replace(/\blook\(/g, "l___(");
+  site.handed = true; site.coached = {run: null, text: "", step: 0};
+  site.typing = {target, mask};
+  replaceText(0, $("code").value.length, mask);
+  if (scene) say("I'll look first!");
+  showBanner("", `🪄 No more counting: ${roverName()} keeps going until the next square says stop, on any map. Finish the words, then press Transmit ▶`);
+  goToBlank();
 }
 const SHORTCUT_BLANK = /range\(_\)/;
 function goToShortcut() {

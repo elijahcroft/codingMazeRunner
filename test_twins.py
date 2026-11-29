@@ -48,6 +48,13 @@ class TwinEngineTests(unittest.TestCase):
                 ends = [planet.drive(code, v, zone["rules"], zi)["end"] for v in s["variants"]]
                 self.assertIn("fell", ends, (key, code))
 
+    def test_teach_to_look_has_a_loop_for_each_way_driven_only_by_loop(self):
+        self.assertEqual(planet.twin_loops(planet.find_site("p39")[2]),
+                         {"east": 'while look("east") != "rock":\n    east()'})
+        self.assertEqual(set(planet.twin_loops(planet.find_site("p44")[2])), {"east", "west"})
+        self.assertEqual(planet.twin_loops(planet.find_site("p45")[2]), {})   # east both ways
+        self.assertEqual(planet.twin_loops(planet.find_site("p47")[2]), {})   # an if level
+
     def test_only_these_two_zones_have_twins(self):
         keys = {s["key"] for z in planet.ZONES + planet.PRACTICE_ZONES for s in z["sites"] if s.get("twin")}
         self.assertEqual(keys, {s["key"] for s in TWIN_SITES})
