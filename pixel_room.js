@@ -223,7 +223,6 @@ function weddingEvent(e, you) {
 // ---- 🔓 Hang out buttons still shut: coding opens them, two at a time -------------------------
 const TAB_NAMES = {home: "🏠 Home", shop: "🛍️ Shop", pets: "🐾 Pets", art: "🖼️ Art", make: "✏️ Make", party: "🎉 Party"};
 const shutLeft = pane => (S.hang.shut || {})[pane] || 0;
-const missionsWords = n => `${n} more mission${n === 1 ? "" : "s"}`;
 function freshTabs(add, drop) {     // ✨ a button coding just opened sparkles until it is pressed (this device only)
   let list = [];
   try { list = JSON.parse(localStorage.getItem("pp-tabs-fresh") || "[]"); } catch (e) { list = []; }
@@ -239,7 +238,7 @@ function paintShutTabs() {
     const left = shutLeft(b.dataset.pane);
     b.classList.toggle("shut", left > 0);
     b.classList.toggle("fresh", !left && fresh.includes(b.dataset.pane));
-    b.title = left ? `Opens after ${missionsWords(left)}` : "";
+    b.title = left ? `Opens after ${missionsWord(left)}` : "";
   });
 }
 function visitingHome() { return roomPane === "home" && atHome() && !myHome(); }
@@ -248,8 +247,8 @@ function shutHtml(pane) {
   for (const [p, need] of Object.entries(steps)) if (shutLeft(p)) (groups[need] = groups[need] || []).push(p);
   const dots = Array.from({length: Math.min(steps[pane], 12)}, (_, i) => `<i class="${i < done ? "on" : ""}"></i>`).join("");
   const next = Object.entries(groups).sort((a, b) => a[0] - b[0])
-    .map(([need, panes]) => `<li><b>${panes.map(p => TAB_NAMES[p]).join(" and ")}</b> in ${missionsWords(need - done)}</li>`).join("");
-  return `<div class="shut-card"><p class="shut-big">🔒 ${TAB_NAMES[pane]} opens after ${missionsWords(left)}!</p>
+    .map(([need, panes]) => `<li><b>${panes.map(p => TAB_NAMES[p]).join(" and ")}</b> in ${missionsWord(need - done)}</li>`).join("");
+  return `<div class="shut-card"><p class="shut-big">🔒 ${TAB_NAMES[pane]} opens after ${missionsWord(left)}!</p>
     <p>The more you code, the more of the Hang out opens.</p><p class="shut-dots" aria-hidden="true">${dots}</p>
     <button class="wide" data-shut-code="1"><span>💻</span>Code a mission now<small>Your turn and Fix it count too</small></button>
     <ul class="shut-next">${next}</ul></div>`;
@@ -275,7 +274,7 @@ function buildRoomButtons() {
     return `<button data-tap="${what}" data-name="${name}"><span>${icon}</span>${esc(word)}${code ? `<code class="tap-code">${esc(code).replace("(", "(<wbr>")}</code>` : ""}</button>`;
   };
   if (shutLeft(roomPane) && !visitingHome()) {     // 🔓 not open yet: say how much coding opens it
-    box.innerHTML = shutHtml(roomPane) + (roomPane === "home" ? friendHomes() : "");
+    box.innerHTML = shutHtml(roomPane) + (roomPane === "home" ? (atHome() ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : "") + friendHomes() : "");
   } else if (roomPane === "games") {
     buildGamePane(box);
   } else if (roomPane === "chest") {
@@ -742,7 +741,7 @@ function buildHomePaneNow(box) {
     const heart = home ? `<button class="wide" data-heart="1" ${home.hearted ? "disabled" : ""}><span>❤️</span>${home.hearted ? "You gave this home a heart" : "Give this home a heart"}</button>` : "";
     box.innerHTML = (home ? homeLevelCard(home) : "") + `<p class="me-note">${home ? `You're visiting ${esc(home.name)}'s home. Walk through the doorways and click their things to play!`
       : "Everyone has a home. Fill yours with things from the 🛍️ Shop, build more rooms, and make it grow into a castle!"}</p>` + heart +
-      `<button class="wide" data-home="mine"><span>🏠</span>Go to my home</button>${home ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : ""}` +
+      `${shutLeft("home") ? "" : `<button class="wide" data-home="mine"><span>🏠</span>Go to my home</button>`}${home ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : ""}` +
       (home ? rooms : "") + visit;
     return;
   }
