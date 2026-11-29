@@ -236,6 +236,7 @@
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Bolt hides in the Hang out each day and does what its student codes. After a high-five, two students can each code half of a handshake. At Night, three students light three stones with code to open the Crystal cave. At home, students code a doorbell. When off, these rest. Nothing is lost."><input type="checkbox" id="boltOn" checked> 🤖 Bolt, handshakes, doorbells and the cave</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="A student who finishes every mission of a chapter wins its magic: a trick their pal does in the Hang out, like growing giant. With every gem in the chapter it turns SUPER. When off, nobody can do magic or go on the Fun Park rides. Nothing is lost, titles stay, and coding still builds the park."><input type="checkbox" id="magicOn" checked> 🪄 Magic and rides in the Hang out</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="A new student starts with 6 Hang out buttons (Games, Do, Say, Go to, Me, Unlock). Coding opens the rest two at a time: Home and Pets after 5 missions, Your turns or Fix its, Shop and Art after 7, Make and Party after 9. Students who were in the Hang out before keep everything. Turn this off to open every button for everyone right now."><input type="checkbox" id="tabsSteps" checked> 🔓 Hang out opens step by step as students code</label>
+      <p id="tabsWho" class="small" hidden style="margin:4px 0 0;font-weight:700"></p>
     </div>
     <p id="roomGame" style="margin:8px 0 0;font-size:14px;font-weight:800" hidden></p>
     <p id="roomOpenHouse" style="margin:4px 0 0;font-size:14px;font-weight:800" hidden></p>
@@ -412,6 +413,13 @@ async function refresh() {
     const safe = name.replace(/[&<>"']/g, ch => "&#" + ch.charCodeAt(0) + ";");
     return `<button class="btn" data-placed="${safe}">Remove ${safe}'s (${count})</button>`;
   }).join("") + `<button class="btn" data-placed-all="1">Remove all</button>` : "";
+  const names = {home: "🏠 Home", pets: "🐾 Pets", shop: "🛍️ Shop", art: "🖼️ Art", make: "✏️ Make", party: "🎉 Party"};
+  const opening = data.tabs_steps === false ? [] : data.students.filter(s => s.online && s.shut && Object.keys(s.shut).length);
+  $("tabsWho").hidden = !opening.length;
+  $("tabsWho").textContent = opening.length ? "🔓 Still opening the Hang out: " + opening.map(s => {
+    const [pane, left] = Object.entries(s.shut).sort((a, b) => a[1] - b[1])[0];
+    return `${s.name} (${names[pane]} in ${left})`;
+  }).join(", ") : "";
   $("roomHere").textContent = room.open ? (room.here.length ? `Here now: ${room.here.join(", ")}` : "Open, and nobody is here yet. It opens for a student after 3 missions.") : "Closed. Students who open it see a closed sign until you open it again.";
   const allJobs = data.students.filter(s => s.jobs >= 3).length;
   $("roomJobs").textContent = `🎯 Today's jobs: ${room.jobs.join(" · ")}. ${allJobs ? `${allJobs} student${allJobs > 1 ? "s have" : " has"} done all 3.` : "Nobody has done all 3 yet."}`;

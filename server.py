@@ -12828,6 +12828,7 @@ def pixel_overview():
         rows[-1]["away"] = int(gone // 60) or 1 if ONLINE_GONE < gone <= AWAY_SHOWN else None
         rows[-1]["need"] = pixel_need(q, rows[-1])
         rows[-1]["lesson"] = lesson_of(q)
+        rows[-1]["shut"] = hang_shut(entry)          # 🔓 Hang out buttons this student hasn't opened yet
         mine = power_touch(q)
         rows[-1]["power"] = {"bars": power_bars(mine), "sleepy": not mine["left"], "coded": mine["coded"], "in": q["id"] in pixel_room["here"]}
     rows.sort(key=lambda r: (r["at"], -r["misses"], r["name"].lower()))
