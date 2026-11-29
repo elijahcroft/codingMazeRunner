@@ -36,6 +36,11 @@ class MistakesSayWhatToType(unittest.TestCase):
     def test_your_own_command_without_brackets_shows_its_number(self):
         self.assertIn("double(3)", error("def double(n):\n    return n * 2\nsay(double)"))
 
+    def test_a_slash_where_the_closing_bracket_goes(self):        # a real one from the class save, on Name tag
+        e = error('name = "tree"\nsay(name.upper() + " IS HERE"/')
+        self.assertIn("Change the  /  to  )", e)
+        self.assertIn("missing after the sign", error('say("Hi" +'))
+
     def test_dot_len_says_to_use_len(self):
         self.assertIn("len(word)", error('word = "Luna"\nsay(word.len())'))
 

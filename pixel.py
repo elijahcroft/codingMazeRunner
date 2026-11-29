@@ -641,6 +641,10 @@ def plain_syntax(code, e):
                 "Press Enter, then Tab, and add a command like  jump()")
     if re.match(r"(repeat|loop)\b", line) or (re.match(r"for\b", line) and " in " not in line):
         return "To repeat lines, write it like this:  for i in range(3):"
+    stray = re.search(r"([/\\?\]}>|])\s*$", line)
+    if stray and line.count("(") > line.count(")"):       # say("Hi"/ : the key next to the bracket
+        return (f"This line ends with  {stray[1]}  but it still needs a  )  to close the bracket. "
+                f"Change the  {stray[1]}  to  )  : hold Shift and press 0")
     if re.search(r"(?:[+\-*/%]|(?<![=!<>])=(?!=))\s*\)*\s*$", line):
         if line.rstrip().endswith("="):
             return ('After the  =  put what to keep: a number like  3 , '
