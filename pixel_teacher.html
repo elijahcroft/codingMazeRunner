@@ -16,6 +16,9 @@
   body { margin: 0; padding: 16px; background: var(--desk); color: var(--ink); font: 600 15px/1.4 ui-rounded, "Nunito", system-ui, "Segoe UI", Roboto, sans-serif; }
   h1 { margin: 0; font-size: 26px; font-weight: 900; }
   h2 { margin: 18px 0 8px; font-size: 18px; font-weight: 900; }
+  .jump { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px -16px 0; padding: 6px 16px; background: var(--desk); border-bottom: 2px solid var(--ink); }     /* 🧭 a long page: jump to a part */
+  .jump a { padding: 3px 10px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 800; text-decoration: none; }
+  h2[id] { scroll-margin-top: 52px; }
   button, select, input { font: inherit; }
   .btn { padding: 4px 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); font-weight: 800; cursor: pointer; }
   .btn:hover { background: #e7defd; }
@@ -119,8 +122,11 @@
     <h1>Pixel Pals class</h1>
     <span class="address" id="address"></span>
   </div>
+  <nav class="jump" aria-label="Jump to">
+    <a href="#t-needs">🙋 Needs you</a><a href="#t-lesson">📚 Lesson time</a><a href="#t-note">📣 Note</a><a href="#t-class">📊 Class</a><a href="#t-hang">🎉 Hang out</a><a href="#t-mural">🖼️ Mural</a><a href="#t-students">📝 Students</a>
+  </nav>
 
-  <h2>🙋 Needs you now</h2>
+  <h2 id="t-needs">🙋 Needs you now</h2>
   <div class="card">
     <div id="needs" class="needs" aria-live="polite"></div>
     <div id="same" class="same"></div>
@@ -128,7 +134,7 @@
     <p id="needsHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Students on Pixel Pals right now who haven't run any code in 6 minutes, haven't finished a mission in 10, or got 3 tries in a row wrong. Tap a name to see their mission and code. 🧩 is a problem 2 or more students got in the last 10 minutes.
   </div>
 
-  <h2>📚 Lesson time</h2>
+  <h2 id="t-lesson">📚 Lesson time</h2>
   <div class="card">
     <div class="row">
       <span>Everyone finishes</span>
@@ -151,7 +157,7 @@
     <p id="powerWho" style="margin:8px 0 0;font-size:14px" hidden></p>
   </div>
 
-  <h2>📣 A note for everyone</h2>
+  <h2 id="t-note">📣 A note for everyone</h2>
   <div class="card row">
     <button class="btn" data-all="⏰ 5 minutes left! Finish what you're doing.">⏰ 5 minutes left</button>
     <button class="btn" data-all="👀 Eyes on the board, please!">👀 Eyes on the board</button>
@@ -177,7 +183,7 @@
     <p id="recapNote" style="margin:8px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
   </div>
 
-  <h2>📊 Where the class is</h2>
+  <h2 id="t-class">📊 Where the class is</h2>
   <div class="card">
     <div id="strip" class="strip" aria-label="Chapters: how many students are on each"></div>
     <p id="stripHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Tap a tile to highlight those students. Tap it again to show everyone.</p>
@@ -213,7 +219,7 @@
     <span style="font-size:14px;color:var(--soft)">Students can always go past this by finishing missions.</span>
   </div>
 
-  <h2>🎉 The Hang out</h2>
+  <h2 id="t-hang">🎉 The Hang out</h2>
   <div class="card">
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <button class="btn" id="roomOpen"></button>
@@ -242,7 +248,7 @@
     <div id="roomPlaced" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:14px"></div>
   </div>
 
-  <h2>🖼️ Class mural</h2>
+  <h2 id="t-mural">🖼️ Class mural</h2>
   <div class="card">
     <div class="row" style="align-items:flex-start;gap:14px">
       <canvas id="muralPic" width="400" height="240" aria-label="The class mural"></canvas>
@@ -279,7 +285,7 @@
     <table class="made-list" id="madeList"></table>
   </div>
 
-  <h2>📝 Today, student by student</h2>
+  <h2 id="t-students">📝 Today, student by student</h2>
   <div class="card">
     <p class="row" style="margin:0"><button class="btn" id="todayLook">👀 Show today</button><button class="btn" id="todayCsv">⬇️ Download as a spreadsheet (CSV)</button>
       <span style="font-size:14px;color:var(--soft)">For you after class: who did what today. Only on this page.</span></p>
