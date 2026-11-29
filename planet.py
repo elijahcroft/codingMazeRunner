@@ -5310,6 +5310,18 @@ def _twin_variant(s, own):
     return s["variants"][(own + max(1, n // 2)) % n]
 
 
+def kit_error(zone, error):
+    """A level with its own short list of words (the practice parks, schools
+    and Star Voyage): a word from elsewhere isn't "unlocked later". jump() is
+    in Jump Park and not on Look-Out Point, and "it arrives in Crater Hops"
+    made no sense to a kid who used it a minute before."""
+    if error and zone.get("sensors") and "hasn't been unlocked yet" in error:
+        return re.sub(r"(\w+)\(\) hasn't been unlocked yet: it arrives in [^.]*\.",
+                      r"\1() isn't on this level. The words it has are the buttons under your code.",
+                      error)
+    return error
+
+
 def twin_next(s):
     """One thing to try on a twin level: never "add a line like south(2)",
     which only fits one of the maps."""

@@ -14019,6 +14019,7 @@ class Handler(BaseHTTPRequestHandler):
                              map=w["map"], dir=w.get("dir", 1)) for w in worlds]
             else:
                 runs = [planet.drive(code, variant, zone["rules"], zi)]
+                runs[0]["error"] = planet.kit_error(zone, runs[0]["error"])
                 runs[0]["saw"] = planet.saw(s, runs[0])
                 # The 🌍 star drives every classmate's planet too: do it here,
                 # where it doesn't hold everyone else up.

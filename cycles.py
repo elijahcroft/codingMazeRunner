@@ -542,6 +542,13 @@ class Brain:
             if not (isinstance(it, ast.Call) and isinstance(it.func, ast.Name)
                     and it.func.id == "range" and not it.keywords
                     and isinstance(node.target, ast.Name)):
+                # Name what's wrong when it's clear: a misspelt range (rangee,
+                # right), or a missing name between for and in.
+                word = it.func.id if isinstance(it, ast.Call) and isinstance(it.func, ast.Name) else None
+                known = set(getattr(self, "funcs", {})) | set(getattr(self, "sensors", {}))
+                if word and word != "range" and word not in known:
+                    raise BotError(f"{word} should be  range  here, like:  "
+                                   f"for i in range(4):")
                 raise BotError("A for loop must look like:  "
                                "for i in range(4):")
             nums = [self.number(self.eval(a, frame), "range()")
