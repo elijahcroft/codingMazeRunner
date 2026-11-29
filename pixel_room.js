@@ -219,11 +219,47 @@ function weddingEvent(e, you) {
   }
 }
 
+// ---- 🔓 Hang out buttons still shut: coding opens them, two at a time -------------------------
+const TAB_NAMES = {home: "🏠 Home", shop: "🛍️ Shop", pets: "🐾 Pets", art: "🖼️ Art", make: "✏️ Make", party: "🎉 Party"};
+const shutLeft = pane => (S.hang.shut || {})[pane] || 0;
+const missionsWords = n => `${n} more mission${n === 1 ? "" : "s"}`;
+function freshTabs(add, drop) {     // ✨ a button coding just opened sparkles until it is pressed (this device only)
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("pp-tabs-fresh") || "[]"); } catch (e) { list = []; }
+  if (add || drop) {
+    list = list.filter(p => p !== drop).concat((add || []).filter(p => !list.includes(p)));
+    try { localStorage.setItem("pp-tabs-fresh", JSON.stringify(list)); } catch (e) { /* no storage: no sparkle */ }
+  }
+  return list;
+}
+function paintShutTabs() {
+  const fresh = freshTabs();
+  document.querySelectorAll("#roomTabs [data-pane]").forEach(b => {
+    const left = shutLeft(b.dataset.pane);
+    b.classList.toggle("shut", left > 0);
+    b.classList.toggle("fresh", !left && fresh.includes(b.dataset.pane));
+    b.title = left ? `Opens after ${missionsWords(left)}` : "";
+  });
+}
+function visitingHome() { return roomPane === "home" && atHome() && !myHome(); }
+function shutHtml(pane) {
+  const left = shutLeft(pane), steps = S.hang.tab_steps || {}, done = steps[pane] - left, groups = {};
+  for (const [p, need] of Object.entries(steps)) if (shutLeft(p)) (groups[need] = groups[need] || []).push(p);
+  const dots = Array.from({length: Math.min(steps[pane], 12)}, (_, i) => `<i class="${i < done ? "on" : ""}"></i>`).join("");
+  const next = Object.entries(groups).sort((a, b) => a[0] - b[0])
+    .map(([need, panes]) => `<li><b>${panes.map(p => TAB_NAMES[p]).join(" and ")}</b> in ${missionsWords(need - done)}</li>`).join("");
+  return `<div class="shut-card"><p class="shut-big">🔒 ${TAB_NAMES[pane]} opens after ${missionsWords(left)}!</p>
+    <p>The more you code, the more of the Hang out opens.</p><p class="shut-dots" aria-hidden="true">${dots}</p>
+    <button class="wide" data-shut-code="1"><span>💻</span>Code a mission now<small>Your turn and Fix it count too</small></button>
+    <ul class="shut-next">${next}</ul></div>`;
+}
+
 // ---- The buttons ----------------------------------------------------------------------
 function buildRoomButtons() {
   if (roomPane !== "make" && typeof mkSheet === "function") mkSheet(false);     // ✏️ the drawing sheet goes with the Make pane
   if (bannerHeld && !chestBusy()) { const held = bannerHeld; bannerHeld = null; setTimeout(() => banner(...held), 600); }
   document.querySelectorAll("[data-pane]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pane === roomPane));
+  paintShutTabs();
   const petTab = document.querySelector('#roomTabs [data-pane="pets"]');      // 🥚 an egg waiting to hatch shows on the tab
   if (petTab) petTab.classList.toggle("has-egg", !!(S.hang.eggs && S.hang.eggs.length));
   paintWearDot();
@@ -237,7 +273,9 @@ function buildRoomButtons() {
     const code = tapCode(what, name);
     return `<button data-tap="${what}" data-name="${name}"><span>${icon}</span>${esc(word)}${code ? `<code class="tap-code">${esc(code).replace("(", "(<wbr>")}</code>` : ""}</button>`;
   };
-  if (roomPane === "games") {
+  if (shutLeft(roomPane) && !visitingHome()) {     // 🔓 not open yet: say how much coding opens it
+    box.innerHTML = shutHtml(roomPane) + (roomPane === "home" ? friendHomes() : "");
+  } else if (roomPane === "games") {
     buildGamePane(box);
   } else if (roomPane === "chest") {
     buildChestPane(box);
@@ -301,7 +339,7 @@ function paintShopNudge() {
   const g = roomInfo && roomInfo.game;
   const round = roomInfo && ((typeof inRound === "function" && inRound()) ||
     (g && ["hiding", "playing", "dressing", "runway"].includes(g.phase)));
-  el.hidden = !(roomInfo && roomInfo.open && S.hang.shop_nudge && !cardUp && !welcomeUp &&
+  el.hidden = !(roomInfo && roomInfo.open && S.hang.shop_nudge && !shutLeft("shop") && !cardUp && !welcomeUp &&
                 !round && !$("hangView").hidden);
 }
 function paintCoins(data) {
@@ -688,14 +726,17 @@ function buildHomePane(box) {
     if (typing !== null && $("secretSet")) { $("secretSet").value = typing; $("secretSet").focus(); }
   }
 }
+function friendHomes() {      // 🚪 visiting a friend's home works even before your own 🏠 Home opens
+  const others = ((roomInfo && roomInfo.people) || []).filter(m => m.seat !== roomInfo.you);
+  return others.length ? `<h4>🚪 Visit a friend's home</h4>` + others.map(m => `<button data-home="${m.seat}"><span>🏡</span>${esc(m.name)}</button>`).join("") : "";
+}
 function buildHomePaneNow(box) {
   const {furniture, walls, floors, stuff, levels} = S.hang, home = roomInfo && roomInfo.home;
-  const others = ((roomInfo && roomInfo.people) || []).filter(m => m.seat !== roomInfo.you);
   const rooms = home ? `<h4>🚪 ${home.mine ? "Your rooms" : "Rooms"}</h4>` +
     `<button class="wide plan-open" data-plan="1"><span>🏗️</span>${home.mine ? "My house plan<small>See every room, and move them where you like</small>" : "See the whole house"}</button>` + (home.mine && S.hang.bolt ? `<button class="wide" data-bell="1"><span>🔔</span>${S.hang.bell ? "Change my doorbell" : "Code a doorbell"}<small>It plays when a friend visits</small></button>` : "") + home.rooms.map((r, i) =>
     `<button data-goroom="${i}" aria-pressed="${i === roomNow()}"><span>${r.locked ? "🔒" : (S.hang.rooms[r.kind] || {icon: "🛋️"}).icon}</span>${esc(r.name)}${r.locked ? "<small>Locked: click to type the password</small>" : ""}</button>`).join("") +
     (home.mine && home.more ? `<button data-pane="shop" data-roomshop="1"><span>🔨</span>Build a room<small>in the 🛍️ Shop</small></button>` : "") : "";
-  const visit = others.length ? `<h4>🚪 Visit a friend's home</h4>` + others.map(m => `<button data-home="${m.seat}"><span>🏡</span>${esc(m.name)}</button>`).join("") : "";
+  const visit = friendHomes();
   if (!home || !home.mine) {
     const heart = home ? `<button class="wide" data-heart="1" ${home.hearted ? "disabled" : ""}><span>❤️</span>${home.hearted ? "You gave this home a heart" : "Give this home a heart"}</button>` : "";
     box.innerHTML = (home ? homeLevelCard(home) : "") + `<p class="me-note">${home ? `You're visiting ${esc(home.name)}'s home. Walk through the doorways and click their things to play!`
@@ -1449,6 +1490,10 @@ function roomEvent(e, you) {
   }
   if ((e.kind === "place" || e.kind === "unplace") && roomPane === "art") buildRoomButtons();
   if (e.kind === "museum") paintMuseumChanged();
+  if (e.kind === "tabs") {      // 🔓 the teacher opened every button, or went back to step by step
+    if (e.open) { S.hang.shut = {}; buildRoomButtons(); }
+    else get("/pixel/state?id=" + encodeURIComponent(me)).then(data => { if (data && data.hang) { S.hang.shut = data.hang.shut; buildRoomButtons(); } }).catch(() => {});
+  }
   if (e.kind === "lesson") Joy.askRush();     // 📚 the teacher switched Lesson time on or off
   if (e.kind === "rush") Joy.askRush();       // ⚡ the teacher's Double coins (asked fresh, so an old event can't start it again)
   if (e.kind === "market") mkMarketChanged();
@@ -1843,6 +1888,7 @@ function newsGo(where) {
     $("roomButtons").scrollTop = 0;
     tipFor("🖼️ Pick a colour, then tap a square!", 6000);
   } else if (where === "home") {
+    if (shutLeft("home")) { roomPane = "home"; buildRoomButtons(); $("roomButtons").scrollTop = 0; return; }
     if (atHome() && myHome()) {
       roomPane = "home";
       buildRoomButtons();
@@ -2081,11 +2127,12 @@ $("weddingCard").addEventListener("click", e => {
 });
 $("roomTabs").addEventListener("click", e => {
   const b = e.target.closest("[data-pane]");
-  if (b) { roomPane = b.dataset.pane; artArmed = furnArmed = buyArmed = null; moving = false; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
+  if (b) { roomPane = b.dataset.pane; freshTabs(null, roomPane); artArmed = furnArmed = buyArmed = null; moving = false; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
 });
 $("roomButtons").addEventListener("click", e => {
   // dataset keys are camelCase: data-mural-ink is dataset.muralInk
   const pick = name => { const el = e.target.closest(`[data-${name}]`); return el && !el.disabled ? el.dataset[name.replace(/-(\w)/g, (_, c) => c.toUpperCase())] : null; };
+  if (e.target.closest("[data-shut-code]")) { goCode(); return; }
   if (e.target.closest("[data-wedding-start]")) { startWedding(); return; }
   if (pick("openhouse")) { startOpenHouse(); return; }
   if (pick("house-close")) { closeOpenHouse(); return; }

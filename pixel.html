@@ -680,6 +680,20 @@
   #roomTabs [data-pane="pets"].has-egg { position: relative; }
   #roomTabs [data-pane="pets"].has-egg::after { content: "🥚"; position: absolute; top: 1px; right: 2px; font-size: 11px; line-height: 1; animation: egg-wiggle 1.8s ease-in-out infinite; }
   body.calm #roomTabs [data-pane="pets"].has-egg::after { animation: none; }
+  #roomTabs button.shut { position: relative; background: #eef1ee; color: #7d8a86; border-style: dashed; }     /* 🔓 coding opens it */
+  #roomTabs button.shut::before { content: "🔒"; position: absolute; top: -6px; left: -3px; font-size: 11px; line-height: 1; }
+  #roomTabs button.fresh { position: relative; border-color: #ffbf2e; box-shadow: 0 0 0 2px #ffe08a; }
+  #roomTabs button.fresh::after { content: "NEW"; position: absolute; top: -7px; right: -4px; padding: 0 4px; border-radius: 6px; background: #ff5fa2; color: #fff; font-size: 10px; line-height: 15px; animation: egg-wiggle 1.8s ease-in-out infinite; }
+  body.calm #roomTabs button.fresh::after { animation: none; }
+  .shut-card { grid-column: 1 / -1; text-align: center; padding: 6px 4px; }
+  .shut-card p { margin: 6px 0; font-weight: 700; color: #2b4a47; }
+  .shut-card .shut-big { font-size: 19px; font-weight: 900; color: #1f3d3c; }
+  .shut-dots { display: flex; gap: 5px; justify-content: center; }
+  .shut-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #35b59e; background: #fff; }
+  .shut-dots i.on { background: #35b59e; }
+  .shut-card button[data-shut-code] { margin: 8px 0; background: #ffd93b; border-color: #1f3d3c; }
+  .shut-next { list-style: none; padding: 0; margin: 6px 0 0; font-size: 14px; color: #4b625e; }
+  .shut-next li { margin: 3px 0; }
   #roomTabs [data-pane="me"].has-new { position: relative; }
   #roomTabs [data-pane="me"].has-new::after { content: "✨"; position: absolute; top: 1px; right: 2px; font-size: 11px; line-height: 1; animation: egg-wiggle 1.8s ease-in-out infinite; }
   body.calm #roomTabs [data-pane="me"].has-new::after { animation: none; }

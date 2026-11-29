@@ -122,6 +122,7 @@ def setup_state(base, tag, report):
         ids[name] = post(base, "/join", {"name": name})["id"]
         post(base, "/pixel/news", {"id": ids[name]})     # the one-time ✨ New card is for real kids; it would cover the world
         post(base, "/pixel/save", {"id": ids[name], "drawing": PAL})
+    post(base, "/pixel/teacher", {"key": server.ADMIN_KEY, "action": "tabs", "on": False})     # 🔓 every Hang out button open: these check the buttons, not the steps
     post(base, "/pixel/teacher", {"key": server.ADMIN_KEY, "action": "open",
                                   "level": pixel.LEVEL_ORDER[-1]})
     # A clean world for a repeatable run: no leftover drawings or game from another class.

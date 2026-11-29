@@ -1172,6 +1172,7 @@ async function runShow() {
   guessPick = null;
   Prizes.won(out.rewards);
   Quest.won(out.rewards);
+  if (out.rewards.tabs_opened) { freshTabs(out.rewards.tabs_opened); if (!out.rewards.first) flashToast(tabsWords(out.rewards.tabs_opened)); }
   if (out.rewards.mastered) setTimeout(masteredCard, PalStage.calm ? 0 : 900);
   if (out.rewards.first) celebrate(out.rewards);
   else if (out.rewards.gained) { flyStars(out.rewards.gained); showRewards(out.rewards); }
@@ -1416,12 +1417,15 @@ function luckyLine(r) {
   if (r.rush) return `<p class="win-lucky">⚡ DOUBLE COINS! +${r.coins} 🪙 ⚡</p>`;
   return r.lucky ? `<p class="win-lucky">🍀 LUCKY! Double coins: +${r.coins} 🪙 🍀</p>` : "";
 }
+// 🔓 Coding just opened more of the Hang out.
+const tabsWords = panes => `🔓 You opened ${panes.map(p => TAB_NAMES[p]).join(" and ")} in the Hang out!`;
+const tabsLine = r => r.tabs_opened && !r.hang_opened ? `<p class="guess-said win-tabs">${tabsWords(r.tabs_opened)}</p>` : "";
 function celebrate(r) {
   const n = view.best.filter(Boolean).length;
   winRow++;
   $("winTitle").textContent = mode === "m1" ? "Your own move!" : r.hang_opened ? "The Hang out is open!" : "You did it!";
   $("winStars").innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? "on" : ""}" style="animation-delay:${i * 180}ms">★</span>`).join("");
-  $("winBody").innerHTML = luckyLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r);
+  $("winBody").innerHTML = luckyLine(r) + tabsLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r);
   $("winDo").innerHTML = "";
   $("win").hidden = false;
   confettiBurst();
@@ -1437,7 +1441,7 @@ function celebrate(r) {
     `<p class="guess-said win-egg">🥚 You finished the whole chapter! A ${esc(r.egg_name.toLowerCase())} for you. Hatch it in the Hang out: 🐾 Pets.</p>`); };
   const after = () => { eggNote(); questNote(); return r.move ? showMoveNames(r) : showWinButtons(r); };
   if (!r.gift) { after(); return; }
-  $("winBody").innerHTML = luckyLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
+  $("winBody").innerHTML = luckyLine(r) + tabsLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
   $("giftLater").addEventListener("click", after);
   $("giftOpen").addEventListener("click", () => {

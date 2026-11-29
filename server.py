@@ -5925,6 +5925,8 @@ def pixel_entry(p):
     if "coins" not in entry:        # coins came later: pay for the stars and gems already earned
         firsts = sum(1 for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY and stars[0])
         entry["coins"] = pixel.COINS_FIRST * firsts + pixel.COINS_STAR * pixel_stars(entry) + pixel.COINS_GEM * len(entry["found"])
+    if "tabs_all" not in entry:     # 🔓 the step-by-step Hang out came later: anyone already let in keeps it all
+        entry["tabs_all"] = lesson_work(entry) >= 3 or bool(entry.get("hang_let_in"))
     if "earned" not in entry:       # ⭐ levels came later: start from what missions paid (spent coins aren't known),
         firsts = sum(1 for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY and stars[0])
         entry["earned"] = max(entry["coins"], pixel.COINS_FIRST * firsts + pixel.COINS_STAR * pixel_stars(entry))
@@ -5975,6 +5977,21 @@ def lesson_of(p):
     need = min(lesson["need"], total - base)       # nobody is asked for more than there is left to do
     done = lesson_work(pixel_entry(p)) - base
     return {"done": done, "need": need} if done < need else None
+
+
+# 🔓 The Hang out opens bit by bit. A new student gets the first few buttons, and every
+# bit more coding (first finishes, Your turns, Fix its) opens the next two, so coding
+# is what makes the Hang out grow. Students who were in the Hang out before this came
+# keep everything (entry["tabs_all"]), and the teacher can open it all for everyone.
+HANG_TABS = {"home": 5, "pets": 5, "shop": 7, "art": 7, "make": 9, "party": 9}
+
+
+def hang_shut(entry):
+    """{pane: coding still to do} for the Hang out buttons still shut; {} when all are open."""
+    if pixel_class.get("tabs_open") or entry.get("tabs_all"):
+        return {}
+    done = lesson_work(entry)
+    return {pane: need - done for pane, need in HANG_TABS.items() if done < need}
 
 
 def lesson_start(need):
@@ -7712,7 +7729,7 @@ def pixel_state(p):
             "kit": {"scenes": list(pixel.SCENES), "sounds": list(pixel.SOUNDS),
                     "friends": list(pixel.FRIENDS), "props": list(pixel.PROPS)},
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
-            "hang": {"needs": pixel_hang_needs(entry), "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
+            "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
                      "wear": entry["wear"], "friends": entry["friends"], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
                      "found": entry["found"], "gems": len(pixel.HANG_FINDS), "place_max": pixel.PLACED_EACH, "chests": chests_view(entry),
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
@@ -7833,6 +7850,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     old = entry["solved"].get(key, [False] * 3)
     was_mastered = pixel_mastered(entry, key)
     had_prizes, had_magic = set(pixel_owned(entry)), magic_won(entry)
+    shut_before = hang_shut(entry)
     entry["solved"][key] = [a or b for a, b in zip(old, out["stars"])]
     entry["code"][key] = code
     if entry["last_error"] and not out["error"]:      # 🐞 an error, then code that runs: a bug squashed, for the recap
@@ -7987,6 +8005,10 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     won += pixel_prizes(p)
     if won:
         rewards["unlocked"], rewards["gifts"], rewards["stuff"] = won, pixel_owned(entry), entry["stuff"]
+    shut_now = hang_shut(entry)
+    opened = [pane for pane in shut_before if pane not in shut_now]
+    if opened and not pixel_hang_needs(entry):
+        rewards["tabs_opened"] = opened
     if first or remixed or fixed or mastered or gained:
         rewards["progress"] = pixel_progress(entry)
     return dict(rewards, gained=gained, badges=earned, coins=coins)
@@ -12811,7 +12833,7 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "memory": not pixel_class.get("memory_off"),
-            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "normal"), "bolt_on": not pixel_class.get("bolt_off"), "magic_on": not pixel_class.get("magic_off"), "park": park_view(),
+            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "normal"), "bolt_on": not pixel_class.get("bolt_off"), "magic_on": not pixel_class.get("magic_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
@@ -13085,6 +13107,10 @@ def pixel_teacher(data):
             if pid in players:
                 spot["bolt"] = bolt_row(pixel_entry(players[pid]))
                 room_event("bolt", seat=spot["seat"], bolt=spot["bolt"])
+        return {"ok": True}
+    if action == "tabs":               # 🔓 the Hang out opens step by step, or all at once for everyone
+        pixel_class["tabs_open"] = not data.get("on")
+        room_event("tabs", loc=None, open=pixel_class["tabs_open"])
         return {"ok": True}
     if action == "magic":              # 🪄 Magic in the Hang out, on or off
         pixel_class["magic_off"] = not data.get("on")

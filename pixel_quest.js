@@ -245,7 +245,12 @@ const Quest = (() => {
     const i = hungry(), pet = (S.hang.pets || [])[i], n = S.hang.berries || 0;
     if (pet && n) return `<div class="next-prize"><canvas class="next-icon" data-petpic="${esc(pet.kind)}"></canvas><p><b>🍓 You have ${berries(n)}!</b>
       <small>Feed ${esc(pet.name)} to help it grow up.</small></p><button class="btn main" data-feed="${i}">🍓 Feed it</button></div>`;
-    const c = target(mode);
+    const c = target(mode), shut = S.hang.shut || {}, soon = Object.keys(shut).length && !S.hang.needs ? Math.min(...Object.values(shut)) : 0;
+    if (soon && (!c || !c.left || soon <= c.left)) {      // 🔓 more of the Hang out opens sooner than the next magic
+      const panes = Object.keys(shut).filter(p => shut[p] === soon), need = S.hang.tab_steps[panes[0]];
+      return `<div class="next-prize"><span class="next-icon" aria-hidden="true">🔓</span><p><b>🎁 Next: ${panes.map(p => TAB_NAMES[p]).join(" and ")} in the Hang out</b>
+        <small>${more(soon)} to open ${panes.length > 1 ? "them" : "it"} ${pips(need - soon, need)}</small></p></div>`;
+    }
     if (!c) return "";
     const s = spell(c.key), sup = !c.left;
     return `<div class="next-prize"><span class="next-icon" aria-hidden="true">${s.icon}</span><p><b>🎁 Next: ${sup ? "SUPER " : ""}${esc(s.name)} magic</b>
