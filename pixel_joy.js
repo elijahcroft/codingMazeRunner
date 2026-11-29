@@ -443,7 +443,7 @@ const Joy = (() => {
   function levelLine() {
     if (!(waitingLevel > 0) || !lv || lv.level <= saidLevel) return "";
     saidLevel = lv.level;
-    return `<p class="win-lucky">⭐ LEVEL UP! You're level ${lv.level}! Tap the ⭐ ring up top to spin the 🎡 wheel.</p>`;
+    return `<p class="guess-said win-level">⭐ Level ${lv.level}! Tap the ⭐ ring up top to spin the 🎡 wheel.</p>`;
   }
   return {busy, sync, levelLine, coinsNow, coins, party, burst, paint, floatText, askRush, get level() { return lv; }};
 })();
