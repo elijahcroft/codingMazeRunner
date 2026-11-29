@@ -610,7 +610,9 @@ def plain_syntax(code, e):
     if said:
         return 'Words go inside brackets and quotes. Write  say("Hello")'
     unquoted = re.fullmatch(r"(\w+)\((.+)\)", line)
-    if unquoted and not re.search("[\"']", line) and (unquoted[1] == "say" or '"' in USAGE.get(unquoted[1], "")):
+    if unquoted and not re.search("[\"']", line) and line.count("(") == line.count(")") and line.count("[") == line.count("]") \
+            and not isinstance(e, IndentationError) and not re.search(r"[*/%-]", unquoted[2]) \
+            and (unquoted[1] == "say" or '"' in USAGE.get(unquoted[1], "")):
         cmd, inner = unquoted[1], unquoted[2].strip()
         if re.match(r"f\{", inner):
             return f'An f-string needs quotes too, right after the f. Write  {cmd}(f"{inner[1:]}")'
@@ -679,6 +681,25 @@ def plain_syntax(code, e):
         hint = ("Write the word  not  instead of the  !" if re.match(r"(if|elif|while)\b", line) else
                 "Delete the  !  that isn't inside the  \"  marks")
     if "rover" in hint or "compass" in hint or hint.startswith("Python couldn't read it"):
+        word = re.match(r"([A-Za-z_]+)\s", line)
+        typo = word and difflib.get_close_matches(word[1], ["for", "def", "if", "elif", "else", "while", "return"], 1, 0.6)
+        if word and not typo and len(word[1]) == 2 and line.endswith(":") and re.search(r"==|!=|<|>", line):
+            typo = ["if"]                          # ig roll == 6:
+        if typo and word[1] != typo[0]:            # fpr i in range(4):  eef boogie():
+            return f"Did you mean  {typo[0]}  ? Check the spelling at the start of this line: {typo[0]}{line[len(word[1]):]}"
+        pair = re.search(r"(\w+)\(\s*(\d+)\s+(\d+)\s*\)", code_only)
+        if pair:                                   # range(1 6)
+            return f"Put a comma between the two numbers:  {pair[1]}({pair[2]}, {pair[3]})"
+        if re.search(r"\d\s+\d", code_only):
+            return "Put a comma between the two numbers, like  range(1, 6)"
+        words_then = re.search(r'("[^"]*")\s+(\d+)', line)
+        if words_then:                             # note("C" 2)
+            return f"Put a comma between  {words_then[1]}  and  {words_then[2]}  , like  note(\"C\", 2)"
+        if line.count("]") > line.count("[") and (re.search(r'"\s*\]', line) or re.search(r"\d\s*,.*\d\s*\]", line)):     # for name in "Ana", "Ben"]:
+            return "This list has a  ]  at the end but no  [  at the start. Add a  [  before the first thing in the list"
+        if line.count("[") != line.count("]"):     # feel(moods0])
+            named = re.search(r"([A-Za-z_]+)\d*\]", line)
+            return f"The  [ ]  brackets don't match on this line. A position in a list goes in both of them, like  {named[1] if named else 'moods'}[0]"
         hint = (f"Your pal doesn't understand  {line}  . Commands look like  jump()  or  "
                 f"right(3) : a word with brackets straight after it. Check the spelling")
     hint = hint[:1].upper() + hint[1:]          # Light Cycles' rules start small: "write  >=  (not  =>)"

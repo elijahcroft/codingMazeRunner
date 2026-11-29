@@ -41,6 +41,18 @@ class MistakesSayWhatToType(unittest.TestCase):
         self.assertIn("Change the  /  to  )", e)
         self.assertIn("missing after the sign", error('say("Hi" +'))
 
+    def test_more_mistakes_from_breaking_every_mission(self):      # ~/pixel-night7/mutate.py
+        self.assertIn("Did you mean  for", error("fpr i in range(4):\n    jump()"))
+        self.assertIn("Did you mean  def", error("eef boogie():\n    jump()\nboogie()"))
+        self.assertIn("Did you mean  if", error("roll = 6\nig roll == 6:\n    jump()"))
+        self.assertIn("randint(1, 6)", error("roll = randint(1 6)"))
+        self.assertIn('between  "C"  and  2', error('note("C" 2)'))
+        self.assertIn("never closes", error("say(len(word)"))
+        self.assertNotIn("quotes", error("say(clicks()"))
+        self.assertIn("no  [  at the start", error('for name in "Ana", "Ben"]:\n    say(name)'))
+        self.assertIn("word[0]", error('word = "Luna"\nsay(word0])'))
+        self.assertIn("too far to the right", error('name = "Luna"\n say(name * 3)'))
+
     def test_dot_len_says_to_use_len(self):
         self.assertIn("len(word)", error('word = "Luna"\nsay(word.len())'))
 
