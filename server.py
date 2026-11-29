@@ -3669,9 +3669,15 @@ def planet_helpers(p, key):
     """Up to two classmates in today's lesson (a run in the last hour) who
     cleared this site: someone to ask, most recently active first."""
     since = time.time() - 3600
+    # On a 🗺 twin level, only someone who did it with the idea: a classmate
+    # who counted squares before it had a twin map would pass on the trick
+    # that can't work now.
+    found = planet.find_site(key)
+    twin = found and found[2].get("twin") and found[2]
     done = [q for q in players.values()
             if q is not p and q.get("planet") and key in q["planet"].get("solved", {})
-            and (q["planet"].get("active") or 0) > since]
+            and (q["planet"].get("active") or 0) > since
+            and not (twin and twin_todo(q["planet"], twin))]
     done.sort(key=lambda q: -q["planet"]["active"])
     return [q["name"] for q in done[:2]]
 

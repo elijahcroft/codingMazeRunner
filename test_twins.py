@@ -125,6 +125,15 @@ class TwinServerTests(unittest.TestCase):
         self.assertFalse(sites["p41"]["twin_todo"])   # (not cleared yet)
         self.assertFalse(sites["p1"]["twin_todo"])
 
+    def test_a_classmate_who_counted_is_not_named_as_a_helper(self):
+        ada, bo, cy = (self.post("/join", {"name": n})["id"] for n in ("Ada", "Bo", "Cy"))
+        for pid, code in ((bo, "east(5)\n"), (cy, planet.find_site("p39")[2]["reference"])):
+            entry = server.planet_entry(server.players[pid])
+            entry["solved"]["p39"] = 5
+            entry["code"]["p39"] = code
+            entry["active"] = int(__import__("time").time())
+        self.assertEqual(server.planet_helpers(server.players[ada], "p39"), ["Cy"])
+
     def test_other_levels_have_one_map(self):
         pid = self.post("/join", {"name": "Ada"})["id"]
         self.assertNotIn("twin", self.get(f"/planet/site?id={pid}&site=p1"))
