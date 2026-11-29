@@ -33,6 +33,17 @@ GAP = 5                    # seconds after one trick ends before the next
 SUPER_MORE = 1.4           # SUPER magic lasts this much longer
 ALL_TITLE = "Grand Master" # for finishing every mission there is
 
+# 🍓 Grow berries: one for every finish, Your turn and Fix it. Fed to a pet, they grow it up.
+# (how many berries it has eaten, what it's called then, what's new)
+PET_GROW = ((0, "Baby", ""), (2, "Kid", "bigger"), (5, "Big", "bigger still"), (9, "Giant", "big enough to ride"), (14, "Legend", "a glow and wings"))
+PET_FULL = PET_GROW[-1][0]
+PET_RIDE = 3               # from this one on, a pal can ride it
+
+
+def pet_stage(grown):
+    return sum(grown >= need for need, _, _ in PET_GROW) - 1
+
+
 # 🎡 The Fun Park: what the class builds, in order, and how many bricks each one takes. `x` is where a
 # pal stands to get on, and `seats` how many fit. The last one is a show, not a ride.
 PARK = "funpark"
@@ -45,12 +56,21 @@ RIDES = {
 }
 RIDE_ORDER = list(RIDES)
 FIREWORKS_GAP = 12
+# 🌟 Once all five are open, the class turns them to gold, one at a time.
+GOLD = "gold:"
+GOLD_BRICKS = 60
+BUILDS = RIDE_ORDER + [GOLD + key for key in RIDE_ORDER]
+
+
+def build_name(build):
+    return "Gold " + RIDES[build[len(GOLD):]]["name"] if build.startswith(GOLD) else RIDES[build]["name"]
 
 
 def stage(bricks):
-    """(how many rides are open, bricks in the one being built, bricks it needs or 0 when all are open)."""
-    for n, key in enumerate(RIDE_ORDER):
-        if bricks < RIDES[key]["bricks"]:
-            return n, bricks, RIDES[key]["bricks"]
-        bricks -= RIDES[key]["bricks"]
-    return len(RIDE_ORDER), 0, 0
+    """(how many of BUILDS are done, bricks in the one being built, bricks it needs or 0 when all are done)."""
+    for n, build in enumerate(BUILDS):
+        need = GOLD_BRICKS if build.startswith(GOLD) else RIDES[build]["bricks"]
+        if bricks < need:
+            return n, bricks, need
+        bricks -= need
+    return len(BUILDS), 0, 0

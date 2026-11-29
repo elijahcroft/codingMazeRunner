@@ -1323,6 +1323,7 @@ function verdict(html, kind) {
   const box = $("verdict");
   box.className = "panel" + (kind ? " " + kind : "");
   box.innerHTML = html || Quest.idle() || `<p style="color:var(--ink-soft)">Pip is watching. Your result shows up here.</p>`;
+  box.querySelectorAll("[data-petpic]").forEach(cv => petPictureInto(cv, cv.dataset.petpic, 3));
   // Error messages are the longest reading on the page, so they can be heard too.
   if (kind === "bad" && "speechSynthesis" in window)
     box.insertAdjacentHTML("afterbegin", `<button class="btn verdict-read" data-read="1" title="Read this to me">🔈 Read it</button>`);

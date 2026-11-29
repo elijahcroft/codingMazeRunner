@@ -290,6 +290,41 @@ const PalStage = (() => {
     return PET_SPRITES[key] || (PET_SPRITES[key] = rowsSprite(art.rows, shiny ? Object.assign({}, art.ink, {k: "#c98a2e"}) : art.ink, scale));
   }
 
+  // 🍓 How big a pet is drawn at each step of growing up (pixel_magic.py PET_GROW), in screen pixels a square.
+  const PET_ZOOM = [2, 2.5, 3, 4, 4], LEGEND = 4, PET_WING = ["....ww.", "..wwwww", ".wwwwyw", "wwwyyww", ".wwwwww", "...www.", "....w.."];
+  const PET_GLOW = ["#ffd93b", "#ff8fc7", "#7ab8ff", "#8ee06b", "#ffffff"];
+  let petWing = null;
+  /** A pet with all it wears, its feet at 0, 0, at 2 pixels a square. Scale it for its size. A rider goes
+   *  between its two parts: "back" is a Legend's glow and wings, and "front" is the pet. */
+  function petBody(g, p, now, still, part) {
+    const art = petPicture(p.kind, 2, p.shiny), top = -art.height + 2;
+    if ((p.stage || 0) >= LEGEND && part !== "front") {        // a glow, and wings behind it
+      petWing = petWing || rowsSprite(PET_WING, {w: "#ffffff", y: "#ffe58a"});
+      const beat = still ? 0 : Math.sin(now / 160) * .35, light = g.createRadialGradient(0, -14, 4, 0, -14, 26);
+      light.addColorStop(0, "#fff3a8cc"); light.addColorStop(1, "#ffd93b00");
+      g.fillStyle = light; g.beginPath(); g.arc(0, -14, 26, 0, 7); g.fill();
+      for (const side of [-1, 1]) {
+        g.save(); g.translate(side * 9, -14); g.scale(-side, 1); g.rotate(-.2 + beat);
+        g.fillStyle = "#b98a1e"; g.drawImage(petWing, -14.5, -9, 15, 15); g.restore();
+      }
+    }
+    if (part === "back") return;
+    g.drawImage(art, -art.width / 2, top);
+    const collar = p.collar && PET_COLLARS[p.collar];
+    if (collar) {
+      const left = -art.width / 2 + 4 * 2;
+      for (let c = 0; c < 6; c++) { g.fillStyle = collar[c % collar.length]; g.fillRect(left + c * 2, top + 20, 2, 2); }
+      if (p.collar === "bell") { g.fillStyle = "#1b1530"; g.fillRect(-2, top + 21, 4, 4); g.fillStyle = "#ffd93b"; g.fillRect(-1, top + 22, 2, 2); }
+    }
+    const hat = p.hat && WEAR_SPRITES[p.hat];
+    if (hat) g.drawImage(hat, -hat.width, top + 10 - hat.height * 2, hat.width * 2, hat.height * 2);
+    for (const key of p.dress || []) {
+      const d = PET_DRESS[key];
+      if (hat && key === "crown") continue;     // a hat on top hides the tiny crown
+      if (d) g.drawImage(d.sprite, 0, 0, d.sprite.width, d.sprite.height, -art.width / 2 + d.at[0] * 2, top + d.at[1] * 2, d.sprite.width * 2, d.sprite.height * 2);
+    }
+  }
+
   function sprite(w, h) {
     const cv = document.createElement("canvas");
     cv.width = w; cv.height = h;
@@ -843,7 +878,7 @@ const PalStage = (() => {
     function petOf(member, pet) {
       if (!pet || !PET_ART[pet.kind]) return null;
       const x = clampX(member.x - 42), y = clampY(member.y - .03);
-      return {petOf: member, kind: pet.kind, name: pet.name, dress: pet.dress || [], hat: pet.hat || null, shiny: !!pet.shiny, collar: pet.collar || null, x, y, tx: x, ty: y, flip: false, walking: false,
+      return {petOf: member, kind: pet.kind, name: pet.name, dress: pet.dress || [], hat: pet.hat || null, shiny: !!pet.shiny, collar: pet.collar || null, stage: pet.stage || 0, ride: !!pet.ride, x, y, tx: x, ty: y, flip: false, walking: false,
               hopAt: performance.now() + 1500 + Math.random() * 4000, hopFrom: 0, loveUntil: 0, seed: member.seat * 7};
     }
     const buddiesOf = (member, pals) => pals.map((pal, i) => Object.assign(roomBuddy(member, pal, i), {host: member}));
@@ -1097,9 +1132,10 @@ const PalStage = (() => {
       // at home, it goes on the other side.
       // It trails where its pal is now (not where it's going), so it never runs ahead.
       const lo = state.home ? Math.floor(m.x / W) * W + 14 : 8, hi = state.home ? lo + W - 28 : worldW() - 8;
+      const away = 30 + petZoom(p) * 6;
       let side = m.flip ? 1 : -1;
-      if (m.x + side * 42 < lo || m.x + side * 42 > hi) side = -side;
-      p.tx = Math.max(lo, Math.min(hi, m.x + side * 42)); p.ty = clampY(m.y - .03);
+      if (m.x + side * away < lo || m.x + side * away > hi) side = -side;
+      p.tx = Math.max(lo, Math.min(hi, m.x + side * away)); p.ty = clampY(m.y - .03);
       const gx = p.tx - p.x, gy = p.ty - p.y, far = Math.hypot(gx, gy * GROUND_DEEP);
       p.walking = far > 2;
       if (p.walking) {
@@ -1113,8 +1149,10 @@ const PalStage = (() => {
       }
     }
     function paintPet(p, now) {
-      const m = p.petOf || {}, art = petPicture(p.kind, 2, p.shiny);
-      if (!art) return;
+      // Just grown: it stretches up to its new size.
+      const up = p.grewAt && now - p.grewAt < 900 && !calm ? 1 + Math.sin((now - p.grewAt) / 900 * Math.PI * 3) * .18 * (1 - (now - p.grewAt) / 900) : 1;
+      const m = p.petOf || {}, size = petZoom(p) / 2 * up;
+      if (!PET_ART[p.kind]) return;
       const base = Math.round(roomBase(p));
       const party = ["dance", "cheer", "jump"].includes(m.move) && now < m.until;
       const long = p.trick && (p.trick.name === "fetch" || p.trick.at != null) ? 2200 : 1300;
@@ -1135,10 +1173,12 @@ const PalStage = (() => {
                 : party ? Math.abs(Math.sin(now / 150)) * 6
                 : now - p.hopFrom < 420 ? Math.sin((now - p.hopFrom) / 420 * Math.PI) * 7 : 0;
       const x = Math.round(hoop ? hoopX : p.x + run);
+      if (p.stage >= LEGEND && !calm && Math.random() < .09)
+        sparks.push({x: x - 18 + Math.random() * 36, y: base - 4 - Math.random() * 40, vy: -.2, vx: 0, colour: PET_GLOW[Math.floor(Math.random() * PET_GLOW.length)], w: 2, h: 2, life: 800});
       const sleepy = m.move === "nap" && now < m.until || m.rest === "sit" || trick && trick.name === "nap" || now < (p.napUntil || 0);
       const turned = trick && trick.name === "spin" && !calm ? Math.floor(tt * 8) % 2 === 1 : false;
       g.fillStyle = "#234a3526";
-      g.beginPath(); g.ellipse(x, base + 1, Math.max(4, 10 - hop / 2), 2.5, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(x, base + 1, Math.max(4, 10 * size - hop / 2), 2.5 * size, 0, 0, Math.PI * 2); g.fill();
       const back = fetching && tt > .55;     // running home, it faces its pal
       if (fetching) {      // the ball: thrown in an arc, then carried back in the pet's mouth
         const out = tt < .5, bx = out ? p.x + dir * 80 * Math.min(1, tt / .35) : x + (back ? -dir : dir) * 9;
@@ -1147,21 +1187,8 @@ const PalStage = (() => {
         g.fillStyle = "#c8f03c"; g.fillRect(Math.round(bx) - 2, Math.round(by) - 2, 4, 4);
       }
       const facing = hoop ? (trick.dir < 0) !== (tt >= .6) : fetching ? (dir < 0) !== back : p.flip !== turned;
-      g.save(); g.translate(x, base - Math.round(hop)); g.scale(facing ? -1 : 1, sleepy ? .88 : 1);
-      g.drawImage(art, -art.width / 2, -art.height + 2);
-      const collar = p.collar && PET_COLLARS[p.collar];
-      if (collar) {
-        const left = -art.width / 2 + 4 * 2, top = -art.height + 2 + 10 * 2;
-        for (let c = 0; c < 6; c++) { g.fillStyle = collar[c % collar.length]; g.fillRect(left + c * 2, top, 2, 2); }
-        if (p.collar === "bell") { g.fillStyle = "#1b1530"; g.fillRect(-2, top + 1, 4, 4); g.fillStyle = "#ffd93b"; g.fillRect(-1, top + 2, 2, 2); }
-      }
-      const hat = p.hat && WEAR_SPRITES[p.hat];
-      if (hat) g.drawImage(hat, -hat.width, -art.height + 2 + 5 * 2 - hat.height * 2, hat.width * 2, hat.height * 2);
-      for (const key of p.dress || []) {
-        const d = PET_DRESS[key];
-        if (hat && key === "crown") continue;     // a hat on top hides the tiny crown
-        if (d) g.drawImage(d.sprite, 0, 0, d.sprite.width, d.sprite.height, -art.width / 2 + d.at[0] * 2, -art.height + 2 + d.at[1] * 2, d.sprite.width * 2, d.sprite.height * 2);
-      }
+      g.save(); g.translate(x, base - Math.round(hop)); g.scale((facing ? -1 : 1) * size, (sleepy ? .88 : 1) * size);
+      petBody(g, p, now, calm);
       g.restore();
       if (p.shiny && !calm && Math.random() < .07)
         sparks.push({x: x - 13 + Math.random() * 26, y: base - 2 - Math.random() * 30, vy: -.12, vx: 0, colour: Math.random() < .5 ? "#ffd93b" : "#fff2a6", w: 2, h: 2, life: 650});
@@ -1174,13 +1201,13 @@ const PalStage = (() => {
     let homePets = [], homePetKey = "";
     function syncHomePets() {
       const h = state.home, list = (h && h.pets) || [];
-      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room + (p.dress || []).join("") + (p.hat || "") + (p.shiny ? "*" : "") + (p.collar || "")).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
+      const key = h ? h.name + "|" + list.map(p => p.kind + p.name + p.room + (p.dress || []).join("") + (p.hat || "") + (p.shiny ? "*" : "") + (p.collar || "") + (p.stage || 0)).join(",") + "|" + h.rooms.map(r => r.at).join(";") : "";
       if (key === homePetKey) return;
       homePetKey = key;
       homePets = list.map((p, i) => {
         const room = h.rooms[p.room] || h.rooms[0], left = (room ? PalHang.slotOf(room) : 0) * W;
         const x = left + 70 + (i * 97) % 190, y = .25 + (i * .37) % .65;
-        return {homePet: true, kind: p.kind, name: p.name, dress: p.dress || [], hat: p.hat || null, shiny: !!p.shiny, collar: p.collar || null, left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
+        return {homePet: true, kind: p.kind, name: p.name, dress: p.dress || [], hat: p.hat || null, shiny: !!p.shiny, collar: p.collar || null, stage: p.stage || 0, left, x, y, tx: x, ty: y, flip: i % 2 === 1, walking: false,
                 hopAt: performance.now() + 2000 + i * 900, hopFrom: 0, loveUntil: 0, seed: i * 3, wanderAt: 0};
       });
     }
@@ -1278,21 +1305,31 @@ const PalStage = (() => {
       setMove(a, "wave", now);
     }
     // ---- 🛹 What a pal rides. Games, sitting down and reading come first: the ride waits. ----
+    const petZoom = p => (state.game && state.game.kind === "petrace" && state.game.phase === "playing" ? 2 : PET_ZOOM[p.stage || 0] * (crowded ? .75 : 1));
+    // 🐾 A grown-up pet can be ridden. It goes under its pal, so it isn't drawn walking behind as well.
+    const PET_RIDES = [{}, {}].map((_, i) => ({pet: true, sit: true, w: 14, h: 16, seat: [7, 6], hover: i ? 6 : 0, trail: i ? PET_GLOW : null}));
     const rideOf = m => {
+      if (m.pet && m.pet.ride && !m.playing && !m.rest && !m.prop && m.move !== "nap") return PET_RIDES[m.pet.stage >= LEGEND ? 1 : 0];
       const key = (m.tryOn && performance.now() < m.tryOn.until && m.tryOn.slot === "ride" ? m.tryOn.key : m.wear && m.wear.ride);
       return key && MORE.RIDES[key] && !m.playing && !m.rest && !m.prop && m.move !== "nap" ? MORE.RIDES[key] : null;
     };
     const rideKey = m => m.tryOn && performance.now() < m.tryOn.until && m.tryOn.slot === "ride" ? m.tryOn.key : m.wear.ride;
     // How big a square of a ride is: a bit finer than a hat's.
-    const rideZoom = m => Math.max(1, Math.round(m.pup.scale * m.size / 16)) > 2 ? 2 : 1.5;
+    const rideZoom = m => m.pet && rideOf(m) && rideOf(m).pet ? petZoom(m.pet) : Math.max(1, Math.round(m.pup.scale * m.size / 16)) > 2 ? 2 : 1.5;
     /** How high a ride lifts its pal's feet off the ground. */
     function rideLift(m, r, now) {
       const going = m.move === "walk", z = rideZoom(m);
       const bob = calm ? 0 : r.bounce ? Math.abs(Math.sin(now / 170)) * r.bounce * (going ? 1 : .25) : r.hover ? Math.sin(now / 420 + m.seat) * 2 : going && r.sit ? Math.abs(Math.sin(now / 110)) * 2 : 0;
       return {bob, lift: (r.h - r.seat[1]) * z + (r.hover || 0) + bob};
     }
-    function drawRide(m, r, base, now) {
+    function drawRide(m, r, base, now, part) {
       const z = rideZoom(m), going = m.move === "walk", fly = r.hover > 5;
+      if (r.pet) {
+        g.save(); g.translate(Math.round(m.x), Math.round(base)); g.scale((m.flip ? -1 : 1) * z / 2, z / 2);
+        petBody(g, m.pet, now, calm, part);
+        g.restore();
+        return;
+      }
       const frame = r.frames && !calm && (going || fly) ? Math.floor(now / (going ? 130 : 260)) % r.frames : 0;
       const img = MORE.ride(rideKey(m), frame), w = Math.round(img.width * z), h = Math.round(img.height * z);
       g.save();
@@ -1455,14 +1492,15 @@ const PalStage = (() => {
           continue;
         }
         if (m.placed) { inDepth(m, m.pup.scale, () => paintThing(m, now, t)); continue; }
-        if (m.homePet) { inDepth(m, 2, () => paintPet(m, now)); continue; }
+        if (m.homePet) { inDepth(m, petZoom(m), () => paintPet(m, now)); continue; }
         if (m.boltLost) { inDepth(m, 2, () => paintBolt(m, now)); continue; }
         if (m.boltOf) { const o = m.boltOf; if (!o.playing && !o.concealed && !o.tucked && !o.prop && !o.hidden) inDepth(m, 2, () => paintBolt(m, now)); continue; }
         if (m.petOf) {
           // Pets sit out games, except one: 👗 the pet walks the runway with its pal.
           const o = m.petOf, g = state.game, runway = !!(g && (g.kind === "fashion" && g.phase === "runway" && g.walker === o.seat
                                                               || g.kind === "petrace" && g.joined.includes(o.seat)));
-          if ((!o.playing || runway) && !o.concealed && !o.prop && !o.hidden) inDepth(m, 2, () => paintPet(m, now));
+          if (!runway && rideOf(o) && rideOf(o).pet) { m.x = m.tx = o.x; m.y = m.ty = o.y; continue; }
+          if ((!o.playing || runway) && !o.concealed && !o.prop && !o.hidden) inDepth(m, petZoom(m), () => paintPet(m, now));
           continue;
         }
         if (m.buddy) { if (!m.host.playing && !m.host.concealed && !m.host.prop) inDepth(m, m.pup.scale, () => paintBuddy(m, now, t)); continue; }
@@ -1506,10 +1544,10 @@ const PalStage = (() => {
           g.strokeStyle = ring; g.lineWidth = 2.4; g.stroke();
           g.restore();
         }
-        if (ridden && ridden.under) drawRide(m, ridden, rideBase, now);
+        if (ridden && (ridden.under || ridden.pet)) drawRide(m, ridden, rideBase, now, "back");
         if (Math.abs(squeeze) > .4) drawBack(m, roomBase(m) - hop, now);
         m.pup.draw(g, frame, pose, m.x, roomBase(m) - hop, {flip: m.flip, squeeze});
-        if (ridden && !ridden.under) drawRide(m, ridden, rideBase, now);
+        if (ridden && !ridden.under) drawRide(m, ridden, rideBase, now, "front");
         if (Math.abs(squeeze) > .4) drawWear(m, roomBase(m) - hop);
         if (Math.abs(squeeze) > .4) { drawHold(m, roomBase(m) - hop, rig, now); drawEat(m, roomBase(m) - hop, rig, now); }
         if (m.crown) drawBirthdayHat(m, roomBase(m) - hop);
@@ -1788,6 +1826,16 @@ const PalStage = (() => {
         if (m.pet && was) { m.pet.x = was.x; m.pet.y = was.y; m.pet.flip = was.flip; }
         if (m.pet) pop(m.pet.x, roomBase(m.pet) - 14, ["#ffd93b", "#ffffff", "#ff8fc7"], 12);
         if (sound) SFX.play("pop");
+      } else if (e.kind === "petgrow" && m) {        // 🍓 it ate a grow berry
+        const was = m.pet;
+        m.pet = petOf(m, e.pet);
+        if (!m.pet) return;
+        if (was) { m.pet.x = was.x; m.pet.y = was.y; m.pet.flip = was.flip; }
+        m.pet.hopFrom = now; m.pet.loveUntil = now + 1400;
+        if (e.grew) m.pet.grewAt = now;
+        pop(m.pet.x, roomBase(m.pet) - 20, e.grew ? PET_GLOW : ["#ff5f7a", "#ff9fb4", "#62c97a"], e.grew ? 40 : 12);
+        floatUp(e.grew ? `🍓 ${m.pet.name} grew! ${e.word}!` : "🍓 Yum!", m.pet.x, roomBase(m.pet) - 22 * petZoom(m.pet), e.grew ? "combo" : "");
+        if (sound) SFX.play(e.grew ? "levelup" : PET_VOICE[m.pet.kind] || "pop");
       } else if (e.kind === "bolt" && m) {
         const was = m.bolt;
         m.bolt = boltOf(m, e.bolt);
@@ -2491,7 +2539,7 @@ const PalStage = (() => {
     return stop;
   }
 
-  return {create, puppet, livePose, follow, sceneArt, wearPicture, madePicture, madePal, petPicture, PET_ART, groundOf, depthAt, scaleAt, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP,
+  return {create, puppet, livePose, follow, sceneArt, wearPicture, madePicture, madePal, petPicture, petBody, PET_ZOOM, petSize: stage => PET_ZOOM[stage || 0], PET_ART, groundOf, depthAt, scaleAt, HEART, PROPS, SFX, W, H, GROUND_TOP, GROUND_DEEP,
           get calm() { return calm; },
           set calm(on) { calm = on; try { localStorage.setItem("pixelCalm", on ? "1" : "0"); } catch (_) {} }};
 })();

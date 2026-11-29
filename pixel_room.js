@@ -1264,7 +1264,7 @@ async function openPipQuest() {
     prize.push(`🪙 up to ${(S.pay ? S.pay[0] + 3 * S.pay[1] : 50) + mem}`);
     const magic = questPrize(next.key);
     if (magic) prize.unshift(magic);
-    if (S.park && S.park.next) prize.push(`🧱 a brick for the ${S.park.rides[S.park.next].name}`);
+    if (S.park && S.park.next) prize.push(`🧱 a brick for the ${S.park.name}`);
     if (giftLeft) prize.push("🎁 a gift box");
     prize.push(`🎮 games pay +${more} more today`);
     if (own.length) prize.push(`🧠 ${own.length} line${own.length === 1 ? "" : "s"} to type yourself`);

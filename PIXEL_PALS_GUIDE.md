@@ -4,24 +4,26 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
-## New: 🪄 Magic, 🏷️ titles and the 🎡 Fun Park (Nov 24)
+## New: 🪄 Magic, 🏷️ titles, 🍓 growing pets and the 🎡 Fun Park (Nov 24)
 
-All three are won only by coding. Nothing here can be bought.
+All of it is won only by coding. Nothing here can be bought.
 
 | What | How students win it | What they get |
 |---|---|---|
 | 🪄 **Magic** | Finish every mission in a chapter (19 tricks, one for each chapter) | A trick their pal does in the Hang out, from 👋 **Do**. Everyone near them sees it: Giant, Copycats, Tornado, Dragon and more |
 | ⭐ **SUPER magic** | Get every 💎 in that chapter (3 stars, Your turn and Fix it) | The same trick, bigger and longer |
 | 🏷️ **Titles** | Come with each chapter's magic. Finishing every mission wins **Grand Master** | Worn under the name tag. Picked in 🧢 **Me** |
-| 🎡 **Fun Park** | The whole class builds it. Every mission, Your turn and Fix it adds a 🧱 brick | Carousel (15 bricks), Ferris wheel (30), Drop tower (45), Roller coaster (60), Fireworks (75). Pals ride them together |
+| 🎡 **Fun Park** | The whole class builds it. Every mission, Your turn and Fix it adds a 🧱 brick | Carousel (15 bricks), Ferris wheel (30), Drop tower (45), Roller coaster (60), Fireworks (75). Pals ride them together. After that, each ride turns to gold (60 bricks each) |
+| 🍓 **Grow berries** | Every mission, Your turn and Fix it gives the student 1 berry | Fed to a pet, berries grow it up: Kid (2 berries in all), Big (5), **Giant** (9: their pal can ride it), **Legend** (14: a glow and wings) |
 
 - **Where students see it:** the 💻 **Missions** list shows each chapter's treasure. The box under the stage says what comes next, with 👀 **See it**. The win card counts down to it.
 - **The last mission of a chapter** gives a treasure chest to tap open.
 - **Students who already finished chapters** have that magic now. A card tells them once.
 - **The park:** it is in 🏞️ Go to. Rides start see-through and fill in brick by brick. The board by the entrance says how many bricks are left and who helped. Hidden names are never listed.
 - **The projector** shows the bricks on the top row, and a banner when a ride opens.
-- **How long it takes:** the class did about 45 missions, Your turns and Fix its in each of its last lessons. The first ride should open in the first lesson, and all five in about five lessons.
-- **Calm it down:** 🪄 **Magic in the Hang out** on the teacher page turns tricks off. Each trick also needs a rest of 5 seconds after it ends, a sleepy pal (🔋) can't do magic or ride, and 🌿 Calm slows the rides and softens the tricks.
+- **How long it takes:** the class did about 45 missions, Your turns and Fix its in each of its last lessons. The first ride should open in the first lesson, and all five in about five lessons. The gold rides last about seven more.
+- **Feeding a pet:** from the win card, the box under the stage in Code, or 🐾 Pets in the Hang out. It works from Code even when the Hang out is closed. Students have berries for all the coding they already did. A student with no pet yet keeps the berries. 🐾 Pets has the **Ride** button once a pet is a Giant.
+- **Calm it down:** 🪄 **Magic and rides in the Hang out** on the teacher page turns tricks and the Fun Park rides off, and everyone on a ride gets off. Each trick also needs a rest of 5 seconds after it ends, a sleepy pal (🔋) can't do magic or ride, and 🌿 Calm slows the rides and softens the tricks.
 
 ## New: 🤖 Bolt, 🤝 secret handshakes, 🪨 the cave door and 🔔 doorbells (Nov 23)
 

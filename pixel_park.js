@@ -6,13 +6,25 @@
 const PalPark = (() => {
   const W = 320, GROUND = 104;
   const ease = u => u * u * (3 - 2 * u);
-  const box = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  function oval(g, x, y, rx, ry, c) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }
+  // 🌟 While a gold ride is painted, every colour but the dark lines and the seats turns to gold, as light as it was.
+  let golden = false, goldSet = [];
+  const GOLDS = ["#7a5212", "#b07a1c", "#dfa52e", "#ffcf45", "#ffe58a", "#fffae0"], asGold = new Map();
+  function ink(c) {
+    if (!golden || c.startsWith("#1b1530") || c.startsWith("#27324f") || HUES.includes(c)) return c;
+    if (!asGold.has(c)) {
+      const [r, gr, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+      asGold.set(c, GOLDS[Math.min(5, Math.floor((r * .3 + gr * .59 + b * .11) / 43))] + c.slice(7));
+    }
+    return asGold.get(c);
+  }
+  const inGold = (key, draw) => { golden = goldSet.includes(key); try { draw(); } finally { golden = false; } };
+  const box = (g, x, y, w, h, c) => { g.fillStyle = ink(c); g.fillRect(x, y, w, h); };
+  function oval(g, x, y, rx, ry, c) { g.fillStyle = ink(c); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }
   function line(g, pts, c, w = 1) {
-    g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = "round";
+    g.strokeStyle = ink(c); g.lineWidth = w; g.lineCap = g.lineJoin = "round";
     g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
   }
-  function shape(g, pts, c) { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }
+  function shape(g, pts, c) { g.fillStyle = ink(c); g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }
   const HUES = ["#ff5f7a", "#ffb03a", "#ffe14a", "#4fd08a", "#4aa8f0", "#a06ff0", "#ff7fc8", "#4fd8d0"];
   const calm = () => typeof PalStage !== "undefined" && PalStage.calm;
   const clock = () => Date.now() / 1000 * (calm() ? .5 : 1);
@@ -49,9 +61,9 @@ const PalPark = (() => {
     return TRACK.pts[lo];
   }
   // The track doesn't move, so it's painted once.
-  let trackArt = null;
+  const trackArt = {};
   function trackPicture() {
-    if (trackArt) return trackArt;
+    if (trackArt[golden]) return trackArt[golden];
     const cv = document.createElement("canvas"), k = 2;
     cv.width = W * k; cv.height = 112 * k;
     const g = cv.getContext("2d");
@@ -69,7 +81,7 @@ const PalPark = (() => {
     box(g, 22, 98, 40, 7, "#7a5fd0"); box(g, 22, 98, 40, 2, "#a08af0");
     for (const x of [24, 58]) box(g, x, 82, 2, 16, "#5a4a94");
     shape(g, [[18, 84], [42, 72], [66, 84]], "#ffd93b"); shape(g, [[18, 84], [66, 84], [63, 87], [21, 87]], "#e0a82e");
-    return trackArt = cv;
+    return trackArt[golden] = cv;
   }
   const CARS = 8;
   const carAt = i => onTrack(clock() - (i % 4) * .2 - (i > 3 ? TRACK.all / 2 : 0));      // two trains of four, half a lap apart
@@ -113,7 +125,7 @@ const PalPark = (() => {
       under(g) {
         const turn = wheelTurn(), {x, y, r} = WHEEL;
         line(g, [[x - 22, 105], [x, y], [x + 22, 105]], "#5a6fa8", 3.4); line(g, [[x - 22, 105], [x, y], [x + 22, 105]], "#8ea6e0", 1.4);
-        for (const [rad, c, w] of [[r + 2, "#5a6fa8", 2.6], [r + 2, "#b9cdf8", 1.2], [r - 5, "#8ea6e0", 1]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, rad, 0, 7); g.stroke(); }
+        for (const [rad, c, w] of [[r + 2, "#5a6fa8", 2.6], [r + 2, "#b9cdf8", 1.2], [r - 5, "#8ea6e0", 1]]) { g.strokeStyle = ink(c); g.lineWidth = w; g.beginPath(); g.arc(x, y, rad, 0, 7); g.stroke(); }
         for (let i = 0; i < 8; i++) {
           const a = turn + i * Math.PI / 4, b = a + Math.PI / 8;
           line(g, [[x, y], [x + Math.sin(a) * (r + 2), y - Math.cos(a) * (r + 2)]], "#b9cdf8", 1);
@@ -201,12 +213,12 @@ const PalPark = (() => {
   /** What's behind the pals: the rides that are open, and the next one going up brick by brick. */
   function live(g, park) {
     if (!park) return;
+    goldSet = park.gold || [];
     for (const key of ORDER) {
       const r = RIDES[key];
       if (park.open.includes(key)) {
-        r.under(g);
-        for (let i = 0; i < SEATS[key]; i++) r.over(g, i);
-        if (r.roof) r.roof(g);
+        inGold(key, () => whole(g, key));
+        if (goldSet.includes(key)) glitter(g, key);
       } else if (park.next === key) {
         const line = r.bottom - (r.bottom - r.top) * park.have / park.need;
         g.save(); g.globalAlpha = .22; whole(g, key); g.restore();
@@ -214,6 +226,17 @@ const PalPark = (() => {
         const ride = park.rides[key], x = key === "coaster" ? 150 : ride.x;
         site(g, x, key === "fireworks" ? 160 : key === "carousel" ? 126 : 112, park.have / park.need);
       }
+    }
+  }
+  /** Little twinkles all over a gold ride. */
+  function glitter(g, key) {
+    const [l, t, w, h] = AREA[key], now = clock();
+    for (let i = 0; i < 7; i++) {
+      const beat = (now * .7 + i * .37) % 1, n = Math.floor(now * .7 + i * .37) * 7 + i * 13, size = Math.sin(beat * Math.PI) * 3.2;
+      let [x, y] = [l + n * 37 % w, t + n * 53 % h];
+      if (key === "coaster") [x, y] = TRACK.pts[n * 97 % TRACK.pts.length];
+      if (size < .6) continue;
+      g.fillStyle = "#ffffff"; g.fillRect(x - size, y - .5, size * 2, 1); g.fillRect(x - .5, y - size, 1, size * 2);
     }
   }
   function cone(g, x, y) { shape(g, [[x - 4, y], [x, y - 10], [x + 4, y]], "#ff8f3f"); box(g, x - 2.6, y - 5, 5.2, 2, "#ffffff"); box(g, x - 5, y - 1, 10, 1.6, "#c9602a"); }
@@ -228,10 +251,12 @@ const PalPark = (() => {
     return y < 100 && y > 20 && TRACK.pts.some(p => Math.abs(p[0] - x) < 6 && Math.abs(p[1] - y) < 8) ? "coaster" : null;
   }
   /** One ride on its own, for a card. */
-  function picture(g, key, w, h) {
+  function picture(g, key, w, h, gold) {
     const [l, t, aw, ah] = key === "coaster" ? [84, 20, 150, 90] : AREA[key], k = Math.min(w / (aw + 8), h / (ah + 8));
     g.save(); g.translate(w / 2, h / 2); g.scale(k, k); g.translate(-(l + aw / 2), -(t + ah / 2));
+    golden = !!gold;
     whole(g, key);
+    golden = false;
     g.restore();
   }
   /** The sign over each ride: [x, words, top]. */
@@ -239,10 +264,10 @@ const PalPark = (() => {
     const spot = {coaster: [150, 8], wheel: [78, 108], carousel: [176, 126], tower: [262, 108], fireworks: [226, 157]};
     return Object.keys(park.rides).filter(k => park.open.includes(k) || k === park.next).map(k => {
       const r = park.rides[k], building = k === park.next;
-      return [spot[k][0], building ? `🧱 ${r.name}: ${park.have} of ${park.need}` : `${r.icon} ${r.name}`, spot[k][1]];
+      return [spot[k][0], building ? `🧱 ${park.name}: ${park.have} of ${park.need}` : `${r.icon} ${(park.gold || []).includes(k) ? "Gold " : ""}${r.name}`, spot[k][1]];
     });
   }
-  return {seat, seats: SEATS, live, at, picture, signs, THRILL, over: (g, key, i) => RIDES[key].over && RIDES[key].over(g, i), roof: (g, key) => RIDES[key].roof && RIDES[key].roof(g), W};
+  return {seat, seats: SEATS, live, at, picture, signs, THRILL, over: (g, key, i) => RIDES[key].over && inGold(key, () => RIDES[key].over(g, i)), roof: (g, key) => RIDES[key].roof && RIDES[key].roof(g), W};
 })();
 
 if (typeof module !== "undefined") module.exports = PalPark;

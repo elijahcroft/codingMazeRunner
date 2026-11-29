@@ -114,6 +114,11 @@ const Quest = (() => {
     if (pick("quest-open")) { const b = e.target.closest("[data-quest-open]"); opened(b.dataset.questOpen, !!b.dataset.super); return; }
     if (pick("quest-super")) { const key = pick("quest-super"), cv = sheet.querySelector(".quest-show"), fresh = cv.cloneNode(); cv.replaceWith(fresh); show(fresh, key, true); e.target.closest("button").remove(); PalStage.SFX.play("chime"); return; }
     if (pick("quest-title")) { const key = pick("quest-title"); close(); await wearTitle(key); return; }
+    if (pick("quest-feed")) { feed(+pick("quest-feed")); return; }
+    if (pick("quest-other")) {
+      const pets = S.hang.pets;
+      for (let k = 1; k <= pets.length; k++) { const j = (feedAt + k) % pets.length; if (!grownUp(pets[j])) { PalStage.SFX.play("click"); feedCard(j); return; } }
+    }
     if (pick("quest-hang")) { close(); document.querySelector('[data-view="hang"]').click(); goPane(); return; }
     if (pick("quest-code")) { close(); goCode(); return; }
     if (pick("mission")) { sheet.remove(); closeSheets(); return; }        // the page opens the mission
@@ -122,9 +127,102 @@ const Quest = (() => {
   addEventListener("keydown", e => { if (e.key === "Escape" && sheet.isConnected && !sheet.querySelector(".quest-chest")) sheet.remove(); });
   document.addEventListener("click", e => { const b = e.target.closest("[data-magic]"); if (b && S && S.magic) preview(b.dataset.magic); });
 
+  // ---- 🍓 Grow berries: every mission, Your turn and Fix it is one, and they grow a pet up ---------------
+  const steps = () => S.hang.grow, full = () => steps()[steps().length - 1][0];
+  const stageOf = pet => steps().filter(([need]) => (pet.grown || 0) >= need).length - 1;
+  const grownUp = pet => (pet.grown || 0) >= full();
+  /** The pet to feed: the one that's out, or else the first that can still grow. -1 for none. */
+  function hungry() {
+    const pets = S.hang.pets || [], out = S.hang.pet_out;
+    return pets[out] && !grownUp(pets[out]) ? out : pets.findIndex(p => !grownUp(p));
+  }
+  const berries = n => `${n} grow berr${n === 1 ? "y" : "ies"}`;
+  /** What a pet is now, and how many berries it wants to grow again. */
+  function growWords(pet) {
+    const at = stageOf(pet), next = steps()[at + 1];
+    if (!next) return `<b>${esc(steps()[at][1])}</b>, all grown up!`;
+    return `<b>${esc(next[1])}</b> in ${next[0] - (pet.grown || 0)} 🍓 ${pips((pet.grown || 0) - steps()[at][0], next[0] - steps()[at][0])}<small>${esc(next[1])} = ${esc(next[2])}!</small>`;
+  }
+  function growHtml(pet, i) {
+    const n = S.hang.berries || 0;
+    return `<div class="pet-love pet-grow"><b>🍓 ${esc(pet.name)} is a ${esc(steps()[stageOf(pet)][1])}</b><p class="grow-words">${growWords(pet)}</p>` +
+      (grownUp(pet) ? "" : n ? `<button class="btn main" data-pet-feed="${i}">🍓 Feed ${esc(pet.name)}: you have ${n}</button>` : `<small>Every mission, Your turn and Fix it gives you 1 🍓.</small>`) +
+      (stageOf(pet) >= 3 && i === S.hang.pet_out ? `<button class="btn" data-pet-ride="1">${S.hang.riding ? "👇 Get off" : `🐾 Ride ${esc(pet.name)}`}</button>` : "") + `</div>`;
+  }
+  let feedAt = 0, fedAt = 0, grewAt = 0, held = null;       // held: the old size, until the berry is eaten
+  function feedCard(i, grew = null) {
+    const pet = (S.hang.pets || [])[i];
+    if (!pet) return;
+    const n = S.hang.berries || 0, at = stageOf(pet), others = S.hang.pets.filter(p => !grownUp(p)).length, can = n && !grownUp(pet);
+    const top = grew ? `🎉 ${esc(pet.name)} grew! 🎉` : `🍓 Feed ${esc(pet.name)}`;
+    const say = grew ? `${esc(pet.name)} is a <b>${esc(steps()[at][1])}</b> now: ${esc(steps()[at][2])}!` : `${esc(pet.name)} is a <b>${esc(steps()[at][1])}</b>.`;
+    feedAt = i;
+    put("Feed your pet", `${grew ? `<div class="joy-rays" aria-hidden="true"></div>` : ""}<div class="joy-card quest-card"><p class="joy-word small">${top}</p>
+      <canvas class="quest-show" aria-label="${esc(pet.name)}"></canvas><p class="joy-say">${say}</p>
+      <p class="quest-how">${grew && at === 3 ? "To ride it, go to the Hang out and press <b>🐾 Pets</b>. " : ""}${growWords(pet)}</p>
+      <div class="joy-do">${can ? `<button class="btn main" data-quest-feed="${i}">🍓 Feed (${n} left)</button>` : ""}
+      ${others > (grownUp(pet) ? 0 : 1) && n ? `<button class="btn" data-quest-other="1">🐾 Other pet</button>` : ""}
+      <button class="btn${can ? "" : " main"}" data-quest-close="1">${can ? "Later" : n ? "Yay!" : "Code for more 🍓"}</button></div></div>`);
+    showPet(sheet.querySelector(".quest-show"), i);
+  }
+  function showPet(cv, i) {
+    const W = 320, H = 176, g = cv.getContext("2d");
+    cv.width = W * 2; cv.height = H * 2;
+    const frame = now => {
+      const pet = S.hang.pets[i];
+      if (!cv.isConnected || !pet) return;
+      requestAnimationFrame(frame);
+      g.setTransform(2, 0, 0, 2, 0, 0);
+      g.imageSmoothingEnabled = false;
+      const sky = g.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#8fd3f4"); sky.addColorStop(.72, "#d8f3ff"); sky.addColorStop(.73, "#8fd18a"); sky.addColorStop(1, "#6fb56c");
+      g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      const calm = PalStage.calm, fed = now - fedAt, grew = now - grewAt, chew = fed > 420 && fed < 1300 && !calm, at = held === null ? stageOf(pet) : held, z = PalStage.petSize(at) * 1.6;
+      const stretch = grew < 1000 && !calm ? 1 + Math.sin(grew / 1000 * Math.PI * 4) * .2 * (1 - grew / 1000) : 1;
+      const base = H - 22 - (fed > 1300 && fed < 1900 && !calm ? Math.abs(Math.sin((fed - 1300) / 600 * Math.PI * 2)) * 12 : 0), tall = 16 * z;
+      g.fillStyle = "#1b153033"; g.beginPath(); g.ellipse(W / 2, H - 21, 8 * z * .6, 4, 0, 0, 7); g.fill();
+      g.save(); g.translate(W / 2, base); g.scale(z / 2 * stretch, z / 2 * (chew ? 1 - Math.abs(Math.sin(fed / 90)) * .08 : 1) * (2 - stretch));
+      PalStage.petBody(g, Object.assign({}, pet, {stage: at, dress: petDress(pet)}), now, calm);
+      g.restore();
+      if (fed < 420) {                 // the berry on its way to its mouth
+        const u = fed / 420, x = W / 2 + (1 - u) * 90, y = base - tall * .42 - Math.sin(u * Math.PI) * 40 + (1 - u) * 20;
+        g.fillStyle = "#000"; g.font = `${24 - u * 8}px sans-serif`; g.textAlign = "center"; g.fillText("🍓", x, y);
+      }
+    };
+    requestAnimationFrame(frame);
+  }
+  const petDress = pet => (S.hang.pet_steps || []).filter(([need]) => (pet.love || 0) >= need).map(([, key]) => key);
+  let feeding = false;
+  async function feed(i) {
+    if (feeding) return;
+    feeding = true;
+    const out = await post("/pixel/room/do", {id: me, what: "pet", do: "feed", pet: i}).catch(() => null);
+    feeding = false;
+    if (!out || !out.ok) return;
+    const was = stageOf(S.hang.pets[i]);
+    petTake(out);
+    fedAt = performance.now();
+    PalStage.SFX.play("pop");
+    const still = PalStage.calm ? 0 : 900;
+    if (out.grew) held = was;
+    if (out.grew) setTimeout(() => { held = null; grewAt = performance.now(); PalStage.SFX.play("levelup"); Joy.party(out.stage > 2 ? 180 : 90); if (sheet.isConnected) feedCard(i, true); }, still);
+    if (out.grew) sheet.querySelectorAll(".joy-do .btn").forEach(b => { b.disabled = true; });
+    else feedCard(i);
+    if (stopRoom && roomPane === "pets") buildRoomButtons();
+    if (!$("verdict").className.includes("good") && $("verdict").querySelector(".next-prize")) verdict("");
+  }
+  /** One line for the win card: the berry this run won. */
+  function berryWin(r) {
+    if (r.berries === undefined || !r.bricks) return "";
+    const i = hungry(), pet = (S.hang.pets || [])[i];
+    return `<p class="win-quest">🍓 +${r.bricks} grow berr${r.bricks === 1 ? "y" : "ies"}${pet ? ` <button class="btn small" data-feed="${i}">Feed ${esc(pet.name)}</button>` : " for your first pet"}</p>`;
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-feed]"); if (b && S) { PalStage.SFX.play("click"); feedCard(+b.dataset.feed); } });
+
   // ---- After a mission run --------------------------------------------------------------------------
   function won(r) {
     if (r.park) S.park = r.park;
+    if (r.berries !== undefined) S.hang.berries = r.berries;
     if (r.spell) waiting.push({key: r.spell.key, super: r.spell.super});
   }
   /** Two short lines for the win card: how far the chapter's treasure is, and the brick. */
@@ -132,17 +230,21 @@ const Quest = (() => {
     const c = chapters().find(x => x.levels.some(l => l.key === mode)), s = c && spell(c.key);
     const prize = !c ? "" : r.spell ? `<p class="win-quest got">🎉 ${r.egg ? "And treasure" : "Chapter finished! Treasure"} is waiting!</p>`
       : c.left ? `<p class="win-quest">${s.icon} ${esc(s.name)} magic: <b>${more(c.left)}</b> ${pips(c.done, c.all)}</p>` : "";
-    return prize + brickLine(r);
+    return mode === "m1" ? prize : prize + brickLine(r);       // My Move has all its names to fit in
   }
-  function brickLine(r) {
+  function brickLine(r) { return brickWords(r) + berryWin(r); }
+  function brickWords(r) {
     if (!r.bricks || !r.park) return "";
-    const p = r.park, ride = r.ride && p.rides[r.ride];
-    if (ride) return `<p class="win-quest got">${ride.icon} Your brick finished the <b>${esc(ride.name)}</b>! The class can ride it now!</p>`;
-    return p.next ? `<p class="win-quest">🧱 +${r.bricks} for the class ${p.rides[p.next].icon} ${esc(p.rides[p.next].name)}: <b>${p.have} of ${p.need}</b></p>` : "";
+    const p = r.park, gold = r.ride && r.ride.startsWith("gold:"), ride = r.ride && p.rides[r.ride.replace("gold:", "")];
+    if (ride) return `<p class="win-quest got">${ride.icon} Your brick finished the <b>${gold ? "Gold " : ""}${esc(ride.name)}</b>! ${gold ? "Go and see it shine!" : "The class can ride it now!"}</p>`;
+    return p.next ? `<p class="win-quest">🧱 +${r.bricks} for the class ${p.rides[p.next].icon} ${esc(p.name)}: <b>${p.have} of ${p.need}</b></p>` : "";
   }
   // ---- The box under the stage while they code: the next treasure --------------------------------------
   function idle() {
     if (!S || !S.magic || !view || view.free) return "";
+    const i = hungry(), pet = (S.hang.pets || [])[i], n = S.hang.berries || 0;
+    if (pet && n) return `<div class="next-prize"><canvas class="next-icon" data-petpic="${esc(pet.kind)}"></canvas><p><b>🍓 You have ${berries(n)}!</b>
+      <small>Feed ${esc(pet.name)} to help it grow up.</small></p><button class="btn main" data-feed="${i}">🍓 Feed it</button></div>`;
     const c = target(mode);
     if (!c) return "";
     const s = spell(c.key), sup = !c.left;
@@ -159,7 +261,7 @@ const Quest = (() => {
   function mapTop() {
     const won = Object.keys(S.magic.won).length, all = S.chapters.length, c = target(), p = S.park;
     return `<div class="quest-top"><p><b>🪄 Magic won: ${won} of ${all}</b><i class="goal-bar"><i style="width:${won / all * 100}%"></i></i><small>Finish a chapter to open its ${chestPic()} treasure.</small></p>` +
-      (p && p.next ? `<p><b>${p.rides[p.next].icon} Our class builds: ${esc(p.rides[p.next].name)}</b><i class="goal-bar"><i style="width:${p.have / p.need * 100}%"></i></i><small>🧱 ${p.have} of ${p.need}. Every mission is a brick!</small></p>` : "") + `</div>`;
+      (p && p.next ? `<p><b>${p.rides[p.next].icon} Our class builds: ${esc(p.name)}</b><i class="goal-bar"><i style="width:${p.have / p.need * 100}%"></i></i><small>🧱 ${p.have} of ${p.need}. Every mission is a brick!</small></p>` : "") + `</div>`;
   }
   // ---- 👋 Do: the magic they have, and the next one to win ---------------------------------------------
   /** 🎉 Try it!: 👋 Do, with the magic at the top, as soon as the Hang out has opened. */
@@ -219,26 +321,26 @@ const Quest = (() => {
     S.park = view;
     if (roomStage) roomStage.state.park = view;
     const board = sheet.isConnected && sheet.querySelector(".park-list");
-    const now = JSON.stringify([view.open, view.have, view.by]);
+    const now = JSON.stringify([view.open, view.gold, view.have, view.by]);
     if (board && now !== boardSeen) { boardSeen = now; board.innerHTML = parkRows(); paintRides(); }
   }
   function parkRows() {
     const p = S.park;
     return Object.entries(p.rides).map(([key, r]) => {
-      const open = p.open.includes(key), now = p.next === key, by = p.by[key] || [];
+      const now = p.next === key, golden = p.open.includes(key) && (now || p.gold.includes(key)), open = p.open.includes(key) && !now, by = p.by[(golden ? "gold:" : "") + key] || [];
       const names = by.length ? `${open ? "Built by" : "Helping:"} ${by.slice(0, 6).map(esc).join(", ")}${by.length > 6 ? ` and ${by.length - 6} more` : ""}` : "";
-      return `<div class="park-ride${open ? " got" : now ? " now" : ""}"><canvas data-ride="${key}"></canvas><p><b>${r.icon} ${esc(r.name)}</b>` +
-        (open ? `<small>✔ Open! ${names}</small>` : now ? `<i class="goal-bar"><i style="width:${p.have / p.need * 100}%"></i></i><small>🧱 ${p.have} of ${p.need}. ${names}</small>` : `<small>🔒 🧱 ${r.bricks} bricks</small>`) + `</p></div>`;
+      return `<div class="park-ride${open ? " got" : now ? " now" : ""}"><canvas data-ride="${key}"></canvas><p><b>${r.icon} ${golden ? "Gold " : ""}${esc(r.name)}</b>` +
+        (open ? `<small>✔ ${golden ? "Gold!" : "Open!"} ${names}</small>` : now ? `<i class="goal-bar"><i style="width:${p.have / p.need * 100}%"></i></i><small>🧱 ${p.have} of ${p.need}. ${names}</small>` : `<small>🔒 🧱 ${r.bricks} bricks</small>`) + `</p></div>`;
     }).join("");
   }
   function paintRides() {
-    sheet.querySelectorAll("[data-ride]").forEach(cv => { cv.width = 192; cv.height = 144; PalPark.picture(cv.getContext("2d"), cv.dataset.ride, 192, 144); });
+    sheet.querySelectorAll("[data-ride]").forEach(cv => { cv.width = 192; cv.height = 144; PalPark.picture(cv.getContext("2d"), cv.dataset.ride, 192, 144, S.park.gold.includes(cv.dataset.ride)); });
   }
   function openPark() {
     const p = S.park, next = nextCoding();
     PalStage.SFX.play("pop");
     put("Our Fun Park", `<div class="joy-card quest-card park-card"><p class="joy-word small">🎡 Our Fun Park</p>
-      <p class="joy-say">${p.next ? "The class builds it with bricks." : "The class built it all! 🎉"} You added <b>🧱 ${p.mine || 0}</b>.</p>
+      <p class="joy-say">${p.next && p.open.length === Object.keys(p.rides).length ? "All built! Now we turn it to gold." : p.next ? "The class builds it with bricks." : "The class built it all! 🎉"} You added <b>🧱 ${p.mine || 0}</b>.</p>
       <div class="park-list">${parkRows()}</div><p class="quest-how">🧱 A brick for every mission, Your turn and Fix it.</p>
       <div class="joy-do">${next && !next.free && p.next ? `<button class="btn main" data-quest-code="1">💻 Code a brick</button>` : ""}<button class="btn" data-quest-close="1">Close</button></div></div>`, ".btn");
     paintRides();
@@ -251,8 +353,7 @@ const Quest = (() => {
     if (dx > 16 && dx < 64 && y > 112 && y < 152) { openPark(); return true; }
     const key = PalPark.at(dx, y, p);
     if (!key) return false;
-    if (key === p.next) { openPark(); return true; }
-    if (!p.open.includes(key)) return false;
+    if (!p.open.includes(key)) { if (key === p.next) openPark(); return key === p.next; }
     const mine = myMember();
     if (mine && mine.rest === "ride:" + key) { tipFor("👇 Click the ground to get off.", 3500); return true; }
     tap("ride", {key}).then(out => {
@@ -264,8 +365,11 @@ const Quest = (() => {
   // ---- What happens in the Hang out -----------------------------------------------------------------------
   const told = new Set();
   function event(e, you) {
-    if (e.kind === "parkopen") {
-      banner(`${e.icon} The ${esc(e.name)} is open!<small>The class built it with code. Go to 🎡 Fun Park!</small>`, 6000, true);
+    if (e.kind === "petgrow" && e.grew && e.seat !== you && (e.pet.stage || 0) >= 3) {
+      const who = roomStage && roomStage.state.room && roomStage.state.room.find(m => m.seat === e.seat), mine = myMember();
+      if (who && mine && Math.abs(who.x - mine.x) < PalStage.W / 2) tipFor(`🍓 ${e.pet.name} grew into a ${e.word}! Code to grow your pet.`, 5000);
+    } else if (e.kind === "parkopen") {
+      banner(`${e.icon} The ${esc(e.name)} is ${e.gold ? "shining" : "open"}!<small>The class built it with code. Go to 🎡 Fun Park!</small>`, 6000, true);
       PalStage.SFX.play("party");
       Joy.party(160);
     } else if (e.kind === "magicoff") {
@@ -283,5 +387,5 @@ const Quest = (() => {
   }
   /** The state just came: older students get their card once. */
   function sync() { if (S.magic && S.magic.hello && Object.keys(S.magic.won).length && !waiting.some(w => w.hello)) waiting.push({hello: true}); }
-  return {preview, won, winLines, brickLine, idle, treasure, mapTop, doHtml, titlesHtml, unlockHtml, openPark, park, parkClick, event, sync, target, spell, pending: () => waiting.length > 0 || sheet.isConnected};
+  return {preview, feedCard, feed, growHtml, won, winLines, brickLine, idle, treasure, mapTop, doHtml, titlesHtml, unlockHtml, openPark, park, parkClick, event, sync, target, spell, pending: () => waiting.length > 0 || sheet.isConnected};
 })();

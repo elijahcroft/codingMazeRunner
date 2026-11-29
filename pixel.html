@@ -1382,13 +1382,16 @@
   body.calm .lv-badge, body.calm .joy-rays, body.calm .joy-card, body.calm .joy-word span, body.calm .joy-pal, body.calm .joy-star, body.calm .joy-pop { animation: none; }
   /* ---- 🪄 Magic, 🗺️ the Missions map and the 🎡 Fun Park (pixel_quest.js) ---- */
   .pips { display: inline-flex; gap: 2px; vertical-align: middle; }
-  .pips i { font-style: normal; font-size: 14px; line-height: 1; color: #b5adc9; }
+  .pips i { font-style: normal; font-size: 14px; line-height: 1; color: #948ab0; }
   .pips i.on { color: #7a3fe4; }
   .next-prize { display: flex; align-items: center; gap: 10px; min-height: 72px; }
   .next-prize p { flex: 1; display: grid; gap: 2px; font-size: 17px; line-height: 1.2; }
   .next-prize small { font-size: 14px; font-weight: 700; color: #51466e; }
   .next-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border: 2px solid var(--ink); border-radius: 12px; background: #efe3ff; font-size: 28px; }
   .win-quest { margin: 0 0 6px; padding: 4px 10px; border-radius: 12px; background: #f0e8ff; font-size: 16px; font-weight: 800; text-align: center; color: #3b1f6b; }
+  .win-quest .btn.small { min-height: 34px; padding: 3px 12px; font-size: 15px; }
+  canvas.next-icon { padding: 2px; image-rendering: pixelated; background: #ffe6f1; object-fit: contain; }
+  .pet-grow { background: #ffece0; color: #6b2a12; } .pet-grow .grow-words { margin: 0; font-weight: 700; } .pet-grow .grow-words small, .quest-how small { display: block; } .pet-grow .btn { min-height: 44px; padding: 6px 10px; font-size: 16px; } .pet-grow .pips i.on, .quest-how .pips i.on { color: #e8294f; }
   .win-quest.got { background: linear-gradient(90deg, #fff0a8, #ffd0e6); font-size: 18px; }
   #verdict .win-quest { margin-top: 5px; }
   .quest-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 10px 0 4px; }
@@ -1744,6 +1747,7 @@
         <h2 id="hangNewsTitle">✨ New in Pixel Pals!</h2>
         <p class="news-sub">So many new things to work for! 🎉</p>
         <div class="news-row"><span class="news-emoji" aria-hidden="true">🪄</span><b>Magic: finish a chapter to win a trick</b><button data-news-go="magic">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🍓</span><b>Pets grow up! Code for berries to feed them</b><button data-news-go="pets">Show me</button></div>
         <div class="news-row"><span class="news-emoji" aria-hidden="true">🎡</span><b>Fun Park: our class builds it by coding</b><button data-news-go="park">Show me</button></div>
         <div class="news-row"><span class="news-emoji" aria-hidden="true">🛹</span><b>Rides and wings: go round on a dragon!</b><button data-news-go="ride">Show me</button></div>
         <div class="news-row"><span class="news-emoji" aria-hidden="true">🤖</span><b>Bolt the robot is lost! Find it and code it</b><button data-news-go="bolt">Show me</button></div>

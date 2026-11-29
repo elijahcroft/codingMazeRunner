@@ -369,7 +369,7 @@ function paintPark(park) {
   stage.state.park = park || null;
   if (!park) return;
   $("parkPill").hidden = !park.next;
-  if (park.next) $("parkPill").textContent = `${park.rides[park.next].icon} ${park.rides[park.next].name} 🧱 ${park.have} / ${park.need}`;
+  if (park.next) $("parkPill").textContent = `${park.rides[park.next].icon} ${park.name} 🧱 ${park.have} / ${park.need}`;
 }
 let people = [], homeName = "", homeRooms = [], homeData = null, watcher = null, game = null;
 let muralChangedAt = 0, muralShowNext = 0, lastMuralKey = "";     // 🖼️ gentle Auto visits, at most every 45 s
@@ -632,9 +632,10 @@ watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(
     else if (e.kind === "shower") banner("🌠 Star shower!", 3500);
     else if (e.kind === "levelup" && e.level % 5 === 0 && e.by)      // ⭐ a big level: 5, 10, 15...
       banner(`⭐ <b>${esc(e.by)}</b>'s pal reached level ${e.level}! ⭐`, 4500, true);
-    else if (e.kind === "parkopen") banner(`${e.icon} The ${esc(e.name)} is open! ${e.icon}<small>The class built it with code</small>`, 7000, true);
+    else if (e.kind === "parkopen") banner(`${e.icon} The ${esc(e.name)} is ${e.gold ? "shining" : "open"}! ${e.icon}<small>The class built it with code</small>`, 7000, true);
     else if (e.kind === "learned" && e.by)          // 🧠 learning moments: 50+ lines of code, a 💎, a perfect quiz
       banner(e.what === "lines" ? `💻 <b>${esc(e.by)}</b> has written ${esc(e.about)} lines of code! 💻`
+        : e.what === "pet" ? `🍓 <b>${esc(e.by)}</b>'s ${esc(e.about)} is a Legend! 🍓<small>All grown up, by coding</small>`
         : e.what === "magic" ? `🪄 <b>${esc(e.by)}</b> won ${esc(e.about)} magic! 🪄<small>A whole chapter coded</small>`
         : e.what === "master" ? `💎 <b>${esc(e.by)}</b> mastered ${esc(e.about)}! 💎<small>3 stars, their own change and a bug fixed</small>`
         : `🔮 <b>${esc(e.by)}</b> got every question right in Pip's Quiz! 🔮`, 4500, true);

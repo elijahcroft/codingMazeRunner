@@ -22,6 +22,8 @@ function petTake(out) {
   if (out.eggs) S.hang.eggs = out.eggs;
   if (out.out !== undefined) S.hang.pet_out = out.out;
   if (out.today) S.hang.today = out.today;
+  if (out.berries !== undefined) S.hang.berries = out.berries;
+  if (out.riding !== undefined) S.hang.riding = out.riding;
   if (out.collars) S.hang.collars = out.collars;
   if (out.coins !== undefined) { S.hang.coins = out.coins; coinsSeen = out.coins; paintCoins(); }
 }
@@ -94,6 +96,7 @@ function buildPetPane(box) {
     box.querySelectorAll("[data-pic]").forEach(cv => wearInto(cv, cv.dataset.pic, 2));
     return;
   }
+  if (pets[outI]) html = Quest.growHtml(pets[outI], outI) + html;
   html += boltCardHtml() + `<h4>🐾 Your pets: ${pets.length}</h4>`;
   if (!pets.length) html += `<p class="me-note">${eggs.length ? "Tap your egg above! Something is inside… 👀" : "Get an egg below and hatch a pet!"}</p>`;
   else {
@@ -211,7 +214,12 @@ $("roomButtons").addEventListener("click", async e => {
     if (i !== S.hang.pet_out) petTake(await tap("pet", {do: "out", pet: i}));
     PalStage.SFX.play("pop"); buildRoomButtons();
   } else if (d.petWarm !== undefined) petWarm(+d.petWarm, el);
-  else if (d.petOut !== undefined) {
+  else if (d.petFeed !== undefined) Quest.feedCard(+d.petFeed);
+  else if (d.petRide !== undefined) {
+    const out = await tap("pet", {do: "ride"});
+    if (out && out.ok) { petTake(out); PalStage.SFX.play("boing"); buildRoomButtons(); if (S.hang.riding) tipFor(`🐾 You ride ${myPets()[S.hang.pet_out].name}! Click the ground to go.`, 4500); }
+    else if (out && out.error && out.error.length > 5) tipFor(out.error, 4000);
+  } else if (d.petOut !== undefined) {
     PalStage.SFX.play("click");
     petTake(await tap("pet", {do: "out", pet: +d.petOut}));
     buildRoomButtons();
@@ -255,7 +263,7 @@ function petAt(x, y) {
   const home = roomStage && roomStage.homePets ? roomStage.homePets() : [];
   return [...home, ...((roomStage && roomStage.state.room) || []).map(m => m.pet).filter(Boolean)].reverse().find(p => {
     const k = PalStage.scaleAt(p.y), base = PalStage.groundOf(p);
-    return Math.abs(x - p.x) < 15 * k && y > base - 30 * k && y < base + 4;
+    return Math.abs(x - p.x) < 15 * k * PalStage.petSize(p.stage) / 2 && y > base - 15 * k * PalStage.petSize(p.stage) && y < base + 4;
   });
 }
 

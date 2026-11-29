@@ -14,6 +14,9 @@ HERE = Path(__file__).parent
 CHAPTER = {ch["key"]: [lv["key"] for lv in pixel.LEVELS if lv["chapter"] == i] for i, ch in enumerate(pixel.CHAPTERS)}
 
 
+ALL_BRICKS = sum(r["bricks"] for r in pixel_magic.RIDES.values()) + pixel_magic.GOLD_BRICKS * len(pixel_magic.RIDES)
+
+
 class Base(BoltBase):
     def setUp(self):
         super().setUp()
@@ -144,7 +147,7 @@ class Park(Base):
         self.assertEqual(pixel_magic.stage(0), (0, 0, first))
         self.assertEqual(pixel_magic.stage(first - 1), (0, first - 1, first))
         self.assertEqual(pixel_magic.stage(first), (1, 0, second))
-        self.assertEqual(pixel_magic.stage(10 ** 6), (len(pixel_magic.RIDE_ORDER), 0, 0))
+        self.assertEqual(pixel_magic.stage(10 ** 6), (len(pixel_magic.BUILDS), 0, 0))
 
     def test_a_mission_is_a_brick_once(self):
         out = self.record("a1")
@@ -172,10 +175,31 @@ class Park(Base):
         self.assertEqual(server.park_view()["by"][ride], ["Ana"])
 
     def test_when_everything_is_built_there_are_no_more_bricks(self):
-        server.park_now()["bricks"] = sum(r["bricks"] for r in pixel_magic.RIDES.values())
+        server.park_now()["bricks"] = ALL_BRICKS
         self.record("a1")
         self.assertEqual(server.pixel_entry(self.ana)["bricks"], 0)
         self.assertIsNone(server.park_view()["next"])
+
+    def test_after_the_last_ride_they_turn_to_gold_one_by_one(self):
+        rides = sum(r["bricks"] for r in pixel_magic.RIDES.values())
+        server.park_now()["bricks"] = rides
+        view = server.park_view()
+        self.assertEqual((len(view["open"]), view["gold"], view["next"], view["name"]), (5, [], "carousel", "Gold Carousel"))
+        server.park_now()["bricks"] = rides + pixel_magic.GOLD_BRICKS - 1
+        self.assertEqual(self.record("a1")["ride"], "gold:carousel")
+        self.assertTrue(self.last("parkopen")["gold"])
+        view = server.park_view()
+        self.assertEqual((view["gold"], view["next"], view["by"]["gold:carousel"]), (["carousel"], "wheel", ["Ana"]))
+        self.assertTrue(self.do("ride", key="wheel")["ok"])          # still open while it's being done up
+
+    def test_the_teacher_can_rest_the_rides_and_everyone_gets_off(self):
+        server.park_now()["bricks"] = 10 ** 4
+        self.do("ride", key="wheel")
+        server.pixel_teacher({"action": "magic", "on": False})
+        self.assertIsNone(server.pixel_room["here"][self.ana["id"]]["rest"])
+        self.assertIn("resting", self.do("ride", key="wheel")["error"])
+        server.pixel_teacher({"action": "magic", "on": True})
+        self.assertTrue(self.do("ride", key="wheel")["ok"])
 
     def test_a_ride_takes_only_as_many_as_fit(self):
         server.park_now()["bricks"] = sum(r["bricks"] for r in pixel_magic.RIDES.values())
@@ -227,6 +251,96 @@ class Park(Base):
         json.dumps(server.pixel_class["park"])
         json.dumps(server.park_view(self.ana))
         json.dumps(server.magic_view(server.pixel_entry(self.ana)))
+
+
+class Pets(Base):
+    """🍓 Grow berries: coding grows a pet up."""
+    def setUp(self):
+        super().setUp()
+        for p in (self.ana, self.ben):
+            server.pixel_entry(p).update(pets=[{"kind": "puppy", "name": "Puppy"}, {"kind": "frog", "name": "Frog"}], pet_out=0, berries_used=0, pet_ride=False)
+
+    def feed(self, p=None, pet=0):
+        return self.do("pet", p, do="feed", pet=pet)
+
+    def test_every_finish_your_turn_and_fix_it_is_one(self):
+        entry = server.pixel_entry(self.ana)
+        self.assertEqual(server.pet_berries(entry), 0)
+        self.assertIn("No grow berries", self.feed()["error"])
+        self.assertEqual(self.record("a1")["berries"], 1)
+        self.assertNotIn("berries", self.record("a1"))
+        self.assertEqual(self.record("a1", remix=True)["berries"], 2)
+        self.assertEqual(self.record("a1", fix=True, fixing=True)["berries"], 3)
+
+    def test_old_coding_counts_and_a_gone_mission_does_not(self):
+        self.master(CHAPTER["a"])
+        entry = server.pixel_entry(self.ana)
+        want = server.pet_berries(entry)
+        entry["solved"]["zz9"], entry["remixed"] = [True] * 3, entry["remixed"] + ["zz9"]
+        self.assertEqual(server.pet_berries(entry), want)
+        self.assertGreater(want, 5)
+
+    def test_it_grows_step_by_step_and_stops_when_grown_up(self):
+        self.finish(pixel.LEVEL_ORDER)
+        stages, grew = [], 0
+        for _ in range(pixel_magic.PET_FULL):
+            out = self.feed()
+            stages.append(out["stage"])
+            grew += out["grew"]
+        self.assertEqual((stages[-1], grew, stages), (4, 4, sorted(stages)))
+        self.assertIn("all grown up", self.feed()["error"])
+        self.assertEqual(server.pet_berries(server.pixel_entry(self.ana)), len(pixel.LEVEL_ORDER) - pixel_magic.PET_FULL)
+        self.assertEqual(self.last("learned")["what"], "pet")
+        self.assertEqual(self.last("petgrow")["pet"]["stage"], 4)
+
+    def test_a_pet_at_home_grows_without_a_fuss(self):
+        self.finish(["a1"])
+        before = sum(e["kind"] == "petgrow" for e in server.pixel_room["events"])
+        self.assertTrue(self.feed(pet=1)["ok"])
+        self.assertEqual(sum(e["kind"] == "petgrow" for e in server.pixel_room["events"]), before)
+
+    def test_odd_pets_are_refused(self):
+        self.finish(["a1"])
+        for pet in (-1, 2, True, "0", None, 1.0, [0]):
+            self.assertEqual(self.feed(pet=pet)["error"], "bad", pet)
+
+    def test_it_works_from_code_with_the_hang_out_closed_or_in_lesson_time(self):
+        self.finish(["a1", "a2", "a3"])
+        out = lambda **data: server.room_do(self.ana, data)
+        server.room_leave(self.ana["id"])
+        self.assertTrue(out(what="pet", do="feed", pet=0)["ok"])
+        with patch.object(server, "lesson_of", return_value={"need": 3, "done": 0}):
+            self.assertTrue(out(what="pet", do="feed", pet=0)["ok"])
+            self.assertTrue(out(what="title", key="a")["ok"])
+        with patch.dict(server.pixel_room, open=False):
+            self.assertTrue(out(what="pet", do="feed", pet=0)["ok"])
+            self.assertTrue(out(what="title", key="")["ok"])
+            self.assertIn("error", out(what="pet", do="out", pet=0))
+
+    def test_a_sleepy_pal_can_still_feed_its_pet(self):
+        self.finish(["a1"])
+        with patch.object(server, "power_full", return_value=60):
+            server.power_mine(server.pixel_entry(self.ana)).update(left=0, empty_at=1)
+            self.assertTrue(self.do("pet", do="trick", name="hop").get("sleepy"))
+            self.assertTrue(self.feed()["ok"])
+
+    def test_only_a_giant_can_be_ridden(self):
+        self.finish(pixel.LEVEL_ORDER)
+        self.assertIn("Giant", self.do("pet", do="ride")["error"])
+        entry = server.pixel_entry(self.ana)
+        entry["pets"][0]["grown"] = pixel_magic.PET_GROW[pixel_magic.PET_RIDE][0]
+        self.assertTrue(self.do("pet", do="ride")["riding"])
+        self.assertTrue(self.last("pet")["pet"]["ride"])
+        self.do("pet", do="out", pet=1)                    # a baby comes out instead: nobody rides it
+        self.assertNotIn("ride", self.last("pet")["pet"])
+        self.do("pet", do="out", pet=0)
+        self.assertFalse(self.do("pet", do="ride")["riding"])
+
+    def test_the_page_draws_every_step(self):
+        js = (HERE / "pixel_stage.js").read_text()
+        zooms = json.loads(re.search(r"PET_ZOOM = (\[.*?\])", js)[1])
+        self.assertEqual(len(zooms), len(pixel_magic.PET_GROW))
+        self.assertEqual(int(re.search(r"LEGEND = (\d)", js)[1]), len(pixel_magic.PET_GROW) - 1)
 
 
 if __name__ == "__main__":
