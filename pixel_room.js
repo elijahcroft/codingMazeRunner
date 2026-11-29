@@ -1784,7 +1784,7 @@ function welcomeOnce() {
   newsDeferred = false;
   welcomeUntil = 0;
   const key = "pixelHangHello:" + me;
-  try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); newsDeferred = true; } catch (_) { return; }
+  try { if (localStorage.getItem(key)) { tabsNews(); return; } localStorage.setItem(key, "1"); newsDeferred = true; } catch (_) { return; }
   roomPane = "games";
   buildRoomButtons();
   $("roomButtons").scrollTop = 0;
@@ -1792,6 +1792,15 @@ function welcomeOnce() {
   welcomeUntil = performance.now() + 7000;
   paintShopNudge();
   setTimeout(paintShopNudge, 7100);
+}
+// 🔓 Back in the Hang out after coding opened more of it: say so on the picture, once for each button.
+function tabsNews() {
+  let told = [];
+  try { told = JSON.parse(localStorage.getItem("pp-tabs-told") || "[]"); } catch (_) { return; }
+  const news = freshTabs().filter(p => !told.includes(p) && !shutLeft(p));
+  if (!news.length) return;
+  try { localStorage.setItem("pp-tabs-told", JSON.stringify(told.concat(news))); } catch (_) { return; }
+  setTimeout(() => banner(`🔓 New in your Hang out: ${news.map(p => TAB_NAMES[p]).join(" and ")}!<small>Tap ${news.length > 1 ? "them" : "it"} on the right.</small>`, 6000, true), 1200);
 }
 // ✨ The one-time New! card: big rows that jump to the four new things in the Hang out.
 // It is kept on the student's server entry, so it does not come back on another laptop.
@@ -1801,6 +1810,7 @@ function paintNewsCard() {
   if (!el || !roomInfo || newsShown || newsDeferred) return;
   if (!roomInfo.open || roomInfo.you === null || roomInfo.you === undefined) return;
   if (roomInfo.news) return;                 // 1 means this student has already seen it
+  if (Object.keys(S.hang.shut || {}).length) return;      // 🔓 still opening the Hang out step by step: it's all new to them anyway
   newsShown = true;
   el.hidden = false;
   const b = $("hangBanner");
