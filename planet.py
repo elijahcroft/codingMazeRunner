@@ -4836,15 +4836,19 @@ PAD_PARK = {"key": "pads", "name": "Pad Park", "rules": set(),
                                "########"],
                        "pairs": [[(2, 4), (5, 3)], [(2, 2), (2, 6)]]}],
                      reference="east(3)\nsouth()\neast(3)\nnorth()\n", compact=5),
+                # Each room needs a turn onto its pad, so the loop is the short
+                # way. (It used to be one long row, and all 13 kids who cleared it
+                # wrote east(8): one drive slid through every pad.)
                 site("p30", "Pad Hopper",
-                     "Drive to the beacon 🛰, through three pads in a row. The "
-                     "same drive works in every room: a for loop can do it again "
-                     "and again!",
-                     [{"map": ["#################",
-                               "#S.P#P.P#P.P#P.G#",
-                               "#################"],
-                       "pairs": [[(1, 3), (1, 5)], [(1, 7), (1, 9)], [(1, 11), (1, 13)]]}],
-                     reference="for i in range(4):\n    east(2)\n", compact=2),
+                     "Drive to the beacon 🛰. Every room is the same: east, then "
+                     "south onto the pad ✨, and you pop out in the next room. "
+                     "A for loop can do it again and again!",
+                     [{"map": ["#############",
+                               "#S.#P.#P.#P.#",
+                               "#.P#.P#.P#.G#",
+                               "#############"],
+                       "pairs": [[(2, 2), (1, 4)], [(2, 5), (1, 7)], [(2, 8), (1, 10)]]}],
+                     reference="for i in range(4):\n    east()\n    south()\n", compact=3),
             ]}
 # Jump Park drives like Crater Hops (zone index 7), so jump() works, but its
 # command chips show only what little kids need.
