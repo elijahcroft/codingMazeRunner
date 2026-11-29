@@ -115,8 +115,9 @@ function pageEnter(data) {
   paintTags();
   showStars();
   paintSteps("draw");
-  // 👋 Back for another lesson: straight to the mission they're up to. Draw is one tab away.
-  if (S.stars && drewSomething()) showView("stage").then(() => flashToast("👋 Welcome back! Here's your next mission."));
+  // 👋 Back for another lesson with a pal drawn: straight to the mission they're up to (the first one,
+  // for someone who only drew last time). Draw is one tab away. Someone brand new starts in Draw.
+  if (drewSomething()) showView("stage").then(() => flashToast(S.stars ? "👋 Welcome back! Here's your next mission." : "👋 Welcome back! Let's make your pal talk."));
 }
 function paintCalm() {
   $("calm").setAttribute("aria-pressed", PalStage.calm);
