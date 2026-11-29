@@ -5281,7 +5281,7 @@ for _z in (LOOKOUT, FORK_ROAD):
 # student's map. The longest map's twin is one of these, used only as a twin.
 for _key, _map in (("p39", carve([("east", 10)])), ("p40", carve([("south", 8)])),
                    ("p41", carve([("east", 7), ("south", 6)])),
-                   ("p42", carve([("east", 9)], {(1, c): "*" for c in (3, 6, 9, 10)})),
+                   ("p42", carve([("east", 9)], {(1, c): "*" for c in (3, 6, 9)})),
                    ("p43", ["###############", "#.............#",
                             "#S" + "." * 10 + "G.#", "#.............#", "###############"])):
     next(x for z in (LOOKOUT, FORK_ROAD) for x in z["sites"] if x["key"] == _key)["twin_extra"] = [{"map": _map}]
