@@ -3302,11 +3302,11 @@ function ideasKnown() {
   return IDEAS.filter(x => earned.has(x[0]));
 }
 function brainChip() {
-  return `<button class="goal today" onclick="openBrain(this)" title="What you've taught your rover so far">🧠 ${ideasKnown().length}/${IDEAS.length}</button>`;
+  return `<button class="goal today" onclick="openBrain(this)" title="What you've taught your rover so far">💭 ${ideasKnown().length}/${IDEAS.length} ideas</button>`;
 }
 function openBrain(button) {
   const known = ideasKnown(), next = IDEAS.find(x => !known.includes(x));
-  $("brainTitle").textContent = `🧠 What ${roverName()} knows`;
+  $("brainTitle").textContent = `💭 What ${roverName()} knows`;   // (🧠 is the memory boxes)
   $("brainList").innerHTML = IDEAS.map(x => {
     const has = known.includes(x);
     return `<div class="mission${has ? " done" : ""}"><span class="ico">${has ? "✅" : x[1]}</span>${esc(x[2])}<small>${x === next ? "teach me next!" : ""}</small></div>`
