@@ -899,6 +899,14 @@
     .intro-card canvas { height: 110px; }
     .intro-body { padding: 12px 18px 14px; }
     .intro-body ol { gap: 4px; font-size: 16px; margin-bottom: 10px; }
+    .intro-body ol.intro-kid-steps { gap: 6px; font-size: 17px; }
+    .intro-kid-steps .ik { width: 36px; height: 36px; font-size: 20px; }
+  }
+  @media (max-height: 660px) {
+    .intro-card canvas { height: 84px; }
+    .intro-more { margin-bottom: 8px; }
+    .intro-body ol.intro-kid-steps { gap: 4px; font-size: 16px; }
+    .intro-kid-steps .ik { width: 30px; height: 30px; font-size: 18px; border-radius: 9px; }
   }
   .word-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 8px 0 14px; font-size: 14.5px; line-height: 1.4; }
   .word-list dt { color: var(--bone); font-weight: 700; }
