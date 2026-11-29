@@ -39,6 +39,15 @@ class TwinEngineTests(unittest.TestCase):
                 twin = planet.twin_variant(s, own)
                 self.assertFalse(planet.drive(code, twin, zone["rules"], zi)["reached"], (s["key"], own))
 
+    def test_trying_one_way_then_the_other_falls_in_the_crater(self):
+        # With rock the wrong way, north(2) then south(2) won both maps without an if.
+        for key, a, b in (("p47", "north(2)", "south(2)"), ("p48", "east(3)", "west(3)")):
+            s = planet.find_site(key)[2]
+            zi, zone, _ = planet.find_site(key)
+            for code in (f"{a}\n{b}\n", f"{b}\n{a}\n"):
+                ends = [planet.drive(code, v, zone["rules"], zi)["end"] for v in s["variants"]]
+                self.assertIn("fell", ends, (key, code))
+
     def test_only_these_two_zones_have_twins(self):
         keys = {s["key"] for z in planet.ZONES + planet.PRACTICE_ZONES for s in z["sites"] if s.get("twin")}
         self.assertEqual(keys, {s["key"] for s in TWIN_SITES})

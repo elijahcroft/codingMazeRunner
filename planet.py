@@ -5062,30 +5062,33 @@ FORK_ROAD = {"key": "forks", "name": "Fork Road", "rules": set(), "sensors": ["l
              "blurb": "if lets the rover decide: do this, or else do that.",
              "hints": [
                  'An if runs its lines only when its check is True. else runs '
-                 'when it isn\'t:\n\nif look("north") == "rock":\n    south(2)\n'
+                 'when it isn\'t:\n\nif look("north") == "crater":\n    south(2)\n'
                  'else:\n    north(2)',
                  '== means "is the same as" (two = signs). != means "is not".',
                  "🗺 Your code drives your map and a twin map where the rock is on "
                  "the other side. Write code that checks, so it works on both!",
              ],
              "sites": [
+                 # The wrong way is a crater, not rock: with rock there, "try one
+                 # way, then the other" (north(2) then south(2)) won both maps
+                 # without an if. Look before you leap.
                  site("p47", "Which Way?",
-                      "The beacon 🛰 is 2 squares up or 2 squares down, and rock is the "
-                      "other way. 🗺 Your code drives your map and a twin where it's the "
-                      "other way round, so check first:\n\nif look(\"north\") == \"rock\":\n    south(2)\n"
+                      "The beacon 🛰 is 2 squares up or 2 squares down, and a crater ⚫ "
+                      "is the other way. 🗺 Your code drives your map and a twin where it's the "
+                      "other way round, so check first:\n\nif look(\"north\") == \"crater\":\n    south(2)\n"
                       "else:\n    north(2)",
-                      [{"map": ["#####", "#.G.#", "#...#", "#.S.#", "#####"]},
-                       {"map": ["#####", "#.S.#", "#...#", "#.G.#", "#####"]}],
+                      [{"map": ["#####", "#.G.#", "#...#", "#.S.#", "#.O.#", "#####"]},
+                       {"map": ["#####", "#.O.#", "#.S.#", "#...#", "#.G.#", "#####"]}],
                       per_student=True,
-                      reference='if look("north") == "rock":\n    south(2)\nelse:\n    north(2)\n',
+                      reference='if look("north") == "crater":\n    south(2)\nelse:\n    north(2)\n',
                       compact=4),
                  site("p48", "Left or Right?",
                       "The beacon 🛰 is 3 squares east or 3 squares west. Which way "
-                      "is the rock? Use if and else.",
-                      [{"map": ["######", "#S..G#", "######"]},
-                       {"map": ["######", "#G..S#", "######"]}],
+                      "is the crater ⚫? Don't drive into it! Use if and else.",
+                      [{"map": ["#######", "#OS..G#", "#######"]},
+                       {"map": ["#######", "#G..SO#", "#######"]}],
                       per_student=True,
-                      reference='if look("east") == "rock":\n    west(3)\nelse:\n    east(3)\n',
+                      reference='if look("east") == "crater":\n    west(3)\nelse:\n    east(3)\n',
                       compact=4),
                  site("p49", "Sample Check",
                       "Drive east along the top. Under some squares there's a sample "

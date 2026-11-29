@@ -409,7 +409,7 @@ class BeginnerSlipTests(unittest.TestCase):
         self.assertIn("while not at_beacon()", out["explain"]["next"])
 
     def test_an_if_with_no_else_says_what_the_else_is_for(self):
-        out = self.drive("p47", 'if look("north") == "rock":\n    south(2)\n')
+        out = self.drive("p47", 'if look("north") == "crater":\n    south(2)\n')
         self.assertEqual(out["end"], "stopped")
         self.assertIn("if didn't run", out["explain"]["what"])
         self.assertIn("Add an else:", out["explain"]["next"])

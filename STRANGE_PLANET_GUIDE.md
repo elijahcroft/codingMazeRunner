@@ -764,7 +764,7 @@ words letter by letter and press **Transmit**:
 | 🔮 Pad Park | P25–P30 | magic pads: drive onto one, pop out of its partner; P30 is one drive in a loop |
 | 🐸 Jump Park | P31–P38 | `jump("east")` over craters and rocks; while scouting, space (or 🦘 then an arrow, or Shift+arrow) jumps |
 | 👀 Look-Out Point | P39–P46 | `look("east")` and `while` loops: the code drives a 🗺 twin map with a longer path too, so a loop that looks beats counting |
-| 🔀 Fork Road | P47–P51 | `if` and `else`: a 🗺 twin map with the rock on the other side, a `for` loop with an `if` in it, and a path finder that works on any staircase |
+| 🔀 Fork Road | P47–P51 | `if` and `else`: a 🗺 twin map with the beacon the other way (on P47 and P48 a crater ⚫ is on the wrong side, so "try one way, then the other" falls in), a `for` loop with an `if` in it, and a path finder that works on any staircase |
 | 🎓 Trick School | P52–P57 | `def`: teach the rover a trick, call it, put it in a loop, give it a number |
 | 🔢 Number Lab | P58–P63 | variables: name a number, change one number to fit your own field, `n = n + 1` stairs and spirals |
 
@@ -796,8 +796,8 @@ not one: the 🧩 or 🔢 star is for using the new idea, and ✂️ is for keep
 
 **🗺 Twin maps (Look-Out Point and Fork Road).** On these 13 levels the code drives the
 student's own map *and* a twin map, and the level only counts when both reach the beacon.
-On Look-Out Point the twin's path is always longer than theirs; on Fork Road the rock is on
-the other side. Tabs over the map (🗺 Your map / 🗺 Twin map) show either one before a
+On Look-Out Point the twin's path is always longer than theirs; on Fork Road the beacon is
+the other way (and on P47–P48 the wrong way is a crater, so trying both ways falls in). Tabs over the map (🗺 Your map / 🗺 Twin map) show either one before a
 run, and after a run each tab replays its own drive with a ✓ or ✗. A route counted off the
 map wins one and never both, and the banner says so: "Counting squares fits one map, never
 both. Let the rover look and stop by itself" with the loop's first line. A miss there never
