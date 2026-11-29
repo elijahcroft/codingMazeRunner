@@ -560,6 +560,7 @@
   .goal.today { border: 0; font-family: inherit; cursor: pointer; background: rgba(127,240,214,.14); color: #7ff0d6; }
   .goal.challenge { border: 0; font-family: inherit; background: var(--gold); color: #33280a; font-weight: 750; }
   button.goal.challenge { cursor: pointer; }
+  .learn-at { display: block; margin-top: 8px; padding: 6px 12px; font-size: 14px; }
   .goal.challenge.done { background: rgba(255,211,107,.14); color: var(--gold); font-weight: 600; }
   .goal.today.all { background: rgba(255,211,107,.18); color: var(--gold); }
   .mission { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin-bottom: 6px; border-radius: 10px; background: var(--dusk); font-size: 14px; }
@@ -3324,13 +3325,19 @@ function ideasKnown() {
 function brainChip() {
   return `<button class="goal today" onclick="openBrain(this)" title="What you've taught your rover so far">💭 ${ideasKnown().length}/${IDEAS.length} ideas</button>`;
 }
+// Where the next idea is taught: a way there, unless that's where they are.
+function learnAt(idea) {
+  const key = (state.idea_sites || {})[idea], s = key && allSites().find(x => x.key === key);
+  if (!s || key === site.key || !siteOpen(key)) return "";
+  return `<button class="go learn-at" onclick="closePops(); openSite('${esc(key)}')">Learn it on ${esc(siteLabel(key))} ${esc(s.name)} ▶</button>`;
+}
 function openBrain(button) {
   const known = ideasKnown(), next = IDEAS.find(x => !known.includes(x));
   $("brainTitle").textContent = `💭 What ${roverName()} knows`;   // (🧠 is the memory boxes)
   $("brainList").innerHTML = IDEAS.map(x => {
     const has = known.includes(x);
     return `<div class="mission${has ? " done" : ""}"><span class="ico">${has ? "✅" : x[1]}</span>${esc(x[2])}<small>${x === next ? "teach me next!" : ""}</small></div>`
-      + (x === next ? `<div class="msg"><code>${esc(x[3])}</code></div>` : "");
+      + (x === next ? `<div class="msg"><code>${esc(x[3])}</code>${learnAt(x[0])}</div>` : "");
   }).join("");
   popBelow($("brainPop"), button);
 }

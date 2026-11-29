@@ -3557,6 +3557,22 @@ def school_open(p, zone):
     return planet.SITE_ORDER.index(first) <= planet_frontier(p)
 
 
+IDEA_SITE_WORDS = {"loop": r"\bfor\b", "while": r"\bwhile\b", "if": r"\bif\b",
+                   "def": r"\bdef\b", "variable": r"^\s*[a-z_]+\s*=[^=]"}
+_idea_sites = {}
+
+
+def idea_sites(easy):
+    """For each coding idea, the first level of this class's route that
+    teaches it ({"while": "p39", ...}), so 💭 can say where to learn it next."""
+    if easy not in _idea_sites:
+        order = (planet.PRACTICE_ORDER if easy else []) + planet.SITE_ORDER
+        _idea_sites[easy] = {idea: next((k for k in order if re.search(
+            word, planet.find_site(k)[2].get("reference") or "", re.M)), None)
+            for idea, word in IDEA_SITE_WORDS.items()}
+    return _idea_sites[easy]
+
+
 def twin_todo(entry, s):
     """A 🗺 twin level this student cleared before it had a twin map, with
     code that doesn't use the level's idea (it counted squares): worth
@@ -4075,6 +4091,7 @@ def planet_state(p):
             "challenge": planet_challenge(),
             "pick_choices": choices,
             "missions": missions_view(entry),
+            "idea_sites": idea_sites(planet_class_settings["easy"]),
             "badges": [{"key": k, "icon": b[0], "name": b[1], "how": b[2],
                         "earned": k in entry["badges"], "limited": k in HALLOWEEN_BADGES}
                        for k, b in PLANET_BADGES.items()
