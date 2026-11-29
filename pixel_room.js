@@ -1501,7 +1501,8 @@ function roomEvent(e, you) {
     // "The seeker is counting!" is said to everyone, but the seeker is the one who
     // has to count, so their tip comes from the game itself ("You're counting...").
     const g = (roomStage && roomStage.state.game) || currentGame();     // the event's state, not the last poll's
-    tipFor(g && g.kind === "hide" && g.phase === "hiding" ? gameTip(g) : e.message);
+    const mine = e.moment === "game" && e.focus === you;        // the one who started it is in already
+    tipFor(g && g.kind === "hide" && g.phase === "hiding" ? gameTip(g) : mine ? "🎮 You started it! Ask a friend to tap the yellow bar to join you." : e.message);
     if (g && g.kind === "fashion" && e.moment) banner(esc(e.message), 3500);
   } else if (e.kind === "levelup" && e.seat !== you && e.by && roomStage && roomStage.state.room.some(m => m.seat === e.seat)) {      // ⭐ a friend here levelled up: clap for them!
     if ($("clapGo").hidden) showClap(e.seat, e.by, 8000);         // a friend's ✨ My Move being clapped keeps the button

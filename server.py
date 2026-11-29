@@ -8009,6 +8009,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     opened = [pane for pane in shut_before if pane not in shut_now]
     if opened and not pixel_hang_needs(entry):
         rewards["tabs_opened"] = opened
+        names = {"home": "🏠 Home", "pets": "🐾 Pets", "shop": "🛍️ Shop", "art": "🖼️ Art", "make": "✏️ Make", "party": "🎉 Party"}
+        pixel_feed_add(f"🔓 {p['name']} opened {' and '.join(names[k] for k in opened)} by coding!")
     if first or remixed or fixed or mastered or gained:
         rewards["progress"] = pixel_progress(entry)
     return dict(rewards, gained=gained, badges=earned, coins=coins)

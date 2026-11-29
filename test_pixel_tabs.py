@@ -44,6 +44,7 @@ class HangTabs(unittest.TestCase):
         self.assertEqual(said[4], ["home", "pets"])
         self.assertEqual(said[6], ["shop", "art"])
         self.assertEqual(said[8], ["make", "party"])
+        self.assertIn("🔓 Ana opened 🏠 Home and 🐾 Pets by coding!", [f["text"] for f in server.pixel_feed])
         self.assertEqual(server.hang_shut(server.pixel_entry(ana)), {})
 
     def test_your_turn_and_fix_it_count(self):
