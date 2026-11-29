@@ -113,8 +113,8 @@ screen. Every student gets the code and four answers: how many squares will the 
 The class screen counts the votes and keeps how they fell hidden, so nobody just copies the
 crowd. Press **🎬 Reveal**, here or on the class screen if it's the same browser: the rover drives
 it, the right answer lights up and the votes show. There are no names and nothing is earned, so a
-wrong guess costs nothing. Ask "why?" before you reveal. Pick *None* to finish. The twelve
-questions run from `east(3)` to loops inside loops, and each answer comes from running the code.
+wrong guess costs nothing. Ask "why?" before you reveal. Pick *None* to finish. The fifteen
+questions run from `east(3)` to loops inside loops and `if` with `look()`, and each answer comes from running the code.
 Picking another question while the cards are open brings the new code up on every screen, and a
 page that reloads keeps the answer it gave.
 
