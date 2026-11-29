@@ -772,6 +772,9 @@ class Director(Brain):
             mine = difflib.get_close_matches(name, [n for n in self.named if n not in self.funcs and n != name], 1, 0.8)
             if "is a command" in text and mine:      # f"{jump} jumps!" when the variable is jumps
                 raise BotError(f"{name} is a command, not one of your variables. Did you mean  {mine[0]}  ?")
+            if "is a command" in text and name in self.funcs and self.funcs[name].args.args:      # say(double): it needs its number too
+                inside = ", ".join("3" for _ in self.funcs[name].args.args)
+                raise BotError(f"{name} is your own command. Put  ( )  after it with {'a number' if inside == '3' else 'its numbers'} inside, like  {name}({inside})")
             up = self.parent.get(id(self.at_name)) if self.at_name is not None and self.at_name.id == name else None
             if name not in self.named and isinstance(up, ast.Call) and isinstance(up.func, ast.Name) \
                     and up.func.id != "say" and '"' in USAGE.get(up.func.id, ""):

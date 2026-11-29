@@ -33,6 +33,9 @@ class MistakesSayWhatToType(unittest.TestCase):
         self.assertIn("whole list", e)
         self.assertIn("snack", e)
 
+    def test_your_own_command_without_brackets_shows_its_number(self):
+        self.assertIn("double(3)", error("def double(n):\n    return n * 2\nsay(double)"))
+
     def test_dot_len_says_to_use_len(self):
         self.assertIn("len(word)", error('word = "Luna"\nsay(word.len())'))
 
