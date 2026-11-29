@@ -397,7 +397,12 @@ lost.
   already solved, so a student who is stuck still has something to aim for.
   Each one done is a toast; all three is a 🏆 mission day (the first earns
   the Mission Day badge, three unlock the Gold medal topper). They reset at
-  midnight on your laptop's clock.
+  midnight on your laptop's clock. An idea mission a student can't do yet
+  (a `while` mission for a kid in Practice Park, or three stars on a
+  one-star practice level) is swapped for one they can, once at the start
+  of their day: an idea they've already used, the one their zone teaches,
+  `print()`, fixing an error, or another progress goal. (On a while-and-if
+  day, nobody in the parks had finished more than 1 of the 3.)
 - **Victory dances**: a fifth garage slot picks what the rover does at the
   beacon: Hop & spin, Happy wiggle (16 ★), Moonwalk (40 ★), Firework
   (75 ★), Backflip (the Triple Star badge), Zoomies (the Never Give Up

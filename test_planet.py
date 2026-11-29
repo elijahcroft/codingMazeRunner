@@ -1649,6 +1649,29 @@ class ClassroomTests(unittest.TestCase):
         state = self.post("/planet/run", {"id": pid, "site": "1a", "code": "east()\n"})["state"]
         self.assertTrue(next(i for i in state["garage"] if i["key"] == "medal")["open"])
 
+    def test_a_mission_nobody_in_the_parks_can_do_is_swapped(self):
+        # A while-and-if day: a kid in Practice Park gets ones they can do, once for the day.
+        server.planet_class_settings["easy"] = True
+        try:
+            pid = self.join()
+            with mock.patch.object(server, "todays_missions",
+                                   lambda day=None: ("2026-11-20", ["sites", "while", "if"])):
+                keys = [m["key"] for m in self.get(f"/planet/state?id={pid}")["missions"]["list"]]
+                self.assertEqual(keys[0], "sites")
+                self.assertEqual(len(set(keys)), 3)
+                self.assertFalse({"while", "if", "def", "triple"} & set(keys))
+                # Learning while later today doesn't move the list about.
+                server.players[pid]["planet"]["badges"].append("while")
+                self.assertEqual(keys, [m["key"] for m in self.get(f"/planet/state?id={pid}")["missions"]["list"]])
+            # Someone who has used while keeps the class's mission.
+            with mock.patch.object(server, "todays_missions",
+                                   lambda day=None: ("2026-11-21", ["sites", "while", "if"])):
+                keys = [m["key"] for m in self.get(f"/planet/state?id={pid}")["missions"]["list"]]
+                self.assertIn("while", keys)
+                self.assertNotIn("if", keys)
+        finally:
+            server.planet_class_settings["easy"] = False
+
     def test_badges_unlock_dances_and_one_can_be_worn(self):
         pid = self.join()
         state = self.post("/planet/run", {"id": pid, "site": "1a", "code": "east()\n"})["state"]

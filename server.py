@@ -2952,12 +2952,40 @@ def todays_missions(day=None):
     return day, [rng.choice(PROGRESS_MISSIONS)] + rng.sample(skills, 2)
 
 
+IDEA_MISSIONS = {"loop": r"\bfor\b", "while": r"\bwhile\b", "if": r"\bif\b", "def": r"\bdef\b"}
+
+
+def can_do(entry, key, site):
+    """Can this student do a skill mission today? An idea they've won with, or
+    the one their zone is teaching; a mission for three stars only where a
+    level has three. (A while-and-if day used to leave the practice parks with
+    two missions nobody there could do: on Nov 20 no one got past 1 of 3.)"""
+    zone = planet.find_site(site)[1]
+    if key in IDEA_MISSIONS:
+        return key in entry["badges"] or any(
+            re.search(IDEA_MISSIONS[key], x.get("reference") or "") for x in zone["sites"])
+    if key == "triple":
+        return planet.stars_max(planet.find_site(site)[2]) == 3
+    return True   # print, fixer: anyone can, anywhere
+
+
 def missions_today(entry):
-    """This student's progress on today's missions, starting the day afresh."""
+    """This student's progress on today's missions, starting the day afresh.
+    The class shares the day's missions; one this student can't do yet is
+    swapped, once at the start of their day, for one they can."""
     day, keys = todays_missions()
     if entry.get("today", {}).get("day") != day:
         entry["today"] = {"day": day, "progress": {}, "sites": []}
-    return keys, entry["today"]
+    today = entry["today"]
+    if "keys" not in today:
+        site = (entry.get("now") or {}).get("site") or ("p1" if planet_class_settings["easy"] else "1a")
+        if not planet.find_site(site):
+            site = "1a"
+        spare = [k for k in MISSIONS if k not in keys and can_do(entry, k, site)]
+        random.Random(day).shuffle(spare)
+        today["keys"] = [k if k in PROGRESS_MISSIONS or can_do(entry, k, site) else spare.pop(0)
+                         for k in keys]
+    return today["keys"], today
 
 
 def missions_view(entry):
