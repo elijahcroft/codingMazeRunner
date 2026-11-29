@@ -330,6 +330,15 @@ const PalStage = (() => {
     cv.width = w; cv.height = h;
     return cv;
   }
+  const scratches = new Map();      // one small canvas for each size, shared by every pal's new poses
+  function scratch(wide) {
+    let one = scratches.get(wide);
+    if (!one) {
+      const small = sprite(wide, wide), sg = small.getContext("2d");
+      scratches.set(wide, one = {small, sg, px: sg.createImageData(wide, wide)});
+    }
+    return one;
+  }
   function rowsSprite(rows, ink, scale = 1) {
     const cv = sprite(rows[0].length * scale, rows.length * scale), g = cv.getContext("2d");
     rows.forEach((row, y) => Array.from(row).forEach((ch, x) => {
@@ -347,18 +356,34 @@ const PalStage = (() => {
     const frames = pal.frames.map(PixelArt.decode), rigs = [], kept = new Map();
     const rigOf = i => rigs[i] || (rigs[i] = PixelRig.build(frames[i] || frames[0], pal.size, pal.palette, i === 0 ? pal.marks || "" : ""));
     const lifeline = PixelRig.life(seed);
+    let rgbaKept = null;
+    function colours() {       // the palette as RGBA bytes, worked out once by letting a canvas read each colour
+      if (rgbaKept) return rgbaKept;
+      const cv = sprite(1, 1), g = cv.getContext("2d", {willReadFrequently: true});
+      rgbaKept = pal.palette.map(c => {
+        g.clearRect(0, 0, 1, 1); g.fillStyle = "#0000"; g.fillStyle = c; g.fillRect(0, 0, 1, 1);
+        return g.getImageData(0, 0, 1, 1).data;
+      });
+      return rgbaKept;
+    }
     function picture(i, pose) {
       const rig = rigOf(i), tidy = PixelRig.tidy(pose), key = i + JSON.stringify(tidy);
       let cv = kept.get(key);
       if (cv) return cv;
       const out = PixelRig.render(rig, frames[i] || frames[0], tidy), wide = rig.wide;
+      // One pixel a square, then blown up in one go: a square at a time was hundreds of
+      // fillRects for every new pose, and with a whole class walking that was most of a frame.
+      const {small, sg, px} = scratch(wide), rgba = colours();
+      px.data.fill(0);
+      for (let n = 0; n < out.length; n++) {
+        if (out[n] < 0 || !rgba[out[n]]) continue;
+        px.data.set(rgba[out[n]], n * 4);
+      }
+      sg.putImageData(px, 0, 0);
       cv = sprite(wide * scale, wide * scale);
       const g = cv.getContext("2d");
-      for (let n = 0; n < out.length; n++) {
-        if (out[n] < 0) continue;
-        g.fillStyle = pal.palette[out[n]];
-        g.fillRect(n % wide * scale, Math.floor(n / wide) * scale, scale, scale);
-      }
+      g.imageSmoothingEnabled = false;
+      g.drawImage(small, 0, 0, wide * scale, wide * scale);
       if (kept.size > 500) kept.clear();
       kept.set(key, cv);
       return cv;
@@ -2032,8 +2057,19 @@ const PalStage = (() => {
       bubbles[who] = {el, until: performance.now() + ms};
       placeBubbles();      // in place before it's first seen, not one frame later at the left edge
     }
+    // Every frame, so it reads the sizes once and only writes what changed: reading a bubble's
+    // width right after moving another one made the browser lay the page out again for each bubble.
+    let hostW = 0, hostSeen = false;
     function placeBubbles() {
       const now = performance.now();
+      if (host && !hostSeen) {        // its width, kept up to date without asking for it every frame
+        hostSeen = true; hostW = host.clientWidth;
+        if (typeof ResizeObserver === "function") new ResizeObserver(() => { hostW = host.clientWidth; }).observe(host);
+      }
+      for (const who of Object.keys(bubbles)) {
+        const b = bubbles[who];
+        if (now <= b.until && b.hostW !== hostW) { b.hostW = hostW; b.w = b.el.offsetWidth; }
+      }
       for (const who of Object.keys(bubbles)) {
         const b = bubbles[who];
         if (now > b.until) { b.el.remove(); delete bubbles[who]; continue; }
@@ -2042,14 +2078,15 @@ const PalStage = (() => {
         const inRoom = (state.room || []).find(c => "s" + c.seat === who) || thing || bot;
         const m = inRoom || state.crew.find(c => c.kind === who);
         const x = (m ? m.x : state.x) - (inRoom ? state.camX : 0);
-        b.el.style.display = x < -30 || x > W + 30 ? "none" : "";
-        const half = host.clientWidth ? b.el.offsetWidth / 2 / host.clientWidth * 100 + 1 : 16;      // a wide bubble stays inside the picture
+        const show = x < -30 || x > W + 30 ? "none" : "";
+        if (b.show !== show) { b.show = show; b.el.style.display = show; if (!show) b.hostW = -1; }      // hidden, it has no width: measure it again when it shows
+        const half = hostW && b.w ? b.w / 2 / hostW * 100 + 1 : 16;      // a wide bubble stays inside the picture
         const left = Math.max(Math.max(16, half), Math.min(Math.min(84, 100 - half), x / W * 100));
         const tall = m ? (bot ? 44 : 64) * (inRoom ? scaleAt(m.y) : 1) : palW * state.size;
         const floor = inRoom ? roomBase(inRoom) + 6 : FLOOR;
         const top = Math.max(2, (floor - tall - 12 - (m ? m.hop || (inRoom ? 0 : m.y) : state.y)) / H * 100);
-        b.el.style.left = left + "%";
-        b.el.style.top = top + "%";
+        if (b.left !== left) { b.left = left; b.el.style.left = left + "%"; }
+        if (b.top !== top) { b.top = top; b.el.style.top = top + "%"; }
       }
     }
     function clearBubbles() {
