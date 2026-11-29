@@ -288,7 +288,9 @@ Both teacher pages are linked from `/admin`.
 4. They press 💻 Code my pal and work through the missions. Their newest drawing is
    their pal, and "My pal" at the top swaps it. Until they've drawn something, they play
    as Pip.
-5. After 3 missions, the Hang out opens and stays open.
+5. After 3 missions, the Hang out opens and stays open. A new student gets six of its
+   buttons first; more open every 2 missions (see the Nov 29 notes at the top).
+   Next lesson, a student with a pal starts straight on 💻 Code at their next mission.
 6. Mission 9 is **My Move**. They code their own routine and it becomes a big
    button in the Hang out. Thirty-three more missions come after it, for students who finish.
 
