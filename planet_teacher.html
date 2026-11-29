@@ -697,7 +697,7 @@ async function refreshReport() {
     const said = s.said.length ? `<ul class="said-list">${s.said.map(g => `<li>${esc(g.text)} <b>${plural(g.students, "student")}, ${g.tries} ${g.tries === 1 ? "try" : "tries"}</b></li>`).join("")}</ul>` : "—";
     return `${head}<tr>
       <td>${esc(siteTag(s.key))} · ${esc(s.name)}</td>
-      <td class="num">${s.cleared} of ${s.tried}</td>
+      <td class="num">${s.cleared} of ${s.tried}${s.idea && s.idea.of ? `<small class="${s.idea.used * 2 < s.idea.of ? "stuck" : ""}" title="Cleared with the level's idea in their code, not a counted route">${s.idea.used} with <code>${esc(s.idea.word)}</code></small>` : ""}</td>
       <td class="num ${stuckClass(s.runs_median)}">${s.runs_median}<small>most ${s.runs_most}</small></td>
       <td>${missed || "—"}${skipped}</td>
       <td>${said}</td></tr>`;

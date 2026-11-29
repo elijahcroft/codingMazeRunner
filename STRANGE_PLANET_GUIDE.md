@@ -607,8 +607,10 @@ board while they work.
       each ended, what it told them, and the code, newest first. After
       class, `scores.json` keeps them for every site (`planet` → `tries`).
 - [ ] **Level by level** (at the bottom, click to open) is for after class:
-      every site someone tried, how many cleared it, typical runs, who
-      hasn't cleared it, the hints each zone took, and what the game told
+      every site someone tried, how many cleared it (and, on a level whose
+      answer uses a loop, `while`, `if` or `def`, how many of them used it:
+      amber when it's under half, so a level kids count their way through
+      stands out), typical runs, who hasn't cleared it, the hints each zone took, and what the game told
       students most often when they missed. Use it to pick where the next
       lesson starts and what to explain on the board. It also names who
       **🙌 built a level with the rover**, and keeps the name after they do

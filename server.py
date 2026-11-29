@@ -5378,6 +5378,13 @@ def planet_report():
                         group["tries"] += 1
                         group["students"].add(q["name"])
             common = sorted(said.values(), key=lambda g: (-len(g["students"]), -g["tries"]))[:3]
+            # The idea the level's answer uses, and how many cleared it with
+            # that idea rather than a counted route.
+            word = next((w for w in ("if", "while", "def", "for")
+                         if re.search(rf"\b{w}\b", s.get("reference") or "")), None)
+            cleared = [e for q, e in tried if key in e["solved"]]
+            idea = word and {"word": word, "of": len(cleared),
+                             "used": sum(bool(re.search(rf"\b{word}\b", e["code"].get(key, ""))) for e in cleared)}
             sites.append({
                 "key": key, "name": s["name"], "zone": zone["name"],
                 "tried": len(tried), "cleared": sum(key in e["solved"] for q, e in tried),
@@ -5389,6 +5396,7 @@ def planet_report():
                 "skipped": [q["name"] for q, e in tried
                             if key in e.get("skipped", []) and key not in e["solved"]],
                 "built": [q["name"] for q, e in tried if key in e.get("built", [])],
+                "idea": idea,
                 "said": [{"text": g["text"], "tries": g["tries"], "students": len(g["students"])}
                          for g in common]})
     return {"sites": sites, "zones": zones}
