@@ -4982,13 +4982,14 @@ LOOKOUT = {"key": "lookout", "name": "Look-Out Point", "rules": set(), "sensors"
                'A while loop runs its lines again and again, as long as its check '
                'is True:\n\nwhile look("east") != "rock":\n    east()\n\n'
                '!= means "is not".',
-               "Everyone's paths are a different length, so counting squares "
-               "won't help. Let look() or at_beacon() tell the rover when to stop.",
+               "🗺 Your code drives your map and a twin map that's longer, so a "
+               "counted route can't win both. Let look() or at_beacon() tell the "
+               "rover when to stop.",
            ],
            "sites": [
                site("p39", "Look Out!",
-                    "Drive east to the beacon 🛰. Your path isn't the same length as "
-                    "anyone else's! look(\"east\") says what's on the next square. "
+                    "Drive east to the beacon 🛰. 🗺 Two maps! Your code drives your map "
+                    "and a twin map with a longer path. look(\"east\") says what's on the next square. "
                     "This keeps driving east until the next square is rock:\n\n"
                     "while look(\"east\") != \"rock\":\n    east()",
                     [{"map": carve([("east", n)])} for n in (3, 4, 5, 6, 7, 8)],
@@ -5060,14 +5061,14 @@ FORK_ROAD = {"key": "forks", "name": "Fork Road", "rules": set(), "sensors": ["l
                  'when it isn\'t:\n\nif look("north") == "rock":\n    south(2)\n'
                  'else:\n    north(2)',
                  '== means "is the same as" (two = signs). != means "is not".',
-                 "Your map may not match your neighbour's. Write code that checks, "
-                 "so it would work on both!",
+                 "🗺 Your code drives your map and a twin map where the rock is on "
+                 "the other side. Write code that checks, so it works on both!",
              ],
              "sites": [
                  site("p47", "Which Way?",
                       "The beacon 🛰 is 2 squares up or 2 squares down, and rock is the "
-                      "other way. Your map might not match your neighbour's! Check "
-                      "first:\n\nif look(\"north\") == \"rock\":\n    south(2)\n"
+                      "other way. 🗺 Your code drives your map and a twin where it's the "
+                      "other way round, so check first:\n\nif look(\"north\") == \"rock\":\n    south(2)\n"
                       "else:\n    north(2)",
                       [{"map": ["#####", "#.G.#", "#...#", "#.S.#", "#####"]},
                        {"map": ["#####", "#.S.#", "#...#", "#.G.#", "#####"]}],
@@ -5264,6 +5265,62 @@ NUMBER_LAB = {"key": "numbers", "name": "Number Lab", "rules": set(), "sensors":
 
 PRACTICE_ZONES = [PRACTICE_PARK, LOOP_GARDEN, ICE_RINK, PAD_PARK, JUMP_PARK, LOOKOUT, FORK_ROAD,
                   TRICK_SCHOOL, NUMBER_LAB]
+# 🗺 Twin maps. On the look() and if levels a run drives the student's own
+# map and a twin (the path a different length, or the rock on the other
+# side), and the mission needs both. A route counted off the map can only win
+# one of them, which is why the level has look(), while and if. (The class
+# data: 1 of 49 wins on Look-Out Point used while, and 0 of 27 on Fork Road
+# used if.) It does for them what the memory boxes do for loops.
+for _z in (LOOKOUT, FORK_ROAD):
+    for _s in _z["sites"]:
+        _s["twin"] = True
+
+
+# A route counted for a long path also wins a shorter one (the extra moves
+# just bump the rock at the beacon), so the twin is always longer than the
+# student's map. The longest map's twin is one of these, used only as a twin.
+for _key, _map in (("p39", carve([("east", 10)])), ("p40", carve([("south", 8)])),
+                   ("p41", carve([("east", 7), ("south", 6)])),
+                   ("p42", carve([("east", 9)], {(1, c): "*" for c in (3, 6, 9, 10)})),
+                   ("p43", ["###############", "#.............#",
+                            "#S" + "." * 10 + "G.#", "#.............#", "###############"])):
+    next(x for z in (LOOKOUT, FORK_ROAD) for x in z["sites"] if x["key"] == _key)["twin_extra"] = [{"map": _map}]
+
+
+def twin_variant(s, own):
+    """A student's twin map: the next longer one, by how long the level's
+    answer drives there, or (where they're all as long, like a fork) the one
+    as far round the list as it gets."""
+    zi, zone, _ = find_site(s["key"])
+    length = lambda v: drive(s["reference"], v, zone["rules"], zi)["ticks"]
+    mine = length(s["variants"][own])
+    longer = sorted((v for v in s["variants"] + s.get("twin_extra", []) if length(v) > mine), key=length)
+    if longer:
+        return longer[0]
+    n = len(s["variants"])
+    return s["variants"][(own + max(1, n // 2)) % n]
+
+
+def twin_next(s):
+    """One thing to try on a twin level: never "add a line like south(2)",
+    which only fits one of the maps."""
+    first = s["reference"].split("\n")[0]
+    if first.startswith("while"):
+        shape = "\n".join(s["reference"].split("\n")[:2])
+        return ("Counting squares fits one map, never both. Let the rover look and "
+                f"stop by itself, like this:\n\n{shape}")
+    return ("Counting squares fits one map, never both. An if lets the rover look "
+            f"first and pick the way. Start with:\n\n{first}")
+
+
+def twin_explain(s, run):
+    """The banner for code that won the student's own map but not the twin."""
+    why = ENDED_WHY.get(run["end"], "missed")
+    run["explain"] = {"what": f"🗺 Your code worked on your map! On the twin map it {why}.",
+                      "next": twin_next(s), "say": "That only fits one map!"}
+    return run
+
+
 # Added once a younger class was already playing: nobody who has moved on
 # to the main route is sent back for them (see the server's planet_state).
 LATE_PRACTICE = {s["key"] for z in (LOOKOUT, FORK_ROAD, TRICK_SCHOOL, NUMBER_LAB) for s in z["sites"]}

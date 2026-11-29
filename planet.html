@@ -274,6 +274,11 @@
   .planet-tab.ok { background: radial-gradient(circle at 35% 30%, #c9ffe6, #59c99a); }
   .planet-tab.no { background: radial-gradient(circle at 35% 30%, #ffc4bc, #c8574c); }
   .planet-tab.on { border-color: var(--bone); transform: scale(1.12); }
+  .banner-code { font: 600 15px var(--mono); color: var(--mint); margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: rgba(18,13,34,.6); white-space: pre; overflow-x: auto; }
+  .twin-say { align-self: center; font-size: 12px; color: var(--haze); background: rgba(18,13,34,.72); padding: 4px 8px; border-radius: 99px; }
+  .twin-tab { font: 600 13px var(--ui); padding: 5px 11px; border-radius: 99px; border: 2px solid transparent; background: rgba(44,37,80,.92); color: var(--bone); cursor: pointer; }
+  .twin-tab.ok { background: #2f6b55; } .twin-tab.no { background: #7a3530; }
+  .twin-tab.on { border-color: var(--bone); }
   /* While the replay plays: the line the rover is on, in words. */
   .caption { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 12px; background: rgba(18,13,34,.9); color: var(--bone); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .caption code { font: 600 15px var(--mono); color: var(--mint); margin: 0 4px; }
@@ -2281,7 +2286,13 @@ function finished() {
   if (scout) return scoutFinished(run);
   renderSteps();
   releaseCandy();
-  const anyReached = site.key === "7" ? runs.some(x => x.reached) : run.reached;
+  const twins = site.twin && runs && runs.length > 1 && runs.includes(run);
+  const anyReached = site.key === "7" ? runs.some(x => x.reached) : twins ? runs.every(x => x.reached) : run.reached;
+  if (twins && run.reached && !anyReached) {
+    // This map worked; the other didn't. No Next button: the level isn't done.
+    rewards = null;
+    return showBanner("", "✓ Your code works on this map. Not on the other one yet: press its 🗺 tab to watch what happened there.");
+  }
   if (rewards && anyReached) {
     // Time to see the dance the student earned, then the card (unless another
     // run started meanwhile).
@@ -2384,7 +2395,9 @@ function coachTip(run) {
 function showBanner(cls, text, actions = "", next = "") {
   $("caption").hidden = true;
   $("banner").className = "banner " + cls; $("bannerText").innerHTML = codeSpans(text);
-  if (next) $("bannerText").insertAdjacentHTML("beforeend", `<span class="next">👉 ${codeSpans(next)}</span>`);
+  // Code after a blank line is a block, kept as it's laid out (indents and all).
+  const at = next.indexOf("\n\n");
+  if (next) $("bannerText").insertAdjacentHTML("beforeend", `<span class="next">👉 ${at < 0 ? codeSpans(next) : `${codeSpans(next.slice(0, at))}<pre class="banner-code">${esc(next.slice(at + 2))}</pre>`}</span>`);
   // A note with nothing to press can be put away, to see the map under it.
   $("bannerActions").innerHTML = actions + (!cls && !actions ? `<button class="quiet" onclick="hideBanner()">OK</button>`
     : cls !== "win" && cls !== "scout" ? `<button class="quiet" onclick="hideBanner()">👀 See the map</button>` : "");
@@ -3180,6 +3193,8 @@ async function openSite(key) {
   renderSiteNav();
   playing = false;
   $("planets").hidden = true; $("marks").innerHTML = ""; $("clock").textContent = "";
+  site.ownMap = view.map; site.ownDir = view.dir;
+  if (view.twin) twinTabs(null, 0);
   $("scrub").max = 0; $("scrub").disabled = true; $("playButton").disabled = true;
   hideCelebrate();
   $("record").hidden = !view.record;
@@ -4239,6 +4254,7 @@ function toggleScout() {
   if (scout) return stopScout();
   if (!site || !site.map || busy) return;
   note("scout");
+  if (site.ownMap) { site.map = site.ownMap; site.dir = site.ownDir; }   // (scouting drives your own map)
   scout = {moves: [], queue: [], over: false, arm: null};
   rewards = null;
   showJumpPad();
@@ -4261,7 +4277,7 @@ function stopScout(quiet) {
   scout = null;
   $("scoutButton").classList.remove("on");
   $("scoutHelp").hidden = true; $("pad").hidden = true;
-  if (!quiet) { hideBanner(); resetScene(); setPlaying(false); render(); $("feed").innerHTML = '<div class="empty">Press Transmit ▶. Everything the rover does gets listed here.</div>'; }
+  if (!quiet) { hideBanner(); resetScene(); setPlaying(false); render(); $("feed").innerHTML = '<div class="empty">Press Transmit ▶. Everything the rover does gets listed here.</div>'; if (site.twin) twinTabs(null, 0); }
   renderSteps();
 }
 const SCOUT_MAX = 150;   // matches server.SCOUT_MAX
@@ -4774,6 +4790,9 @@ async function transmit() {
       const worst = runs.findIndex(r => !r.reached);
       selectPlanet(worst >= 0 ? worst : 0);
       announce(`${reached} of 5 planets reached.`);
+    } else if (site.twin && runs.length > 1) {
+      twinTabs(runs, 0);   // (the one that missed comes first)
+      announce(ending(runs[0])[2]);
     } else {
       $("planets").hidden = true;
       showRun(runs[0], runs[0].map || site.map, site.crystals);
@@ -4788,6 +4807,24 @@ async function transmit() {
     $("runButton").disabled = false;
     $("runButton").textContent = "Transmit ▶";
   }
+}
+// 🗺 Twin maps (the look() and if levels): the code drives the student's map
+// and a twin, and has to win both. Before a run the tabs show either map;
+// after one, each tab replays its run and says how it went.
+function twinTabs(list, i) {
+  const maps = [{map: site.ownMap, dir: site.ownDir}, site.twin];
+  const name = ["Your map", "Twin map"];
+  const runOf = j => list && list.find(r => r.which === (j ? "twin" : "yours"));
+  const pick = list ? (list[i].which === "twin" ? 1 : 0) : i;
+  $("planets").hidden = false;
+  $("planets").innerHTML = `<span class="twin-say">Your code drives both maps</span>` + name.map((n, j) => {
+    const r = runOf(j), mark = r ? (r.reached ? " ✓" : " ✗") : "";
+    return `<button class="twin-tab${r ? (r.reached ? " ok" : " no") : ""}${j === pick ? " on" : ""}" onclick="twinTabs(${list ? "runs" : "null"}, ${list ? `runs.indexOf(runs.find(r => r.which === '${j ? "twin" : "yours"}'))` : j})">🗺 ${n}${mark}</button>`;
+  }).join("");
+  site.map = maps[pick].map; site.dir = maps[pick].dir;
+  const r = runOf(pick);
+  if (r) { showRun(r, r.map, site.crystals); }
+  else { resetScene(); setPlaying(false); render(); }
 }
 function selectPlanet(i) {
   $("planets").hidden = false;

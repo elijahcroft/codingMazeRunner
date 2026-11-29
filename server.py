@@ -4094,6 +4094,9 @@ def planet_site(p, key):
                     new=zone.get("new") if zone["sites"][0] is s else None,
                     ghost=ghost_for(p, key), ghosts=v.get("ghosts"), paint=v.get("paint"),
                     halloween=key in planet.HALLOWEEN_ORDER, typed=s.get("typed", False))
+        if s.get("twin"):
+            twin = planet.twin_variant(s, planet.variant_index(p["id"], s))
+            view["twin"] = {"map": twin["map"], "dir": twin.get("dir", 1)}
     view["warmup"] = planet_class_settings["warmup"]
     if key in planet_levels:
         wins = entry.get("level_wins", {})
@@ -4225,11 +4228,12 @@ def planet_record(p, key, code, results):
     # A mystery gift opens when the rover drives over it, mission or not.
     found = []
     gift = gift_for(p, key)
-    opened = next((f for f in results[0]["frames"] if [f["r"], f["c"]] == gift), None)
+    mine = next((r for r in results if r.get("which") == "yours"), results[0])
+    opened = next((f for f in mine["frames"] if [f["r"], f["c"]] == gift), None)
     if gift and opened:
         item = GIFTS[key]
         entry["found"].append(item["key"])
-        results[0]["log"].append(f"tick {opened['t']}: 🎁 found a mystery gift: {item['name']}!")
+        mine["log"].append(f"tick {opened['t']}: 🎁 found a mystery gift: {item['name']}!")
         found.append({"slot": item["slot"], "key": item["key"], "name": item["name"],
                       "rarity": item["rarity"]})
         feed(f"🎁 {p['name']} found a mystery gift on {s['name']}: {item['name']}")
@@ -4326,7 +4330,8 @@ def planet_record(p, key, code, results):
             changed = entry.setdefault("changed", {})
             changed[key] = changed.get(key, 0) + 1
     entry["errored"][key] = any(r.get("error") for r in results)
-    closer = closest_yet(p, key, results[0])
+    # (Closer on the twin map isn't closer on theirs: its "closest" is their own map's.)
+    closer = closest_yet(p, key, results[0]) if results[0] is mine else None
     if all(run_stars):
         badge("triple")
         if key != planet.UNCHARTED["key"]:
@@ -14017,8 +14022,21 @@ class Handler(BaseHTTPRequestHandler):
                 # A miss on your own planet that works on a classmate's: often
                 # a copied route, so say yours is different.
                 if s["per_student"] and not runs[0]["reached"] and runs[0]["explain"] \
-                        and "answer" not in variant:
+                        and "answer" not in variant and not s.get("twin"):
                     planet.elsewhere(s, code, runs[0], planet.variant_index(p["id"], s))
+                # 🗺 A twin map too: the mission needs both. The one that missed
+                # goes first, so it's what the student (and the class) sees.
+                if s.get("twin"):
+                    twin = planet.twin_variant(s, planet.variant_index(p["id"], s))
+                    mine, other = runs[0], planet.drive(code, twin, zone["rules"], zi)
+                    mine.update(map=variant["map"], dir=variant.get("dir", 1), which="yours")
+                    other.update(map=twin["map"], dir=twin.get("dir", 1), which="twin")
+                    if mine["reached"] and not other["reached"]:
+                        runs = [planet.twin_explain(s, other), mine]
+                    else:
+                        if mine["explain"]:
+                            mine["explain"]["next"] = planet.twin_next(s)
+                        runs = [mine, other]
             with lock:
                 rewards = planet_record(p, key, code[:planet.MAX_CODE], runs)
                 save_state()
