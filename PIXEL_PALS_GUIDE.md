@@ -19,6 +19,7 @@ The class save showed most students stopped coding right after the Hang out open
 - **Students who were already in the Hang out keep every button.** Only new students (under 3 missions) get the steps.
 - **Turn it off:** untick 🔓 **Hang out opens step by step as students code** in the Hang out box on the teacher page, and every button opens for everyone at once. Tick it again to go back to steps.
 - 🏆 **Unlock** lists the shut buttons first, and the box under the stage in Code says what opens next.
+- **On the teacher page**, the Hang out box lists who is still opening it and what opens next for each, like "Ana (🏠 Home in 2)", so "where's my Home?" has a quick answer.
 - **Also new:** the teacher page has a bar at the top to jump to its main parts; an iPad held upright gets a one-column page; the Hang out runs smoother with a full class on a slow laptop.
 
 ## New: 🪄 Magic, 🏷️ titles, 🍓 growing pets and the 🎡 Fun Park (Nov 24)
