@@ -1344,7 +1344,10 @@ def shower_check(base, a, b, p, report):
                 break
             press_key(a, KEYS["Right"] if dx > 0 else KEYS["Left"])
             time.sleep(.3)
-        tap_world(a, star["x"], .5, report)
+        # Walk there on ground with no bench ring or toy on it, or the pal sits or plays instead.
+        deep = a.js("""return [.95, .85, .2, .5].find(t => { const places = roomStage.state.places, y = PalStage.GROUND_TOP + t * PalStage.GROUND_DEEP;
+          return !PalHang.seatAt(places, arguments[0], y) && !PalHang.toyAt(places, arguments[0], y); }) ?? .5""", star["x"])
+        tap_world(a, star["x"], deep, report)
         time.sleep(max(2.6, star["delay"] / 1000 + 2.4))
         try:
             left = get(base, "/pixel/room?after=-1&wait=0").get("shower") or []
@@ -1352,7 +1355,7 @@ def shower_check(base, a, b, p, report):
         except Exception:
             caught = False
         if not caught:      # the star rests where it landed; walk under it once more
-            tap_world(a, star["x"], .5, report)
+            tap_world(a, star["x"], deep, report)
             time.sleep(1.2)
             try:
                 left = get(base, "/pixel/room?after=-1&wait=0").get("shower") or []
