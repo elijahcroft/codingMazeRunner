@@ -29,6 +29,7 @@ function clickBolt(x, y, hit) {
   boltWanted = false;
   const bot = roomStage.state.room.map(m => m.bolt).filter(Boolean).reverse().find(b => nearBot(b, x, y));
   if (!bot || (hit && hit.y > bot.y)) return false;
+  if (bot.boltOf.me && hit && !hit.me) return false;      // your own Bolt walks beside you: a click on a friend is for the friend
   if (bot.boltOf.me) openBot("bolt"); else tap("bolt", {do: "poke", seat: bot.boltOf.seat});
   return true;
 }
