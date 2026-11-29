@@ -559,6 +559,7 @@
   .goal.today { border: 0; font-family: inherit; cursor: pointer; background: rgba(127,240,214,.14); color: #7ff0d6; }
   .goal.challenge { border: 0; font-family: inherit; background: var(--gold); color: #33280a; font-weight: 750; }
   button.goal.challenge { cursor: pointer; }
+  .goal.challenge.done { background: rgba(255,211,107,.14); color: var(--gold); font-weight: 600; }
   .goal.today.all { background: rgba(255,211,107,.18); color: var(--gold); }
   .mission { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin-bottom: 6px; border-radius: 10px; background: var(--dusk); font-size: 14px; }
   .mission .ico { font-size: 20px; }
@@ -3284,6 +3285,8 @@ function challengeChip() {
   if (!c) return "";
   if (c.bug) return c.key === site.key ? `<button class="goal challenge" onclick="loadBug()">🐛 Bug hunt: press for the broken code · ${c.done.length} done</button>`
     : `<button class="goal challenge" onclick="openSite('${esc(c.key)}')">🐛 Bug hunt: ${esc(c.name)} ▶</button>`;
+  // Done already: it says so, and stops calling them back to it on every level.
+  if (c.key !== site.key && state.you && c.done.includes(state.you.name)) return `<span class="goal challenge done" title="You've done the class challenge: ${esc(c.name)}">🎯 Challenge done ✓</span>`;
   return c.key === site.key ? `<span class="goal challenge">🎯 Class challenge · ${c.done.length} done</span>`
     : `<button class="goal challenge" onclick="openSite('${esc(c.key)}')">🎯 Class challenge: ${esc(c.name)} ▶</button>`;
 }
