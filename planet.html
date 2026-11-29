@@ -2287,6 +2287,8 @@ function errorNext() {
   if (scene.run.memory_full) return "Nothing's broken. Make your code shorter until it fits the boxes 🧠, then press Transmit ▶";
   return `${last() > 0 ? "The rover did the lines above it, then stopped here." : "The rover got stuck on this line before it could move."} Nothing's broken. Fix the line, then press Transmit ▶`;
 }
+const NOT_A_MISTAKE = "That's not a mistake: the rover does every line you wrote, then waits for more.";
+let saidNotAMistake = 0;
 // The replay reached its end: celebrate, or say what went wrong.
 function finished() {
   $("caption").hidden = true;
@@ -2361,6 +2363,9 @@ function finished() {
   let text = unused ? unused.replace(/^tick \d+: /, "") : run.end === "error" ? `⚠️ ${run.error}` : coachTip(run);
   const plain = !text && run.explain;
   if (!text) text = plain ? run.explain.what : say;
+  // The reassurance is for the first times: building a route a line at a
+  // time, a kid read it on every run (six in two minutes on P43).
+  if (text.includes(NOT_A_MISTAKE) && ++saidNotAMistake > 2) text = text.replace(" " + NOT_A_MISTAKE, "");
   const looped = site.taught && Number((/range\((\d+)\)/.exec(scene.code.split("\n")[site.taught.at]) || [])[1]);
   if (looped && looped !== site.taught.times) text = `Your loop went round ${looped} ${looped === 1 ? "time" : "times"}, and you wrote it ${site.taught.times} times. ${text}`;
   if (site.key === "7" && runs) text = `${unchartedSummary()} Planet ${runs.indexOf(run) + 1}: ${text}`;
