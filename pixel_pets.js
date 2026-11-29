@@ -94,7 +94,7 @@ function buildPetPane(box) {
     box.querySelectorAll("[data-pic]").forEach(cv => wearInto(cv, cv.dataset.pic, 2));
     return;
   }
-  html += `<h4>🐾 Your pets: ${pets.length}</h4>`;
+  html += boltCardHtml() + `<h4>🐾 Your pets: ${pets.length}</h4>`;
   if (!pets.length) html += `<p class="me-note">${eggs.length ? "Tap your egg above! Something is inside… 👀" : "Get an egg below and hatch a pet!"}</p>`;
   else {
     html += `<p class="me-note">Your pet follows you around. Friends can click it to pat it! 💕</p>`;
@@ -150,6 +150,7 @@ function eggShopHtml() {
 }
 function paintPetPictures(box) {
   if (typeof mkPictureInto === "function") box.querySelectorAll("[data-mkpic]").forEach(cv => { const t = madeThing(cv.dataset.mkpic); if (t) mkPictureInto(cv, t.art, 30); });
+  paintBotPictures(box);
   box.querySelectorAll("[data-petpic]").forEach(cv => petPictureInto(cv, cv.dataset.petpic, +(cv.dataset.zoom || 3), !!cv.dataset.shadow, !!cv.dataset.shiny));
   box.querySelectorAll("[data-eggpic]").forEach(cv => { const e = myEggs()[+cv.dataset.eggpic]; if (e) eggPictureInto(cv, e.egg, e.warm); });
   box.querySelectorAll("[data-eggshop]").forEach(cv => eggPictureInto(cv, cv.dataset.eggshop, 0, 3));

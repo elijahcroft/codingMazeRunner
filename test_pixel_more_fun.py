@@ -123,6 +123,8 @@ class Fancy(Room):
     def test_every_thing_to_wear_has_a_picture(self):
         with open("pixel_stage.js") as f:
             stage = f.read()
+        with open("pixel_items.js") as f:
+            stage += f.read()
         for key, gift in pixel.GIFTS.items():
             self.assertRegex(stage, rf"\b{key}: [\[{{]", key)
 

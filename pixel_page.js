@@ -104,6 +104,7 @@ const ALL_PYTHON = Object.keys(PYTHON);
 // ---- Getting going --------------------------------------------------------------------
 function pageEnter(data) {
   S = data;
+  Prizes.hello(S.prize_hello);
   stage = PalStage.create($("stageCanvas"), $("stageHost"));
   stage.slow($("slow").getAttribute("aria-pressed") === "true");
   stage.setPal(currentPal());
@@ -132,6 +133,38 @@ function showStars() {
   $("starCount").textContent = `★ ${S.stars} / ${S.max_stars}${gems ? ` · 💎 ${gems}` : ""} · 🪙 ${S.hang.coins}`;
   Joy.sync(S.lv);                // ⭐ the level ring, and 🪙 coins flying in for anything new
   Joy.coinsNow(S.hang.coins);
+  paintLesson();
+}
+
+// ---- 📚 Lesson time: until the missions the teacher asked for are done, only Code opens ----------
+let lessonWas = false;
+function paintLesson() {
+  const on = S.lesson;
+  document.body.classList.toggle("lesson", !!on);
+  $("lessonNote").hidden = !on;
+  if (on) $("lessonNote").textContent = `📚 Lesson: ${on.done} of ${on.need} done`;
+  if (lessonWas && !on) { flashToast("🎉 Lesson time is done! Go wherever you like."); StageSFX.play("fanfare"); }
+  lessonWas = !!on;
+}
+const lessonWords = () => `📚 Lesson time! Finish ${missionsWord(S.lesson.need - S.lesson.done)} to open everything again.`;
+// What the server says about Lesson time, every few seconds: anyone somewhere else is brought to Code.
+let lessonMoving = false;
+async function lessonNews(lesson) {
+  if (!S) return;
+  S.lesson = lesson;
+  paintLesson();
+  if (!lesson || lessonMoving || (!$("stageView").hidden && mode !== "free")) return;
+  lessonMoving = true;
+  try {
+    if (!$("thingSheet").hidden) await closeThing();      // saves the code being written there
+    closeTopSheet();
+    mkSheet(false);
+    closeStudio();
+    closeShelf();
+    await showView("stage");
+    if (mode === "free") await goCode();
+    flashToast(lessonWords());
+  } finally { lessonMoving = false; }
 }
 
 // Whatever show is going, it's over: nothing from it may land on the next screen.
@@ -144,6 +177,10 @@ function dropRun() {
 }
 async function showView(name) {
   if (name === "hang") await refreshState();
+  if (S.lesson && name !== "stage") {
+    flashToast(lessonWords());
+    name = "stage";
+  }
   if (name === "hang" && S.hang.needs) {
     flashToast(`🔒 Finish ${missionsWord(S.hang.needs)} to open the Hang out!`);
     name = "stage";
@@ -252,6 +289,7 @@ function resetStage() {
 
 // ---- Opening a mission ------------------------------------------------------------------
 async function openMission(key) {
+  if (key === "free" && S.lesson) { flashToast(lessonWords()); return; }
   closeSheets();
   saveCode();
   dropRun();
@@ -273,6 +311,7 @@ async function openMission(key) {
   coachOops = "";
   coachEarly = false;
   memReset();
+  graspReset();
   $("levelName").textContent = `${data.chapter.icon} ${data.name}`;
   const n = S.chapters.flatMap(c => c.levels).findIndex(l => l.key === key) + 1;
   $("levelWhere").textContent = data.free ? "No stars, no rules" : `Mission ${n} of ${S.max_stars / 3}`;
@@ -314,7 +353,7 @@ function askGuess() {
 }
 function guessLine(g) {
   return g.right ? `<p class="guess-said">🔮 You guessed right! +${view.guess.coins} 🪙</p>`
-    : `<p class="guess-said">🔮 Good guess! It was really: <b>${esc(g.answer)}</b>${/[.!?]$/.test(g.answer) ? "" : "."} Look at the code to see why.</p>`;
+    : `<p class="guess-said">🔮 Good try! It was: <b>${esc(g.answer)}</b>${/[.!?]$/.test(g.answer) ? "" : "."} ${slowButton()}</p>`;
 }
 
 // ---- 📼 My shows: on the Free stage, shows kept to come back to ------------------------------------
@@ -427,7 +466,12 @@ function remixButton() {
 }
 // On the win card the button says the job itself, so it's plain how small it is.
 function winTurnButton() {
-  return view.remix.done || remixOn ? "" : ` <button class="btn win-turn" data-remix="1"><b>🎨 Your turn: +${view.remix.coins} 🪙 · 💎</b><small>${fmt(view.remix.ask)}</small></button>`;
+  return view.remix.done || remixOn ? "" : ` <button class="btn win-turn${view.try_first ? " main" : ""}" data-remix="1"><b>🎨 Your turn: +${view.remix.coins} 🪙 · 💎</b><small>${fmt(view.remix.ask)}</small>${prizeLine("remixed", true)}</button>`;
+}
+// 🎯 What doing this wins next, on the button that does it.
+function prizeLine(what, pic = false) {
+  const p = Prizes.next(what);
+  return p ? `<span class="win-prize">${pic ? `<canvas data-prizepic="${p.key}"></canvas>` : "🎁 "}${esc(p.words)}</span>` : "";
 }
 // One extra button after a mission: Your turn first, then Fix it.
 function extraButton() {
@@ -438,14 +482,14 @@ function extraButton() {
 let fixOn = false, fixHint = false;
 function fixCard() {
   const f = view.fix;
-  if (!fixOn) return `<p>🐞 Fix it: ${fmt(f.ask)}</p><button class="btn main" data-fix="1">Fix Pip's code +${f.coins} 🪙</button>${gemStep()}`;
+  if (!fixOn) return `<p>🐞 Fix it: ${fmt(f.ask)}</p><button class="btn main" data-fix="1">Fix Pip's code +${f.coins} 🪙${prizeLine("fixed")}</button>${gemStep()}`;
   return `<p>🐞 Fix it: ${fmt(f.ask)}</p><p class="turn-hint">Find the bug in the code and fix it, then press <b>▶ Show time!</b></p>` +
     (fixHint ? `<p class="turn-hint">💡 ${fmt(f.hint)}</p>` : `<button class="btn" data-fix-hint="1">💡 Where's the bug?</button>`) +
     ` <button class="btn" data-fix-reset="1">↩ Pip's code again</button>`;
 }
 function fixButton() {
   const f = view.fix;
-  return !f || f.done || fixOn || !view.best[0] ? "" : ` <button class="btn" data-fix="1" title="Your turn and Fix it win this mission's 💎">🐞 Fix it +${f.coins} 🪙 · 💎</button>`;
+  return !f || f.done || fixOn || !view.best[0] ? "" : ` <button class="btn" data-fix="1" title="Your turn and Fix it win this mission's 💎">🐞 Fix it +${f.coins} 🪙 · 💎${prizeLine("fixed")}</button>`;
 }
 function startFix() {
   remixOn = false;
@@ -655,6 +699,7 @@ function coachPut(text) {
 }
 /** One key press while being walked through. True if the guide dealt with it. */
 function coachKey(e) {
+  if (graspHolds(e)) return true;
   if (!coachTyping() || e.ctrlKey || e.metaKey || e.altKey) return false;
   const mi = memAt();
   if (mi >= 0) {                     // 🧠 their own typing: only Enter is the guide's, to check the line
@@ -697,12 +742,13 @@ function coachKey(e) {
   return true;
 }
 function coachGhost() {
-  if (!coachTyping() || memAt() >= 0) return "";
+  if (!coachTyping() || memAt() >= 0 || tryShowing() || pickShowing()) return "";
   const code = $("code").value, target = coachTarget(), end = target.indexOf("\n", code.length);
   return `<span class="hl-ghost">${esc(target.slice(code.length, end < 0 ? target.length : end))}</span>`;
 }
 // Show time! only goes once the typing is done, so there's one thing to do at a time.
 function coachBlocks() {
+  if (graspHolds()) return true;
   const mi = memAt();
   if (mi >= 0 && mi === view.coach.length - 1 && $("code").value.split("\n")[mi].trim() && memCheck(mi)) return false;
   if (!coachTyping() || $("code").value === coachTarget()) return false;
@@ -730,6 +776,11 @@ const coachActions = {
   own() { coachWay = "own"; updateEditor(); $("code").focus(); },
   more() { easeDown(memAt()); coachFocus(); },
   steps() { showSteps(); },
+  try(n) { tryTap(n); },
+  tryDone() { tryEnd(); },
+  pick(n) { pickTap(n); },
+  hear() { readAloud([...$("coach").querySelectorAll(".coach-say, .coach-next, .coach-mem, .coach-oops")].map(p => p.textContent.replace("🔈", "")).join(". ")); },
+  pickSkip() { pickEnd(""); },
 };
 function showSteps() {
   remixOn = false;
@@ -753,9 +804,10 @@ function paintBuild(box) {
     `<div class="coach-row"><button class="btn" data-coach="steps">🖐 Show me step by step, with a sparkle trail</button></div>`;
 }
 function paintType(box) {
+  if (tryShowing()) { paintTry(box); return; }
   const code = $("code").value, target = coachTarget(), lines = view.coach;
   if (!target.startsWith(code) && memAt() < 0) {
-    box.innerHTML = `<p class="coach-say">Your code is different from the steps.</p>
+    box.innerHTML = `<p class="coach-say">Your code is different now.</p>
       <div class="coach-row"><button class="btn main" data-coach="back">↩ Go back to where it was right</button><button class="btn" data-coach="own">✋ Keep my code</button></div>`;
     return;
   }
@@ -765,25 +817,25 @@ function paintType(box) {
     const won = !!view.best[0] && !guessWaiting && !running;
     if (!won && !running) $("runButton").classList.add("nudge");
     box.innerHTML = stepList(names, won ? lines.length + 1 : lines.length) + (guessWaiting
-      ? `<p class="coach-say">🔮 Before you watch: guess what will happen!</p><p class="coach-next">👉 Pick your guess under the stage, on the right.</p>`
-      : running ? `<p class="coach-say">👀 Watch your code run!</p><p class="coach-next">The lit-up line is the one your pal is doing now.</p>`
-      : won ? `<p class="coach-say">✅ Mission done! Your code works.</p><p class="coach-next">👉 Pick what's next under the stage, on the right.</p>`
-      : `<p class="coach-say">🎉 You typed it all!</p><p class="coach-next">👇 Now press the pink <b>▶ Show time!</b> button.</p>`);
+      ? `<p class="coach-say">🔮 What will happen?</p><p class="coach-next">👉 Guess on the right.</p>`
+      : running ? `<p class="coach-say">👀 Watch!</p><p class="coach-next">The lit-up line is happening now.</p>`
+      : won ? `<p class="coach-say">✅ You did it!</p><p class="coach-next">👉 Pick what's next.</p>`
+      : `<p class="coach-say">🎉 You typed it all!</p><p class="coach-next">👇 Press <b>▶ Show time!</b> button.</p>`);
     return;
   }
+  if (pickShowing()) { paintPick(box, names); return; }
   if (memAt() === at) { paintMemory(box, names, at); return; }
   const whole = lines[at][0], indent = /^ */.exec(whole)[0].length, line = whole.slice(indent);
   const typed = Math.max(0, code.length - (code.lastIndexOf("\n") + 1) - indent), last = at === lines.length - 1;
-  const tiles = [...line].map((ch, i) => `<kbd class="${i < typed ? "got" : i === typed ? "next" : ""}${ch === " " ? " gap" : ""}">${ch === " " ? "␣" : esc(ch)}</kbd>`).join("") +
+  const tiles = pieceKeys(line, typed, (ch, i) => `<kbd class="${i < typed ? "got" : i === typed ? "next" : ""}${ch === " " ? " gap" : ""}">${ch === " " ? "␣" : esc(ch)}</kbd>`) +
     (last ? "" : `<kbd class="enter${typed === line.length ? " next" : ""}">Enter ↵</kbd>`);
   const want = target[code.length];
   box.innerHTML = stepList(names, at) +
     (easeSaid ? `<p class="coach-mem">${fmt(easeSaid)}</p>` : "") +
-    `<p class="coach-say">${esc(lines[at][1])}</p>
-     <p class="coach-do">Type this, one key at a time:</p>
+    `<p class="coach-say">${esc(lines[at][1])} <button class="hear" data-coach="hear" title="Read this to me" aria-label="Read this to me">🔈</button></p>
      <div class="coach-keys">${tiles}</div>
      <p class="coach-next">👉 Next key: <b>${esc(keyName(want))}</b> ${esc(keyHelp(want))}</p>` +
-    (coachEarly ? `<p class="coach-oops" role="status">Not yet! Finish typing first, then press Show time!</p>` : "") +
+    (coachEarly ? `<p class="coach-oops" role="status">Not yet! Finish typing first.</p>` : "") +
     (coachOops ? `<p class="coach-oops" role="status">Not that key. Find the ${esc(keyName(coachOops))} key.</p>` : "") +
     `<div class="coach-row"><button class="btn" data-coach="own">✋ I can type it myself</button></div>`;
 }
@@ -792,15 +844,18 @@ function paintCoach() {
   clearTimeout(easeTimer);
   document.body.classList.toggle("coaching", !!way);
   document.body.classList.toggle("building", way === "build");
+  document.body.classList.toggle("one-thing", tryShowing() || pickShowing());
+  document.body.classList.toggle("trying", tryShowing());
   $("runButton").classList.remove("nudge");
   box.hidden = !way;
   $("coachBack").hidden = !!way || !mode || !!view.free;
-  $("code").placeholder = way === "type" ? (memAt() >= 0 ? "Type the line here" : "") : "Type your code here";
+  $("code").placeholder = way === "type" ? (memAt() >= 0 && !tryShowing() && !pickShowing() ? "Type the line here" : "") : "Type your code here";
   if (way === "build") paintBuild(box);
   else if (way === "type") paintType(box);
 }
 function coachSpeech() {
   const code = $("code").value;
+  if (tryShowing() || pickShowing()) return [...$("coach").querySelectorAll(".coach-say, .coach-mem, .coach-oops")].map(p => p.textContent).join(" ");
   if (coachMode() !== "type" || !coachTyping() || code === coachTarget()) return "";
   return `${$("job").textContent} ${view.coach[code.split("\n").length - 1][1]}`;
 }
@@ -825,7 +880,7 @@ function easeDown(i) {
   if (i < 0) return;
   easeNow[i] = easeAt(i) - 1;
   memOops = "";
-  easeSaid = ["🖐 That's a tricky one! Let's do it together, one key at a time.", "👀 Here's the whole line. Take your time!", "✏️ Here's a bit more help."][easeNow[i]];
+  easeSaid = ["🖐 Let's do it together!", "👀 Here is the line.", "✏️ Here is some help."][easeNow[i]];
   if (easeNow[i] === 0) {
     easeDone[i] = 0;
     easeOff = 1;
@@ -980,11 +1035,11 @@ function paintMemory(box, names, at) {
   const line = view.coach[at][0].trim(), clues = memClues(line), last = at === view.coach.length - 1, step = easeAt(at);
   const enter = last ? "Enter or ▶ Show time!" : "Enter ↵", mine = $("code").value.split("\n")[at].trim();
   box.innerHTML = stepList(names, at) +
-    `<p class="coach-say">${esc(view.coach[at][1])}</p>
-     <p class="coach-mem">${easeSaid ? `${fmt(easeSaid)} Press <b>${enter}</b> when it's typed.`
-       : step === 1 ? `👀 <b>Look and type!</b> You've done one like this. Type the line, then press <b>${enter}</b>`
-       : step === 2 ? `✏️ <b>Fill the gaps!</b> Each <b>_</b> is a missing letter. Type the whole line, then press <b>${enter}</b>`
-       : `🧠 <b>From memory!</b> You're good at these. Type it yourself, then press <b>${enter}</b>`}</p>` +
+    `<p class="coach-say">${esc(view.coach[at][1])} <button class="hear" data-coach="hear" title="Read this to me" aria-label="Read this to me">🔈</button></p>
+     <p class="coach-mem">${easeSaid ? `${fmt(easeSaid)} Then press <b>${enter}</b>`
+       : step === 1 ? `👀 <b>Look and type.</b> Then press <b>${enter}</b>`
+       : step === 2 ? `✏️ <b>_</b> is a missing letter. Type the line. Then press <b>${enter}</b>`
+       : `🧠 <b>From memory!</b> Then press <b>${enter}</b>`}</p>` +
     (step < 3 ? `<div class="ease-line">${easeLine(line, mine, step === 2)}</div>`
       : clues.length ? `<p class="coach-clues">Use: ${clues.map(c => `<kbd>${esc(c)}</kbd>`).join(" ")}</p>` : "") +
     (memOops ? `<p class="coach-oops soft" role="status">Almost! ${fmt(memOops)}</p>` : "") +
@@ -1065,6 +1120,7 @@ async function runShow() {
     return;
   }
   resetStage();
+  keepShow(out);
   await playSteps(out.steps);
   if (ticket !== runTicket) return;
   finishRun();
@@ -1113,6 +1169,7 @@ async function runShow() {
   // 👆 last, once everything else is in the box, so its "does it fit?" check sees the whole box
   if (out.stars[0] && out.rewards.first && !out.rewards.fixed && !out.rewards.remixed && !fixOn) lineAskFor(out.steps);
   guessPick = null;
+  Prizes.won(out.rewards);
   if (out.rewards.mastered) setTimeout(masteredCard, PalStage.calm ? 0 : 900);
   if (out.rewards.first) celebrate(out.rewards);
   else if (out.rewards.gained) { flyStars(out.rewards.gained); showRewards(out.rewards); }
@@ -1329,9 +1386,14 @@ function confettiBurst() {
   box.innerHTML = Array.from({length: 46}, (_, i) =>
     `<i style="left:${Math.random() * 100}%;background:${colours[i % 5]};animation-delay:${Math.random() * .5}s;animation-duration:${1.3 + Math.random()}s"></i>`).join("");
 }
+function showWinButtons(r) {
+  $("winDo").innerHTML = winButtons(r);
+  Prizes.paint($("winDo"));
+}
 function winButtons(r) {
   const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
   const hang = !S.hang.needs;
+  if (S.lesson) return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${winTurnButton()}`;
   if (r.hang_opened) return `<button class="btn main" data-view="hang">🎉 Go to the Hang out!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}`;
   if (mode === "m1") return `<button class="btn main" data-view="hang">🎉 Go show everyone!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${S.free_open ? ` <button class="btn" data-mission="free">🎬 Free stage</button>` : ""}`;
   return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${winTurnButton()}${quizButton()}${hang && !quizButton() ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
@@ -1369,7 +1431,7 @@ function celebrate(r) {
   if (r.eggs) S.hang.eggs = r.eggs;
   const eggNote = () => { if (r.egg && !$("winBody").querySelector(".win-egg")) $("winBody").insertAdjacentHTML("beforeend",
     `<p class="guess-said win-egg">🥚 You finished the whole chapter! A ${esc(r.egg_name.toLowerCase())} for you. Hatch it in the Hang out: 🐾 Pets.</p>`); };
-  const after = () => { eggNote(); return r.move ? showMoveNames(r) : ($("winDo").innerHTML = winButtons(r)); };
+  const after = () => { eggNote(); return r.move ? showMoveNames(r) : showWinButtons(r); };
   if (!r.gift) { after(); return; }
   $("winBody").innerHTML = luckyLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
@@ -1396,7 +1458,7 @@ function showMoveNames(r) {
   const unlocked = r.free_opened ? `<p class="guess-said">🔓 New: 🎬 Free stage, with stage toys like  scene("beach")  and  friend("cat")!</p>` : "";
   $("winBody").insertAdjacentHTML("beforeend", `${unlocked}${moveMeaning(r.move)}<p class="win-ask">Pick a name for your move:</p>${nameTiles()}`);
   $("winDo").innerHTML = "";
-  nameThen(() => { $("winDo").innerHTML = winButtons(r); });
+  nameThen(() => showWinButtons(r));
 }
 function askMoveName() {
   $("winTitle").textContent = "Rename your move";
@@ -1463,6 +1525,7 @@ document.addEventListener("click", e => {
   }
   else if (d.guess) { guessPick = d.guess === "skip" ? null : Number(d.guess); runShow(); }
   else if (d.remix) { $("win").hidden = true; startRemix(); }
+  else if (d.whySlow) showSlowly();
   else if (d.remixHint) { remixHint = true; paintYourTurn(); }
   else if (d.fix) { $("win").hidden = true; startFix(); }
   else if (d.fixHint) { fixHint = true; paintYourTurn(); }
@@ -1548,7 +1611,7 @@ addEventListener("keydown", e => {
 $("coachBack").addEventListener("click", () => showSteps());
 $("coach").addEventListener("click", e => {
   const b = e.target.closest("button");
-  if (b) coachActions[b.dataset.coach]();
+  if (b) coachActions[b.dataset.coach](Number(b.dataset.n));
 });
 
 boot();

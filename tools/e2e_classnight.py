@@ -143,7 +143,7 @@ def login(d, base, name, report):
     # Students who finish missions level up, and the ⭐ LEVEL UP! wheel would sit over the world: close it
     # whenever it comes up, on every page this browser loads.
     d.request("POST", f"/session/{d.sid}/goog/cdp/execute", {"cmd": "Page.addScriptToEvaluateOnNewDocument", "params": {
-        "source": "setInterval(() => { const x = document.querySelector('.joy-sheet .joy-x'); if (x) x.click(); }, 250)"}})
+        "source": "setInterval(() => { const x = document.querySelector('.joy-sheet .joy-x, .joy-sheet [data-unlock-close]'); if (x) x.click(); }, 250)"}})
     d.request("POST", f"/session/{d.sid}/url", {"url": base + "/pixel"})
     ok = d.wait("return !document.getElementById('join').hidden || !document.getElementById('app').hidden",
                 25, "the Pixel Pals page")

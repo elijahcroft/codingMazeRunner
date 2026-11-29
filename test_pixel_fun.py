@@ -125,7 +125,8 @@ class Coins(Fun):
         self.assertNotIn("gemcrown", self.view(self.ben)["owned"])
 
     def test_every_goal_can_be_reached(self):
-        most = {"gems": len(pixel.HANG_FINDS), "fish": len(pixel.FISH), "stars": 3 * len(pixel.LEVELS), "friends": 30, "rounds": 999, "chests": 999, "presents": 999, "snowballs": 999, "pets": len(pixel.PETS)}
+        most = {"gems": len(pixel.HANG_FINDS), "fish": len(pixel.FISH), "stars": 3 * len(pixel.LEVELS), "friends": 30, "rounds": 999, "chests": 999, "presents": 999, "snowballs": 999, "pets": len(pixel.PETS),
+                "lines": 205, "memory": 36, "remixed": len(pixel.LEVELS), "fixed": sum(bool(lv["fix"]) for lv in pixel.LEVELS), "mastered": len(pixel.LEVELS), "bolt": 999, "shakes": 30, "crystals": 30}
         for key in pixel.GOAL_GIFTS:
             what, n = pixel.GIFTS[key]["goal"]
             self.assertLessEqual(n, most[what], key)
@@ -151,7 +152,7 @@ class Homes(Fun):
         self.assertTrue(self.do(self.ben, "home", seat=self.spot(self.mia)["seat"])["ok"])
         self.assertEqual({m["name"] for m in self.view(self.ben)["members"]}, {"Mia", "Ben"})
         self.assertFalse(self.view(self.ben)["home"]["mine"])
-        self.assertEqual([e["kind"] for e in self.view(self.mia, seq)["events"]], ["join"])
+        self.assertEqual([e["kind"] for e in self.view(self.mia, seq)["events"]], ["join", "rang"])
         self.assertEqual([e["kind"] for e in self.view(self.alex, seq)["events"]], ["leave"])
         seq = server.pixel_room["seq"]
         self.do(self.ben, "say", text=next(iter(pixel.ROOM_SAYS)))

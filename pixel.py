@@ -20,6 +20,7 @@ import re
 from collections import Counter
 
 from cycles import Brain, BotError, _Break, _Continue, _Frame, _TooLong, syntax_message
+import pixel_items
 
 SIZES = (16, 24, 32, 48)
 SPEEDS = (3, 6, 10)         # frames a second: slow, medium, fast
@@ -1365,8 +1366,8 @@ LEVELS = [
             "Make your pal say hello!",
      "job": "Make your pal say two things.",
      "coach": [
-               ('say("Hello")', 'This line makes your pal talk. The words go inside the " marks.'),
-               ('say("I am so happy to be here")', 'Now your pal says something longer. This line gets you all 3 stars!'),
+               ('say("Hello")', "Your pal says Hello."),
+               ('say("I am so happy to be here")', "Your pal says more words."),
      ],
      "goals": [("Your pal says something", lambda r: r.n("say") >= 1, "Your pal didn't say anything yet. Type  say(\"Hello\")"),
                ("Your pal says two things", lambda r: r.n("say") >= 2, None),
@@ -1379,9 +1380,9 @@ LEVELS = [
      "pip": "The crowd loves a jump! Each line runs one after the other, from top to bottom.",
      "job": "Make your pal jump, say something, then jump again.",
      "coach": [
-               ('jump()', 'This line makes your pal jump. Every command ends with ( ) marks.'),
-               ('say("Wheee!")', 'Now your pal talks. Lines run from top to bottom, one at a time.'),
-               ('jump()', 'Jump one more time!'),
+               ('jump()', "Your pal jumps."),
+               ('say("Wheee!")', "Then your pal talks."),
+               ('jump()', "Then it jumps again."),
      ],
      "goals": [("Your pal jumps two times", lambda r: r.n("jump") >= 2, lambda r: f"I counted {r.n('jump')} jump{'' if r.n('jump') == 1 else 's'}. I need 2."),
                ("Your pal says something too", lambda r: r.n("say") >= 1, None),
@@ -1395,9 +1396,9 @@ LEVELS = [
      "pip": "See the spotlight? Your pal is on spot 2 and the light is on spot 7. The number says how far to walk.",
      "job": "Walk to the spotlight, say something, then walk back.",
      "coach": [
-               ('right(5)', 'Your pal is on spot 2. The light is on spot 7. That is 5 steps to the right.'),
-               ('say("Here I am!")', 'Your pal talks when it gets to the light.'),
-               ('left(5)', 'Now walk 5 steps left, back to where it started.'),
+               ('right(5)', "Walk right. 5 steps."),
+               ('say("Here I am!")', "Your pal talks."),
+               ('left(5)', "Walk left. 5 steps."),
      ],
      "goals": [("Your pal goes to spot 7", lambda r: 7 in _visited(r), lambda r: f"Your pal stopped on spot {r.x}. The light is on spot 7. How many steps is that from spot 2?"),
                ("Your pal says something there", lambda r: r.first("right", "say"), None),
@@ -1409,9 +1410,9 @@ LEVELS = [
      "pip": "Your pal has real arms now! The computer found them when you drew it. If you drew no arms, it wiggles instead.",
      "job": "Say hello, then wave two times.",
      "coach": [
-               ('say("Hello!")', 'First your pal says hello.'),
-               ('wave()', 'This line makes your pal wave its arm.'),
-               ('wave()', 'Wave one more time!'),
+               ('say("Hello!")', "Your pal says hello."),
+               ('wave()', "Your pal waves."),
+               ('wave()', "It waves again."),
      ],
      "goals": [("Your pal waves", lambda r: r.n("wave") >= 1, "Type  wave()  on a line of its own."),
                ("Your pal says something first", lambda r: r.first("say", "wave"), "Put  say()  on the line above  wave()"),
@@ -1423,11 +1424,11 @@ LEVELS = [
      "pip": "Faces change too! feel() changes your pal's eyes and mouth. Watch them: it's your own drawing, moving.",
      "job": "Make your pal sad, then surprised, then happy.",
      "coach": [
-               ('feel("sad")', "This line changes your pal's face to sad."),
-               ('wait(1)', 'This line makes your pal wait, so we can see the face.'),
-               ('feel("surprised")', 'Now change the face to surprised.'),
-               ('wait(1)', 'Wait again, so we can see it.'),
-               ('feel("happy")', 'Last, a happy face!'),
+               ('feel("sad")', "Make a sad face."),
+               ('wait(1)', "Wait, so we can see it."),
+               ('feel("surprised")', "Make a surprised face."),
+               ('wait(1)', "Wait again."),
+               ('feel("happy")', "Make a happy face."),
      ],
      "goals": [("Your pal feels sad", lambda r: ("feel", ("sad",)) in r.log, 'Type  feel("sad")'),
                ("Then your pal feels happy", lambda r: ("feel", ("happy",)) in r.log and r.log.index(("feel", ("happy",))) > (r.log.index(("feel", ("sad",))) if ("feel", ("sad",)) in r.log else 10**6), 'Put  feel("happy")  after  feel("sad")'),
@@ -1440,9 +1441,9 @@ LEVELS = [
      "pip": "Time to move! dance() uses every part your pal has: arms, legs, ears and tail. cheer() throws its arms up.",
      "job": "Dance, then cheer, then fill the stage with hearts.",
      "coach": [
-               ('dance()', 'This line makes every part of your pal dance.'),
-               ('cheer()', 'This line makes your pal throw its arms up.'),
-               ('hearts()', 'This line fills the stage with hearts.'),
+               ('dance()', "Your pal dances."),
+               ('cheer()', "Your pal cheers."),
+               ('hearts()', "Hearts fill the stage."),
      ],
      "goals": [("Your pal dances", lambda r: r.n("dance") >= 1, "Type  dance()"),
                ("Then your pal cheers", lambda r: r.first("dance", "cheer"), "Add  cheer()  on the line after  dance()"),
@@ -1454,8 +1455,8 @@ LEVELS = [
      "pip": "Five jumps would take five lines. A loop says it in two! The line under it is pushed in, and it repeats.",
      "job": "Make your pal jump 5 times with a loop.",
      "coach": [
-               ('for i in range(5):', 'A loop repeats things. This line means: do this 5 times. It ends with a : mark.'),
-               ('    jump()', 'This line is pushed in, so it is inside the loop. I pushed it in for you. Now type jump().'),
+               ('for i in range(5):', "🔁 Do this 5 times:"),
+               ('    jump()', "⬆️ Jump. It is inside the loop."),
      ],
      "goals": [("Your pal jumps 5 times", lambda r: r.n("jump") >= 5, lambda r: f"I counted {r.n('jump')} jumps. I need 5."),
                ("You use a for loop", lambda r: r.fors >= 1, "Try  for i in range(5):  and push  jump()  in under it."),
@@ -1468,10 +1469,10 @@ LEVELS = [
      "pip": "A loop can repeat lots of lines. Everything pushed in goes round together. A line that isn't pushed in runs once, after the loop.",
      "job": "Step right and left 4 times with a loop, then throw confetti.",
      "coach": [
-               ('for i in range(4):', 'This loop goes round 4 times.'),
-               ('    right(1)', 'This line is pushed in, so it is inside the loop. Step right.'),
-               ('    left(1)', 'This line is inside the loop too. Step left.'),
-               ('confetti()', 'This line is NOT pushed in, so it runs once, after the loop. I moved it back for you.'),
+               ('for i in range(4):', "🔁 Do this 4 times:"),
+               ('    right(1)', "➡️ Step right. Inside the loop."),
+               ('    left(1)', "⬅️ Step left. Inside the loop."),
+               ('confetti()', "🎉 Confetti, one time. After the loop."),
      ],
      "goals": [("Right and left, 4 times over", lambda r: r.n("right") >= 4 and r.n("left") >= 4, lambda r: f"I saw {r.n('right')} right and {r.n('left')} left. I need 4 of each."),
                ("Confetti comes once, at the end", lambda r: r.n("confetti") == 1 and r.log[-1][0] == "confetti", "Confetti should run once. Don't push it in. Line it up with the word for."),
@@ -1484,12 +1485,12 @@ LEVELS = [
             "everyone sees your pal do it. A loop gives it a sparkle trail, and a long routine gets a big finish.",
      "job": "Make up your own move. Use 3 actions or more.",
      "coach": [
-               ('spin()', 'Your pal starts with a spin.'),
-               ('for i in range(3):', 'This loop goes round 3 times. A loop gives your move a sparkle trail!'),
-               ('    jump()', 'This line is inside the loop. Jump!'),
-               ('    hearts()', 'This line is inside the loop too. Hearts!'),
-               ('dance()', 'This line is NOT pushed in, so it runs after the loop. I moved it back for you.'),
-               ('cheer()', 'One last move. Now you have enough for a big finish!'),
+               ('spin()', "Your pal spins."),
+               ('for i in range(3):', "🔁 Do this 3 times:"),
+               ('    jump()', "Jump. Inside the loop."),
+               ('    hearts()', "Hearts. Inside the loop."),
+               ('dance()', "Dance, one time. After the loop."),
+               ('cheer()', "Your pal cheers."),
      ],
      "build": True,
      "goals": [("Your move has 3 actions or more", lambda r: _actions(r) >= 3, lambda r: f"I counted {_actions(r)} action{'' if _actions(r) == 1 else 's'}. I need 3. Try  jump()  spin()  dance()"),
@@ -1507,9 +1508,9 @@ LEVELS = [
             "It is pretend, so you do not need to own it.",
      "job": "Wear something fancy, spin, then say how it looks.",
      "coach": [
-               ('wear("crown")', 'wear() puts something on your pal. The name goes in the " marks.'),
-               ('spin()', 'Your pal spins, so everyone sees the new hat.'),
-               ('say("Fancy!")', 'Last, your pal says something about its new look.'),
+               ('wear("crown")', "Put on a crown."),
+               ('spin()', "Your pal spins."),
+               ('say("Fancy!")', "Your pal says Fancy!"),
      ],
      "goals": [("Your pal wears something fancy", lambda r: len(_outfits(r)) >= 1, 'Try  wear("crown")  to put something on.'),
                ("It spins to show it off", lambda r: r.first("wear", "spin"), "Put  spin()  on the line under  wear(...)  ."),
@@ -1522,12 +1523,12 @@ LEVELS = [
      "pip": "A quick change means changing outfits fast! Put on one thing, do a move, then change.",
      "job": "Show three outfits in a row. Do a move between each one.",
      "coach": [
-               ('wear("party")', 'Outfit one: a party hat.'),
-               ('spin()', 'A spin shows it off.'),
-               ('wear("shades")', 'Outfit two: cool shades. The party hat stays on.'),
-               ('wave()', 'A wave to the crowd.'),
-               ('wear("sunhat")', 'Outfit three: a sun hat. It swaps with the party hat.'),
-               ('dance()', 'A dance to finish the show.'),
+               ('wear("party")', "Put on a party hat."),
+               ('spin()', "Spin."),
+               ('wear("shades")', "Put on shades."),
+               ('wave()', "Wave."),
+               ('wear("sunhat")', "Put on a sun hat."),
+               ('dance()', "Dance."),
      ],
      "goals": [("Your pal tries three things on", lambda r: len(_outfits(r)) >= 3, "Add three  wear(...)  lines with different things."),
                ("It moves between the outfits", lambda r: _moves_between_wears(r) >= 2, "Add a move like  spin()  before the next outfit."),
@@ -1540,10 +1541,10 @@ LEVELS = [
      "pip": "Twirl time! A loop can spin your pal more than once. Finish with a happy pose.",
      "job": "Wear something, spin in a loop, then look happy.",
      "coach": [
-               ('wear("tiara")', 'A tiara for the twirl!'),
-               ('for i in range(3):', 'This loop spins your pal 3 times.'),
-               ('    spin()', 'This line is pushed in, so it twirls once each time round.'),
-               ('feel("happy")', 'This line is NOT pushed in, so it comes last. I put it back for you.'),
+               ('wear("tiara")', "Put on a tiara."),
+               ('for i in range(3):', "🔁 Do this 3 times:"),
+               ('    spin()', "Spin. Inside the loop."),
+               ('feel("happy")', "Happy face, one time. After the loop."),
      ],
      "goals": [("Your pal wears something for the twirl", lambda r: len(_outfits(r)) >= 1, 'Try  wear("tiara")  first.'),
                ("It spins 3 times or more in a loop", lambda r: r.fors >= 1 and r.n("spin") >= 3, "Put  spin()  inside  for i in range(3):  ."),
@@ -1558,9 +1559,9 @@ LEVELS = [
             'pet_trick("hop") makes your pet do a trick.',
      "job": "Bring a pet on stage, say hello to it, then make it hop.",
      "coach": [
-               ('pet("puppy")', 'pet() brings a pet on stage. The pet goes in the " marks.'),
-               ('say("Hi, puppy!")', 'Your pal says hello to its new pet.'),
-               ('pet_trick("hop")', 'pet_trick() makes your pet do a trick. This one is a hop!'),
+               ('pet("puppy")', "A puppy comes."),
+               ('say("Hi, puppy!")', "Say hi to the puppy."),
+               ('pet_trick("hop")', "The puppy hops."),
      ],
      "goals": [("A pet comes on stage", lambda r: len(_pets_on(r)) >= 1, 'Try  pet("puppy")  to bring a puppy.'),
                ("Your pal says hello to it", lambda r: r.first("pet", "say"), 'Put  say("Hi, puppy!")  under the pet line.'),
@@ -1573,10 +1574,10 @@ LEVELS = [
      "pip": "Pets love fetch! A loop can play it again and again. Then tell your pet it did well.",
      "job": "Play fetch 3 times with a loop, then say well done.",
      "coach": [
-               ('pet("kitten")', 'A kitten this time. Any pet can fetch!'),
-               ('for i in range(3):', 'This loop goes round 3 times.'),
-               ('    pet_trick("fetch")', 'Pushed in, so the pet fetches once each time round.'),
-               ('say("Good kitty!")', 'NOT pushed in, so it comes once, after the loop. I put it back for you.'),
+               ('pet("kitten")', "A kitten comes."),
+               ('for i in range(3):', "🔁 Do this 3 times:"),
+               ('    pet_trick("fetch")', "Play fetch. Inside the loop."),
+               ('say("Good kitty!")', "Say it one time. After the loop."),
      ],
      "goals": [("A pet comes on stage", lambda r: len(_pets_on(r)) >= 1, 'Start with  pet("kitten")  .'),
                ("It fetches 3 times in a loop", lambda r: r.fors >= 1 and _tricks(r).count("fetch") >= 3,
@@ -1591,11 +1592,11 @@ LEVELS = [
      "pip": "Showtime for your pet! Two lines inside a loop happen one after the other, again and again.",
      "job": "Do a hop and a spin, twice, in one loop. Then end with a hug.",
      "coach": [
-               ('pet("bunny")', 'A bunny for the show.'),
-               ('for i in range(2):', 'The loop goes round 2 times.'),
-               ('    pet_trick("hop")', 'First in the loop: a hop.'),
-               ('    pet_trick("spin")', 'Also pushed in: a spin, right after the hop.'),
-               ('pet_trick("love")', 'Not pushed in: one big hug at the end. I put it back for you.'),
+               ('pet("bunny")', "A bunny comes."),
+               ('for i in range(2):', "🔁 Do this 2 times:"),
+               ('    pet_trick("hop")', "Hop. Inside the loop."),
+               ('    pet_trick("spin")', "Spin. Inside the loop too."),
+               ('pet_trick("love")', "Hug, one time. After the loop."),
      ],
      "goals": [("Your pet hops and spins in a loop", lambda r: r.fors >= 1 and _tricks(r).count("hop") >= 2 and _tricks(r).count("spin") >= 2,
                 'Put  pet_trick("hop")  and  pet_trick("spin")  both inside  for i in range(2):  .'),
@@ -1611,10 +1612,10 @@ LEVELS = [
      "pip": "Encore! The crowd wants more. Your pal can change size: grow() makes it bigger and shrink() makes it small again. shake() gives it the wobbles.",
      "job": "Grow big, shake, then shrink back and say something.",
      "coach": [
-               ('grow()', 'This line makes your pal bigger.'),
-               ('shake()', 'Now your pal shakes, like a jelly!'),
-               ('shrink()', 'This line makes your pal small again.'),
-               ('say("Ta-da!")', 'Last, your pal says Ta-da!'),
+               ('grow()', "Your pal gets big."),
+               ('shake()', "Your pal shakes."),
+               ('shrink()', "Your pal gets small."),
+               ('say("Ta-da!")', "Your pal says Ta-da!"),
      ],
      "goals": [("Your pal grows", lambda r: r.n("grow") >= 1, "Type  grow()"),
                ("Then it shakes", lambda r: r.first("grow", "shake"), "Put  shake()  on the line after  grow()"),
@@ -1626,12 +1627,12 @@ LEVELS = [
      "pip": 'Your pal can move its eyes! look("left") makes them look left. The ways are left, right, up, down and front.',
      "job": "Look left, then right, then look at us and say hello.",
      "coach": [
-               ('look("left")', "This line makes your pal's eyes look left."),
-               ('wait(1)', 'Wait, so we can see it.'),
-               ('look("right")', 'Now the eyes look right.'),
-               ('wait(1)', 'Wait again.'),
-               ('look("front")', 'Now your pal looks right at us!'),
-               ('say("Oh, hello!")', 'Last, your pal says hello.'),
+               ('look("left")', "Eyes look left."),
+               ('wait(1)', "Wait, so we can see it."),
+               ('look("right")', "Eyes look right."),
+               ('wait(1)', "Wait again."),
+               ('look("front")', "Eyes look at us."),
+               ('say("Oh, hello!")', "Your pal says hello."),
      ],
      "goals": [("Your pal looks left", lambda r: ("look", ("left",)) in r.log, 'Type  look("left")'),
                ("Then it looks right", lambda r: _in_order(r, ("look", ("left",)), ("look", ("right",))), 'Add  look("right")  after  look("left")'),
@@ -1644,9 +1645,9 @@ LEVELS = [
      "pip": "A loop has a secret: i is a number that changes each time round. It starts at 0, so i + 1 starts at 1.",
      "job": "Make your pal count out loud from 1 to 5, and jump on every number.",
      "coach": [
-               ('for i in range(5):', 'This loop goes round 5 times. Each time round, i is the next number: 0, 1, 2, 3, 4.'),
-               ('    say(i + 1)', 'i starts at 0, so i + 1 says 1, then 2, then 3. The + adds one.'),
-               ('    jump()', 'This line is inside the loop too. Jump on every number!'),
+               ('for i in range(5):', "🔁 Do this 5 times. i counts from 0."),
+               ('    say(i + 1)', "Say i plus 1."),
+               ('    jump()', "Jump. Inside the loop."),
      ],
      "goals": [("Your pal says 1, 2, 3, 4, 5", lambda r: all(str(n) in r.said for n in range(1, 6)), lambda r: f"I heard: {', '.join(r.said[:6]) or 'nothing'}. I need 1 to 5."),
                ("You use a for loop", lambda r: r.fors >= 1, "Try  for i in range(5):  and push  say(i + 1)  in under it."),
@@ -1658,9 +1659,9 @@ LEVELS = [
      "pip": "Three friends came to see you! A list keeps them together in [ ] brackets, and a loop can visit each one.",
      "job": 'Say hi to three names from a list, like  ["Ana", "Ben", "Cy"]',
      "coach": [
-               ('for name in ["Ana", "Ben", "Cy"]:', 'A list goes in [ ] brackets, with a comma between the names. The loop visits each name, one at a time.'),
-               ('    say("Hi " + name)', 'name is a different friend each time round. The + sticks the words together.'),
-               ('    jump()', 'This line is inside the loop too. A jump for each friend!'),
+               ('for name in ["Ana", "Ben", "Cy"]:', "🔁 Do this for each name."),
+               ('    say("Hi " + name)', "Say Hi, then the name."),
+               ('    jump()', "Jump. Inside the loop."),
      ],
      "goals": [("Your pal greets three different names", lambda r: len(set(r.said)) >= 3, "I need three different hellos."),
                ("You use a list and a for loop", lambda r: r.lists >= 1 and r.fors >= 1, 'Try  for name in ["Ana", "Ben", "Cy"]:'),
@@ -1673,9 +1674,9 @@ LEVELS = [
      "pip": "A variable is a name tag for something you want to keep. Give it a name once at the top, then use it anywhere.",
      "job": 'Keep your pal\'s name in a variable, like  name = "Luna"  , and use it in a say.',
      "coach": [
-               ('name = "Luna"', 'This is a variable. It is like a name tag: now name means "Luna".'),
-               ('say("I am " + name)', 'Your pal says I am, then the word kept in name.'),
-               ('say(name.upper() + " IS HERE")', '.upper() makes the word SHOUT in big letters.'),
+               ('name = "Luna"', "name keeps the word Luna."),
+               ('say("I am " + name)', "Say I am, then Luna."),
+               ('say(name.upper() + " IS HERE")', "Say it in BIG letters."),
      ],
      "goals": [("Your pal says its name from a variable", lambda r: r.said_var() >= 1, 'Try  name = "Luna"  and then  say("I am " + name)'),
                ("Your pal says it twice", lambda r: r.said_var() >= 2, None),
@@ -1687,11 +1688,11 @@ LEVELS = [
      "pip": "If a number lives in a variable, you can change the whole show by changing one line. And an f in front of the quotes lets you put it inside words!",
      "job": "Keep a number in a variable, and jump that many times.",
      "coach": [
-               ('jumps = 4', 'A variable can keep a number. Now jumps means 4.'),
-               ('for i in range(jumps):', 'The loop goes round jumps times. Change the 4 later, and the loop changes too!'),
-               ('    jump()', 'This line is inside the loop. Jump!'),
-               ('grow()', 'This line is NOT pushed in, so it runs once, after the loop. I moved it back for you.'),
-               ('say(f"{jumps} jumps!")', 'The f lets you put the variable inside the words, in { } brackets.'),
+               ('jumps = 4', "jumps keeps the number 4."),
+               ('for i in range(jumps):', "🔁 Do this 4 times:"),
+               ('    jump()', "Jump. Inside the loop."),
+               ('grow()', "Grow, one time. After the loop."),
+               ('say(f"{jumps} jumps!")', "Say the number, then the word jumps."),
      ],
      "goals": [("A variable sets how many times the loop goes", lambda r: r.range_name and r.n("jump") >= 1, "Try  jumps = 4  and then  for i in range(jumps):"),
                ("Your pal says the number with an f-string", lambda r: r.fstrings >= 1, 'Try  say(f"{jumps} jumps!")'),
@@ -1703,12 +1704,12 @@ LEVELS = [
      "pip": "You can make your own commands! def teaches your pal a new word, like boogie. The lines pushed in under it are what the word does.",
      "job": "Teach your pal a move with def, then use it twice.",
      "coach": [
-               ('def boogie():', 'def makes a new command called boogie. It ends with a : mark.'),
-               ('    jump()', 'Lines pushed in under def are what boogie does. They wait until you use it.'),
-               ('    spin()', 'boogie spins too.'),
-               ('    jump()', 'And one more jump.'),
-               ('boogie()', 'This line is NOT pushed in. It uses your new command! I moved it back for you.'),
-               ('boogie()', 'Use it one more time. Now your pal does the whole move again.'),
+               ('def boogie():', "Make a new move. Its name is boogie."),
+               ('    jump()', "First, jump."),
+               ('    spin()', "Then spin."),
+               ('    jump()', "Then jump again."),
+               ('boogie()', "Now do boogie!"),
+               ('boogie()', "Do boogie again."),
      ],
      "goals": [("You make your own move and use it", lambda r: len(r.defs) >= 1 and sum(r.own_calls.values()) >= 1, "Try  def boogie():  with moves pushed in, then  boogie()  with no push."),
                ("You use it twice", lambda r: sum(r.own_calls.values()) >= 2, None),
@@ -1720,10 +1721,10 @@ LEVELS = [
      "pip": "An if asks a question. Inside a loop, it asks every time round. Count to 5, but jump only on 3!",
      "job": "Count to 5 out loud and jump only on 3.",
      "coach": [
-               ('for i in range(1, 6):', 'range(1, 6) counts 1, 2, 3, 4, 5. It stops just before 6.'),
-               ('    say(i)', 'Your pal says the number.'),
-               ('    if i == 3:', 'if asks a question. == means "is it the same?" So this asks: is i 3?'),
-               ('        jump()', 'This line is pushed in under the if, so it only runs when i is 3.'),
+               ('for i in range(1, 6):', "🔁 i counts 1, 2, 3, 4, 5."),
+               ('    say(i)', "Say the number."),
+               ('    if i == 3:', "Is i the same as 3?"),
+               ('        jump()', "Yes? Jump!"),
      ],
      "goals": [("Your pal counts to 5", lambda r: all(str(n) in r.said for n in range(1, 6)),
                 lambda r: (f"Your pal said {', '.join(r.said[:7])}. I want 1, 2, 3, 4, 5. " if r.said else "") + "Try  for i in range(1, 6):  and  say(i)  pushed in."),
@@ -1738,9 +1739,9 @@ LEVELS = [
      "pip": "Surprise! choice() picks one thing from a list, and you never know which. Press Show time! again and you might get a different one.",
      "job": "Let choice() pick your pal's mood, then say which one it got.",
      "coach": [
-               ('mood = choice(["happy", "silly", "cool"])', 'choice() picks one thing from the list, by surprise. Now mood is one of them.'),
-               ('feel(mood)', 'Your pal makes the face that was picked.'),
-               ('say("I feel " + mood)', 'Your pal says which one it got. Press Show time! again for a new surprise!'),
+               ('mood = choice(["happy", "silly", "cool"])', "Pick a surprise mood. mood keeps it."),
+               ('feel(mood)', "Make that face."),
+               ('say("I feel " + mood)', "Say the mood."),
      ],
      "goals": [("choice() picks your pal's mood", lambda r: r.randoms >= 1 and r.n("feel") >= 1, 'Try  mood = choice(["happy", "silly", "cool"])  and then  feel(mood)'),
                ("Your pal says the mood it got", lambda r: all(any(o.log[i][1][0] in s for s in o.said for i in range(len(o.log)) if o.log[i][0] == "feel") for o in r.others), 'Add  say("I feel " + mood)'),
@@ -1753,10 +1754,10 @@ LEVELS = [
      "pip": "randint(1, 6) picks a whole number from 1 to 6, like rolling a dice. Then an if can ask what you rolled!",
      "job": "Roll a dice, say the number, and cheer only on a 6.",
      "coach": [
-               ('roll = randint(1, 6)', 'randint(1, 6) picks a number from 1 to 6, like a dice. roll keeps it.'),
-               ('say(roll)', 'Your pal says the number it rolled.'),
-               ('if roll == 6:', 'if asks a question: did we roll a 6?'),
-               ('    cheer()', 'This line is pushed in under the if, so your pal only cheers on a 6.'),
+               ('roll = randint(1, 6)', "Roll a dice. roll keeps the number."),
+               ('say(roll)', "Say the number."),
+               ('if roll == 6:', "Is it a 6?"),
+               ('    cheer()', "Yes? Cheer!"),
      ],
      "goals": [("Your pal says a dice number from randint()", lambda r: r.randoms >= 1 and all(o.said and o.said[0] in "123456" for o in r.others), "Try  roll = randint(1, 6)  and then  say(roll)"),
                ("It cheers on a 6, and only on a 6", lambda r: r.randoms >= 1 and all((o.n("cheer") > 0) == (o.said[:1] == ["6"]) for o in r.others), "Try  if roll == 6:  with  cheer()  pushed in under it."),
@@ -1768,10 +1769,10 @@ LEVELS = [
      "pip": "A surprise number can go in a loop too! Then nobody knows how many jumps are coming, not even you.",
      "job": "Jump a surprise number of times, from 2 to 5, then say how many.",
      "coach": [
-               ('jumps = randint(2, 5)', 'A surprise number from 2 to 5, kept in a variable called jumps.'),
-               ('for i in range(jumps):', 'The loop goes round jumps times.'),
-               ('    jump()', 'This line is inside the loop. Jump!'),
-               ('say(f"{jumps} lucky jumps!")', 'This line is NOT pushed in, so it runs once, after the loop. I moved it back for you.'),
+               ('jumps = randint(2, 5)', "Pick a surprise number, 2 to 5."),
+               ('for i in range(jumps):', "🔁 Do this that many times:"),
+               ('    jump()', "Jump. Inside the loop."),
+               ('say(f"{jumps} lucky jumps!")', "Say how many, one time. After the loop."),
      ],
      "goals": [("A surprise number of jumps", lambda r: r.randoms >= 1 and r.range_name and r.n("jump") >= 1, "Try  jumps = randint(2, 5)  and then  for i in range(jumps):"),
                ("Your pal says how many, once, at the end", lambda r: all(o.said and o.n("say") == 1 and o.log[-1][0] == "say" and o.said[-1].split()[0] == str(o.n("jump")) for o in r.others),
@@ -1788,9 +1789,9 @@ LEVELS = [
             "They run every time someone clicks your pal. I'll click it 3 times to test it, then you try!",
      "job": "Make your pal jump and say something every time it's clicked.",
      "coach": [
-               ('def on_click():', "This line means: every time someone clicks your pal, run the lines under me."),
-               ('    jump()', "This line is pushed in, so it waits for a click. Then your pal jumps."),
-               ('    say("Hee hee!")', "And it giggles! After the show, click your pal on the stage yourself."),
+               ('def on_click():', "👆 When someone clicks, do this:"),
+               ('    jump()', "Jump."),
+               ('    say("Hee hee!")', "Giggle."),
      ],
      "goals": [("Your pal does something when it's clicked", lambda r: _click_moves(r, 0) >= 1,
                 lambda r: _click_name_slip(r) or "Nothing happens when I click your pal. Put  def on_click():  on its own line, and push in the lines under it."
@@ -1807,12 +1808,12 @@ LEVELS = [
             "The lines under  else:  run when the  if  isn't true. I'll click 4 times to test it.",
      "job": "Say how many clicks. Cheer on the 3rd click, and jump on every other one.",
      "coach": [
-               ('def on_click():', "Every click runs the lines under here."),
-               ('    say(clicks())', "Your pal says how many clicks so far: 1, then 2, then 3..."),
-               ('    if clicks() == 3:', "Is this the 3rd click?"),
-               ('        cheer()', "Yes? Then cheer!"),
-               ('    else:', "else means: if not. It lines up with the if. I moved it back for you."),
-               ('        jump()', "On every other click, your pal jumps."),
+               ('def on_click():', "👆 When someone clicks, do this:"),
+               ('    say(clicks())', "Say how many clicks so far."),
+               ('    if clicks() == 3:', "Is this click number 3?"),
+               ('        cheer()', "Yes? Cheer!"),
+               ('    else:', "If not:"),
+               ('        jump()', "Jump."),
      ],
      "goals": [("Your pal cheers on the 3rd click, and only then", lambda r: len(r.reacts) >= 4 and [r.did(i, "cheer") for i in range(4)] == [False, False, True, False],
                 "I clicked 4 times. Your pal should cheer on click 3, and not on the others. Try  if clicks() == 3:"),
@@ -1828,9 +1829,9 @@ LEVELS = [
             "It starts on spot 2, and the edge of the stage is spot 10.",
      "job": "Walk right until you get to the edge, then say something.",
      "coach": [
-               ('while x() < 10:', "x() is the spot your pal is on. While it's less than 10, keep going round!"),
-               ('    right(1)', "One step right. After every step, the loop asks its question again."),
-               ('say("The edge!")', "This line isn't pushed in, so it runs when the loop is done. I moved it back for you."),
+               ('while x() < 10:', "🔁 Keep going while x() is less than 10."),
+               ('    right(1)', "Step right."),
+               ('say("The edge!")', "Talk, one time. After the loop."),
      ],
      "goals": [("Your pal gets to the edge, spot 10", lambda r: 10 in _visited(r),
                 lambda r: f"Your pal stopped on spot {r.x}. The edge is spot 10."),
@@ -1845,11 +1846,11 @@ LEVELS = [
             "and the loop stops.",
      "job": "Count down from 5 to 1, then cheer.",
      "coach": [
-               ('n = 5', "n is a variable. It starts at 5."),
-               ('while n > 0:', "Keep going round while n is more than 0."),
+               ('n = 5', "n keeps the number 5."),
+               ('while n > 0:', "🔁 Keep going while n is more than 0."),
                ('    say(n)', "Say the number."),
-               ('    n = n - 1', "Make n one smaller. Without this line, the loop would never stop!"),
-               ('cheer()', "Not pushed in: when the countdown is done, cheer! I moved it back for you."),
+               ('    n = n - 1', "Make n 1 smaller."),
+               ('cheer()', "Cheer, one time. After the loop."),
      ],
      "goals": [("Your pal counts down to 1, from 5 or more", lambda r: _countdown(r) >= 5,
                 lambda r: f"Your pal said {', '.join(r.said[:6]) or 'nothing'}. I want 5, 4, 3, 2, 1."),
@@ -1865,10 +1866,10 @@ LEVELS = [
             "and len() tells you how many things are on it.",
      "job": "Say yum for every snack on your list, then say how many snacks there are.",
      "coach": [
-               ('snacks = ["cake", "apple", "pie"]', "A list called snacks, with 3 things in the [ ] brackets. Commas go between them."),
-               ('for snack in snacks:', "Visit each snack on the list, one at a time. snack is the one we're on."),
-               ('    say("Yum, " + snack)', "Pushed in, so it happens for every snack."),
-               ('say(len(snacks))', "Not pushed in: once, after the loop. len() counts the list. I moved it back for you."),
+               ('snacks = ["cake", "apple", "pie"]', "Make a list of 3 snacks."),
+               ('for snack in snacks:', "🔁 Do this for each snack."),
+               ('    say("Yum, " + snack)', "Say Yum, then the snack."),
+               ('say(len(snacks))', "Say how many snacks there are."),
      ],
      "goals": [("Your pal says yum for every snack on the list", lambda r: len(_the_list(r)) >= 2 and _says_each(r),
                 'Try  for snack in snacks:  and push  say("Yum, " + snack)  in under it.'),
@@ -1885,12 +1886,12 @@ LEVELS = [
             "Start a party list with one friend, then add more.",
      "job": "Start a list with one friend, add 2 more with .append(), say hi to everyone, then wave.",
      "coach": [
-               ('guests = ["Ana"]', "A list with one friend on it so far."),
-               ('guests.append("Ben")', ".append() adds Ben to the end of the list."),
-               ('guests.append("Cy")', "And Cy. Now the list is Ana, Ben, Cy."),
-               ('for guest in guests:', "Visit everyone on the list."),
-               ('    say("Hi " + guest)', "Say hi to each one."),
-               ('wave()', "Not pushed in: one wave at the end. I moved it back for you."),
+               ('guests = ["Ana"]', "Make a list. Ana is on it."),
+               ('guests.append("Ben")', "Add Ben to the list."),
+               ('guests.append("Cy")', "Add Cy to the list."),
+               ('for guest in guests:', "🔁 Do this for each guest."),
+               ('    say("Hi " + guest)', "Say Hi, then the name."),
+               ('wave()', "Wave, one time. After the loop."),
      ],
      "goals": [("You add to the list with .append()", lambda r: r.methods["append"] >= 1, 'Try  guests.append("Ben")  under the first line.'),
                ("Your pal says hi to everyone on the list, added ones too", lambda r: len(_the_list(r)) >= 3 and _says_each(r),
@@ -1905,11 +1906,11 @@ LEVELS = [
             "however long the list is.",
      "job": "Feel the first mood on the list and say it. Then feel the last one and say it.",
      "coach": [
-               ('moods = ["happy", "sad", "silly"]', "A list of 3 moods. Their positions are 0, 1 and 2."),
-               ('feel(moods[0])', "moods[0] is the first one on the list: happy."),
-               ('say("First: " + moods[0])', "Say it too."),
-               ('feel(moods[-1])', "moods[-1] is the last one on the list: silly."),
-               ('say("Last: " + moods[-1])', "And say that one."),
+               ('moods = ["happy", "sad", "silly"]', "Make a list of 3 moods."),
+               ('feel(moods[0])', "[0] is the first one. Make that face."),
+               ('say("First: " + moods[0])', "Say the first one."),
+               ('feel(moods[-1])', "[-1] is the last one. Make that face."),
+               ('say("Last: " + moods[-1])', "Say the last one."),
      ],
      "goals": [("Your pal feels the first mood on the list, with [0]", lambda r: 0 in r.positions and bool(_the_list(r)) and _feels(r)[:1] == _the_list(r)[:1],
                 "Try  feel(moods[0])  . Position 0 is the first thing on a list."),
@@ -1927,11 +1928,11 @@ LEVELS = [
      "job": "Start at 0 points. Jump 5 times, get 2 points each jump, and say the points. Then cheer.",
      "coach": [
                ('points = 0', "points starts at 0."),
-               ('for i in range(5):', "Go round 5 times."),
-               ('    jump()', "Jump!"),
-               ('    points += 2', "Add 2 to points. Now it's 2, then 4, then 6..."),
-               ('    say(points)', "Say the points so far."),
-               ('cheer()', "Not pushed in: cheer once at the end. I moved it back for you."),
+               ('for i in range(5):', "🔁 Do this 5 times:"),
+               ('    jump()', "Jump."),
+               ('    points += 2', "Add 2 to points."),
+               ('    say(points)', "Say the points."),
+               ('cheer()', "Cheer, one time. After the loop."),
      ],
      "goals": [("Your pal counts up its points: 2, 4, 6...", lambda r: _counts_up(r) >= 5,
                 lambda r: f"Your pal said {', '.join(r.said[:6]) or 'nothing'}. The points should go up after every jump."),
@@ -1946,14 +1947,14 @@ LEVELS = [
             "So your pal can do 3 different things!",
      "job": "Roll a dice and say it. Cheer on a 6, jump on a 4 or 5, and feel sad on 1, 2 or 3.",
      "coach": [
-               ('roll = randint(1, 6)', "A dice roll from 1 to 6."),
-               ('say(roll)', "Say what you rolled."),
-               ('if roll == 6:', "First question: is it a 6?"),
+               ('roll = randint(1, 6)', "Roll a dice. roll keeps the number."),
+               ('say(roll)', "Say the number."),
+               ('if roll == 6:', "Is it a 6?"),
                ('    cheer()', "Yes? Cheer!"),
-               ('elif roll >= 4:', "If not a 6, next question: is it 4 or more? elif lines up with the if. I moved it back for you."),
-               ('    jump()', "Yes? Jump."),
-               ('else:', "Not 6, not 4 or 5. That leaves 1, 2 or 3."),
-               ('    feel("sad")', "Aww."),
+               ('elif roll >= 4:', "If not: is it 4 or more?"),
+               ('    jump()', "Yes? Jump!"),
+               ('else:', "If it is none of those:"),
+               ('    feel("sad")', "Make a sad face."),
      ],
      "goals": [("It cheers on a 6, and only on a 6", lambda r: r.randoms >= 1 and all((o.n("cheer") > 0) == (_roll(o) == 6) for o in r.others),
                 "Try  if roll == 6:  with  cheer()  pushed in under it."),
@@ -1970,12 +1971,12 @@ LEVELS = [
             "So hop(2) hops 2 times, and hop(4) hops 4.",
      "job": "Make hop(n) jump n times and say how many. Then use it with 2, and with 4.",
      "coach": [
-               ('def hop(n):', "A new command, hop. n is the number you give it."),
-               ('    for i in range(n):', "Go round n times."),
-               ('        jump()', "Jump!"),
-               ('    say(f"{n} hops!")', "After the loop, still inside the def: say how many. I moved it back for you."),
-               ('hop(2)', "Not pushed in: use it! n is 2 this time. I moved it back for you."),
-               ('hop(4)', "And again, with 4."),
+               ('def hop(n):', "Make a new move. n is a number."),
+               ('    for i in range(n):', "🔁 Do this n times:"),
+               ('        jump()', "Jump. Inside the loop."),
+               ('    say(f"{n} hops!")', "Say how many hops."),
+               ('hop(2)', "Do hop. n is 2."),
+               ('hop(4)', "Do hop. n is 4."),
      ],
      "goals": [("You make a command with a number in its ( )", lambda r: r.params >= 1, "Try  def hop(n):  . n is a name for the number you give it."),
                ("You use it 2 times, with different numbers", lambda r: sum(r.own_calls.values()) >= 2 and len({c for c, _ in _hops(r)}) >= 2,
@@ -1991,10 +1992,10 @@ LEVELS = [
      "pip": "A loop can go inside another loop! The inside loop runs all the way through. Then the outside loop goes round again.",
      "job": "Wave 2 times, then jump. Do that 3 times, with a loop inside a loop.",
      "coach": [
-               ('for round in range(3):', "The outside loop goes round 3 times. Each time is one round."),
-               ('    for i in range(2):', "The inside loop is pushed in under the outside loop. It goes round 2 times."),
-               ('        wave()', "Wave! This happens 2 times in every round."),
-               ('    jump()', "Not pushed in as far as wave(). It jumps once after the 2 waves. I moved it back for you."),
+               ('for round in range(3):', "🔁 Do it all 3 times:"),
+               ('    for i in range(2):', "🔁 Each time, do this 2 times:"),
+               ('        wave()', "Wave."),
+               ('    jump()', "Then jump one time."),
      ],
      "goals": [("Your pal waves 6 times or more", lambda r: r.n("wave") >= 6,
                 lambda r: f"Your pal waved {r.n('wave')} times. 2 waves in each of 3 rounds is 6. Check the number in the inside range( )."),
@@ -2010,9 +2011,9 @@ LEVELS = [
      "pip": "The outside loop picks a row. The inside loop says every fact in that row. That's a times table!",
      "job": "Say the whole 3 by 3 times table. Start at 1 x 1 = 1. Stop at 3 x 3 = 9.",
      "coach": [
-               ('for i in range(1, 4):', "The outside loop picks 1, 2, then 3. These are the rows."),
-               ('    for j in range(1, 4):', "The inside loop picks 1, 2, then 3. These are the facts in each row."),
-               ('        say(f"{i} x {j} = {i * j}")', "Say the fact with its answer. The { } parts put the numbers inside the words."),
+               ('for i in range(1, 4):', "🔁 i counts 1, 2, 3."),
+               ('    for j in range(1, 4):', "🔁 Each time, j counts 1, 2, 3."),
+               ('        say(f"{i} x {j} = {i * j}")', "Say i times j, and the answer."),
      ],
      "goals": [("Your pal says 9 facts", lambda r: len(r.said) >= 9,
                 lambda r: f"Your pal said {len(r.said)} things. I want 9 facts, from 1 x 1 = 1 to 3 x 3 = 9. Both loops count 1, 2, 3."),
@@ -2028,10 +2029,10 @@ LEVELS = [
      "pip": "Each stair is a little bigger! The inside loop walks right once for the first stair. It walks twice for the second, and so on.",
      "job": "Climb 3 stairs. Walk 1 step right and jump. Then walk 2 steps and jump. Then walk 3 steps and jump.",
      "coach": [
-               ('for step in range(3):', "The outside loop counts the stairs: step 0, 1 and 2."),
-               ('    for i in range(step + 1):', "The inside loop walks once for step 0. It walks twice for step 1, and three times for step 2."),
-               ('        right(1)', "One step right. The inside loop does this again and again."),
-               ('    jump()', "Not pushed in as far as right(), so it jumps after each stair. I moved it back for you."),
+               ('for step in range(3):', "🔁 Do this 3 times. step counts from 0."),
+               ('    for i in range(step + 1):', "🔁 Walk this many times:"),
+               ('        right(1)', "Step right."),
+               ('    jump()', "Then jump one time."),
      ],
      "goals": [("Your pal takes 6 steps right or more", lambda r: r.n("right") >= 6,
                 lambda r: f"Your pal took {r.n('right')} steps right. 1 + 2 + 3 is 6. Check the number in the inside range( )."),
@@ -2048,10 +2049,10 @@ LEVELS = [
      "pip": "Your pal can sing! note() sings one note. Try C, D and E: that is the start of lots of tunes.",
      "job": "Make your pal sing C, then D, then E, then cheer.",
      "coach": [
-               ('note("C")', 'This line sings the note C. The note name is a word, so it goes inside the " marks.'),
-               ('note("D")', 'Now D. Each line sings the next note, from top to bottom.'),
-               ('note("E")', 'And E. E is the highest of the three notes.'),
-               ('cheer()', 'Last, cheer. You just made music!'),
+               ('note("C")', "🎵 Sing C."),
+               ('note("D")', "🎵 Sing D."),
+               ('note("E")', "🎵 Sing E."),
+               ('cheer()', "Your pal cheers."),
      ],
      "goals": [("Your pal sings 3 notes", lambda r: len(_notes(r)) >= 3,
                 lambda r: f"I heard {len(_notes(r))} note{'' if len(_notes(r)) == 1 else 's'}. I need 3: C, D and E. Add the missing notes."),
@@ -2066,10 +2067,10 @@ LEVELS = [
      "pip": "A tune can be a list of notes! Put the tune in a list. Then a for loop sings each note on it.",
      "job": "Put the start of Twinkle Twinkle in a list. Sing it with a loop, then hold a long G.",
      "coach": [
-               ('tune = ["C", "C", "G", "G", "A", "A"]', "A list called tune. The notes go in [ ] with commas between them."),
-               ('for n in tune:', "Visit each note on the list, one at a time. n is the note we are on."),
-               ('    note(n)', "Pushed in, so it sings every note on the list."),
-               ('note("G", 2)', 'Not pushed in: one long G at the end. It is held for 2 beats, like "star" in the song. I moved it back for you.'),
+               ('tune = ["C", "C", "G", "G", "A", "A"]', "Make a list of notes. tune keeps it."),
+               ('for n in tune:', "🔁 Do this for each note."),
+               ('    note(n)', "🎵 Sing it."),
+               ('note("G", 2)', "🎵 Sing a long G. After the loop."),
      ],
      "goals": [("Your pal sings the whole tune", lambda r: len(_notes(r)) >= 7,
                 lambda r: f"I heard {len(_notes(r))} notes. The tune has 6 notes, plus 1 long note at the end. Put them in a list and sing them with a for loop."),
@@ -2085,13 +2086,13 @@ LEVELS = [
      "pip": "A def can be a little tune! Make a beat once, then use it again and again in a loop.",
      "job": "Make a beat with C, rest and G in a def. Play it 3 times, then hold a long C.",
      "coach": [
-               ('def beat():', "A new command called beat. The lines pushed in under it are its pattern."),
-               ('    note("C")', "First note of the beat: C."),
-               ('    note("rest")', "A rest is a short silence. Your pal waits here."),
-               ('    note("G")', "Last note of the beat: G."),
-               ('for i in range(3):', "Not pushed in under the def: this loop plays the beat 3 times."),
-               ('    beat()', "Pushed in, so the whole beat plays each time round."),
-               ('note("C", 2)', "One long C at the end, held for 2 beats. Not pushed in: it plays once. I moved it back for you."),
+               ('def beat():', "Make a new move. Its name is beat."),
+               ('    note("C")', "🎵 Sing C."),
+               ('    note("rest")', "🤫 Rest."),
+               ('    note("G")', "🎵 Sing G."),
+               ('for i in range(3):', "🔁 Do this 3 times:"),
+               ('    beat()', "Play the beat."),
+               ('note("C", 2)', "🎵 Sing a long C. After the loop."),
      ],
      "goals": [("Your pal plays the beat 3 times", lambda r: sum(r.own_calls.values()) >= 3,
                 lambda r: (f"I heard the beat {sum(r.own_calls.values())} time{'' if sum(r.own_calls.values()) == 1 else 's'}. I need 3. "
@@ -2110,9 +2111,9 @@ LEVELS = [
      "pip": "A word can be kept in a variable. The * sign repeats it! Keep the name. Say it 3 times, then cheer.",
      "job": "Keep a name in a variable. Say it 3 times in one bubble, then cheer.",
      "coach": [
-               ('name = "Luna"', 'A variable called name keeps the word Luna. The word goes inside the " marks.'),
-               ('say(name * 3)', "say() says the name 3 times in one go. The * repeats the word."),
-               ('cheer()', "Last, cheer. You made a name chant!"),
+               ('name = "Luna"', "name keeps the word Luna."),
+               ('say(name * 3)', "Say the name 3 times."),
+               ('cheer()', "Your pal cheers."),
      ],
      "goals": [("Your pal says the name 3 times", lambda r: bool(_word(r)) and r.said[:1] == [_word(r) * 3],
                 lambda r: (f"Your pal said {r.said[0]}. I want the name 3 times, all in one go. " if r.said and _word(r) and r.said[0] != _word(r) * 3 else "")
@@ -2128,10 +2129,10 @@ LEVELS = [
      "pip": "len() counts the letters in a word. Say the number, then jump that many times with a loop.",
      "job": "Say how many letters the word Luna has, then jump that many times.",
      "coach": [
-               ('word = "Luna"', 'A variable called word keeps the word Luna. The word goes inside the " marks.'),
-               ('say(len(word))', "len() counts the letters in the word. This says 4."),
-               ('for i in range(len(word)):', "A loop that goes round once for each letter, so 4 times."),
-               ('    jump()', "Pushed in, so it jumps every time round. That is 4 jumps."),
+               ('word = "Luna"', "word keeps the word Luna."),
+               ('say(len(word))', "Say how many letters: 4."),
+               ('for i in range(len(word)):', "🔁 Do this 4 times:"),
+               ('    jump()', "Jump. Inside the loop."),
      ],
      "goals": [("Your pal says how many letters Luna has", lambda r: bool(_word(r)) and r.said[:1] == [str(len(_word(r)))],
                 "len(word) counts the letters. Say it with  say(len(word))  ."),
@@ -2147,11 +2148,11 @@ LEVELS = [
      "pip": "word[0] is the first letter. A for loop can visit every letter in a word, one at a time.",
      "job": "Say the first letter of Luna. Then say each letter with a loop, then cheer.",
      "coach": [
-               ('word = "Luna"', 'A variable called word keeps the word Luna.'),
-               ('say(word[0])', "The [0] picks the first letter. Positions start at 0, so this says L."),
-               ('for letter in word:', "A loop that visits each letter in the word, one at a time. letter is the one we are on."),
-               ('    say(letter)', "Pushed in, so it says every letter: L, u, n, a. The L comes twice: once on its own, then in the loop."),
-               ('cheer()', "Not pushed in, so it cheers once at the end. I moved it back for you."),
+               ('word = "Luna"', "word keeps the word Luna."),
+               ('say(word[0])', "[0] is the first letter: L."),
+               ('for letter in word:', "🔁 Do this for each letter."),
+               ('    say(letter)', "Say the letter. L is said twice."),
+               ('cheer()', "Cheer, one time. After the loop."),
      ],
      "goals": [("Your pal says the first letter", lambda r: bool(_word(r)) and r.said[:1] == [_word(r)[0]],
                 "The first letter is at position 0:  say(word[0])"),
@@ -2170,10 +2171,10 @@ LEVELS = [
      "pip": "A def can hand an answer back with return. Then say() can use that answer.",
      "job": "Make double() hand back n * 2, then say double(3) and double(5).",
      "coach": [
-               ('def double(n):', "A new command called double. n is the number you give it."),
-               ('    return n * 2', "return hands the answer back. double(3) gives 6, and double(5) gives 10."),
-               ('say(double(3))', "Not pushed in, so it runs after the def. say() says what double(3) hands back, so 6. I moved it back for you."),
-               ('say(double(5))', "Now double(5) hands back 10. The same def works for any number."),
+               ('def double(n):', "Make double. n is a number."),
+               ('    return n * 2', "Give back 2 times n."),
+               ('say(double(3))', "Say double of 3. That is 6."),
+               ('say(double(5))', "Say double of 5. That is 10."),
      ],
      "goals": [("Your pal says 6, then 10", lambda r: r.said[:2] == ["6", "10"] and r.return_values >= 1,
                 lambda r: f"Your pal said {', '.join(r.said[:2]) or 'nothing'}. Say  double(3)  then  double(5)  : that says 6, then 10."),
@@ -2190,10 +2191,10 @@ LEVELS = [
      "pip": "A def can count the letters in a word and hand that number back. Then a loop can use it!",
      "job": "Make jumps_for() hand back len(word), then jump once for each letter in Pip.",
      "coach": [
-               ('def jumps_for(word):', "A new command that takes a word. word is whatever you give it."),
-               ('    return len(word)', "len() counts the letters, and return hands that number back. Pip has 3 letters."),
-               ('for i in range(jumps_for("Pip")):', "Not pushed in, so it runs after the def. range() uses the number jumps_for() hands back, so 3. I moved it back for you."),
-               ('    jump()', "Pushed in, so it jumps 3 times, once for each letter in Pip."),
+               ('def jumps_for(word):', "Make jumps_for. It takes a word."),
+               ('    return len(word)', "Give back how many letters."),
+               ('for i in range(jumps_for("Pip")):', "🔁 Do this 3 times, for Pip:"),
+               ('    jump()', "Jump. Inside the loop."),
      ],
      "goals": [("Your pal jumps 3 times", lambda r: r.n("jump") == 3 and r.return_values >= 1,
                 lambda r: f"Your pal jumped {r.n('jump')} times. Pip has 3 letters, so use jumps_for(\"Pip\") in range()."),
@@ -2210,12 +2211,12 @@ LEVELS = [
      "pip": "An if inside a def can hand back different answers. Give mood_for() 8 points and 2 points to see!",
      "job": "Make mood_for() hand back happy for more than 5 points. Hand back sad for 5 or fewer. Feel both moods.",
      "coach": [
-               ('def mood_for(points):', "A new command that takes a number of points."),
-               ('    if points > 5:', "Pushed in. Ask if the points are more than 5."),
-               ('        return "happy"', "Only runs when the answer is yes. return hands back happy."),
-               ('    return "sad"', "Not pushed in under the if, so it runs when the answer is no. It hands back sad."),
-               ('feel(mood_for(8))', "8 is more than 5, so mood_for(8) hands back happy."),
-               ('feel(mood_for(2))', "2 is not more than 5, so mood_for(2) hands back sad."),
+               ('def mood_for(points):', "Make mood_for. It takes points."),
+               ('    if points > 5:', "Is it more than 5?"),
+               ('        return "happy"', "Yes? Give back happy."),
+               ('    return "sad"', "If not, give back sad."),
+               ('feel(mood_for(8))', "8 is more than 5. Happy face."),
+               ('feel(mood_for(2))', "2 is not more than 5. Sad face."),
      ],
      "goals": [("Your pal feels happy, then sad", lambda r: [a[0] for n, a in r.log if n == "feel"][:2] == ["happy", "sad"]
                 and r.return_values >= 1,
@@ -2973,6 +2974,7 @@ GIFTS = {
     "antlers": {"name": "Reindeer antlers", "slot": "hat", "goal": ["snowballs", 25]},
     "snowspark": {"name": "Snowflake sparkles", "slot": "sparkle", "goal": ["presents", 15]},
 }
+GIFTS.update(pixel_items.GIFTS)      # 🛹 rides, 🪽 things for the back, and more to wear
 FANCY_PRICE = 100          # wearables this dear go on the shop's ✨ Fancy shelf
 
 # ✏️ Wear your own drawing: a copy of one of your drawings, worn as a hat or on the face.
@@ -2995,6 +2997,8 @@ MADE_NAMES = {"snack": ("Cake", "Cookie", "Pizza", "Donut", "Ice cream", "Sandwi
               "home": ("Lamp", "Plant", "Picture", "Chair", "Clock", "Rug", "Statue", "Pet bed", "Sign", "Tent", "Vase", "Box"),
               "hat": ("Hat", "Crown", "Bow", "Helmet", "Cap", "Flower", "Ears", "Horns"),
               "face": ("Glasses", "Mask", "Moustache", "Sticker", "Beard", "Nose")}
+MADE_COPY_PRICE = 5        # another one of something a student drew: drawing it is only paid for once
+DESIGNS_MAX = 40           # drawings kept for making another; the oldest goes first
 MADE_MAX = 12              # snacks, toys and home things in a bag
 MADE_GRID = 16             # the drawing grid, with 🎨 Draw & guess's colours (DRAW_COLOURS); things made on the old 12 grid still work
 MADE_NAME_MAX = 20         # letters in a name a student types
@@ -3062,7 +3066,8 @@ MUSEUM_REWARD = {"kind": "place", "key": MUSEUM, "name": "🏛️ Museum"}
 # leaves the seller's bag, and all the coins go to the seller. It's open from the start, and
 # like the Museum it's never in HANG_WORLD (no gems or chests wait on it).
 MARKET = "market"
-MARKET_PRICES = (5, 10, 15, 20, 30)
+MARKET_PRICES = (5, 10, 15, 20, 30)     # quick picks; a student can also type any price in MARKET_MIN..MARKET_MAX
+MARKET_MIN, MARKET_MAX = 1, 100
 MARKET_EACH = 3            # things on a stall at once
 MARKET_STALLS = 4          # stalls standing in the Market in the Hang out: the sellers who put something out last
 MARKET_NEWS_MAX = 10       # "Ben bought your cookie!" notes kept for a seller who isn't here
@@ -3120,7 +3125,7 @@ PET_COLLARS = {"red": {"name": "Red collar", "price": 15}, "blue": {"name": "Blu
 # 🎁 A surprise to open once a day in the Hang out. Every DAILY_EVERY-th day it's a golden egg.
 # Missing a day loses nothing: it counts days you came, not days in a row.
 DAILY_EVERY = 5
-NEWS = 3                   # ✨ which "New in the Hang out!" card is up: 1 was night 4's, 2 pets and the daily surprise, 3 Pip, the quiz, 🧠 and 💎
+NEWS = 4                   # ✨ which "New in the Hang out!" card is up: 1 was night 4's, 2 pets and the daily surprise, 3 Pip, the quiz, 🧠 and 💎, 4 rides and 🏆 Unlock
 DAILY_COINS = (10, 25)
 # 💕 Love: pats (from anyone), tricks and snacks. Each pet takes in PET_LOVE_DAY a day, and
 # wins something to wear at each step. The pictures are pixel_stage.js PET_DRESS.
@@ -3134,9 +3139,11 @@ PET_NAMES = ("Buttons", "Pickle", "Mochi", "Biscuit", "Peanut", "Sprinkles", "No
              "Pancake", "Doodle", "Sprout", "Ginger", "Kiwi", "Luna", "Bubblegum", "Marshmallow", "Pepper", "Ziggy Jr")
 
 
-BOX_GIFTS = tuple(key for key, gift in GIFTS.items() if not gift.get("class") and not gift.get("price") and not gift.get("goal"))
+BOX_GIFTS = tuple(key for key, gift in GIFTS.items() if not any(gift.get(k) for k in ("class", "price", "goal", "level")))
 GOAL_GIFTS = tuple(key for key, gift in GIFTS.items() if gift.get("goal"))
+LEVEL_GIFTS = tuple(key for key, gift in GIFTS.items() if gift.get("level"))
 WEAR_SLOTS = ("hat", "face", "sparkle")
+ROOM_SLOTS = WEAR_SLOTS + pixel_items.MORE_SLOTS     # what can be worn in the Hang out: code can only wear() the first three
 WEAR_KEYS = tuple(key for key, gift in GIFTS.items() if gift.get("slot") in WEAR_SLOTS)
 # A few friendly words a child might try first. They point at real things to wear.
 WEAR_ALIASES = {"hat": "party", "glasses": "shades", "sparkle": "goldspark", "sparkles": "goldspark"}
@@ -3283,6 +3290,7 @@ FURNITURE = {
     "dig_skull": {"name": "Dino skull", "price": 0, "dig": True, "toy": "admire"},
     "dig_egg": {"name": "Golden egg", "price": 0, "dig": True, "toy": "magic"},
 }
+FURNITURE.update(pixel_items.FURNITURE)
 # A piece that's out can be painted another colour (0 is how it came), flipped, and made
 # small, normal or big. It's free: it's still the same piece.
 FURN_PAINTS = 8
@@ -3326,6 +3334,8 @@ HOME_FLOORS = {"f_wood": {"name": "Wood floor", "price": 0}, "f_check": {"name":
                "f_stone": {"name": "Stone floor", "price": 0, "room": "r_basement"},
                "f_crystal": {"name": "Crystal floor", "price": 0, "room": "r_cave"},
                "f_starry": {"name": "Starry rug", "price": 0, "room": "r_wizard"}}
+HOME_WALLS.update(pixel_items.WALLS)
+HOME_FLOORS.update(pixel_items.FLOORS)
 # More rooms, bought in the shop. They join on in a row in the order they're bought, and
 # a pal walks from one to the next through an open doorway. Each kind comes with its own
 # walls and floor (the owner gets those to use anywhere) and something built in.
@@ -3412,6 +3422,15 @@ SHOP_CHEAPEST = min(item["price"] for item in SHOP.values())     # the first thi
 HOME_TOYS = frozenset(item["toy"] for item in FURNITURE.values() if "toy" in item) | {"admire"}     # admire: a ✏️ drawn home thing
 HOME_ART = 5               # drawings a student can hang up in each room
 HOME_ITEMS = 12            # pieces of furniture in each room
+# The four limits above (HOME_ITEMS, HOME_ART, MADE_MAX, PAINT_BOUGHT_MAX) are where a new pal
+# starts. Each one grows by this much for every ⭐ level, so there's always more to unlock.
+CAP_STEPS = {"items": 4, "art": 1, "bag": 4, "bought": 4, "copies": 2}
+CAP_BASE = {"items": HOME_ITEMS, "art": HOME_ART, "bag": MADE_MAX, "bought": PAINT_BOUGHT_MAX, "copies": 3}
+
+
+def cap_at(which, level):
+    """How many a pal of this ⭐ level can have: "items" in a room, "art" in a room, "bag", "bought" paintings."""
+    return CAP_BASE[which] + CAP_STEPS[which] * (level - 1)
 # 🎯 The Home goals book: (key, icon, what to do, what's counted, how many, coins). The owner
 # presses to collect the coins once it's done. A goal that a FURNITURE "goal" names wins
 # that thing too. The counts are in server.home_goal_counts.
@@ -3440,7 +3459,7 @@ HOME_FRONT = 80            # first room: its outside door is on the left, so thi
 
 def home_free(item):
     """Whether everyone has this thing for a home from the start."""
-    return not item["price"] and not any(item.get(k) for k in ("prize", "room", "goal", "dig"))
+    return not item["price"] and not any(item.get(k) for k in ("prize", "room", "goal", "dig", "level", "set_prize"))
 
 
 def home_level(points):
@@ -3451,6 +3470,16 @@ def home_level(points):
 def home_prizes(level):
     """The keys of everything a home at this level has won."""
     return [key for key, item in {**FURNITURE, **HOME_WALLS, **HOME_FLOORS}.items() if 0 < item.get("prize", 0) <= level]
+
+
+def road_prizes(level):
+    """The keys of everything for a home that the ⭐ Level road has given a pal of this level."""
+    return [key for at, key in pixel_items.LEVEL_ROAD if at <= level and key not in GIFTS]
+
+
+def set_prizes(stuff):
+    """The keys of the big prizes for the 🧩 furniture sets that are all there in `stuff`."""
+    return [row["prize"] for row in pixel_items.SETS.values() if all(key in stuff for key in row["pieces"])]
 
 # Fishing at the beach: (picture, name, how often out of 100).
 FISH = {"minnow": ("🐟", "Little fish", 34), "stripy": ("🐠", "Stripy fish", 22), "shell": ("🐚", "Shell", 12), "boot": ("🥾", "Old boot", 10),

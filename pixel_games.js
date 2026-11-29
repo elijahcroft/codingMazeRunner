@@ -17,13 +17,13 @@ function fashionTile(key, slot, name, own) {
   const on = (S.hang.wear || {})[slot] === key;
   return `<button class="fashion-tile" data-wear="${esc(key)}" data-slot="${slot}" aria-pressed="${on}">` +
     (own ? `<canvas data-ownpic="${esc(key)}" aria-hidden="true"></canvas>` : `<canvas data-pic="${esc(key)}" aria-hidden="true"></canvas>`) +
-    `${esc(name)}<small>${on ? "✔ On" : SLOT_NAMES[slot]}</small></button>`;
+    `${esc(name)}<small>${on ? "✔ On" : SLOT_NAMES[slot].replace("🪽 ", "")}</small></button>`;
 }
 function fashionTilesHtml() {
   const gifts = (S.hang.gifts || []).filter(key => S.hang.catalog[key] && S.hang.catalog[key].slot);
   const own = S.hang.mywear || [];
   let html = `<div class="fashion-tiles">`;
-  for (const slot of ["hat", "face", "sparkle"]) {
+  for (const slot of ["hat", "face", "back", "sparkle"]) {
     const items = gifts.filter(key => S.hang.catalog[key].slot === slot);
     const mine = own.filter(w => w.slot === slot);
     if (!items.length && !mine.length) continue;
@@ -301,6 +301,7 @@ $("roomButtons").addEventListener("click", e => {
   else if (e.target.closest("[data-ink]")) { drawInk = +e.target.closest("[data-ink]").dataset.ink; buildRoomButtons(); }
   else if (e.target.closest("[data-drawwipe]")) { drawPending.clear(); tap("game", {action: "paint", wipe: true}); }
   else if (e.target.closest("[data-guess]")) drawGuess(e.target.closest("[data-guess]"));
+  else if (e.target.closest("[data-tinkerleave]")) leaveTinker();
   else if (e.target.closest("[data-chestleave]")) {     // the chest stays shut; click it again, or walk back, to code it
     chestWanted = chestNear = null;
     roomPane = "do"; buildRoomButtons();
@@ -405,6 +406,8 @@ async function raceButton(what) {
   if (!code.trim()) { raceSay("Tap a green command first!", false); return; }
   raceSay("Running...", false);
   if (roomPane === "chest") return chestRun(code);
+  if (roomPane === "tinker") return tinkerRun(code);
+  if (codePane()) return botRun(code);
   const out = await tap("game", {action: "run", code});
   if (!out) raceSay("Couldn't reach the game. Please try again.", false);
   else if (out.error) raceSay(out.error, false);

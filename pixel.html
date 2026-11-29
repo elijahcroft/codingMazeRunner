@@ -473,6 +473,7 @@
   .hang-view[data-place="space"] { --place: #d2c8f0; --place-ink: #5a3fa0; }
   .hang-view[data-place="sea"] { --place: #c8ecf4; --place-ink: #1f6f94; }
   .hang-view[data-place="village"] { --place: #e2def6; --place-ink: #4b4a8f; }
+  .hang-view[data-place="cavern"] { --place: #d8d0f2; --place-ink: #4d3a94; }
   .hang-view[data-place="home"] { --place: #f6e3c8; --place-ink: #a8642c; }
   body.calm .hang-view { transition: none; }
   .hang-main { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 0; min-width: 0; }
@@ -706,6 +707,12 @@
   .room-buttons canvas[data-mkpic] { image-rendering: pixelated; }
   .mk-chips { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
   .mk-chips.mk-kinds { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* 🛒 A price of your own, under the quick picks */
+  .room-buttons .mk-own-price { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 6px; align-items: center; }
+  .room-buttons .mk-own-price label { grid-column: 1 / -1; font-size: 14px; font-weight: 800; color: #4d6f68; }
+  .room-buttons .mk-own-price input { min-width: 0; padding: 7px 10px; border: 2px solid #b9cfb4; border-radius: 10px; font: inherit; font-size: 17px; font-weight: 800; color: #1f3d3c; background: #fff; }
+  .room-buttons .mk-own-price input:focus { outline: 3px solid #ffd27a; outline-offset: 1px; }
+  .room-buttons .mk-own-price button { min-height: 0; grid-auto-flow: column; padding: 7px 10px; font-size: 14px; white-space: nowrap; }
   .room-buttons .mk-chips button { min-height: 0; padding: 5px 2px; gap: 0; font-size: 13px; line-height: 1.15; }
   .room-buttons .mk-chips button span { font-size: 20px; }
   .room-buttons .mk-chips button small { font-size: 11px; }
@@ -947,6 +954,25 @@
   .chest-head small { font-size: 13px; font-weight: 700; color: #4d6f68; }
   .chest-icon { font-size: 34px; line-height: 1; }
   .room-buttons .chest-head button { min-height: 34px; padding: 4px 10px; font-size: 14px; }
+  /* 🔋 Pal power and 🔧 toy code (pixel_power.js) */
+  #palPower { position: absolute; left: 8px; bottom: 8px; z-index: 6; display: flex; align-items: center; gap: 3px; min-height: 30px; padding: 4px 9px; border: 2px solid var(--ink); border-radius: 99px; background: #fffdf6; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }
+  #palPower i { width: 9px; height: 15px; border: 2px solid #2c5352; border-radius: 3px; background: #fff; }
+  #palPower i.on { background: #58c27d; }
+  #palPower.low i.on { background: #f2b23a; }
+  #tinkerTag, #shakeTag { position: absolute; left: 50%; bottom: 10px; z-index: 7; transform: translateX(-50%); padding: 9px 16px; border: 3px solid var(--ink); border-radius: 99px; background: #ffe39a; font: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+  #powerCard { position: absolute; left: 50%; top: 50%; z-index: 12; transform: translate(-50%, -50%); width: min(92%, 430px); padding: 14px 16px; border: 3px solid var(--ink); border-radius: 18px; background: #fffdf6; text-align: center; }
+  #powerCard h3 { margin: 0 0 4px; font-size: 21px; }
+  #powerCard p { margin: 0 0 8px; font-weight: 700; }
+  #powerCard .power-row { display: grid; gap: 7px; }
+  #powerCard button { padding: 9px; border: 2px solid var(--ink); border-radius: 12px; background: #d9f2df; font: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+  #powerCard button.later { background: #fff; font-size: 15px; }
+  @media (max-height: 700px) {
+    #powerCard { padding: 8px 12px; } #powerCard .power-row { grid-template-columns: 1fr 1fr; gap: 5px; } #powerCard button { padding: 6px; font-size: 15px; }
+    #powerCard [data-power="chest"], #powerCard [data-power="mission"], #powerCard .later { grid-column: 1 / -1; }
+  }
+  #palPower[hidden], #tinkerTag[hidden], #shakeTag[hidden], #powerCard[hidden] { display: none; }
+  .wide-bar { grid-column: 1 / -1; width: 100%; }
+  .hang-view.playing #tinkerTag, .hang-view.racing #tinkerTag, .hang-view.playing #shakeTag, .hang-view.racing #shakeTag { display: none; }
   .chest-want { grid-column: 1 / -1; display: grid; gap: 2px; padding: 8px 12px; border-radius: 12px; background: #fff3c4; border: 2px solid #e8cf7a; color: #5a4208; }
   .chest-want b { font-size: 19px; line-height: 1.3; }
   .chest-want small { font-size: 13px; font-weight: 700; }
@@ -1006,7 +1032,8 @@
   .room-buttons .shop-tabs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; position: sticky; top: 0; z-index: 1; padding-bottom: 3px; background: #fffdf6; }
   .room-buttons .shop-tabs button { min-height: 0; padding: 5px 2px; font-size: 12px; }
   .room-buttons .shop-tabs button span { font-size: 18px; }
-  .room-buttons .shop-tabs button[data-shoptab="eggs"] { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 6px; padding: 3px; font-size: 13px; }
+  @media (max-width: 1100px) { .room-buttons button[data-buy] { font-size: 13px; } }
+  .room-buttons .shop-tabs.six { grid-template-columns: repeat(3, 1fr); }
   .room-buttons .paint-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .room-buttons .paint-row button { min-height: 0; padding: 4px; }
   .room-buttons .paint-row canvas { height: 34px; }
@@ -1059,6 +1086,9 @@
   .win-do:empty { display: none; }
   .win-turn { order: 1; flex: 1 1 100%; display: grid; gap: 2px; white-space: normal; line-height: 1.2; background: #efe6ff; }
   .win-turn small { font-size: 15px; font-weight: 700; }
+  .win-prize { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 900; color: #2f6f2e; }
+  .main:not(.win-turn) .win-prize { color: inherit; }
+  .win-prize canvas { max-height: 30px; image-rendering: pixelated; }
   .win-ask { margin: 8px 0 6px; font-weight: 900; }
   .move-perks { list-style: none; margin: 8px 0 0; padding: 0; font-size: 15px; font-weight: 700; color: #5f7c75; text-align: left; display: inline-block; }
   .move-perks .on { color: #2d6a68; }
@@ -1095,12 +1125,32 @@
   .coach-steps li.now { background: var(--pop-deep); color: #fff; }
   .coach-say { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; }
   .coach-do { margin: 6px 0 2px; font-size: 14px; font-weight: 900; color: var(--pop-deep); }
-  .coach-keys { display: flex; flex-wrap: wrap; gap: 3px; }
+  .coach-keys { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 3px; }
   .coach-keys kbd { min-width: 22px; padding: 2px 5px; border: 2px solid #c9c3b0; border-radius: 6px; background: #fff; color: var(--ink); font: 800 18px/22px var(--mono); text-align: center; }
   .coach-keys kbd.got { border-color: #7fc9a4; background: #c9ecd9; color: #1f6b4a; }
   .coach-keys kbd.next { border-color: var(--ink); background: var(--sun); box-shadow: 0 3px 0 var(--ink); transform: translateY(-2px); }
   .coach-keys kbd.gap { min-width: 34px; }
   .coach-keys kbd.enter { padding: 2px 10px; font-family: var(--ui); }
+  .coach-keys .piece { display: inline-flex; flex-direction: column; max-width: 100%; }
+  .coach-keys .piece > span { display: flex; flex-wrap: wrap; gap: 3px; }
+  .coach-keys .piece small { font-size: 13px; line-height: 16px; font-weight: 800; color: var(--ink-soft); text-align: center; white-space: nowrap; }
+  .coach-keys .piece.on small { color: var(--pop-deep); }
+  .hear { padding: 0 6px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 16px; line-height: 24px; cursor: pointer; }
+  .coach-say .want { padding: 1px 8px; border-radius: 8px; background: var(--sun); }
+  .try-code mark { padding: 0 3px; border-radius: 4px; background: var(--sun); color: var(--ink); }
+  body.coaching:not(.building) #readOut { display: none; }     /* the guide has its own 🔈, next to the words */
+  body.trying .editor { visibility: hidden; }
+  .try-row ~ .coach-row .btn { padding: 5px 14px; font-size: 17px; }
+  body.one-thing #job, body.one-thing #runButton, body.one-thing #levelWhere { display: none; }     /* a card is the one thing to look at */
+  .try-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .try-row .btn { padding: 4px 12px; font-size: 16px; }
+  .try-row .btn.on { background: var(--sun); }
+  .try-code { margin-top: 6px; padding: 4px 8px; border-radius: 8px; background: #241b3a; color: #fff; font: 600 15px/20px var(--mono); white-space: pre-wrap; }
+  .try-code .now { background: #5a3fb0; border-radius: 4px; }
+  .pick-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .pick-code { max-width: 100%; overflow-wrap: anywhere; padding: 6px 10px; border: 3px solid var(--sun); border-radius: 10px; background: #241b3a; color: #fff; font: 600 15px/20px var(--mono); white-space: pre-wrap; text-align: left; cursor: pointer; }
+  .pick-code:disabled { opacity: .45; cursor: default; }
+  #caption .count { padding: 0 8px; border-radius: 99px; background: var(--sun); }
   .coach-next { margin: 7px 0 0; font-size: 16px; font-weight: 800; }
   .coach-next b { padding: 0 6px; background: var(--sun); border-radius: 5px; }
   .coach-oops { margin: 5px 0 0; font-size: 16px; font-weight: 900; color: #b3123c; }
@@ -1219,6 +1269,41 @@
   @media (max-width: 900px) { .studio-body.studio-paint { grid-template-columns: 1fr; overflow: auto; } .paint-hold { width: min(92vw, 560px); } .studio-top h2 { display: none; } }
   @media (max-height: 640px) { .studio-top { padding: 5px 10px; } #artStudio .studio-tabs button { min-height: 36px; font-size: 15px; } .paint-side { gap: 6px; } #artStudio button { min-height: 34px; } #artStudio .studio-go { min-height: 40px; } }
 
+  /* ---- 🏆 pixel_prizes.js: the Unlock pane and the card for something just won ---- */
+  .room-buttons .road { grid-column: 1 / -1; display: flex; gap: 8px; min-width: 0; overflow-x: auto; padding: 8px 4px 10px; scroll-behavior: auto; background: repeating-linear-gradient(90deg, #e6dcff 0 14px, #f3edff 14px 28px) center / 100% 12px no-repeat; }
+  .room-buttons .road-stop { flex: 0 0 94px; min-height: 108px; padding: 18px 4px 6px; position: relative; align-content: center; background: #f3f0f7; box-shadow: 0 3px 0 #d5cde4; font-size: 13px; line-height: 1.15; }
+  .room-buttons .road-stop i { position: absolute; top: 3px; left: 6px; font-style: normal; font-size: 13px; font-weight: 900; color: #5a3f9a; }
+  .room-buttons .road-stop.got { background: #e4f6dd; box-shadow: 0 3px 0 #b5d8a8; }
+  .room-buttons .road-stop.next { background: #fff3c4; box-shadow: 0 3px 0 #e0b63a; outline: 3px solid #ffd27a; }
+  .room-buttons .road-stop span { font-size: 13px; }
+  .room-buttons canvas[data-prizepic] { width: auto; height: auto; max-width: 100%; max-height: 46px; image-rendering: pixelated; object-fit: contain; }
+  .room-buttons .road-now small { display: block; }
+  .room-buttons .code-shelf, .room-buttons .set-card { grid-column: 1 / -1; }
+  .room-buttons .code-shelf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+  .room-buttons .code-shelf button, .room-buttons .set-card > div button { min-height: 56px; padding: 4px 2px; gap: 1px; box-shadow: none; background: #f3f0f7; }
+  .room-buttons .code-shelf canvas[data-prizepic], .room-buttons .set-card > div canvas[data-prizepic] { max-height: 32px; opacity: .55; }
+  .room-buttons .code-shelf .got, .room-buttons .set-card > div .got { background: #e4f6dd; }
+  .room-buttons .code-shelf .got canvas[data-prizepic], .room-buttons .set-card > div .got canvas[data-prizepic] { opacity: 1; }
+  .room-buttons .set-card { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 8px; border-radius: 14px; background: #fffdf6; border: 2px solid #e6dcc4; color: #3a2f5a; }
+  .room-buttons .set-card.got { background: #eef9e8; border-color: #b5d8a8; }
+  .room-buttons .set-card b { font-size: 16px; }
+  .room-buttons .set-card em { font-style: normal; font-size: 14px; font-weight: 800; }
+  .room-buttons .set-card > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; grid-column: 1 / -1; }
+  .room-buttons .set-card .set-prize { grid-column: 1 / -1; min-height: 64px; grid-auto-flow: column; justify-content: center; gap: 12px; background: #fff3c4; box-shadow: 0 3px 0 #e0b63a; font-size: 16px; }
+  .room-buttons .set-card .set-prize.got { background: #d9f2cf; box-shadow: 0 3px 0 #a9d39a; }
+  .room-buttons .set-card .set-prize span { display: grid; font-size: 16px; text-align: left; }
+  .room-buttons .set-card .set-prize canvas[data-prizepic] { max-height: 60px; }
+  .room-buttons .look-here { outline: 4px solid #ff8fa8; }
+  .joy-road { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 2px 0; font-size: 15px; font-weight: 700; color: #4a3f6a; }
+  .joy-road.won { font-size: 18px; color: #2f6f2e; }
+  .joy-road canvas { max-height: 44px; max-width: 90px; image-rendering: pixelated; }
+  .unlock-pics { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 6px 0; }
+  .unlock-pics span { display: grid; justify-items: center; gap: 6px; }
+  .unlock-pics canvas { max-width: 240px; max-height: 170px; image-rendering: pixelated; }
+  .unlock-pics b { font-size: 24px; color: #3a2f5a; }
+  .unlock-pics:has(span:nth-child(3)) { gap: 8px 20px; } .unlock-pics:has(span:nth-child(3)) b { font-size: 16px; } .unlock-pics:has(span:nth-child(3)) canvas { max-height: 100px; }
+  .unlock-sheet .joy-do { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
+
   /* ---- ⭐ pixel_joy.js: the level ring, LEVEL UP!, the 🎡 prize wheel, flying coins, confetti ---- */
   @property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
   .lv-badge { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 2px solid var(--ink); border-radius: 50%;
@@ -1270,6 +1355,8 @@
   .joy-golden .joy-gold-note { display: block; margin: 0; padding: 3px 12px; border-radius: 10px; font-size: 17px; font-weight: 900; color: #7a4a00;
     background: linear-gradient(90deg, #ffd23f, #fff6c2, #ffd23f); background-size: 200% 100%; animation: lucky-shine 1.4s linear infinite; }
   body.calm .joy-gold-note { animation: none; }
+  #lessonNote { padding: 2px 10px; border: 2px solid var(--ink); border-radius: 99px; background: var(--sun); font-weight: 900; white-space: nowrap; }
+  body.lesson nav [data-view]:not([data-view="stage"]) { opacity: .4; }
   .joy-rush { position: fixed; top: 4px; left: 50%; transform: translateX(-50%); z-index: 55; pointer-events: none; padding: 1px 9px; border: 2px solid var(--ink);
     border-radius: 999px; font-size: 13px; font-weight: 900; color: #1b1530; white-space: nowrap; box-shadow: 0 3px 0 var(--ink);
     background: linear-gradient(90deg, #ffd23f, #fff6c2, #ffd23f); background-size: 200% 100%; animation: lucky-shine 1.4s linear infinite; }
@@ -1278,6 +1365,12 @@
   .joy-say { margin: 0; font-size: 16px; font-weight: 800; text-align: center; }
   .joy-wheel-box { position: relative; width: min(290px, 44vh); aspect-ratio: 1; }
   .joy-golden .joy-wheel-box { width: min(290px, 40vh); }       /* room for the golden line on a short screen */
+  @media (max-height: 700px) {      /* the Level road's lines share a row, so LEVEL UP! and Spin both fit */
+    .joy-card { padding: 4px 16px 8px; gap: 2px; }
+    .joy-card:has(.joy-road) .joy-wheel-box { width: min(290px, 36vh); }
+    .joy-card:has(.joy-road) .joy-hero { display: none; }
+    .joy-road { font-size: 14px; } .joy-road.won { font-size: 16px; } .joy-road canvas { max-height: 26px; }
+  }
   .joy-wheel { width: 100%; height: 100%; }
   .joy-pointer { position: absolute; left: 50%; top: -6px; width: 28px; height: 30px; margin-left: -14px; background: var(--ink);
                  clip-path: polygon(0 0, 100% 0, 50% 100%); }
@@ -1320,6 +1413,7 @@
     <button class="btn draw-only" id="openShelf">My drawings</button>
     <button class="btn main draw-only" id="download">Download</button>
     <label class="namer stage-only" id="palPick" hidden>My pal <select id="palSelect"></select></label>
+    <span id="lessonNote" role="status" hidden></span>
     <span id="starCount" class="stage-only" hidden></span>
     <button class="btn stage-only" id="openMissions" hidden>Missions</button>
     <span id="hangNote" hidden></span>
@@ -1526,6 +1620,10 @@
       <div class="screen-wrap"><div class="screen hang-screen" id="roomHost"><canvas id="hangBack" aria-hidden="true"></canvas><canvas id="roomCanvas" aria-label="Everyone's pals together"></canvas>
         <div id="openHouseBar" role="status" hidden></div>
         <div id="hangBanner" role="status" hidden></div>
+        <button id="palPower" type="button" hidden aria-label="Pal power"></button>
+        <button id="tinkerTag" type="button" hidden></button>
+        <button id="shakeTag" type="button" hidden></button>
+        <div id="powerCard" role="dialog" aria-modal="false" aria-label="Your pal is sleepy" hidden></div>
         <div id="weddingCard" role="dialog" aria-modal="false" aria-label="Wedding" hidden></div>
         <div id="giftCard" role="dialog" aria-modal="false" aria-label="A present" hidden></div>
         <button id="pipQuest" type="button" hidden aria-label="Pip has a mission for you"><canvas id="pipQuestPic" aria-hidden="true"></canvas><b aria-hidden="true">❗</b><i id="pipQuiz" aria-hidden="true" hidden>🔮</i><small>Mission!</small></button>
@@ -1559,6 +1657,7 @@
         <button data-pane="art">🖼️ Art</button>
         <button data-pane="make">✏️ Make</button>
         <button data-pane="pets">🐾 Pets</button>
+        <button data-pane="unlock">🏆 Unlock</button>
       </div>
       <div class="room-buttons" id="roomButtons"></div>
       <form id="roomType" class="life-say" hidden>
@@ -1569,11 +1668,11 @@
     <div id="hangNews" role="dialog" aria-modal="true" aria-labelledby="hangNewsTitle" hidden>
       <div class="news-card">
         <h2 id="hangNewsTitle">✨ New in Pixel Pals!</h2>
-        <p class="news-sub">Pip is in the Hang out with a mission for you! 👀</p>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">📜</span><b>Find Pip in the corner: a mission and its prizes</b><button data-news-go="pip">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🔮</span><b>Pip's Quiz: 3 quick questions every day</b><button data-news-go="quiz">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🧠</span><b>Type lines from memory for bonus coins</b><button data-news-go="code">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">💎</span><b>3 stars + Your turn + Fix it = a gem!</b><button data-news-go="code">Show me</button></div>
+        <p class="news-sub">So many new things to work for! 🎉</p>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🛹</span><b>Rides and wings: go round on a dragon!</b><button data-news-go="ride">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🏆</span><b>Unlock: see everything you can win</b><button data-news-go="unlock">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🤖</span><b>Bolt the robot is lost! Find it and code it</b><button data-news-go="bolt">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🤝</span><b>Make a secret handshake with a friend</b><button data-news-go="shake">Show me</button></div>
         <button class="news-got" id="newsGotIt">Got it!</button>
       </div>
     </div>
@@ -1712,6 +1811,7 @@
 <div id="lost" role="status" hidden></div>
 <script src="/pixel/art.js"></script>
 <script src="/pixel/rig.js"></script>
+<script src="/pixel/items.js"></script>
 <script src="/pixel/stage.js"></script>
 <script src="/pixel/joy.js"></script>
 <script src="/pixel/gallery.js"></script>
@@ -1722,7 +1822,11 @@
 <script src="/pixel/make.js"></script>
 <script src="/pixel/paint.js"></script>
 <script src="/pixel/pets.js"></script>
+<script src="/pixel/prizes.js"></script>
 <script src="/pixel/games.js"></script>
+<script src="/pixel/grasp.js"></script>
+<script src="/pixel/bolt.js"></script>
+<script src="/pixel/power.js"></script>
 <script src="/pixel/page.js"></script>
 </body>
 </html>

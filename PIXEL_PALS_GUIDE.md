@@ -4,6 +4,88 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: 🤖 Bolt, 🤝 secret handshakes, 🪨 the cave door and 🔔 doorbells (Nov 23)
+
+Four more things in the Hang out that students code. They are on. To turn them all off: **🤖 Bolt, handshakes, doorbells and the cave** on the teacher page. Nothing is lost while it is off.
+
+| What | How students find it | What they code |
+|---|---|---|
+| 🤖 **Bolt** | It hides in a different place each day, with a **!** over it. 🔋 and 🐾 Pets can walk them to it. Finding it pays 🪙 5 | Bolt follows them and does their code. Friends can click it to see. Every **new** thing they code makes it grow |
+| 🤝 **Secret handshake** | After a high-five, a yellow button offers one | Each friend codes one part. From then on their high-fives play both. The first time pays 🪙 10 each |
+| 🪨 **Cave door** | A big rock at 🌙 Night with 3 stones | Each stone has a puzzle, from easy to hard, and each of 3 students lights one (🪙 10). Then the 💎 Crystal cave opens for everyone |
+| 🔔 **Doorbell** | 🏠 Home → 🚪 Rooms. A friend's visit also tells them about it | What their door does when a friend visits. They hear it ring wherever they are |
+
+- **Bolt grows 6 times** (after 2, 5, 9, 14, 20 and 30 new things). Each time it looks different and gets a new command: `lights()`, `fly()`, `bubbles()`, `fireworks()`, `rainbow()`, `galaxy()`. It keeps its code and its size for next time.
+- **The cave** shuts when everyone has left the Hang out, so each class opens it again, with new puzzles. A student lights one stone, then asks a friend. If fewer than 3 students are there, they can light more once everyone has lit one. Inside, crystals sing a note when clicked, and a big crystal (a new one each week) can be collected once. Drawings can't be left there.
+- **They charge the 🔋 battery** like a toy's code does. A finished handshake charges both students more. A sleepy pal can do both.
+- The same code again adds nothing, and only changing numbers counts twice a day. The starter code has to be changed.
+- After 2 misses, an answer to copy shows. Any code that runs counts.
+- `say()` follows your typing rule. A handshake is only offered to friends who have high-fived, and an offer left alone twice isn't made again that visit.
+- 🏅 Coding Bolt and making handshakes win a robot antenna, a hover plate to ride, a high-five hat and friendship sparkles (🏆 Unlock).
+- 🎯 The 🎨 Your turn and 🐞 Fix it buttons now say which prize they win next, with how close the student is.
+- A level up or prize wheel now waits while a student is in the middle of coding in the Hang out, or of a Your turn or Fix it.
+
+## New: 🛹 rides, 🏆 Unlock and 🧩 furniture sets (Nov 23)
+
+Over 130 new things to work for. Students see a one-time **✨ New in Pixel Pals!** card. There is nothing to switch on.
+
+| What | Where students find it | How it's got |
+|---|---|---|
+| 🏆 **Unlock** | A new button in the Hang out. Everything there is to win is in one place, with how close they are | It's the place to send a student who asks "what do I do now?" |
+| 🛹 **Rides** (23) | 🛍️ Shop → 🛹 Rides & wings. The pal rides a skateboard, a shark, a T-rex, a dragon... and gets about faster | 12 to buy (🪙 60 to 500), 5 on the Level road, 6 only by coding |
+| 🪽 **Wings, capes and packs** (22) | The same shop tab. They flap and sway | 11 to buy (🪙 40 to 350), the rest by levels, coding, pets and chests |
+| ⭐ **Level road** | Top of 🏆 Unlock, and on the LEVEL UP card | 19 prizes from level 2 to level 30. Coins earned fill the level; spending never empties it |
+| 🏅 **Won by coding** | 🏆 Unlock. They can't be bought | Lines of code, 🧠 lines from memory, 🎨 Your turns, 🐞 Fix its, 💎 mastered missions and ⭐ stars. "Fix 3 bugs" wins a ladybug to ride |
+| 🧩 **Furniture sets** (9 sets) | 🏆 Unlock, and the 🛍️ Shop | Buy all 5 things in a set (🪙 205 to 360 in all) and win a big one that moves, like a kraken or a mega robot |
+| 🌟 **Dream buys that move** (4) | 🛍️ Shop → 🛋️ Furniture, at the bottom | Rainbow waterfall, Ferris wheel, Ice castle, Black hole (🪙 400 to 800) |
+| 🧢 More to wear (37), 🎨 walls and floors (13) | 🛍️ Shop, 🧢 Me | Bought, or on the Level road, or by coding |
+
+- Pressing a ride or wings in the Shop shows it on their own pal for 5 seconds, before they buy it.
+- A ride waits while the pal sits, naps or plays a game, so games stay fair.
+- Students with levels already get everything on the road up to their level straight away. They see a **🎁 Look what you won!** card once, the next time they come on.
+- `wear()` in code still takes hats, faces and sparkles only. 🌿 Calm stops the flapping, bobbing and moving furniture.
+- Prices and goals are in `pixel_items.py`.
+
+## New: 🔋 Pal power and 🔧 toy code (Nov 23)
+
+The Hang out runs on a battery, and only coding charges it. It starts full each day, at **Normal (15 min)**.
+
+- **What charges it:** changing a toy's code (a third), a 🧰 chest or a Code race solve (about half), a new mission, Your turn or Fix it (full).
+- **Empty:** the pal is 😴 sleepy. It can walk, sit, talk, wave, visit and high-five. Games, toys, dancing, the Shop, Make, fishing
+  and decorating wait. A Code race is still open. A game, show or wedding that's already going finishes first, and a drawing has 15 more minutes.
+- **🔧 Toy code:** click a toy in the Hang out, then 🔧 See its code. Any code that runs plays for everyone for 5 minutes, with the
+  student's name on the toy. Running the same code again adds no power, and number changes alone add power only twice a day.
+  After two misses, code to copy shows.
+- **You:** 🔋 Pal power on the teacher page: Off, Relaxed, Normal or Lots, how often each student has coded today, and **🔋 Fill** for one student.
+- **Not covered:** the battery doesn't run down in Draw or the Free stage. Lesson time still locks those.
+
+## New: 📚 Lesson time (Nov 23)
+
+On the teacher page, pick how many missions and press **📚 Start lesson time**. Every student is brought to Code, and Draw, the
+Hang out and the Free stage stay locked until they've done that many. New missions, Your turns and Fix its count. The page shows
+who's still working; **🔓 Let go** opens everything for one student. It stays on until you press **⏹ Stop**.
+
+## New: 💡 understanding the code, not just typing it (Nov 23)
+
+Every line in the guide is now 9 words or fewer (it was up to 26). 🔈 next to the words reads them out.
+
+Following the guide key by key can be done without thinking about what a line means. These add meaning, in the same
+order every time. No marks, no timer, no coins to lose, and a Skip on each card.
+
+| What | What they do | Why |
+|---|---|---|
+| 👀 **Try it first** | Before a new idea (34 of the 48 missions): tap one value, then another, and watch the pal change. Then one sentence says what they just saw | They meet the idea with their eyes before their fingers. Nothing can be wrong |
+| **Labels under the keys** | Each piece says what it's for as they reach it: `for` repeat, `(5)` 5 times | Copying letters turns into building a sentence |
+| 🤔 **Which code will…?** | On one line of a kind they know: pick the code by what it does. Mostly "in the loop, or once after it?", because the guide pushes lines in for them | A wrong pick says what that code would do, then they tap the other one |
+| 🐢 **Show me slowly** | After a guess that wasn't it: the show again at half speed, each action counted | "It was 5" becomes something they can watch |
+| 🎨 **Your turn** | On the win card of those missions, as bright as Next mission | Changing it themselves is where the idea sticks. Next is still one tap |
+
+- **🧠 Learning** has a new 💡 2/3: meaning questions right the **first** time (guesses and Which code). Hover for what to go over.
+  A student with lots of stars and a low 💡 is copying. It's a reason to sit with them, not a grade.
+- **💡 Worth going over together** shows an idea that 2 or more students weren't sure of. Only you see it.
+- A good question to ask at their desk: "What would change if this number was 2?"
+- Off switch: **💡 Help students see what code means** on the teacher page.
+
 ## New: 🪜 easing in to typing it themselves (Nov 23)
 
 The guide used to light up every key, then show nothing at all the next time. Now its help comes off one step at a time,
@@ -476,11 +558,13 @@ later visit.
   it from everyone's homes.
 - **🛒 The Market:** a place in the Hang out, open from the start, with four striped stalls. A
   student clicks a thing in **✏️ Make → 🎒 My things** (one they drew, or one they were given or
-  bought), then **🛒 Sell it at my stall** and picks a price: 5, 10, 15, 20 or 30 coins. Up to 3
+  bought), then **🛒 Sell it at my stall** and picks a price (5, 10, 15, 20 or 30 coins)
+  or types their own, from 1 to 100. Up to 3
   things go on a stall at once. While a thing is on the stall it's put away (not worn, held or
   out at home) until they **📦 Take it back**. **✏️ Make → 🛒 Market** lists every stall; buying
   needs the buyer to be in the Market (a **🏃 Go to the Market** button takes them). The buyer
-  gets the thing itself, not a copy: it leaves the seller's bag, and all the coins go to the
+  gets the thing itself: it leaves the seller's bag, but the seller keeps the drawing and can
+  **✨ Make another** for 5 coins (see ✏️ Make a thing). All the coins go to the
   seller, who gets a banner ("Ben bought your cookie!") even if they were away. Like the Museum,
   coins only move between students. The four stalls in the world show the sellers who put
   something out most recently, with their name over the stall and their things on the counter;
@@ -604,7 +688,8 @@ later visit.
   or unkind word is turned away ("Please pick a different name"). Names still show to friends and in
   the class feed, so the teacher page has **✏️ Names students typed**: ✏️ Rename one, or 🙈 Hide it
   so it's just called "Toy", "Snack" and so on. There are five kinds: a 🍰 snack (10 coins), a 🧸 toy, a 🛋️ home thing,
-  a 🎩 hat or a 👓 face thing (15 each). A snack is eaten in three bites where everyone sees, and the
+  a 🎩 hat or a 👓 face thing (15 each). That's paid once: every drawing is kept under **🖼️ My drawings**
+  (the newest 40), and **✨ Make another** costs 5 coins, even after the first is sold, eaten or given away. A snack is eaten in three bites where everyone sees, and the
   pal says "Yum!" (and "Thank you, Ben!" if it was a present). A toy is held beside the pal, and
   🤹 Play with it throws it up and catches it. A home thing goes out in a room like furniture, can be
   moved, painted, sized and flipped, and counts a home point. A home thing can also get **💻 Code it**:

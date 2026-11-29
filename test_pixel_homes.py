@@ -138,6 +138,35 @@ class Homes(Fun):
         self.advance(2)
         self.assertIn("error", self.do(self.mia, "toy", name="notes", x=100, y=.5))
 
+    def test_furniture_can_hang_on_the_wall_and_come_back_to_the_floor(self):
+        self.do(self.mia, "home")
+        self.assertTrue(self.do(self.mia, "furnish", key="rug", x=100, y=.4, wall=True)["ok"])
+        item = self.items(self.mia)[0]
+        self.assertTrue(item["onwall"])
+        self.assertTrue(self.do(self.mia, "furnish", piece=item["id"], x=200, y=.6)["ok"])     # no wall flag: back on the floor
+        self.assertNotIn("onwall", self.items(self.mia)[0])
+
+    def test_a_room_and_a_bag_hold_more_as_the_pal_levels_up(self):
+        self.do(self.mia, "home")
+        self.entry(self.mia)["stuff"] += ["lamp"] * 40
+        for i in range(pixel.HOME_ITEMS):
+            self.do(self.mia, "furnish", key="lamp", x=20 + i * 20, y=.5)
+        full = self.do(self.mia, "furnish", key="lamp", x=100, y=.5)["error"]
+        self.assertIn("level 2", full)                 # it says how to get more
+        self.entry(self.mia)["earned"] = pixel.LEVEL_FIRST     # level 2
+        self.assertTrue(self.do(self.mia, "furnish", key="lamp", x=100, y=.5)["ok"])
+        self.assertEqual(server.pixel_state(self.mia)["hang"]["item_max"], pixel.cap_at("items", 2))
+
+    def test_shop_furniture_has_a_copy_limit_that_grows_with_level(self):
+        most = pixel.cap_at("copies", 1)
+        for _ in range(most):
+            self.assertTrue(self.buy(self.mia, "balloons")["ok"])
+        coins = self.entry(self.mia)["coins"]
+        out = self.do(self.mia, "buy", key="balloons")
+        self.assertIn("level 2", out["error"])
+        self.entry(self.mia)["earned"] = pixel.LEVEL_FIRST
+        self.assertTrue(self.buy(self.mia, "balloons")["ok"])
+
     def test_a_piece_can_be_painted_flipped_and_sized(self):
         self.do(self.mia, "home")
         self.do(self.mia, "furnish", key="rug", x=60, y=.5)
@@ -192,10 +221,12 @@ class Homes(Fun):
             stage = f.read()
         with open("pixel_hangout.js", encoding="utf-8") as f:
             hang = f.read()
+        with open("pixel_items.js", encoding="utf-8") as f:
+            hang += f.read()
         for toy in pixel.HOME_TOYS:
             self.assertRegex(stage, rf"\b{toy}: {{ink:")
         for key in pixel.FURNITURE:
-            self.assertRegex(hang, rf"\n    {key}\(g, x, y\)")
+            self.assertRegex(hang, rf"\n    {key}\(g, x, y(, p = 0)?\)")
         for key in list(pixel.HOME_WALLS) + list(pixel.HOME_FLOORS):
             self.assertIn(f"{key}:", hang)
         for kind in list(pixel.HOME_ROOMS) + ["living"]:

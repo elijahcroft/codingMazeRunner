@@ -25,6 +25,72 @@ class Made(Room):
         return server.room_do(p, {"what": "give", "item": item, "seat": self.spot(to)["seat"]})
 
 
+class MakingAnother(Made):
+    def again(self, p, key):
+        return server.room_do(p, {"what": "make_again", "design": key})
+
+    def test_another_costs_5_even_when_the_first_is_gone(self):
+        first = self.make(self.mia)["item"]
+        server.room_do(self.mia, {"what": "eat", "item": first["key"]})
+        before = server.pixel_entry(self.mia)["coins"]
+        out = self.again(self.mia, first["draw"])
+        self.assertTrue(out.get("ok"), out)
+        self.assertEqual(before - out["coins"], 5)
+        self.assertNotEqual(out["item"]["key"], first["key"])
+        self.assertEqual((out["item"]["name"], out["item"]["art"], out["item"]["by"]), ("Cake", first["art"], "Mia"))
+        self.assertEqual(len(out["designs"]), 1)
+
+    def test_selling_one_keeps_the_drawing_with_the_artist_only(self):
+        item = self.make(self.mia)["item"]
+        self.assertTrue(server.room_do(self.ben, {"what": "go", "name": pixel.MARKET})["ok"])
+        server.room_do(self.mia, {"what": "market", "action": "sell", "item": item["key"], "price": 42})
+        sale = server.made_any(server.pixel_entry(self.mia), item["key"])["sale"]["id"]
+        out = server.room_do(self.ben, {"what": "market", "action": "buy", "sale": sale})
+        self.assertNotIn("draw", out["item"])
+        self.assertEqual(out["designs"], [])
+        self.assertTrue(self.again(self.mia, item["draw"])["ok"])
+        self.assertEqual(self.again(self.ben, item["draw"])["error"], "bad")
+
+    def test_too_few_coins_or_a_full_bag(self):
+        key = self.make(self.mia)["item"]["draw"]
+        entry = server.pixel_entry(self.mia)
+        entry["coins"] = 3
+        self.assertIn("2 more coins", self.again(self.mia, key)["error"])
+        entry["coins"] = 100
+        while len(entry["made"]) < pixel.MADE_MAX:
+            self.assertTrue(self.again(self.mia, key)["ok"])
+        coins = entry["coins"]
+        self.assertIn("full", self.again(self.mia, key)["error"])
+        self.assertEqual(entry["coins"], coins)
+
+    def test_code_comes_along(self):
+        item = self.make(self.mia, "home")["item"]
+        server.made_code_save(self.mia, {"key": item["key"], "code": "def on_click():\n    jump()"})
+        self.assertEqual(self.again(self.mia, item["draw"])["item"]["code"], "def on_click():\n    jump()")
+
+    def test_a_teachers_new_name_sticks_and_drawings_are_listed(self):
+        item = self.make(self.mia, name="Odd thing")["item"]
+        server.room_do(self.mia, {"what": "eat", "item": item["key"]})
+        listed = server.pixel_teacher({"action": "made_list"})["things"]
+        self.assertEqual([t["key"] for t in listed if t["name"] == "Odd thing"], [item["draw"]])
+        server.pixel_teacher({"action": "made_rename", "id": self.mia["id"], "thing": item["draw"], "name": "Pie"})
+        self.assertEqual(self.again(self.mia, item["draw"])["item"]["name"], "Pie")
+
+    def test_things_made_before_drawings_were_kept(self):
+        entry = server.pixel_entry(self.mia)
+        mine = server.made_new(entry, "snack", "Pie", {"size": N, "palette": [], "rows": ["111"]}, "Mia")
+        gift = server.made_new(entry, "toy", "Ball", {"size": N, "palette": [], "rows": ["111"]}, "Ben")
+        gift["from"] = "Ben"
+        del entry["designs"]
+        self.assertEqual([d["name"] for d in server.pixel_entry(self.mia)["designs"]], ["Pie"])
+        self.assertTrue(self.again(self.mia, mine["draw"])["ok"])
+
+    def test_deleting_a_drawing(self):
+        key = self.make(self.mia)["item"]["draw"]
+        self.assertEqual(server.room_do(self.mia, {"what": "design_forget", "design": key})["designs"], [])
+        self.assertEqual(self.again(self.mia, key)["error"], "bad")
+
+
 class Making(Made):
     def test_a_snack_costs_coins_and_goes_in_the_bag_cut_down(self):
         out = self.make(self.mia)

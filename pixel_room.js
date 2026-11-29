@@ -31,8 +31,8 @@ function tapCode(what, name) {
 }
 const PLACE_NAMES = {park: ["🌳", "Park"], wedding: ["💒", "Wedding"], beach: ["🏖️", "Beach"], night: ["🌙", "Night"],
                      snowy: ["⛄", "Snowy hill"], candy: ["🍭", "Candy land"], space: ["🚀", "Space"], sea: ["🌊", "Under the sea"],
-                     petpark: ["🐾", "Pet Park"], market: ["🛒", "Market"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"]};
-const SLOT_NAMES = {hat: "Hats", face: "Faces", sparkle: "Sparkles"};
+                     petpark: ["🐾", "Pet Park"], market: ["🛒", "Market"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"]};
+const SLOT_NAMES = {ride: "🛹 Rides", back: "🪽 Wings and capes", hat: "Hats", face: "Faces", sparkle: "Sparkles"};
 const ROOM_TIP = "👆 Click the ground to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
 const HOME_TIP = "Click the floor to walk. Walk through doorways, and click the stairs to go up or down! 🏗️ My house plan shows every room. The brown door goes outside.";
 // While you're in a round, the tip under the world says what to do in that game.
@@ -80,7 +80,7 @@ function fitRoomScreen() {
 }
 
 function tap(what, more = {}) {
-  return post("/pixel/room/do", Object.assign({id: me, what}, more)).catch(() => null);
+  return post("/pixel/room/do", Object.assign({id: me, what}, more)).then(out => { powerSaw(out); return out; }).catch(() => null);
 }
 
 // ---- 💒 Weddings: pick a friend, one-tap yes, then watch the ceremony -------------------
@@ -230,9 +230,9 @@ function buildRoomButtons() {
   const box = $("roomButtons"), keepScroll = box.scrollTop;
   box.classList.remove("games-pane");
   box.classList.toggle("words", roomPane === "say");
-  $("hangView").classList.toggle("chesting", roomPane === "chest");
-  $("hangView").classList.toggle("decorating", roomPane === "shop" || roomPane === "home");     // fewer cards above the buttons
-  box.classList.toggle("me-pane", ["me", "art", "shop", "home", "mural", "pets"].includes(roomPane));
+  $("hangView").classList.toggle("chesting", roomPane === "chest" || roomPane === "tinker" || codePane());
+  $("hangView").classList.toggle("decorating", ["shop", "home", "unlock"].includes(roomPane));     // fewer cards above the buttons
+  box.classList.toggle("me-pane", ["me", "art", "shop", "home", "mural", "pets", "unlock"].includes(roomPane));
   const big = ([icon, word, what, name]) => {
     const code = tapCode(what, name);
     return `<button data-tap="${what}" data-name="${name}"><span>${icon}</span>${esc(word)}${code ? `<code class="tap-code">${esc(code).replace("(", "(<wbr>")}</code>` : ""}</button>`;
@@ -241,6 +241,10 @@ function buildRoomButtons() {
     buildGamePane(box);
   } else if (roomPane === "chest") {
     buildChestPane(box);
+  } else if (roomPane === "tinker") {
+    buildTinkerPane(box);
+  } else if (codePane()) {
+    buildBotPane(box);
   } else if (roomPane === "tree") {
     buildTreePane(box);
   } else if (roomPane === "say") {
@@ -268,6 +272,8 @@ function buildRoomButtons() {
     buildHomePane(box);
   } else if (roomPane === "me") {
     buildMePane(box);
+  } else if (roomPane === "unlock") {
+    buildUnlockPane(box);
   } else if (roomPane === "make") {
     buildMakePane(box);
   } else if (roomPane === "pets") {
@@ -323,7 +329,7 @@ function paintCoins(data) {
         PalStage.SFX.play("gift");
       }
     }
-    if (fresh.length && roomPane === "me") buildRoomButtons();
+    if (fresh.length && ["me", "unlock"].includes(roomPane)) buildRoomButtons();
     coinsDone = data.play_left <= 0;
   }
   $("coinCount").textContent = S.hang.coins;
@@ -341,10 +347,10 @@ function paintCoins(data) {
   showStars();
 }
 let coinsDone = false, shopTab = "furniture";
-const SHOP_TABS = [["furniture", "🛋️", "Furniture"], ["room", "🔨", "Rooms"], ["look", "🎨", "Walls & floors"], ["wear", "🧢", "To wear"], ["eggs", "🥚", "Pet eggs: hatch a pet!"]];
+const SHOP_TABS = [["furniture", "🛋️", "Furniture"], ["room", "🔨", "Rooms"], ["ride", "🛹", "Rides & wings"], ["look", "🎨", "Walls & floors"], ["wear", "🧢", "To wear"], ["eggs", "🥚", "Pet eggs"]];
 function buildShopPane(box) {
   const {shop, coins, gifts, stuff, wish} = S.hang;
-  const tabs = `<div class="shop-tabs">` + SHOP_TABS.map(([tab, icon, word]) =>
+  const tabs = `<div class="shop-tabs six">` + SHOP_TABS.map(([tab, icon, word]) =>
       `<button data-shoptab="${tab}" aria-pressed="${shopTab === tab}"><span>${icon}</span>${word}</button>`).join("") + `</div>`;
   if (shopTab === "eggs") {     // 🐾 eggs live in the Pets pane: the same buttons here, for children who look in the Shop
     box.innerHTML = tabs + `<p class="me-note">An egg hatches into a pet that follows you around! Tap it 5 times to hatch it.</p>` +
@@ -355,18 +361,20 @@ function buildShopPane(box) {
   const picture = (key, item) => item.kind === "wear" ? `<canvas data-pic="${key}"></canvas>`
     : item.kind === "furniture" ? `<canvas data-furnpic="${key}"></canvas>`
     : `<canvas class="roompic" data-roompic="${key}"></canvas>`;
-  const kinds = {furniture: ["furniture"], room: ["room"], look: ["wall", "floor"], wear: ["wear"]}[shopTab];
+  const kinds = {furniture: ["furniture"], room: ["room"], look: ["wall", "floor"], wear: ["wear"], ride: ["wear"]}[shopTab];
+  const rideTab = item => item.slot === "ride" || item.slot === "back";      // 🛹 rides and things for the back have their own tab
   // Furniture can be bought again and again. Everything else is bought once.
   const mine = (key, item) => item.kind !== "furniture" && (gifts.includes(key) || stuff.includes(key));
-  const all = Object.entries(shop).filter(([, item]) => kinds.includes(item.kind)).sort(([, a], [, b]) => a.price - b.price);
+  const capped = (key, item) => item.kind === "furniture" && stuff.filter(k => k === key).length >= S.hang.copy_max;     // 🛋️ as many as your ⭐ level lets you
+  const all = Object.entries(shop).filter(([, item]) => kinds.includes(item.kind) && (item.kind !== "wear" || rideTab(item) === (shopTab === "ride"))).sort(([, a], [, b]) => a.price - b.price);
   const tile = ([key, item]) => {
     const have = stuff.filter(k => k === key).length, own = mine(key, item), dear = !own && coins < item.price;
     const short = item.price - coins;
     const locked = !own && item.needs && !stuff.includes(item.needs);
-    const word = own ? (item.kind === "room" ? "✔ Built" : "✔ Yours") : locked ? `🔒 ${S.hang.rooms[item.needs].name} first` : buyArmed === key ? "Click again to buy!"
-      : wish === key && short > 0 ? `⭐ ${short} more` : `🪙 ${item.price}${have ? ` · you have ${have}` : ""}`;
-    const fancy = item.kind === "wear" && item.price >= S.hang.fancy ? "✨ " : "", star = wish === key ? "⭐ " : "";
-    return `<button data-buy="${key}" ${own ? "disabled" : ""} class="${dear ? "dear" : ""}${locked ? " locked" : ""}${item.kind === "room" ? " room-tile" : ""}" aria-pressed="${buyArmed === key || wish === key}">` +
+    const word = capped(key, item) ? `🔒 ${have} of ${S.hang.copy_max}: ⭐ level up for more` : own ? (item.kind === "room" ? "✔ Built" : "✔ Yours") : locked ? `🔒 ${S.hang.rooms[item.needs].name} first` : buyArmed === key ? "Click again to buy!"
+      : wish === key && short > 0 ? `⭐ ${short} more` : `🪙 ${item.price}${have ? ` · you have ${have} of ${S.hang.copy_max}` : ""}`;
+    const fancy = item.kind === "wear" && item.price >= S.hang.fancy ? "✨ " : "", star = (wish === key ? "⭐ " : "") + (item.set ? S.hang.sets[item.set].icon + " " : "");
+    return `<button data-buy="${key}" ${own || capped(key, item) ? "disabled" : ""} class="${dear ? "dear" : ""}${locked ? " locked" : ""}${item.kind === "room" ? " room-tile" : ""}" aria-pressed="${buyArmed === key || wish === key}">` +
       `${picture(key, item)}${star}${fancy}${item.icon && item.kind === "room" ? item.icon + " " : ""}${esc(item.name)}<small>${word}</small></button>`;
   };
   const dreams = all.filter(([, item]) => item.dream);      // 🌟 big things to save up for, on their own shelf
@@ -397,12 +405,17 @@ function paintPanePictures(box) {
       : PalHang.roomPicture("", key in S.hang.walls ? key : "w_cream", key in S.hang.floors ? key : "f_wood"));
   });
 }
+// 👀 A ride or a thing for the back shows on your own pal for a few seconds, before it's yours.
+function tryItOn(key) {
+  const item = S.hang.catalog[key];
+  if (item && ["ride", "back"].includes(item.slot) && roomStage) roomStage.tryOn(item.slot, key);
+}
 async function wishFor(key) {
   const out = await tap("wish", {key});
   if (!out || !out.ok) return;
   buyArmed = null;        // a wish isn't the first click of a purchase
   S.hang.wish = out.wish;
-  if (key) { PalStage.SFX.play("ding"); tipFor(`⭐ Saving up for the ${S.hang.shop[key].name}! You need ${S.hang.shop[key].price - S.hang.coins} more coins. A coding mission pays the most!`, 5000); }
+  if (key) { tryItOn(key); PalStage.SFX.play("ding"); tipFor(`⭐ Saving up for the ${S.hang.shop[key].name}! You need ${S.hang.shop[key].price - S.hang.coins} more coins. A coding mission pays the most!`, 5000); }
   paintCoins();
   buildRoomButtons();
 }
@@ -414,7 +427,7 @@ async function buy(key) {
     return;
   }
   if (S.hang.coins < item.price) { wishFor(S.hang.wish === key ? null : key); return; }
-  if (buyArmed !== key) { buyArmed = key; buildRoomButtons(); return; }
+  if (buyArmed !== key) { buyArmed = key; tryItOn(key); buildRoomButtons(); return; }
   buyArmed = null;
   const out = await tap("buy", {key});
   if (!out || !out.ok) { if (out && out.error) tipFor(out.error); buildRoomButtons(); return; }
@@ -431,6 +444,16 @@ async function buy(key) {
     : `🛍️ Got it: ${item.name}! ${item.kind === "wear" ? "Put it on in 🧢 Me." : "Put it out in 🏠 Home."}`, 5000);
   if (here) { roomPane = "home"; furnArmed = {key}; moving = false; }     // straight to putting it out
   homeGrew(out.grew);
+  if (item.slot === "ride" || item.slot === "back") {      // 🛹 straight onto it
+    S.hang.wear[item.slot] = key;
+    tap("wear", {slot: item.slot, item: key});
+    tipFor(`🛹 Got it: ${item.name}! You have it on now. Take it off in 🧢 Me.`, 5000);
+  }
+  if (out.set_won) Prizes.card([out.set_won.key], `${S.hang.sets[S.hang.furniture[out.set_won.key].set_prize].icon} You have the whole ${out.set_won.set} set!`);
+  else if (item.set) {
+    const left = S.hang.sets[item.set].pieces.filter(k => !out.stuff.includes(k)).length;
+    if (left) tipFor(`${S.hang.sets[item.set].icon} ${left} more to finish the ${S.hang.sets[item.set].name} set and win the ${S.hang.furniture[S.hang.sets[item.set].prize].name}!`, 5500);
+  }
   paintCoins();
   buildRoomButtons();
   if (here) $("roomButtons").scrollTop = 0;     // straight to the top, to put the new thing out
@@ -616,7 +639,7 @@ function goalsHtml(home) {
 // ---- A home of your own -----------------------------------------------------------------------
 // It's a row of rooms to walk through, and it grows by levels as it fills up (pixel.py
 // HOME_LEVELS). Each level wins a prize.
-const homeFree = item => !item.price && !item.prize && !item.room && !item.goal && !item.dig;
+const homeFree = item => !item.price && !item.prize && !item.room && !item.goal && !item.dig && !item.level && !item.set_prize;
 function homeLevelCard(home) {
   const levels = S.hang.levels, now = levels[home.level], after = levels[home.level + 1];
   const part = after ? Math.max(0, Math.min(100, Math.round((home.points - now[1]) / (after[1] - now[1]) * 100))) : 100;
@@ -669,7 +692,7 @@ function buildHomePaneNow(box) {
   const {furniture, walls, floors, stuff, levels} = S.hang, home = roomInfo && roomInfo.home;
   const others = ((roomInfo && roomInfo.people) || []).filter(m => m.seat !== roomInfo.you);
   const rooms = home ? `<h4>🚪 ${home.mine ? "Your rooms" : "Rooms"}</h4>` +
-    `<button class="wide plan-open" data-plan="1"><span>🏗️</span>${home.mine ? "My house plan<small>See every room, and move them where you like</small>" : "See the whole house"}</button>` + home.rooms.map((r, i) =>
+    `<button class="wide plan-open" data-plan="1"><span>🏗️</span>${home.mine ? "My house plan<small>See every room, and move them where you like</small>" : "See the whole house"}</button>` + (home.mine && S.hang.bolt ? `<button class="wide" data-bell="1"><span>🔔</span>${S.hang.bell ? "Change my doorbell" : "Code a doorbell"}<small>It plays when a friend visits</small></button>` : "") + home.rooms.map((r, i) =>
     `<button data-goroom="${i}" aria-pressed="${i === roomNow()}"><span>${r.locked ? "🔒" : (S.hang.rooms[r.kind] || {icon: "🛋️"}).icon}</span>${esc(r.name)}${r.locked ? "<small>Locked: click to type the password</small>" : ""}</button>`).join("") +
     (home.mine && home.more ? `<button data-pane="shop" data-roomshop="1"><span>🔨</span>Build a room<small>in the 🛍️ Shop</small></button>` : "") : "";
   const visit = others.length ? `<h4>🚪 Visit a friend's home</h4>` + others.map(m => `<button data-home="${m.seat}"><span>🏡</span>${esc(m.name)}</button>`).join("") : "";
@@ -686,7 +709,8 @@ function buildHomePaneNow(box) {
   const copies = key => stuff.filter(k => k === key).length || 1, outOf = key => home.items.filter(i => i.key === key).length;
   const n = roomNow(), room = home.rooms[n];
   const held = furnArmed && furnArmed.piece && home.items.find(i => i.id === furnArmed.piece);
-  const onWall = furnArmed && isPaintingKey(furnArmed.key);
+  const isFrame = furnArmed && isPaintingKey(furnArmed.key);
+  const onWall = furnArmed && (isFrame || !!furnArmed.wall);
   const paintName = onWall && ((paintingOf(furnArmed.key) || {}).title || (held || {}).name || "painting");
   const armed = furnArmed && (furniture[furnArmed.key] || madeThing(furnArmed.key) || (onWall && {name: `“${paintName}”`}));
   const note = held && onWall ? `✋ You picked up ${armed.name}! Click the wall to hang it somewhere else.`
@@ -694,14 +718,18 @@ function buildHomePaneNow(box) {
     : onWall ? `👉 Click the wall where you want ${armed.name}!`
     : armed ? `👉 Click the floor to put it there: ${armed.name}!`
     : moving ? "✋ Click one of your things in the picture to pick it up." : "Pick one of 🛋️ Your things below. Then click the floor to put it there.";
+  // 🧱 Furniture and drawn things can go on the wall or the floor: this is the switch.
+  const wallSwitch = armed && !isFrame ? `<button class="wide" data-wallmode="1" aria-pressed="${!!furnArmed.wall}"><span>${furnArmed.wall ? "🧱" : "🟫"}</span>${furnArmed.wall ? "It goes on the wall. Press for the floor" : "It goes on the floor. Press for the wall"}</button>` : "";
   // A thing that's picked up can be painted, flipped and sized. It's free.
-  const style = held && !onWall ? `<h4>🎨 Paint it</h4><div class="paint-row">` + Array.from({length: S.hang.paints}, (_, i) =>
+  const style = (held && !isFrame ? `<h4>🎨 Paint it</h4><div class="paint-row">` + Array.from({length: S.hang.paints}, (_, i) =>
       `<button data-paint="${i}" aria-pressed="${(held.paint || 0) === i}" title="${i ? "Paint it" : "How it came"}"><canvas data-furnpic="${held.key}" data-paint="${i}"></canvas></button>`).join("") + `</div>` +
     `<h4>📏 Make it</h4>` + ["Small", "Normal", "Big"].map((word, i) =>
       `<button data-size="${i}" aria-pressed="${(held.size === undefined ? 1 : held.size) === i}"><span>${["🐭", "🙂", "🐘"][i]}</span>${word}</button>`).join("") +
-    `<button class="wide" data-flip="1"><span>🔁</span>Flip it round</button>` : "";
+    `<button class="wide" data-flip="1"><span>🔁</span>Flip it round</button>` : "");
   const prizes = Object.entries({...furniture, ...walls, ...floors}).filter(([key, item]) => item.prize && !stuff.includes(key));
-  const doing = `<p class="me-note"><b>${esc(room.name)}</b> · ${note}</p>` +
+  const outHere = home.items.filter(i => !i.pic && Math.floor(i.x / PalStage.W) === PalHang.slotOf(room)).length;
+  const doing = `<p class="me-note"><b>${esc(room.name)}</b> · ${note}</p>` + wallSwitch +
+    `<p class="me-note cap-note">📦 ${outHere} of ${S.hang.item_max} things in this room. ${esc(S.hang.bag_more)}</p>` +
     `<button class="wide" data-moving="1" aria-pressed="${moving || !!held}"><span>✋</span>${moving || held ? "Done" : "Move or paint my things"}</button>`;
   // A thing in hand: only what to do with it.
   if (held) {
@@ -744,7 +772,7 @@ async function goHome(where) {
   PalStage.SFX.wake();
   const out = await tap("home", where === "out" ? {out: true} : where === "mine" ? {} : {seat: +where});
   if (out && out.error) tipFor(out.error);
-  else if (out && out.ok && where !== "out") { roomPane = "home"; homeTab = "things"; buildRoomButtons(); $("roomButtons").scrollTop = 0; homeGrew(out.grew); }
+  else if (out && out.ok && where !== "out") { roomPane = "home"; homeTab = "things"; buildRoomButtons(); $("roomButtons").scrollTop = 0; homeGrew(out.grew); if (out.bell) bellHere(out.bell); }
 }
 async function furnish(data) {
   PalStage.SFX.play("pop");
@@ -995,6 +1023,7 @@ function buildMuralPane(box) {
     }
     PalStage.SFX.play("click");
     post("/pixel/room/do", {id: me, what: "mural", action: "paint", cell: p.i, ink: muralInk}).then(out => {
+      powerSaw(out);
       if (!out) return;
       if (out.error) { tipFor(out.error === "wait" ? "Slow down a little! Wait a moment, then paint again." : out.error, 3500); return; }
       applyMuralCell(out.cell, out.ink, out.by);
@@ -1040,12 +1069,17 @@ async function choosePal(key) {
 const GOAL_WORDS = {gems: ["💎", n => `Find ${n} gems`], fish: ["🎣", n => `Catch ${n} kinds of fish`], friends: ["🙌", n => `High-five ${n} friends`],
                     rounds: ["🎮", n => `Play ${n} game rounds`], stars: ["⭐", n => `Earn ${n} mission stars`],
                     chests: ["🧰", n => `Code ${n} chests open`], presents: ["🎁", n => `Find ${n} presents in winter`],
-                    snowballs: ["⛄", n => `Roll ${n} snowballs onto the class snowman`], pets: ["🐾", n => `Hatch ${n} different pets`]};
+                    snowballs: ["⛄", n => `Roll ${n} snowballs onto the class snowman`], pets: ["🐾", n => `Hatch ${n} different pets`],
+                    crystals: ["💎", n => `Get ${n} weekly crystal${n === 1 ? "" : "s"} in the cave`], bolt: ["🤖", n => `Code ${n} new things for Bolt`], shakes: ["🤝", n => `Make ${n} secret handshakes`],
+                    lines: ["💻", n => `Write ${n} lines of code`], memory: ["🧠", n => `Type ${n} line${n === 1 ? "" : "s"} from memory`],
+                    remixed: ["🎨", n => `Do ${n} Your turn${n === 1 ? "" : "s"}`], fixed: ["🐞", n => `Fix ${n} bug${n === 1 ? "" : "s"} in 🐞 Fix it`],
+                    mastered: ["💎", n => `Master ${n} mission${n === 1 ? "" : "s"} (3 stars, Your turn and Fix it)`]};
 const goalLeft = key => { const [what, n] = S.hang.catalog[key].goal; return [Math.min(n, (S.hang.progress || {})[what] || 0), n, what]; };
 // How a locked thing is got, short enough for a button.
 function howToGet(key) {
   const item = S.hang.catalog[key];
   if (item.goal) { const [have, n, what] = goalLeft(key); return `${GOAL_WORDS[what][0]} ${have} / ${n}`; }
+  if (item.level) return `⭐ Level ${item.level}`;
   if (item.price) return `🛍️ 🪙 ${item.price}`;
   if (item.class) return "🎉 Class party";
   return "🎁 Gift box";
@@ -1053,6 +1087,7 @@ function howToGet(key) {
 function howToGetLong(key) {
   const item = S.hang.catalog[key];
   if (item.goal) { const [have, n, what] = goalLeft(key); return `${GOAL_WORDS[what][1](n)} to unlock the ${item.name}! You have ${have}.`; }
+  if (item.level) return `Get to ⭐ level ${item.level} to win the ${item.name}! Coins you earn fill your level.`;
   if (item.price) return `The ${item.name} is in the 🛍️ Shop for 🪙 ${item.price}.`;
   if (item.class) return `The ${item.name} comes when the class party meter fills up!`;
   return `The ${item.name} can come out of a 🎁 gift box. Finish a mission, play a game, or do all 3 of today's 🎯 jobs to get one!`;
@@ -1136,7 +1171,7 @@ async function sew(slot) {
   sewPick = null;
   const out = await tap("sew", {key, slot});
   if (!out || !out.ok) { tipFor((out && out.error) || "Couldn't reach the Hang out. Please try again."); buildRoomButtons(); return; }
-  Object.assign(S.hang, {coins: out.coins, mywear: out.mywear, wear: out.wear});
+  Object.assign(S.hang, {coins: out.coins, mywear: out.mywear, wear: out.wear, designs: out.designs});
   S.hang.shop_nudge = false;     // a bought drawing counts as buying something too
   coinsSeen = out.coins;
   PalStage.SFX.play("gift");
@@ -1369,7 +1404,7 @@ async function pressPerform() {
 // While a student codes at a shut 🧰 chest, nothing covers the world: small news is skipped,
 // and big news waits until they open it or leave. The teacher's class photo still shows.
 let bannerHeld = null;
-const chestBusy = () => roomPane === "chest" && chestNow() && !chestNow().open;
+const chestBusy = () => (roomPane === "chest" && chestNow() && !chestNow().open) || (roomPane === "tinker" && !tinkerDone) || codePaneBusy();
 function banner(html, ms, big = false, now = false) {
   // 🎂 A teacher-started birthday keeps the big banner on every screen for its 20 seconds.
   if (!now && performance.now() < birthdayBannerUntil && !/Happy birthday|birthday party/i.test(html)) return;
@@ -1394,6 +1429,7 @@ function paintMeter(m) {
   $("meterNext").textContent = m.next ? `Next: ${m.next}` : "Next: a party!";
 }
 function roomEvent(e, you) {
+  if (["five", "shake", "shakedone", "rang", "cave"].includes(e.kind)) shakeEvent(e, you);     // 🤝 🔔 🪨
   if (e.kind === "mural") {                  // a batch of new squares from everyone
     if (e.mural) mergeMural(e.mural);
     else if (Array.isArray(e.cells) && roomInfo && roomInfo.mural) for (const cell of e.cells) applyMuralCell(cell[0], cell[1], cell[2] || "");
@@ -1402,6 +1438,7 @@ function roomEvent(e, you) {
   }
   if ((e.kind === "place" || e.kind === "unplace") && roomPane === "art") buildRoomButtons();
   if (e.kind === "museum") paintMuseumChanged();
+  if (e.kind === "lesson") Joy.askRush();     // 📚 the teacher switched Lesson time on or off
   if (e.kind === "rush") Joy.askRush();       // ⚡ the teacher's Double coins (asked fresh, so an old event can't start it again)
   if (e.kind === "market") mkMarketChanged();
   if (e.kind === "game" && e.message) {
@@ -1516,7 +1553,12 @@ function roomState(data) {
   paintMeter(data.meter);
   paintCoins(data);
   paintJobs(data.jobs);
+  paintPower(open ? data.power : null);
+  paintBolt(data.bolt);
+  S.hang.bell = data.bell;
+  if (roomStage) roomStage.state.cave = data.cave || null;
   if (roomStage) {
+    roomStage.state.tinkers = data.tinkers || [];
     roomStage.state.snowman = data.snowman || null;
     roomStage.state.wedding = data.wedding || null;
     roomStage.state.birthday = data.birthday || null;
@@ -1731,6 +1773,17 @@ function newsGo(where) {
   if (where === "pip") { openPipQuest(); return; }
   if (where === "quiz") { if (S.quiz_left) openQuiz(); else openPipQuest(); return; }
   if (where === "code") { goCode(); return; }
+  if (where === "bolt" && !S.hang.bolt) { tipFor("🤖 Bolt is resting today.", 4000); return; }
+  if (where === "bolt") { if (S.hang.bolt && S.hang.bolt.found) openBot("bolt"); else findBolt(); return; }
+  if (where === "shake") { tipFor("🤝 Click a friend's pal to high-five. Then press the yellow button.", 7000); return; }
+  if (where === "ride" || where === "unlock") {
+    roomPane = where === "ride" ? "shop" : "unlock";
+    shopTab = "ride";
+    buildRoomButtons();
+    $("roomButtons").scrollTop = 0;
+    tipFor(where === "ride" ? "🛹 Press one to try it on your pal!" : "🏆 Here's everything you can win!", 6000);
+    return;
+  }
   if (where === "fashion") {
     roomPane = "games";
     buildRoomButtons();
@@ -2056,6 +2109,8 @@ $("roomButtons").addEventListener("click", e => {
   if (pick("mystery")) { mysteryBox(); return; }
   if (pick("shoptab")) { shopTab = pick("shoptab"); buyArmed = null; buildRoomButtons(); $("roomButtons").scrollTop = 0; return; }
   if (pick("hometab")) { homeTab = pick("hometab"); buildRoomButtons(); $("roomButtons").scrollTop = 0; return; }
+  if (pick("unlocktip")) { Prizes.tip(pick("unlocktip")); return; }
+  if (pick("setpiece")) { Prizes.shopFor(pick("setpiece")); return; }
   if (pick("goal")) { claimGoal(pick("goal")); return; }
   if (pick("secret-off")) { secretSet(""); return; }
   if (furnArmed && furnArmed.piece && (pick("paint") || pick("size") || pick("flip"))) {
@@ -2074,6 +2129,7 @@ $("roomButtons").addEventListener("click", e => {
   if (pick("plan")) { openPlan(); return; }
   if (pick("furn")) { furnArmed = furnArmed && !furnArmed.piece && furnArmed.key === pick("furn") ? null : {key: pick("furn")}; moving = false; buildRoomButtons(); return; }
   if (pick("moving")) { moving = !moving && !(furnArmed && furnArmed.piece); furnArmed = null; buildRoomButtons(); return; }
+  if (pick("wallmode")) { if (furnArmed) furnArmed.wall = !furnArmed.wall; buildRoomButtons(); return; }
   if (pick("away")) { tap("unfurnish", {piece: +pick("away")}); furnArmed = null; buildRoomButtons(); return; }
   if (pick("look")) { PalStage.SFX.wake(); tap("look", {key: pick("look"), room: roomNow()}); return; }
   if (pick("prize")) {
@@ -2111,7 +2167,8 @@ $("roomButtons").addEventListener("click", e => {
   const locked = e.target.closest("[data-locked]");
   if (locked) {
     const key = locked.dataset.locked;
-    if (S.hang.catalog[key].price) { roomPane = "shop"; buildRoomButtons(); }
+    if (S.hang.catalog[key].price) { roomPane = "shop"; shopTab = ["ride", "back"].includes(S.hang.catalog[key].slot) ? "ride" : "wear"; buildRoomButtons(); }
+    tryItOn(key);
     tipFor(howToGetLong(key), 5000);
     return;
   }
@@ -2224,20 +2281,21 @@ $("roomCanvas").addEventListener("click", async e => {
     return;
   }
   if (furnArmed && myHome()) {
-    const {key, piece} = furnArmed;
+    const {key, piece} = furnArmed, furnArmed0 = furnArmed;
     if (PalHang.roomAtSlot(roomInfo.home, Math.floor(x / PalStage.W)) < 0) return;
     furnArmed = null;
     buildRoomButtons();
     // 🎨 a painting goes up on the wall, where the click was; everything else stands on the floor
-    furnish(Object.assign(piece ? {piece} : {key}, {x: Math.round(Math.max(16, Math.min(worldEnd() - 8, x))), y: isPaintingKey(key) ? PalHang.wallLevel(y) : depth}));
+    const hung = isPaintingKey(key) || !!furnArmed0.wall;
+    furnish(Object.assign(piece ? {piece} : {key}, {x: Math.round(Math.max(16, Math.min(worldEnd() - 8, x))), y: hung ? PalHang.wallLevel(y) : depth}, furnArmed0.wall && !isPaintingKey(key) ? {wall: true} : {}));
     return;
   }
   if (moving && myHome()) {     // ✋ picks a thing up, to put it down somewhere else
     const thing = PalHang.furnitureAt(roomInfo.home, x, y);
     if (thing) {
-      furnArmed = {key: thing.key, piece: thing.id};
+      furnArmed = {key: thing.key, piece: thing.id, wall: !!thing.onwall};
       PalStage.SFX.play("click");
-      tipFor(`Got it: ${(S.hang.furniture[thing.key] || thing).name}! Click the ${thing.pic ? "wall to hang it" : "floor to put it down"}. For another room, press that room in 🚪 Your rooms first.`, 6000);
+      tipFor(`Got it: ${(S.hang.furniture[thing.key] || thing).name}! Click the ${thing.pic || thing.onwall ? "wall to hang it" : "floor to put it down"}. For another room, press that room in 🚪 Your rooms first.`, 6000);
       buildRoomButtons();
       $("roomButtons").scrollTop = 0;     // 🎨 paint, size and flip are at the top
       return;
@@ -2250,6 +2308,7 @@ $("roomCanvas").addEventListener("click", async e => {
   if (secret >= 0) { secretAsk(secret); return; }
   const dirt = atHome() && PalHang.digAt(roomInfo.home, x, y);
   if (dirt) { dig(dirt); return; }
+  if (!mkGiveArmed() && clickBolt(x, y, palAt(x, y))) return;      // 🤖
   const chestHere = !atHome() && PalHang.chestAt(roomStage.state.places, x, depth, S.hang.chests);
   chestWanted = chestHere ? chestHere.place : null;     // a click on a chest asks for it; a click anywhere else walks past chests
   const pier = !atHome() && PalHang.fishAt(roomStage.state.places, x, y);
@@ -2269,6 +2328,8 @@ $("roomCanvas").addEventListener("click", async e => {
   const thing = roomPane !== "art" && thingAt(x, y);
   // A friend under the click is a high-five, even if a coded drawing is under them.
   if (thing && !(hit && !hit.me)) { pokeThing(thing); return; }
+  const cave = !atHome() && roomStage.state.cave && PalHang.caveAt(roomStage.state.places, x, y);
+  if (cave && !(hit && !hit.me)) { clickCave(cave, mine); return; }
   const snowy = !atHome() && PalHang.villageAt(roomStage.state.places, x, y);
   if (snowy && !hit) { clickVillage(snowy, mine); return; }
   if (roomPane === "art") {
@@ -2278,7 +2339,7 @@ $("roomCanvas").addEventListener("click", async e => {
   const places = roomStage.state.places, seat = PalHang.seatAt(places, x, y);
   const piece = atHome() && PalHang.furnitureAt(roomInfo.home, x, y), pieceToy = piece && (piece.art || piece.pic ? "admire" : (S.hang.furniture[piece.key] || {}).toy);
   if (piece && piece.pic) tipFor(`🖼️ “${piece.name}”`, 3000);       // a painting: the pal walks up to the wall and looks
-  const toy = PalHang.toyAt(places, x, y) || (pieceToy ? {x: piece.x, y: piece.pic ? .04 : piece.y, fx: pieceToy} : null);     // at home, the things are toys
+  const toy = PalHang.toyAt(places, x, y) || (pieceToy ? {x: piece.x, y: piece.pic || piece.onwall ? .04 : piece.y, fx: pieceToy} : null);     // at home, the things are toys
   if (hit && hit.me && !seat && !toy && !chestHere) { tap("move", {name: "jump"}); return; }     // a chest under the click wins over your own pal
   if (hit && !hit.me && mkGiveArmed()) { mkClickPal(hit.seat); return; }     // ✏️ giving something: a click on a friend gives it
   if (hit && !hit.me) {
@@ -2291,7 +2352,7 @@ $("roomCanvas").addEventListener("click", async e => {
     return;
   }
   if (toy && (toy.fx === "hoop" || toy.fx === "fetch")) { petParkToy(toy, mine); return; }     // 🐾 Pet Park: your pet plays
-  if (toy) { tap("toy", {name: toy.fx, x: toy.x, y: toy.y}); return; }
+  if (toy) { playToyHere(toy); return; }
   walkTo(Math.max(8, Math.min(worldEnd(), x)), y < PalStage.GROUND_TOP - 8 ? mine.ty : PalStage.depthAt(y));
 });
 addEventListener("keydown", e => {
