@@ -215,8 +215,10 @@ class Kid:
             time.sleep(.05)
         info = self.js("""return {vw:innerWidth, sw:document.documentElement.scrollWidth,
           hiddenIntro:document.querySelector('#intro').hidden,
-          who:[...document.querySelectorAll('.who > *')].filter(e=>e.offsetParent).map(e=>{
-            const r=e.getBoundingClientRect();return [e.id||e.className,Math.round(r.left),Math.round(r.right)]})}""")
+          who:[...document.querySelectorAll('.who > *')].filter(e=>e.offsetParent).map(e=>
+            // Layout boxes, not getBoundingClientRect: the stars button's bump
+            // (a scale) can start between the wait above and this measurement.
+            [e.id||e.className, e.offsetLeft, e.offsetLeft + e.offsetWidth])}""")
         self.check(info["sw"] <= info["vw"] + 1, "page has no sideways scroll", json.dumps(info))
         # Buttons in the header must not sit under each other.
         rects = [(a[0], a[1], a[2]) for a in info["who"]]
