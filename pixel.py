@@ -528,6 +528,29 @@ def round_brackets(name, inside):
     return f"Commands need round brackets  ( )  : hold Shift and press 9 or 0. Write  {write}"
 
 
+def glued_words(code):
+    """Two words in quotes side by side, like  ["cake", "apple" "pie"] : Python quietly glues
+    them into one ("applepie"), which a beginner never means. (line, message) or None."""
+    import io
+    import tokenize
+    try:
+        tokens = [t for t in tokenize.generate_tokens(io.StringIO(code).readline)
+                  if t.type not in (tokenize.NL, tokenize.NEWLINE, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT)]
+    except (tokenize.TokenError, SyntaxError, IndentationError):
+        return None
+    depth = []
+    for one, two in zip(tokens, tokens[1:]):
+        if one.type == tokenize.OP and one.string in "([{":
+            depth.append(one.string)
+        elif one.type == tokenize.OP and one.string in ")]}" and depth:
+            depth.pop()
+        if one.type == tokenize.STRING and two.type == tokenize.STRING:
+            if depth and depth[-1] == "[":
+                return one.start[0], f"Put a comma between  {one.string}  and  {two.string}  . Each thing in a list needs a comma after it."
+            return one.start[0], f"Put a  +  between  {one.string}  and  {two.string}  to join them, or a comma if they are two things."
+    return None
+
+
 def plain_syntax(code, e):
     """Why a line can't be read and what to press, for a child who has never
     met a syntax error."""
@@ -687,6 +710,9 @@ class Director(Brain):
                         if "\x00" in text or any(0xD800 <= ord(ch) <= 0xDFFF for ch in text)), 1)
             raise_at(bad, "Some letters or an invisible character in your code can't be read here. "
                           "Delete the odd character and type that line again with the keyboard.")
+        glued = glued_words(code)
+        if glued:
+            raise_at(*glued)
         self.named = {n.id for n in ast.walk(self.tree)
                       if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
         self.named |= {n.name for n in ast.walk(self.tree) if isinstance(n, ast.FunctionDef)}
@@ -803,6 +829,10 @@ class Director(Brain):
             return a + b
         if isinstance(op, ast.Add) and isinstance(a, list) and isinstance(b, list):
             return self.fits(a + b)
+        if isinstance(op, ast.Add) and {type(a), type(b)} == {list, str}:
+            raise BotError("That's a whole list, and a list can't be joined to words with +. "
+                           "In a for loop, use the loop's own name for one thing at a time, "
+                           'like  for snack in snacks:  then  say("Yum, " + snack)')
         if isinstance(op, ast.Add) and (isinstance(a, str) or isinstance(b, str)):
             raise BotError('Words and numbers can\'t be joined with +. Put an f in front of '
                            'the quotes and the name in curly brackets, like  say(f"I am {age}")')
@@ -1019,6 +1049,8 @@ class Director(Brain):
     def method(self, node, frame):
         name = node.func.attr
         target = self.eval(node.func.value, frame)
+        if name in ("len", "length", "size", "count") and isinstance(target, (str, list)) and isinstance(node.func.value, ast.Name):
+            raise BotError(f"To count, put it inside  len( )  like this:  len({node.func.value.id})")
         if isinstance(target, str) and name in ("upper", "lower") and not node.args:
             self.tick()
             return getattr(target, name)()

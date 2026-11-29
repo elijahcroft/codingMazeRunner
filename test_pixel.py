@@ -675,7 +675,7 @@ class TheStagePlays(unittest.TestCase):
     STUB = """
         const folder = process.argv[1];
         const noop = () => {};
-        const pen = new Proxy({}, {get: (t, k) => k === "getImageData" ? () => ({data: []}) : k === "measureText" ? () => ({width: 100}) : noop, set: () => true});
+        const pen = new Proxy({}, {get: (t, k) => k === "getImageData" ? () => ({data: []}) : k === "createImageData" ? (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}) : k === "measureText" ? () => ({width: 100}) : noop, set: () => true});
         const canvas = () => ({width: 0, height: 0, style: {}, getContext: () => pen});
         global.document = {createElement: canvas};
         global.localStorage = {getItem: () => null, setItem: noop};

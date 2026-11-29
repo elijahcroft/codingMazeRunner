@@ -23,6 +23,19 @@ class MistakesSayWhatToType(unittest.TestCase):
         self.assertIn('say("hello")', e)
         self.assertIn("hello = 3", e)
 
+    def test_two_words_side_by_side_ask_for_a_comma_or_a_plus(self):
+        self.assertIn('comma between  "apple"  and  "pie"', error('snacks = ["cake", "apple" "pie"]\nsay(snacks[0])'))
+        self.assertIn("+", error('say("Hi" "there")'))
+        self.assertEqual(error('say("Hi " + "there")\nsay(f"a{1}")'), "")
+
+    def test_a_whole_list_joined_to_words_points_at_the_loop_name(self):
+        e = error('snacks = ["cake", "pie"]\nfor snack in snacks:\n    say("Yum, " + snacks)')
+        self.assertIn("whole list", e)
+        self.assertIn("snack", e)
+
+    def test_dot_len_says_to_use_len(self):
+        self.assertIn("len(word)", error('word = "Luna"\nsay(word.len())'))
+
     def test_a_word_without_quotes_in_a_variable_keeps_the_variable(self):
         self.assertIn('name = "Luna"', error("name = Luna\nsay(name)"))
 
