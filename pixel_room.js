@@ -1150,6 +1150,20 @@ function paintWearDot() {
   if (tab) tab.classList.toggle("has-new", roomPane !== "me" && S.hang.gifts.some(key => !seen.includes(key)));
 }
 // 🗂️ My card: code a card about you. A friend who high-fives you sees it.
+// The Me pane is rebuilt when a party, a high-five or a gift comes in, so what's being typed is kept.
+let cardDraft = null, cardCaret = null;
+function cardKeep() {
+  const t = $("cardCode");
+  if (!t) return;
+  cardDraft = t.value;
+  cardCaret = document.activeElement === t ? [t.selectionStart, t.selectionEnd] : null;
+}
+function cardBack() {
+  const t = $("cardCode");
+  if (!t || !cardCaret) return;
+  t.focus({preventScroll: true});
+  t.setSelectionRange(...cardCaret);
+}
 function cardFacts(facts) {
   return facts.map(([k, v]) => `<span class="card-fact"><b>${esc(k)}</b> ${esc(v)}</span>`).join("");
 }
@@ -1157,14 +1171,14 @@ function cardHtml() {
   const h = S.hang;
   if (!h.card_open) return h.card_near ? `<h4>🗂️ My card</h4><p class="me-note">🔒 Finish the 🗂️ Pet card mission, then code a card about you. Friends see it when they high-five you.</p>` : "";      // only once it's a few missions away
   return `<h4>🗂️ My card</h4><div class="card-box"><p class="me-note">Code a card called <code>me</code>. Friends see it when they high-five you.</p>
-    <textarea id="cardCode" rows="3" spellcheck="false" autocapitalize="off" aria-label="Your card's code">${esc(h.card_code || "")}</textarea>
+    <textarea id="cardCode" rows="3" spellcheck="false" autocapitalize="off" aria-label="Your card's code">${esc(cardDraft !== null ? cardDraft : h.card_code || "")}</textarea>
     <button class="wide" data-cardsave><span>💾</span>Save my card</button><p id="cardMsg" class="me-note" role="status"></p>
     ${h.card ? `<div class="card-show">${cardFacts(h.card)}</div>` : ""}</div>`;
 }
 async function saveCard() {
   const code = $("cardCode").value, out = await tap("card", {code});
   if (!out || !out.ok) { $("cardMsg").textContent = out && out.error ? "🐞 " + out.error : "Couldn't save. Try again."; return; }
-  S.hang.card = out.card; S.hang.card_code = code;
+  S.hang.card = out.card; S.hang.card_code = code; cardDraft = cardCaret = null;
   if (roomPane === "me") buildRoomButtons();
   if (out.badges && out.badges.length) showRewards({badges: out.badges});
   PalStage.SFX.play("pop");
@@ -1175,6 +1189,7 @@ function showFriendCard(m) {
   banner(`🗂️ <b>${esc(m.hid ? "Secret pal" : m.name)}</b>'s card<div class="card-show">${cardFacts(m.card)}</div>`, 6500, false, true);
 }
 function buildMePane(box) {
+  cardKeep();
   const {gifts, catalog, wear, friends} = S.hang, pics = finishedDrawings(), seen = wearSeen() || gifts;
   try { localStorage.setItem(wearSeenKey(), JSON.stringify(gifts)); } catch (_) {}
   const slots = Object.keys(SLOT_NAMES).map(slot => {
@@ -1212,6 +1227,7 @@ function buildMePane(box) {
     g.imageSmoothingEnabled = false;
     g.drawImage(img, 0, 0, cv.width, cv.height);
   });
+  cardBack();
 }
 // ✏️ Wear your own drawing: pick a drawing, then hat or face. It's a copy, so it stays the same.
 let sewPick = null, sewBin = false;
