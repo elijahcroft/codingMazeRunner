@@ -572,8 +572,17 @@ class Kid:
             self.ctx.room_do(self.pid, "walk", x=self.rng.randint(16, 620), y=round(self.rng.uniform(.05, .95), 2))
             REPORT.count("walk")
         elif r < .43:
-            what = self.rng.choice(["move", "feel", "fx", "rest", "say", "pet"])
-            if what == "pet":        # 🐾 warm an egg, a trick, pat someone's pet, swap pets, open the daily surprise
+            what = self.rng.choice(["move", "feel", "fx", "rest", "say", "pet", "card"])
+            if what == "card":       # 🗂️ code a card (sometimes a broken one), or show it over the pal
+                if self.rng.random() < .5:
+                    code = self.rng.choice(['me = {"food": "pizza", "pet": "cat"}', 'me = {"colour": "blue", "age": 9}',
+                                            'me = {"food" "pizza"}', 'me = {}', 'say("hi")', 'me = {"game": "tag", "x": [1, 2]}'])
+                    out = self.ctx.room_do(self.pid, "card", code=code)
+                    REPORT.count("card_save", 1 if isinstance(out, dict) and out.get("ok") else 0)
+                else:
+                    self.ctx.room_do(self.pid, "cardshow")
+                    REPORT.count("card_show")
+            elif what == "pet":        # 🐾 warm an egg, a trick, pat someone's pet, swap pets, open the daily surprise
                 job = self.rng.choice(["warm", "trick", "pat", "out", "daily"])
                 if job == "warm":
                     self.ctx.room_do(self.pid, "pet", do="warm", egg=0)
