@@ -235,6 +235,16 @@ class _End(Exception):
     the program."""
 
 
+def loop_size(node):
+    """How many times a for loop goes round, when range() has plain numbers."""
+    it = node.iter if isinstance(node, ast.For) else None
+    if isinstance(it, ast.Call) and getattr(it.func, "id", None) == "range" and 1 <= len(it.args) <= 3 \
+            and all(isinstance(a, ast.Constant) and type(a.value) is int for a in it.args) \
+            and not (len(it.args) == 3 and it.args[2].value == 0):
+        return len(range(*(a.value for a in it.args)))
+    return None
+
+
 class Rover(Brain):
     """One student's program driving one rover. Unlike a Light Cycles bot,
     the program runs once from top to bottom, and its commands move the rover."""
@@ -254,6 +264,10 @@ class Rover(Brain):
         # say why a while loop that stopped the rover never ends.
         self.seen_t = self.still_since = 0
         self.zero = None
+        # The loops running now, inside out last: [line, times round, of how
+        # many (when range() is given plain numbers), the loop's body]. The
+        # replay shows the innermost: "🔁 time 2 of 5".
+        self.loops = []
         if len(code) > MAX_CODE:
             raise BotError(f"Your program is too long: the limit is {MAX_CODE} "
                            f"characters (about 100 lines). Delete some comments "
@@ -400,7 +414,21 @@ class Rover(Brain):
                     and check.func.id == "look":
                 raise BotError('look() gives back a word, not True or False. Compare '
                                'it with a word:  if look("east") == "rock":')
+        if isinstance(node, (ast.For, ast.While)):
+            self.loops.append([node.lineno, 0, loop_size(node), node.body])
+            try:
+                super().run_statement(node, frame)
+            finally:
+                self.loops.pop()
+                self.world.loop = self.loops[-1][:3] if self.loops else None
+            return
         super().run_statement(node, frame)
+
+    def run_loop_body(self, body, frame):
+        if self.loops and self.loops[-1][3] is body:
+            self.loops[-1][1] += 1
+            self.world.loop = self.loops[-1][:3]
+        return super().run_loop_body(body, frame)
 
     def call_user(self, fn, args):
         self.called.add(fn.name)
@@ -542,6 +570,7 @@ class World:
         self.goal = next(((r, c) for r, row in enumerate(self.grid)
                           for c, ch in enumerate(row) if ch == "G"), None)
         self.mission = mission_of(variant)
+        self.loop = None     # [line, times round, of how many]: see Rover.loops
         self.d = variant.get("dir", 1)   # the way the rover last drove: for drawing it
         self.t = 0
         self.battery = variant.get("battery", BATTERY_MAX)
@@ -785,6 +814,8 @@ class World:
             f["cg"] = self.cargo
         if self.line:
             f["ln"] = self.line
+        if self.loop:
+            f["lp"] = list(self.loop)
         if event:
             f["e"] = event
         return f
@@ -6754,6 +6785,384 @@ STAR_TIPS.update({
 })
 
 
+# ---- 📖 Lessons -------------------------------------------------------------
+# Before a level first asks a student to write a new piece of code, a few
+# small levels show what each part of it does. The code is already in the box
+# (`start`): the student presses Transmit and watches, or watches and then
+# changes one thing. A lesson leads into the level in its "at": the first of
+# those that's on the class's route (the practice parks are only on it in easy
+# mode). Like Memory Lane, nothing on the main route moves.
+
+def lesson(key, name, brief, legs, start, answer=None, fix=None):
+    """One lesson level. With no `answer` the start code already wins: it's
+    there to be watched. `legs` is a corridor's legs, or a drawn map. `fix`
+    is what a miss says to do: the one change, not the usual advice."""
+    drawn = isinstance(legs[0], str)
+    s = site(key, name, brief, [{"map": legs if drawn else corridor(legs)}],
+             reference=answer or start)
+    s.update(start=start, watch=answer is None, stars_max=1, fix=fix)
+    return s
+
+
+LOOP_LESSONS = {
+    "key": "loopy", "zi": 0, "name": "Loop Lessons", "at": ["p8", "1b"], "sensors": [],
+    "blurb": "What every part of  for i in range(3):  does, one part at a time.",
+    "hints": [
+        "Press Transmit ▶ first and just watch. The 🔁 over the map counts each time "
+        "the loop goes round.",
+        "The number in range( ) is how many times. Count the squares on the map.",
+        "Lines pushed in under  for  go round again and again. A line that is NOT "
+        "pushed in runs once, after the loop.",
+    ],
+    "sites": [
+        lesson("lo1", "Watch a Loop",
+               "This is a for loop. It does the line pushed in under it again and again. "
+               "Press Transmit ▶ and watch: east() happens 5 times, because of the 5 in  "
+               "range(5). The 🔁 over the map counts each time round.",
+               [("east", 5)], "for i in range(5):\n    east()\n"),
+        lesson("lo2", "How Many Times?",
+               "The number in  range( )  says how many times. Press Transmit ▶: the rover "
+               "goes round 3 times and stops too soon. Count the squares to the beacon 🛰. "
+               "Then change the 3 to that number.",
+               [("east", 7)], "for i in range(3):\n    east()\n", "for i in range(7):\n    east()\n"),
+        lesson("lo3", "Two Lines Inside",
+               "Now two lines are pushed in. Each time round, the rover does both, in order: "
+               "east, then south. Then east, south again. Press Transmit ▶ and say it out "
+               "loud as it goes.",
+               stairs([1] * 4), "for i in range(4):\n    east()\n    south()\n"),
+        lesson("lo4", "Push It In",
+               "Only lines pushed in under  for  go round again. Here  south()  is NOT pushed "
+               "in, so it runs just once, after the loop. Press Transmit ▶ and watch. Then "
+               "click just before the s of south() and press Tab to push it in.",
+               stairs([1] * 3), "for i in range(3):\n    east()\nsouth()\n",
+               "for i in range(3):\n    east()\n    south()\n"),
+        lesson("lo5", "Once at the End",
+               "Now the other way round!  east(3)  should happen once, at the end, but it is "
+               "pushed in, so it runs every time. Press Transmit ▶ and watch it go much too far. "
+               "Then click on the east(3) line, hold Shift and press Tab, so it lines up with for.",
+               ["###############", "#S............#", "#.............#", "#.............#",
+                "#......G......#", "###############"], "for i in range(3):\n    east()\n    south()\n    east(3)\n",
+               "for i in range(3):\n    east()\n    south()\neast(3)\n"),
+        lesson("lo6", "The Words in a Loop",
+               "Every loop starts the same way.  for ... in range(3)  means \"do this 3 times\". "
+               "i counts the times for the rover: you never need to change it. The  :  at the "
+               "end means \"the lines pushed in under me are mine\". This one forgot its  :  "
+               "so press Transmit ▶ and read what the rover says. Then add the  :  at the end "
+               "of line 1 (hold Shift and press ;).",
+               stairs([2] * 3), "for i in range(3)\n    east(2)\n    south()\n",
+               "for i in range(3):\n    east(2)\n    south()\n"),
+    ]}
+
+LOOK_LESSONS = {
+    "key": "looky", "zi": 0, "name": "Look Lessons", "at": ["p39", "1c"], "sensors": ["look", "at_beacon"],
+    "blurb": "look(), while, != and not: what each one does, one at a time.",
+    "hints": [
+        "look(\"east\") is the rover's eye: it says what's on the very next square east, "
+        "like \"ground\" or \"rock\".",
+        "while keeps going round as long as its check is true. != means \"is not\".",
+        "Words like \"rock\" need a \" at both ends.",
+    ],
+    "sites": [
+        lesson("lk1", "What's Next to Me?",
+               "look(\"east\")  tells the rover what is on the square right next to it, to the "
+               "east.  print( )  writes the answer in the list on the right. Press Transmit ▶ "
+               "and read the list: \"ground\" at the start, and \"rock\" at the end.",
+               [("east", 3)], 'print(look("east"))\neast(3)\nprint(look("east"))\n'),
+        lesson("lk2", "Keep Going While",
+               "while is a loop too. It keeps going round as long as its check is true.  !=  "
+               "means \"is not\". So this says: while the next square east is not rock, drive "
+               "east. Press Transmit ▶. It stops by itself at the rock, and you never counted!",
+               [("east", 6)], 'while look("east") != "rock":\n    east()\n'),
+        lesson("lk3", "Look Down",
+               "This beacon 🛰 is down. Press Transmit ▶: the rover doesn't move at all, because "
+               "the square east is already rock! Change both words  east  to  south  and try "
+               "again.",
+               [("south", 5)], 'while look("east") != "rock":\n    east()\n',
+               'while look("south") != "rock":\n    south()\n'),
+        lesson("lk4", "Words Need Quotes",
+               "\"rock\" is a word, so it needs a  \"  at both ends. Without them, the rover "
+               "thinks rock is a command it doesn't know. Press Transmit ▶ to see, then put a  "
+               "\"  before and after rock.",
+               [("east", 4)], 'while look("east") != rock:\n    east()\n',
+               'while look("east") != "rock":\n    east()\n'),
+        lesson("lk5", "Are We There Yet?",
+               "at_beacon()  is True when the rover is on the beacon 🛰.  not  flips it round. "
+               "So this says: while the rover is not on the beacon, drive east. Press "
+               "Transmit ▶ and watch it stop right on the beacon.",
+               [("east", 5)], "while not at_beacon():\n    east()\n"),
+    ]}
+
+LOOP_IN_LOOP_LESSONS = {
+    "key": "nesty", "zi": 0, "name": "Loops in Loops", "at": ["1c"], "sensors": ["look", "at_beacon"],
+    "blurb": "A loop can go inside another loop.",
+    "hints": [
+        "The while loop is pushed in under for, so the whole while loop runs each time "
+        "the for loop goes round.",
+        "Count the steps on the map: that number goes in range( ).",
+    ],
+    "sites": [
+        lesson("ne1", "A Loop Inside",
+               "A loop can go inside another loop! The for loop goes round 3 times. Each time, "
+               "the while loop inside drives east until rock, then  south()  goes down one. "
+               "Press Transmit ▶ and watch the steps: short, long, then middle.",
+               stairs([2, 4, 3]),
+               'for i in range(3):\n    while look("east") != "rock":\n        east()\n    south()\n'),
+        lesson("ne2", "How Many Steps?",
+               "Same code, more steps, and every step is a different size. The while loop "
+               "finds each size by itself. You only change one number: how many steps are "
+               "there? Press Transmit ▶ first and watch where it stops.",
+               stairs([3, 1, 2, 4, 2]),
+               'for i in range(3):\n    while look("east") != "rock":\n        east()\n    south()\n',
+               'for i in range(5):\n    while look("east") != "rock":\n        east()\n    south()\n'),
+    ]}
+
+IF_LESSONS = {
+    "key": "iffy", "zi": 0, "name": "If Lessons", "at": ["p47", "w9"], "sensors": ["look", "at_beacon"],
+    "blurb": "if, else and ==: the rover checks first, then picks one way.",
+    "hints": [
+        "if asks a question. == means \"is the same as\".",
+        "When the answer is yes, the lines under if run. When it's no, the lines under "
+        "else run. Never both.",
+    ],
+    "sites": [
+        lesson("if1", "Check First",
+               "if  asks a question.  ==  means \"is the same as\". When the answer is yes, the "
+               "line pushed in under  if  runs. When it's no, the line under  else  runs "
+               "instead. Only one of them ever happens! Press Transmit ▶: is the square north "
+               "a crater ⚫?",
+               ["#####", "##O##", "##S##", "##.##", "##G##", "#####"],
+               'if look("north") == "crater":\n    south(2)\nelse:\n    north(2)\n'),
+        lesson("if2", "The Other Map",
+               "The same code, but now the crater ⚫ is down here and the beacon 🛰 is up. Press "
+               "Transmit ▶: this time the answer is no, so the line under  else  runs. The "
+               "code checked first, so it works both ways!",
+               ["#####", "##G##", "##.##", "##S##", "##O##", "#####"],
+               'if look("north") == "crater":\n    south(2)\nelse:\n    north(2)\n'),
+        lesson("if3", "Fix the Else",
+               "Press Transmit ▶ and watch where the rover goes. Is the square east a crater ⚫? "
+               "No! So the line under  else  runs, and it drives the wrong way. Change  west  "
+               "under  else  to  east.",
+               ["#######", "#OS..G#", "#######"],
+               'if look("east") == "crater":\n    west(3)\nelse:\n    west(3)\n',
+               'if look("east") == "crater":\n    west(3)\nelse:\n    east(3)\n'),
+    ]}
+
+TRICK_LESSONS = {
+    "key": "tricky", "zi": 0, "name": "Trick Lessons", "at": ["p52", "w9"], "sensors": ["look", "at_beacon"],
+    "blurb": "def teaches the rover a trick. Then one line does the whole trick.",
+    "hints": [
+        "def only teaches the trick. To do it, write its name with brackets, like  step()",
+        "Each  step()  does the whole trick once.",
+    ],
+    "sites": [
+        lesson("de1", "Teaching Isn't Doing",
+               "def  teaches the rover a trick called step. The lines pushed in under it are "
+               "the trick. But teaching isn't doing! Press Transmit ▶: nothing happens. Then "
+               "add a new line at the bottom, NOT pushed in:  step()  It tells the rover: do "
+               "the trick now.",
+               stairs([1]), "def step():\n    east()\n    south()\n",
+               "def step():\n    east()\n    south()\n\nstep()\n"),
+        lesson("de2", "Do It Again",
+               "Each  step()  does the whole trick once: east, then south. There are 3 stairs "
+               "here, so one step() isn't enough. Press Transmit ▶ and watch, then add more  "
+               "step()  lines at the bottom.",
+               stairs([1] * 3), "def step():\n    east()\n    south()\n\nstep()\n",
+               "def step():\n    east()\n    south()\n\nstep()\nstep()\nstep()\n"),
+        lesson("de3", "Change the Trick",
+               "These stairs are 2 wide. Change  east()  inside the trick to  east(2). You "
+               "change it in one place, and every step() changes with it!",
+               stairs([2] * 3), "def step():\n    east()\n    south()\n\nstep()\nstep()\nstep()\n",
+               "def step():\n    east(2)\n    south()\n\nstep()\nstep()\nstep()\n"),
+    ]}
+
+NAME_LESSONS = {
+    "key": "namey", "zi": 0, "name": "Name Lessons", "at": ["p58", "r1"], "sensors": ["look", "at_beacon"],
+    "blurb": "Give a number a name, and change it in one place.",
+    "hints": [
+        "size = 3  gives the number 3 a name. Every line that says size means 3.",
+        "n = n + 1  means: the new n is the old n, plus 1.",
+    ],
+    "sites": [
+        lesson("va1", "A Name for a Number",
+               "size = 3  gives the number 3 a name. Now everywhere the code says  size, the "
+               "rover reads 3. Press Transmit ▶ and watch: east 3, then south 3.",
+               [("east", 3), ("south", 3)], "size = 3\neast(size)\nsouth(size)\n"),
+        lesson("va2", "Change It Once",
+               "This field is bigger: 5 squares each way. Change only the 3 in  size = 3. All "
+               "three lines that say size change with it!",
+               [("east", 5), ("south", 5), ("west", 5)], "size = 3\neast(size)\nsouth(size)\nwest(size)\n",
+               "size = 5\neast(size)\nsouth(size)\nwest(size)\n"),
+        lesson("va3", "Watch It Grow",
+               "n = n + 1  means: the new n is the old n, plus 1. So each time the loop goes "
+               "round, n gets bigger: 1, then 2, then 3. Press Transmit ▶ and watch each step "
+               "get wider.",
+               stairs([1, 2, 3]), "n = 1\nfor i in range(3):\n    east(n)\n    south()\n    n = n + 1\n"),
+        lesson("va4", "Start Bigger",
+               "These steps are 2 wide, then 3, then 4. Press Transmit ▶: the first step is "
+               "too short. Change only  n = 1  so n starts at the right number.",
+               stairs([2, 3, 4]), "n = 1\nfor i in range(3):\n    east(n)\n    south()\n    n = n + 1\n",
+               "n = 2\nfor i in range(3):\n    east(n)\n    south()\n    n = n + 1\n"),
+    ]}
+
+NUMBER_TRICK_LESSONS = {
+    "key": "argy", "zi": 2, "name": "Tricks with a Number", "at": ["3b"], "sensors": ["look", "at_beacon"],
+    "blurb": "A trick can take a number in its brackets.",
+    "hints": [
+        "def hop(n):  makes a trick that takes a number. Inside it, n is that number.",
+        "hop(4)  makes n be 4 for that one time.",
+    ],
+    "sites": [
+        lesson("ar1", "A Trick Gets a Number",
+               "A trick can take a number!  def hop(n):  means: when you use hop, put a number "
+               "in the brackets, and call it n. So  hop(2)  makes n be 2, and east(n) drives 2. "
+               "hop(4)  makes it 4. Press Transmit ▶ and watch.",
+               stairs([2, 4, 1]), "def hop(n):\n    east(n)\n    south()\n\nhop(2)\nhop(4)\nhop(1)\n"),
+        lesson("ar2", "Your Numbers",
+               "New stairs: 3 wide, then 1, then 5. Press Transmit ▶ and watch it go wrong. "
+               "Don't touch the trick! Only change the numbers in the last three lines.",
+               stairs([3, 1, 5]), "def hop(n):\n    east(n)\n    south()\n\nhop(2)\nhop(4)\nhop(1)\n",
+               "def hop(n):\n    east(n)\n    south()\n\nhop(3)\nhop(1)\nhop(5)\n"),
+        lesson("ar3", "A Loop in a Trick",
+               "n can go anywhere a number goes, even in  range(n). Then the loop inside the "
+               "trick goes round n times.  go_south(3)  drives south 3 times. Press Transmit ▶ "
+               "and watch.",
+               [("south", 3), ("east", 2), ("south", 4)],
+               "def go_south(n):\n    for i in range(n):\n        south()\n\ngo_south(3)\neast(2)\ngo_south(4)\n"),
+    ]}
+
+COMPARE_LESSONS = {
+    "key": "comp", "zi": 3, "name": "Bigger and Smaller", "at": ["4c"], "sensors": ["look", "at_beacon", "x", "y", "samples_left"],
+    "blurb": "> means bigger than, < means smaller than.",
+    "hints": [
+        ">  means \"is bigger than\".  <  means \"is smaller than\". The open side faces the "
+        "bigger number.",
+        "x()  is the column the rover is on. The numbers along the top of the map are the "
+        "columns.",
+    ],
+    "sites": [
+        lesson("cm1", "Bigger Than",
+               ">  means \"is bigger than\".  n > 0  asks: is n bigger than 0? Each time round, "
+               "the rover drives east and n gets 1 smaller: 5, 4, 3, 2, 1, 0. At 0 the answer "
+               "is no, so the loop stops. Press Transmit ▶ and watch.",
+               [("east", 5)], "n = 5\nwhile n > 0:\n    east()\n    n = n - 1\n"),
+        lesson("cm2", "Smaller Than",
+               "<  means \"is smaller than\". x() is the column the rover is on. Press "
+               "Transmit ▶: it drives while x() is smaller than 6, so it stops on column 6. "
+               "Which column is the beacon 🛰 on? Change the 6 to that number.",
+               [("east", 7)], "while x() < 6:\n    east()\n", "while x() < 8:\n    east()\n"),
+        lesson("cm3", "Samples Left",
+               "samples_left()  says how many samples 🧪 are still out on the ground. While "
+               "it's bigger than 0, there are more to get, so keep driving. Press Transmit ▶ "
+               "and watch it stop after the last one.",
+               ["#######", "#S****#", "#######"], "while samples_left() > 0:\n    east()\n"),
+    ]}
+
+ELIF_LESSONS = {
+    "key": "elfy", "zi": 6, "name": "More Questions", "at": ["7c"],
+    "sensors": ["look", "at_beacon", "x", "y", "samples_left", "beacon_x", "beacon_y"],
+    "blurb": "elif asks another question, return hands an answer back, and True is always true.",
+    "hints": [
+        "elif  means \"else, if\": when the first answer is no, ask the next question.",
+        "return  hands an answer back to the line that used the trick.",
+    ],
+    "sites": [
+        lesson("el1", "Ask Another",
+               "elif  means \"else, if\". When the first answer is no, it asks another question. "
+               "Each time round, the rover asks: is east open? If not: is south open? Only one "
+               "line runs. Press Transmit ▶ and watch it find the way.",
+               [("east", 3), ("south", 2), ("east", 2), ("south", 3), ("east", 1)],
+               'while not at_beacon():\n    if look("east") != "rock":\n        east()\n'
+               '    elif look("south") != "rock":\n        south()\n'),
+        lesson("el2", "Up Instead",
+               "This path goes east and UP. Press Transmit ▶: the rover gets stuck, because "
+               "it only asks about east and south. Change both words  south  to  north.",
+               ["########", "######G#", "######.#", "###....#", "###.####", "#S..####", "########"],
+               'while not at_beacon():\n    if look("east") != "rock":\n        east()\n'
+               '    elif look("south") != "rock":\n        south()\n',
+               'while not at_beacon():\n    if look("east") != "rock":\n        east()\n'
+               '    elif look("north") != "rock":\n        north()\n'),
+        lesson("el3", "Hand It Back",
+               "return  hands an answer back to the line that used the trick.  open_way(\"east\")  "
+               "looks east and hands back True if it isn't rock. So  if open_way(\"east\"):  "
+               "means: if east is open. Press Transmit ▶ and watch.",
+               [("east", 2), ("south", 2), ("east", 3), ("south", 1)],
+               'def open_way(way):\n    return look(way) != "rock"\n\nwhile not at_beacon():\n'
+               '    if open_way("east"):\n        east()\n    elif open_way("south"):\n        south()\n'),
+        lesson("el4", "Forever",
+               "True  is always true, so  while True:  goes round forever. That's fine: the run "
+               "ends when the rover reaches the beacon 🛰. Press Transmit ▶ and watch.",
+               [("east", 2), ("south", 2), ("east", 2), ("south", 2)],
+               'while True:\n    if look("east") != "rock":\n        east()\n    else:\n        south()\n'),
+    ]}
+
+I_LESSONS = {
+    "key": "eye", "zi": 14, "name": "The Loop's i", "at": ["15c"], "sensors": ["look", "at_beacon"],
+    "blurb": "i counts the times round a loop: 0, 1, 2, 3...",
+    "hints": [
+        "i starts at 0, not 1. The first time round it is 0.",
+        "east(i)  drives i squares, so it goes further each time.",
+    ],
+    "sites": [
+        lesson("i1", "Watch i Count",
+               "i  counts the times round the loop. The first time it is 0, then 1, then 2, "
+               "then 3. It starts at 0, not 1! Press Transmit ▶ and read the list on the "
+               "right.",
+               [("east", 4)], "for i in range(4):\n    print(i)\n    east()\n"),
+        lesson("i2", "Steps That Grow",
+               "east(i)  drives i squares, so each step is wider: 0, then 1, 2, 3. Press "
+               "Transmit ▶ and watch.",
+               stairs([0, 1, 2, 3]), "for i in range(4):\n    east(i)\n    south()\n"),
+        lesson("i3", "Start at 1",
+               "These steps are 1, 2, 3 and 4 wide. But i starts at 0! Press Transmit ▶ and "
+               "watch the first step. Then change  east(i)  to  east(i + 1).",
+               stairs([1, 2, 3, 4]), "for i in range(4):\n    east(i)\n    south()\n",
+               "for i in range(4):\n    east(i + 1)\n    south()\n"),
+    ]}
+
+LESSONS = [LOOP_LESSONS, LOOK_LESSONS, LOOP_IN_LOOP_LESSONS, IF_LESSONS, TRICK_LESSONS,
+           NAME_LESSONS, NUMBER_TRICK_LESSONS, COMPARE_LESSONS, ELIF_LESSONS, I_LESSONS]
+LESSON_ORDER = [s["key"] for z in LESSONS for s in z["sites"]]
+for _z in LESSONS:
+    _z.update(lesson=True, rules=set())
+STAR_TIPS.update({k: {"compact": "Take out any lines you don't need."} for k in LESSON_ORDER})
+# What a miss on a "change one thing" lesson says: that one change again.
+LESSON_FIXES = {
+    "lo2": "Count the squares from the rover to the beacon 🛰. Put that number in  range( )  where the 3 is.",
+    "lo4": "Click just before the s of  south()  and press Tab, so it's pushed in under for.",
+    "lo5": "Click on the  east(3)  line, hold Shift and press Tab. Then it lines up with for, and runs once at the end.",
+    "lk3": "Change both words  east  to  south: the one in look( ), and the one on the line under it.",
+    "ne2": "Count the steps on the map. Put that number in  range( )  where the 3 is.",
+    "if3": "Change  west  to  east  on the line under  else.",
+    "de1": "Add  step()  on a new line at the very bottom, NOT pushed in.",
+    "de2": "There are 3 stairs, so add  step()  lines at the bottom until there are 3.",
+    "de3": "Inside the trick, change  east()  to  east(2).",
+    "va2": "Change  size = 3  to  size = 5.",
+    "va4": "The first step is 2 wide, so n should start at 2. Change  n = 1  to  n = 2.",
+    "ar2": "Count each stair on the map, top to bottom. Put those numbers in the three  hop( )  lines.",
+    "cm2": "Look at the numbers along the top of the map: which column is the beacon 🛰 on? Put it where the 6 is.",
+    "el2": "Change both words  south  to  north: the one on the elif line, and the one under it.",
+    "i3": "Change  east(i)  to  east(i + 1).",
+}
+for _z in LESSONS:
+    for _s in _z["sites"]:
+        _s["fix"] = LESSON_FIXES.get(_s["key"])
+
+
+def lesson_at(zone, easy):
+    """The level a lesson (or Memory Lane) leads into on this class's route:
+    the first of its "at" that's on it. The practice parks are only on an
+    easy class's route."""
+    at = zone.get("at")
+    if not isinstance(at, list):
+        return at
+    return next((k for k in at if easy or k not in PRACTICE_ORDER), None)
+
+
+def lessons_at(key, easy):
+    """The lessons that lead into level `key`, in order."""
+    return [z for z in LESSONS if lesson_at(z, easy) == key]
+
+
 def schools_for(zone):
     """The schools that come right before a zone of the main route."""
     return [z for z in SCHOOLS if z["before"] == zone["key"]]
@@ -6764,11 +7173,13 @@ def road():
     return [z for zone in ZONES for z in schools_for(zone) + [zone]]
 
 
-def zone_after(zone):
-    """Where the main route goes on from a zone. Memory Lane leads back to the
-    level it's for, and nothing but that level's way in leads to it."""
+def zone_after(zone, easy=False):
+    """Where the main route goes on from a zone. Memory Lane and the lessons
+    lead back to the level they're for, and nothing but that level's way in
+    leads to them."""
     if zone.get("at"):
-        return find_site(zone["at"])[1]
+        at = lesson_at(zone, easy)
+        return at and find_site(at)[1]
     route = [z for z in road() if not z.get("at")]
     return next(iter(route[route.index(zone) + 1:]), None)
 
@@ -6858,7 +7269,7 @@ def find_site(key):
         for s in zone["sites"]:
             if s["key"] == key:
                 return zi, zone, s
-    for zone in PRACTICE_ZONES + BUILD_ZONES + HALLOWEEN_ZONES + VOYAGE_ZONES + SCHOOLS:
+    for zone in PRACTICE_ZONES + BUILD_ZONES + HALLOWEEN_ZONES + VOYAGE_ZONES + SCHOOLS + LESSONS:
         for s in zone["sites"]:
             if s["key"] == key:
                 return zone.get("zi", 0), zone, s

@@ -1485,7 +1485,7 @@ class ClassroomTests(unittest.TestCase):
         out = self.post("/planet/run", {"id": pid, "site": "1a",
                                         "code": site("1a")[2]["reference"]})
         self.assertTrue(out["runs"][0]["reached"])
-        self.assertEqual(out["state"]["current"], "1b")
+        self.assertEqual(out["state"]["current"], "lo1")   # 📖 Loop Lessons lead into 1B
         view = self.get(f"/planet/site?id={pid}&site=1b")
         self.assertEqual(view["name"], "Crystal Steps")
 
@@ -1807,7 +1807,7 @@ class ClassroomTests(unittest.TestCase):
         ok = self.post("/admin", {"key": server.ADMIN_KEY, "action": "planet_unlock",
                                   "pid": pid})
         self.assertIn("1B", ok["ok"])
-        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b")
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "lo1")   # its lessons first
         # Clearing the unlocked site goes on past it, with 1A still to do.
         self.post("/planet/run", {"id": pid, "site": "1b", "code": site("1b")[2]["reference"]})
         self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "k1")   # Memory Lane, then 1B1
@@ -1912,7 +1912,7 @@ class ClassroomTests(unittest.TestCase):
             self.assertEqual(out["can_skip"], n >= server.SKIP_AFTER, n)
         self.assertTrue(self.get(f"/planet/site?id={bo}&site=1a")["can_skip"])
         state = self.post("/planet/skip", {"id": bo, "site": "1a"})
-        self.assertEqual(state["current"], "1b")
+        self.assertEqual(state["current"], "lo1")   # 1B's lessons first
         self.assertIn("error", self.post("/planet/skip", {"id": bo, "site": "1b"}))
         row = next(r for r in server.planet_class()["students"] if r["name"] == "Bo")
         self.assertEqual(row["skipped"], ["1a"])   # the teacher sees it
@@ -2398,10 +2398,10 @@ class ClassroomTests(unittest.TestCase):
         state = self.get(f"/planet/state?id={pid}")
         self.assertEqual(state["zones"][0]["key"], "practice")
         self.assertEqual(state["current"], "p1")
-        self.assertEqual([z["key"] for z in state["zones"][:10]],
-                         ["practice", "garden", "rink", "pads", "bounce", "lookout", "forks",
-                          "tricks", "numbers", "landing"])
-        self.assertEqual(state["zones"][9]["zi"], 0)   # the Landing Site keeps its sensors
+        self.assertEqual([z["key"] for z in state["zones"][:15]],
+                         ["practice", "loopy", "garden", "rink", "pads", "bounce", "looky", "lookout",
+                          "iffy", "forks", "tricky", "tricks", "namey", "numbers", "landing"])
+        self.assertEqual(state["zones"][14]["zi"], 0)   # the Landing Site keeps its sensors
         for key in planet.PRACTICE_ORDER:
             s = planet.find_site(key)[2]
             # Change One Number is the only one with a number of your own.
@@ -2474,7 +2474,7 @@ class ClassroomTests(unittest.TestCase):
             self.assertEqual(state["max_stars"], 3 * len(planet.SITE_ORDER + planet.BUILD_ORDER)
                              + len(planet.PRACTICE_ORDER) + 2 * many
                              + sum(planet.stars_max(planet.find_site(k)[2])
-                                   for k in planet.VOYAGE_ORDER + planet.SCHOOL_ORDER))
+                                   for k in planet.VOYAGE_ORDER + planet.SCHOOL_ORDER + planet.LESSON_ORDER))
             typed = {z["key"] for z in state["zones"] if z.get("typed") and not z.get("voyage")}
             self.assertEqual(typed, {"lookout", "forks", "tricks", "numbers", "radio", "kite"})
         finally:
@@ -2484,8 +2484,9 @@ class ClassroomTests(unittest.TestCase):
         pid = self.join()
         order, entry = planet.SITE_ORDER, server.planet_entry(server.players[pid])
         state = self.get(f"/planet/state?id={pid}")
-        self.assertEqual([z["key"] for z in state["zones"]][:6],
-                         ["landing", "lane", "radio", "ice", "breezy", "kite"])
+        self.assertEqual([z["key"] for z in state["zones"]][:10],
+                         ["landing", "loopy", "looky", "nesty", "lane", "namey", "radio", "ice",
+                          "breezy", "iffy"])
         self.assertFalse(any(s["open"] for z in state["zones"] if z.get("school") for s in z["sites"]))
         self.assertIn("error", self.post("/planet/run", {"id": pid, "site": "w1", "code": "south(4)\n"}))
         # The Ice Field's last win leads to Breezy Park, with Wind Canyon open too.
@@ -2522,13 +2523,72 @@ class ClassroomTests(unittest.TestCase):
         # Past 1B1 already: not sent back.
         entry["solved"]["1b1"] = entry["solved"]["1b2"] = 9
         entry["solved"] = {k: v for k, v in entry["solved"].items() if k[0] != "k"}
-        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1c")
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "lk1")   # 1C's lessons
+
+    def test_every_lesson_starts_with_its_code_and_changes_one_thing(self):
+        import difflib
+        for zone in planet.LESSONS:
+            for s in zone["sites"]:
+                start, answer = run(s["key"], s["start"]), run(s["key"], s["reference"])
+                self.assertTrue(answer["reached"], s["key"])
+                # Watched levels win as they are; the others win once it's fixed.
+                self.assertEqual(start["reached"], s["watch"], s["key"])
+                changed = [d for d in difflib.ndiff(s["start"].splitlines(), s["reference"].splitlines())
+                           if d[0] in "+-"]
+                self.assertLessEqual(len(changed), 4, s["key"])
+                self.assertTrue(s["watch"] or changed, s["key"])
+                # A miss says the change, unless the rover's own error already does.
+                self.assertEqual(bool(s["fix"]), not s["watch"] and not start["error"]
+                                 or s["key"] == "el2", s["key"])
+        # Every lesson leads into a real level, on both kinds of route.
+        for zone in planet.LESSONS:
+            for easy in (True, False):
+                self.assertIsNotNone(planet.find_site(planet.lesson_at(zone, easy)), zone["key"])
+
+    def test_lessons_lead_into_their_level_and_back(self):
+        self.post("/admin", {"key": server.ADMIN_KEY, "action": "planet_easy", "on": True})
+        try:
+            pid = self.join()
+            entry = server.planet_entry(server.players[pid])
+            entry["solved"] = {f"p{n}": 5 for n in range(1, 8)}
+            state = self.get(f"/planet/state?id={pid}")
+            self.assertEqual(state["current"], "lo1")   # before P8, the first loop
+            lessons = next(z for z in state["zones"] if z["key"] == "loopy")
+            self.assertEqual((lessons["at"], lessons["park"]), ("p8", True))
+            view = self.get(f"/planet/site?id={pid}&site=lo2")
+            self.assertEqual(view["start_code"], "for i in range(3):\n    east()\n")
+            miss = self.transmit(pid, "lo2", view["start_code"])["runs"][0]
+            self.assertEqual(miss["explain"]["next"], planet.LESSON_FIXES["lo2"])
+            for s in planet.LOOP_LESSONS["sites"]:
+                self.assertTrue(self.transmit(pid, s["key"], s["reference"])["runs"][0]["reached"], s["key"])
+            self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "p8")
+            self.assertIsNone(self.get(f"/planet/site?id={pid}&site=p8").get("start_code"))
+        finally:
+            self.post("/admin", {"key": server.ADMIN_KEY, "action": "planet_easy", "on": False})
+        # Not in easy mode, the same lessons lead into 1B, and open with it.
+        pid = self.join("Bo")
+        self.assertFalse(server.planet_open(server.players[pid], "lo1"))
+        self.transmit(pid, "1a", site("1a")[2]["reference"])
+        self.assertTrue(server.planet_open(server.players[pid], "lo1"))
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "lo1")
+
+    def test_the_replay_counts_each_time_round_a_loop(self):
+        out = run("lo1", planet.LOOP_LESSONS["sites"][0]["start"])
+        self.assertEqual([f["lp"] for f in out["frames"] if "ln" in f][:5],
+                         [[1, n, 5] for n in range(1, 6)])
+        out = run("ne1", planet.LOOP_IN_LOOP_LESSONS["sites"][0]["start"])
+        inner = [f["lp"] for f in out["frames"] if f.get("ln") == 3]
+        self.assertEqual(inner[:2], [[2, 1, None], [2, 2, None]])   # the while: no "of"
+        self.assertEqual([f["lp"] for f in out["frames"] if f.get("ln") == 4][:2], [[1, 1, 3], [1, 2, 3]])
+        self.assertNotIn("lp", run("1a", "east()\n")["frames"][1])
 
     def test_a_student_already_in_the_zone_isnt_sent_back_to_its_school(self):
         pid = self.join()
         entry = server.planet_entry(server.players[pid])
         order = planet.SITE_ORDER
         entry["solved"] = {k: 5 for k in order[:order.index("3b")]}
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "ar1")   # 3B's lessons, not the schools
+        entry["solved"].update({s["key"]: 5 for s in planet.NUMBER_TRICK_LESSONS["sites"]})
         self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "3b")
         self.assertTrue(server.planet_open(server.players[pid], "w1"))   # but may go
 
@@ -2555,7 +2615,7 @@ class ClassroomTests(unittest.TestCase):
             pid = self.join()
             entry = server.planet_entry(server.players[pid])
             entry["solved"] = {k: 5 for k in planet.PRACTICE_ORDER if k not in planet.LATE_PRACTICE}
-            self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "p39")
+            self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "lk1")   # P39's lessons
             entry["solved"]["1a"] = 10   # already on the main route: carries on there
             self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b")
         finally:
@@ -2660,7 +2720,7 @@ class ClassroomTests(unittest.TestCase):
                                   "code": site("1a")[2]["reference"]})
         server.players.clear()
         server.load_state()
-        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b")
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "lo1")
 
 
 def spooky(code, variant):

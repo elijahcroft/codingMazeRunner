@@ -3555,6 +3555,8 @@ def planet_open(p, key):
         return True
     if key in planet.SCHOOL_ORDER:
         return school_open(p, planet.find_site(key)[1])
+    if key in planet.LESSON_ORDER:
+        return lesson_open(p, planet.find_site(key)[1])
     return key in planet.SITE_ORDER and \
         (planet.SITE_ORDER.index(key) <= planet_frontier(p) or key == (planet_class_settings["challenge"] or {}).get("key")) \
         or maker_open(p, key)
@@ -3594,6 +3596,38 @@ def twin_todo(entry, s):
     if not s.get("twin") or s["key"] not in entry["solved"]:
         return False
     return not re.search(r"\b(while|if)\b", entry["code"].get(s["key"], ""))
+
+
+def lesson_open(p, zone):
+    """A lesson opens with the level it leads into."""
+    at = planet.lesson_at(zone, planet_class_settings["easy"])
+    return bool(at) and planet_open(p, at)
+
+
+def lesson_next(entry, key):
+    """The lesson level to do before level `key`, or None: the first one not
+    done (or skipped) of the lessons that lead into it."""
+    if key in entry["solved"]:
+        return None
+    return next((s["key"] for z in planet.lessons_at(key, planet_class_settings["easy"]) for s in z["sites"]
+                 if s["key"] not in entry["solved"] and s["key"] not in entry.get("skipped", [])), None)
+
+
+def lesson_zones(p, entry, zone, first):
+    """The lessons for a zone's levels, as the zone list shows them: the ones
+    for its first level go before it (`first`), the rest after it, like
+    Memory Lane."""
+    keys = {s["key"] for s in zone["sites"][:1]} if first else {s["key"] for s in zone["sites"][1:]}
+    easy = planet_class_settings["easy"]
+    return [{"key": z["key"], "name": z["name"], "blurb": z["blurb"], "zi": z["zi"],
+             "school": True, "lesson": True, "at": planet.lesson_at(z, easy),
+             "park": planet.lesson_at(z, easy) in planet.PRACTICE_ORDER, "practice": False, "typed": False,
+             "hints": z["hints"][:entry["hints"].get(z["key"], 0)], "hint_count": len(z["hints"]),
+             "sites": [{"key": s["key"], "name": s["name"], "solved": entry["solved"].get(s["key"]),
+                        "stars": shown_stars(s["key"], entry["stars"].get(s["key"], [False] * 3)),
+                        "open": lesson_open(p, z), "gift": False}
+                       for s in z["sites"]]}
+            for z in planet.LESSONS if planet.lesson_at(z, easy) in keys]
 
 
 def school_next(entry, key):
@@ -3738,7 +3772,7 @@ def can_skip(p, key):
     if key in planet.HALLOWEEN_ORDER:
         return key not in entry["solved"] and key != planet.HALLOWEEN_ORDER[-1] \
             and entry["misses"].get(key, 0) >= HALLOWEEN_SKIP_AFTER
-    if key in planet.VOYAGE_ORDER + planet.SCHOOL_ORDER:
+    if key in planet.VOYAGE_ORDER + planet.SCHOOL_ORDER + planet.LESSON_ORDER:
         return key not in entry["solved"] and key != planet.VOYAGE_ORDER[-1] \
             and entry["misses"].get(key, 0) >= HALLOWEEN_SKIP_AFTER
     return key in planet.SITE_ORDER and key != planet.UNCHARTED["key"] \
@@ -4012,6 +4046,7 @@ def planet_state(p):
     if planet_class_settings["easy"]:
         # The practice zones come first, every site open: a younger class starts there.
         for zone in planet.PRACTICE_ZONES:
+            zones += lesson_zones(p, entry, zone, True)
             zones.append({
                 "key": zone["key"], "name": zone["name"], "blurb": zone["blurb"],
                 "zi": zone.get("zi", 0), "practice": True, "typed": zone.get("typed", False),
@@ -4023,11 +4058,14 @@ def planet_state(p):
                            "open": True, "gift": gift_for(p, s["key"]) is not None,
                            "twin_todo": twin_todo(entry, s)}
                           for s in zone["sites"]]})
+            zones += lesson_zones(p, entry, zone, False)
         moved_on = any(k in entry["solved"] for k in planet.SITE_ORDER)
         current = next((k for k in planet.PRACTICE_ORDER if k not in entry["solved"]
                         and not (moved_on and k in planet.LATE_PRACTICE)), current)
+    current = lesson_next(entry, current) or current
     for zi, zone in enumerate(planet.ZONES):
         for school in planet.schools_for(zone):
+            zones += lesson_zones(p, entry, school, True)
             zones.append({
                 "key": school["key"], "name": school["name"], "blurb": school["blurb"],
                 "zi": school["zi"], "school": True, "at": school.get("at"), "practice": school.get("kids", False),
@@ -4039,6 +4077,7 @@ def planet_state(p):
                            "stars": shown_stars(s["key"], entry["stars"].get(s["key"], [False] * 3)),
                            "open": school_open(p, school), "gift": False}
                           for s in school["sites"]]})
+        zones += lesson_zones(p, entry, zone, True)
         zones.append({
             "key": zone["key"], "name": zone["name"], "blurb": zone["blurb"], "zi": zi,
             "hints": zone["hints"][:entry["hints"].get(zone["key"], 0)],
@@ -4050,6 +4089,7 @@ def planet_state(p):
                        or s["key"] == (planet_class_settings["challenge"] or {}).get("key"),
                        "gift": gift_for(p, s["key"]) is not None}
                       for s in zone["sites"]]})
+        zones += lesson_zones(p, entry, zone, False)
     # Builder's Yard: bigger programs, each open once its idea has been taught.
     for zone in planet.BUILD_ZONES:
         zones.append({
@@ -4102,7 +4142,7 @@ def planet_state(p):
             "uncharted": entry["uncharted"],
             "total_stars": star_count(entry),
             "max_stars": 3 * len(planet.SITE_ORDER + planet.BUILD_ORDER)
-            + sum(planet.stars_max(planet.find_site(k)[2]) for k in planet.VOYAGE_ORDER + planet.SCHOOL_ORDER)
+            + sum(planet.stars_max(planet.find_site(k)[2]) for k in planet.VOYAGE_ORDER + planet.SCHOOL_ORDER + planet.LESSON_ORDER)
             + (sum(planet.stars_max(planet.find_site(k)[2]) for k in planet.PRACTICE_ORDER)
                if planet_class_settings["easy"] else 0),
             "rank": rank_for(star_count(entry)),
@@ -4175,7 +4215,8 @@ def planet_site(p, key):
                     # A zone that brings something new says what it is on its first site.
                     new=zone.get("new") if zone["sites"][0] is s else None,
                     ghost=ghost_for(p, key), ghosts=v.get("ghosts"), paint=v.get("paint"),
-                    halloween=key in planet.HALLOWEEN_ORDER, typed=s.get("typed", False))
+                    halloween=key in planet.HALLOWEEN_ORDER, typed=s.get("typed", False),
+                    start_code=s.get("start"), watch=s.get("watch"))
         if s.get("twin"):
             twin = planet.twin_variant(s, planet.variant_index(p["id"], s))
             view["twin"] = {"map": twin["map"], "dir": twin.get("dir", 1)}
@@ -4468,7 +4509,7 @@ def planet_record(p, key, code, results):
         elif zone in planet.PRACTICE_ZONES:
             nxt = (planet.PRACTICE_ZONES + planet.ZONES[:1])[planet.PRACTICE_ZONES.index(zone) + 1]
         else:
-            nxt = planet.zone_after(zone)
+            nxt = planet.zone_after(zone, planet_class_settings["easy"])
         cleared = {"name": zone["name"], "key": zone["key"],
                    "next": nxt and {"name": nxt["name"], "key": nxt["key"],
                                     "blurb": nxt.get("blurb", "")}}
@@ -5377,7 +5418,7 @@ def planet_today():
                      # A younger class works in the practice parks: name the
                      # park site, not the main route's frontier. Otherwise the
                      # frontier is the next level they're on.
-                     "on": now if now in planet.PRACTICE_ORDER + planet.SCHOOL_ORDER
+                     "on": now if now in planet.PRACTICE_ORDER + planet.SCHOOL_ORDER + planet.LESSON_ORDER
                            else planet.SITE_ORDER[planet_frontier(q)]})
     best = planet_class_settings["team_best"]
     return {"day": day, "students": sorted(rows, key=lambda row: (-row["minutes"], row["name"].lower())),
@@ -5393,12 +5434,12 @@ def planet_report():
     frontier = {q["id"]: planet.SITE_ORDER[planet_frontier(q)] for q, e in entries}
     # Where they last were, for "still on it or moved on". A practice site in
     # easy mode is not the main route's frontier.
-    current = {q["id"]: now if (now := (e.get("now") or {}).get("site")) in planet.PRACTICE_ORDER + planet.SCHOOL_ORDER
+    current = {q["id"]: now if (now := (e.get("now") or {}).get("site")) in planet.PRACTICE_ORDER + planet.SCHOOL_ORDER + planet.LESSON_ORDER
                else frontier[q["id"]] for q, e in entries}
     zones, sites = [], []
     # (A younger class does most of its coding on the practice sites.)
     practice = planet.PRACTICE_ZONES if planet_class_settings["easy"] else []
-    for zone in practice + planet.road() + planet.BUILD_ZONES + planet.HALLOWEEN_ZONES + planet.VOYAGE_ZONES:
+    for zone in practice + planet.road() + planet.LESSONS + planet.BUILD_ZONES + planet.HALLOWEEN_ZONES + planet.VOYAGE_ZONES:
         zones.append({"name": zone["name"], "hints": sum(e["hints"].get(zone["key"], 0)
                                                          for q, e in entries)})
         for s in zone["sites"]:
@@ -14786,6 +14827,12 @@ class Handler(BaseHTTPRequestHandler):
                         if mine["explain"]:
                             mine["explain"]["next"] = planet.twin_next(s)
                         runs = [mine, other]
+                # 📖 A lesson's miss says its one change again.
+                if s.get("fix") and not runs[0]["reached"]:
+                    if runs[0]["explain"]:
+                        runs[0]["explain"]["next"] = s["fix"]
+                    elif runs[0]["error"]:
+                        runs[0]["error"] += "\n👉 " + s["fix"]
             with lock:
                 rewards = planet_record(p, key, code[:planet.MAX_CODE], runs)
                 save_state()
@@ -14987,7 +15034,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not p:
                     self._send(200, {"error": "join"})
                     return
-                if key not in planet.SITE_ORDER + planet.HALLOWEEN_ORDER + planet.VOYAGE_ORDER + planet.SCHOOL_ORDER or not can_skip(p, key):
+                if key not in planet.SITE_ORDER + planet.HALLOWEEN_ORDER + planet.VOYAGE_ORDER + planet.SCHOOL_ORDER + planet.LESSON_ORDER or not can_skip(p, key):
                     self._send(200, {"error": "This site can't be skipped yet."})
                     return
                 entry = planet_entry(p)
@@ -15001,7 +15048,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/planet/hint":
             with lock:
                 p = players.get(data.get("id"))
-                zone = next((z for z in planet.road() + planet.PRACTICE_ZONES + planet.BUILD_ZONES + planet.HALLOWEEN_ZONES
+                zone = next((z for z in planet.road() + planet.PRACTICE_ZONES + planet.LESSONS + planet.BUILD_ZONES + planet.HALLOWEEN_ZONES
                              + planet.VOYAGE_ZONES if z["key"] == data.get("zone")), None)
                 if not p:
                     self._send(200, {"error": "join"})
