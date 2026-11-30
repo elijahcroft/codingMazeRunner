@@ -24,7 +24,7 @@ class TheChapter(unittest.TestCase):
         self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[45:48]}, {18})
 
     def test_there_are_now_48_missions(self):
-        self.assertEqual(len(pixel.LEVELS), 54)      # 48, then 3 for 🗂️ Fact Cards and 3 for 🧮 Count It Up
+        self.assertEqual(len(pixel.LEVELS), 57)      # 48, then 3 each for 🔀 And, Or, Not, 🗂️ Fact Cards and 🧮 Count It Up
         self.assertEqual(pixel.LEVEL_ORDER[45:48], ["g1", "g2", "g3"])
 
     def test_each_reference_earns_all_three_stars(self):
@@ -162,7 +162,7 @@ class ReturnOverHttp(unittest.TestCase):
         self.assertEqual(state["chapters"][18]["name"], "Give It Back")
         self.assertEqual(state["chapters"][18]["icon"], "📦")
         self.assertEqual(len(state["chapters"][18]["levels"]), 3)
-        self.assertEqual(state["max_stars"], 162)      # 54 missions since 🧮 Count It Up
+        self.assertEqual(state["max_stars"], 171)      # 57 missions since 🔀 And, Or, Not
 
 
 if __name__ == "__main__":

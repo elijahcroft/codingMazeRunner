@@ -629,9 +629,17 @@ def plain_syntax(code, e):
     if re.search(r"U\+20(1C|1D|18|19)", msg):        # “ ” from a phone, a tablet or a copied page
         return 'This line has curly quotes  “ ”  . Delete them and type plain ones: hold Shift and press the  "  key'
     code_only = re.sub(r'"[^"]*"|\'[^\']*\'', '""', line)
+    if "=!" in code_only:                            # if mood =! "sad":
+        return f"Not the same is  !=  with the  !  first. Write  {line.replace('=!', '!=')}"
+    if "<>" in code_only:                            # if mood <> "sad":  from other languages
+        return f"Python writes  !=  for not the same. Write  {line.replace('<>', '!=')}"
     if re.match(r"(if|elif|while)\b", line) and re.search(r"!(?!=)", code_only):      # if !x:  from other languages
         fixed = re.sub(r"!(?!=)\s*", "not ", line)
         return f"Python writes the word  not  instead of  !  . Write  {fixed}"
+    half = re.search(r"([A-Za-z_]\w*)\s*(==|!=|<=|>=|<|>)\s*(\S+?)\s+(and|or)\s+(==|!=|<=|>=|<|>)\s*([^\s:]+)", line)
+    if half:                                         # if n > 3 and < 7:
+        return (f"After  {half[4]}  ask the whole question again, with the name in it:  "
+                f"{half[1]} {half[2]} {half[3]} {half[4]} {half[1]} {half[5]} {half[6]}")
     braced = re.fullmatch(r"(if|elif|while|for)\s*\((.*)\)\s*\{", line) or re.fullmatch(r"(if|elif|while|for)\s+(.*?)\s*\{", line)
     if braced:
         return (f"Python doesn't use  {{ }}  . End the line with a  :  and push the lines under it in, "
@@ -1232,6 +1240,8 @@ class Director(Brain):
         if isinstance(node, ast.Return) and frame.module:
             raise_at(node.lineno, "return only works inside a def. Put the def line above it, "
                                   "then push the return in under the def.")
+        if isinstance(node, (ast.If, ast.While)):
+            self.whole_questions(node.test, node.lineno)
         if isinstance(node, ast.For):
             self.tick()
             if not isinstance(node.target, ast.Name):
@@ -1308,6 +1318,22 @@ class Director(Brain):
                 raise                  # a real loop takes it, or the function call explains it
             raise_at(node.lineno, "break and continue only work inside a loop. "
                                   "Put the line under a  for  or  while  loop.")
+
+    def whole_questions(self, test, line):
+        """if pet == "cat" or "dog":  is always yes in Python. Each side of and / or has to be a whole question."""
+        for n in ast.walk(test):
+            if not isinstance(n, ast.BoolOp):
+                continue
+            bare = next((v for v in n.values if isinstance(v, ast.Constant) and not isinstance(v.value, bool)), None)
+            if bare is None:
+                continue
+            word = "and" if isinstance(n.op, ast.And) else "or"
+            asked = next((v for v in n.values if isinstance(v, ast.Compare) and len(v.ops) == 1), None)
+            if asked is not None:
+                shown = lambda node: re.sub(r"'([^'\"]*)'", r'"\1"', ast.unparse(node))      # the quotes they type
+                whole = f"{shown(asked.left)} {shown(asked).split(' ', 2)[1]} {shown(bare)}"
+                raise_at(line, f"Each side of  {word}  needs a whole question. Write  {shown(asked)} {word} {whole}")
+            raise_at(line, f"Each side of  {word}  needs a whole question, like  animal == \"cat\" {word} animal == \"dog\"")
 
     def outside_loop(self, node):
         """Whether a break or continue has no loop in the function around it to belong to."""
@@ -1410,6 +1436,9 @@ class Report:
                     pass
         self.loops_over = [n.iter.id for n in nodes if isinstance(n, ast.For) and isinstance(n.iter, ast.Name)]
         # 🗂️ Fact cards: { } cards, facts read with card["name"], set with card["name"] = ..., looked up with card[sky]
+        self.ands = sum(1 for n in nodes if isinstance(n, ast.BoolOp) and isinstance(n.op, ast.And))
+        self.ors = sum(1 for n in nodes if isinstance(n, ast.BoolOp) and isinstance(n.op, ast.Or))
+        self.not_sames = sum(1 for n in nodes if isinstance(n, ast.Compare) for op in n.ops if isinstance(op, ast.NotEq))
         self.cards = count(ast.Dict)
         word_key = lambda n: isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str)
         held_card = lambda n: isinstance(n.value, ast.Name) and isinstance(self.values.get(n.value.id), dict)
@@ -1566,6 +1595,7 @@ CHAPTERS = [
     {"key": "u", "name": "Make Music", "icon": "🎵"},
     {"key": "p", "name": "Word Play", "icon": "🔤"},
     {"key": "g", "name": "Give It Back", "icon": "📦"},
+    {"key": "o", "name": "And, Or, Not", "icon": "🔀"},
     {"key": "f", "name": "Fact Cards", "icon": "🗂️"},
     {"key": "y", "name": "Count It Up", "icon": "🧮"},
 ]
@@ -1578,7 +1608,7 @@ CHAPTER_SHORT = {
     "t": "Encore!", "l": "Count on Me", "v": "Name Tags", "w": "Smart Pal",
     "r": "Surprise!", "k": "Click Me!", "c": "Keep Going", "j": "My List",
     "s": "Keep Score", "n": "Loop in Loop", "u": "Music", "p": "Word Play",
-    "g": "Give Back", "f": "Fact Cards", "y": "Count It Up",
+    "g": "Give Back", "o": "And Or Not", "f": "Fact Cards", "y": "Count It Up",
 }
 
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
@@ -2454,9 +2484,74 @@ LEVELS = [
      "hints": ['Under  def mood_for(points):  put  if points > 5:  with  return "happy"  pushed in. Then  return "sad"  back out.',
                'def mood_for(points):\n    if points > 5:\n        return "happy"\n    return "sad"\nfeel(mood_for(8))\nfeel(mood_for(2))'],
      "reference": 'def mood_for(points):\n    if points > 5:\n        return "happy"\n    return "sad"\nfeel(mood_for(8))\nfeel(mood_for(2))'},
+    # And, Or, Not: two questions at once. and needs both to be yes, or needs one, and != means
+    # "not the same".
+    {"key": "o1", "chapter": 19, "name": "In between", "adds": [], "python": ["and", "if", "for"],
+     "pip": "and asks two questions at once. Both answers have to be yes!",
+     "job": "Count from 1 to 9. Say the number and jump only when it's more than 3 and less than 7.",
+     "coach": [
+               ('for n in range(1, 10):', "Count n from 1 to 9."),
+               ('    if n > 3 and n < 7:', "More than 3 AND less than 7? Both!"),
+               ('        say(n)', "Yes? Say the number."),
+               ('        jump()', "And jump!"),
+     ],
+     "goals": [("Your pal says 4, 5 and 6, and jumps for each", lambda r: r.said[:3] == ["4", "5", "6"] and "3" not in r.said
+                and r.n("jump") == len(r.said) and r.ands >= 1,
+                lambda r: "Ask both questions in one if:  if n > 3 and n < 7:" if r.ands < 1
+                else "Push  jump()  in under the if too, next to  say(n)  ." if r.said[:3] == ["4", "5", "6"]
+                else f"Your pal said {r.said[:4]}. Only 4, 5 and 6 are more than 3 and less than 7."),
+               ("The if asks two questions with and", lambda r: r.ands >= 1 and r.ifs >= 1,
+                "Join the two questions with and:  n > 3 and n < 7"),
+               ("The if is inside a loop that counts", lambda r: r.fors >= 1 and r.ands >= 1,
+                "Push the if in under  for n in range(1, 10):")],
+     "hints": ['Under the loop, push in  if n > 3 and n < 7:  . Push  say(n)  and  jump()  in under the if.',
+               'for n in range(1, 10):\n    if n > 3 and n < 7:\n        say(n)\n        jump()'],
+     "reference": 'for n in range(1, 10):\n    if n > 3 and n < 7:\n        say(n)\n        jump()'},
+
+    {"key": "o2", "chapter": 19, "name": "Either one", "adds": [], "python": ["or", "if", "list"],
+     "pip": "or asks two questions too, but one yes is enough!",
+     "job": "Go through cat, fish, dog and frog. Say it can run if it's a cat or a dog.",
+     "coach": [
+               ('for animal in ["cat", "fish", "dog", "frog"]:', "Four pets, one at a time."),
+               ('    if animal == "cat" or animal == "dog":', "A cat OR a dog? One yes is enough."),
+               ('        say(animal + " can run!")', "Say that it can run."),
+     ],
+     "goals": [("Your pal says cat can run!, then dog can run!", lambda r: r.said[:2] == ["cat can run!", "dog can run!"]
+                and "fish can run!" not in r.said and r.ors >= 1,
+                lambda r: 'Ask both questions in one if:  if animal == "cat" or animal == "dog":' if r.ors < 1
+                else f"Your pal said {r.said[:3]}. Only the cat and the dog can run."),
+               ("The if asks two questions with or", lambda r: r.ors >= 1 and r.ifs >= 1,
+                'Join the two questions with or:  animal == "cat" or animal == "dog"'),
+               ("The loop goes through the pets", lambda r: r.fors >= 1 and r.ors >= 1,
+                'Push the if in under  for animal in ["cat", "fish", "dog", "frog"]:')],
+     "hints": ['Write  if animal == "cat" or animal == "dog":  and push in  say(animal + " can run!")  .',
+               'for animal in ["cat", "fish", "dog", "frog"]:\n    if animal == "cat" or animal == "dog":\n        say(animal + " can run!")'],
+     "reference": 'for animal in ["cat", "fish", "dog", "frog"]:\n    if animal == "cat" or animal == "dog":\n        say(animal + " can run!")'},
+
+    {"key": "o3", "chapter": 19, "name": "Not that one", "adds": [], "python": ["noteq", "if", "list"],
+     "pip": "!= means NOT the same. Your pal can dance for every mood that isn't sad!",
+     "job": "Go through happy, sad and cool. Feel and dance for every mood that is not sad.",
+     "coach": [
+               ('for mood in ["happy", "sad", "cool"]:', "Three moods, one at a time."),
+               ('    if mood != "sad":', "!= means NOT the same. Skip sad!"),
+               ('        feel(mood)', "Show the mood."),
+               ('        dance()', "And dance!"),
+     ],
+     "goals": [("Your pal feels happy, then cool, and never sad", lambda r: _feels(r)[:2] == ["happy", "cool"] and "sad" not in _feels(r)
+                and r.not_sames >= 1,
+                lambda r: 'Skip sad with  if mood != "sad":' if r.not_sames < 1
+                else f"Your pal felt {_feels(r)[:3]}. Feel every mood that is not sad."),
+               ("The if uses != to skip sad", lambda r: r.not_sames >= 1 and r.ifs >= 1,
+                'Ask  if mood != "sad":  . != means not the same.'),
+               ("Your pal dances for each mood it feels", lambda r: r.not_sames >= 1 and r.n("dance") == len(_feels(r)) >= 2,
+                "Push  dance()  in under the if, next to  feel(mood)  .")],
+     "hints": ['Write  if mood != "sad":  and push in  feel(mood)  and  dance()  .',
+               'for mood in ["happy", "sad", "cool"]:\n    if mood != "sad":\n        feel(mood)\n        dance()'],
+     "reference": 'for mood in ["happy", "sad", "cool"]:\n    if mood != "sad":\n        feel(mood)\n        dance()'},
+
     # Fact Cards: a { } card keeps facts by name. Read one with card["name"], change one with
     # card["name"] = ..., and look one up with a variable, like moods[sky].
-    {"key": "f1", "chapter": 19, "name": "Pet card", "adds": [], "python": ["card"],
+    {"key": "f1", "chapter": 20, "name": "Pet card", "adds": [], "python": ["card"],
      "pip": "A card keeps facts. Each fact has a name. Put the name in [ ] to read the fact!",
      "job": "Make a card for a puppy called Rex. Use the card to bring out the pet and to say its name.",
      "coach": [
@@ -2476,7 +2571,7 @@ LEVELS = [
                'card = {"kind": "puppy", "name": "Rex"}\npet(card["kind"])\nsay("Hi, " + card["name"] + "!")'],
      "reference": 'card = {"kind": "puppy", "name": "Rex"}\npet(card["kind"])\nsay("Hi, " + card["name"] + "!")'},
 
-    {"key": "f2", "chapter": 19, "name": "Change the card", "adds": [], "python": ["card", "cardset"],
+    {"key": "f2", "chapter": 20, "name": "Change the card", "adds": [], "python": ["card", "cardset"],
      "pip": "You can change one fact on a card, and keep the rest. Then read it again!",
      "job": "Your pal's card says happy. Feel it. Then change the mood fact to silly, and feel it again.",
      "coach": [
@@ -2496,7 +2591,7 @@ LEVELS = [
                'card = {"mood": "happy"}\nfeel(card["mood"])\ncard["mood"] = "silly"\nfeel(card["mood"])'],
      "reference": 'card = {"mood": "happy"}\nfeel(card["mood"])\ncard["mood"] = "silly"\nfeel(card["mood"])'},
 
-    {"key": "f3", "chapter": 19, "name": "Weather card", "adds": [], "python": ["card", "for", "list"],
+    {"key": "f3", "chapter": 20, "name": "Weather card", "adds": [], "python": ["card", "for", "list"],
      "pip": "A card can match one thing to another: sun to happy, rain to sad. A loop can look each one up!",
      "job": "Make a card that matches each sky to a mood. Then loop over sun and rain, and feel each one.",
      "coach": [
@@ -2518,7 +2613,7 @@ LEVELS = [
      "reference": 'moods = {"sun": "happy", "rain": "sad"}\nfor sky in ["sun", "rain"]:\n    say(sky)\n    feel(moods[sky])'},
     # Count It Up: going through a card with a loop. for key in card gives each fact's name,
     # votes[snack] += 1 counts, and an if can ask about each fact.
-    {"key": "y1", "chapter": 20, "name": "Every fact", "adds": [], "python": ["card", "cardloop"],
+    {"key": "y1", "chapter": 21, "name": "Every fact", "adds": [], "python": ["card", "cardloop"],
      "pip": "A for loop can go through a card. Each time round, it gives you the name of one fact!",
      "job": "Make a card for a kitten that can spin. Loop through it and say each fact, like kind is kitten.",
      "coach": [
@@ -2538,7 +2633,7 @@ LEVELS = [
                'card = {"kind": "kitten", "trick": "spin"}\nfor key in card:\n    say(key + " is " + card[key])'],
      "reference": 'card = {"kind": "kitten", "trick": "spin"}\nfor key in card:\n    say(key + " is " + card[key])'},
 
-    {"key": "y2", "chapter": 20, "name": "Count the votes", "adds": [], "python": ["card", "cardset", "for", "list"],
+    {"key": "y2", "chapter": 21, "name": "Count the votes", "adds": [], "python": ["card", "cardset", "for", "list"],
      "pip": "A card can count things! Start each one at 0, then add 1 every time it comes up.",
      "job": "The class voted cake, pie, cake. Count the votes on a card, then say cake's votes and pie's votes.",
      "coach": [
@@ -2559,7 +2654,7 @@ LEVELS = [
                'votes = {"cake": 0, "pie": 0}\nfor snack in ["cake", "pie", "cake"]:\n    votes[snack] += 1\nsay(votes["cake"])\nsay(votes["pie"])'],
      "reference": 'votes = {"cake": 0, "pie": 0}\nfor snack in ["cake", "pie", "cake"]:\n    votes[snack] += 1\nsay(votes["cake"])\nsay(votes["pie"])'},
 
-    {"key": "y3", "chapter": 20, "name": "Big scores", "adds": [], "python": ["card", "cardloop", "if"],
+    {"key": "y3", "chapter": 21, "name": "Big scores", "adds": [], "python": ["card", "cardloop", "if"],
      "pip": "Loop through a card of scores, and ask about each one. Cheer for every score more than 4!",
      "job": "Ana has 3, Ben has 7, Cy has 5. Loop through the scores. Say the name and cheer for each score more than 4.",
      "coach": [
@@ -2695,6 +2790,15 @@ REMIXES = {
            lambda r: [a[0] for n, a in r.log if n == "feel"][:3] == ["happy", "sad", "happy"]
            and r.return_values >= 2 and r.call_in_call["mood_for"] >= 3,
            "Change the  >  in the if to  >=  . Then add  feel(mood_for(5))  at the bottom."),
+    "o1": ("Let 7 in too: change the 7 so your pal also says 7.",
+           lambda r: r.said == ["4", "5", "6", "7"] and r.ands >= 1,
+           "Change  n < 7  to  n < 8  ."),
+    "o2": ('Frogs can run too! Add a third question to the if:  or animal == "frog"',
+           lambda r: r.said == ["cat can run!", "dog can run!", "frog can run!"] and r.ors >= 1,
+           'At the end of the if line, before the  :  , add  or animal == "frog"'),
+    "o3": ('Add "silly" to the end of the list. Your pal skips sad, so silly gets a dance too.',
+           lambda r: _feels(r) == ["happy", "cool", "silly"] and r.n("dance") == 3 and r.not_sames >= 1,
+           'Inside the [ ], add  , "silly"  at the end.'),
     "f1": ('Add a trick to the card, like "trick": "fetch". Then do pet_trick(card["trick"]).',
            lambda r: r.n("pet_trick") >= 1 and r.read_in["pet_trick"] >= 1 and r.biggest_card >= 3
            and "Hi, Rex!" in r.said,
@@ -2766,6 +2870,9 @@ GUESSES = {
     "g1": ("What number will your pal say first?", ["3", "6", "10"], 1),
     "g2": ("How many times will your pal jump?", ["2", "5", "3"], 2),
     "g3": ("How will your pal feel first?", ["Sad", "Silly", "Happy"], 2),
+    "o1": ("What number will your pal say first?", ["1", "4", "3"], 1),
+    "o2": ("Which pet will your pal say first?", ["fish", "cat", "dog"], 1),
+    "o3": ("How many times will your pal dance?", ["3", "2", "1"], 1),
     "f1": ("What will your pal say?", ["Hi, name!", "Hi, Rex!", "Hi, puppy!"], 1),
     "f2": ("How will your pal feel the second time?", ["Happy", "Sad", "Silly"], 2),
     "f3": ("How will your pal feel second?", ["Sad", "Happy", "Silly"], 0),
@@ -2904,6 +3011,15 @@ FIXES = {
     "g3": ("Pip pushed the last return inside the if. So 2 points gets nothing, and the show stops!", 'def mood_for(points):\n    if points > 5:\n        return "happy"\n        return "sad"\nfeel(mood_for(8))\nfeel(mood_for(2))',
            lambda r: [a[0] for n, a in r.log if n == "feel"][:2] == ["happy", "sad"] and r.return_values >= 2,
            'Line 4 is pushed in too far. Move it back out, in line with the if. It should run when the answer is no.'),
+    "o1": ("Pip's pal jumps for every number!", 'for n in range(1, 10):\n    if n > 3 or n < 7:\n        say(n)\n        jump()',
+           lambda r: r.said[:3] == ["4", "5", "6"] and "3" not in r.said and r.ands >= 1,
+           "Look at line 2.  or  says yes if just one is true. Use  and  so both have to be true."),
+    "o2": ('Pip wrote  or "dog"  with no question, so the show stops!', 'for animal in ["cat", "fish", "dog", "frog"]:\n    if animal == "cat" or "dog":\n        say(animal + " can run!")',
+           lambda r: r.said[:2] == ["cat can run!", "dog can run!"] and "fish can run!" not in r.said and r.ors >= 1,
+           'Look at line 2. Each side of or needs a whole question:  animal == "dog"'),
+    "o3": ("Pip's pal only feels sad!", 'for mood in ["happy", "sad", "cool"]:\n    if mood == "sad":\n        feel(mood)\n        dance()',
+           lambda r: _feels(r)[:2] == ["happy", "cool"] and "sad" not in _feels(r) and r.not_sames >= 1,
+           "Look at line 2.  ==  means the same. Use  !=  for NOT the same."),
     "f1": ("Pip left the quotes off a fact name, so the show stops!", 'card = {"kind": "puppy", name: "Rex"}\npet(card["kind"])\nsay("Hi, " + card["name"] + "!")',
            lambda r: _pets_on(r)[:1] == ["puppy"] and "Hi, Rex!" in r.said and r.card_reads >= 2,
            'Look at line 1. Every fact name needs quotes, like  "kind"  .'),
@@ -3340,6 +3456,8 @@ GIFTS = {
     "letterspark": {"name": "Letter sparkles", "slot": "sparkle"},
     "boxhat": {"name": "Gift box hat", "slot": "hat"}, "returnhat": {"name": "Boomerang hat", "slot": "hat"},
     "givespark": {"name": "Give-back sparkles", "slot": "sparkle"},
+    "thinkcap": {"name": "Thinking cap", "slot": "hat"}, "bulbhat": {"name": "Light bulb hat", "slot": "hat"},
+    "zapspark": {"name": "Zap sparkles", "slot": "sparkle"},
     "cardhat": {"name": "Card crown", "slot": "hat"}, "filehat": {"name": "Index box hat", "slot": "hat"},
     "cardspark": {"name": "Card sparkles", "slot": "sparkle"},
     "abacushat": {"name": "Abacus hat", "slot": "hat"}, "scorehat": {"name": "Scoreboard hat", "slot": "hat"},

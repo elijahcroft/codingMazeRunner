@@ -4,11 +4,25 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
-## New: 🗂️ Fact Cards and 🧮 Count It Up, two new chapters (Nov 30)
+## New: 🔀 And, Or, Not, 🗂️ Fact Cards and 🧮 Count It Up, three new chapters (Nov 30)
 
 The two furthest students had reached mission 38 of 48, so the top of the class would run out
-of missions in a lesson or two. Two new last chapters are about Python dictionaries, called
-**cards** on screen. First 🗂️ Fact Cards:
+of missions in a lesson or two. Three chapters go after 📦 Give It Back (57 missions now).
+
+🔀 **And, Or, Not** comes first. No mission had used `and`, `or` or `!=` before:
+
+| Mission | What they write | What it teaches |
+|---|---|---|
+| In between | `if n > 3 and n < 7:` in a loop from 1 to 9 | `and`: both questions have to be yes |
+| Either one | `if animal == "cat" or animal == "dog":` | `or`: one yes is enough |
+| Not that one | `if mood != "sad":` | `!=` means not the same |
+
+The classic slip `if animal == "cat" or "dog":` is always true in Python, so the pal stops and
+says each side of `or` needs a whole question, and shows the fixed line. `n > 3 and < 7`,
+`=!`, `<>`, `&&` and `||` each get their own message too. Finishing it wins ⚡ **Lightning**
+magic (no flashing in 🌿 Calm) and the title **Logic Boss**.
+
+The other two chapters are about Python dictionaries, called **cards** on screen. First 🗂️ Fact Cards:
 
 | Mission | What they write | What it teaches |
 |---|---|---|
@@ -342,7 +356,7 @@ it never pulls a student out of a mission halfway. The 🎉 Hang out tab is alwa
 
 ## The missions
 
-54 missions and 162 stars. The first star opens the next mission, and the other two are
+57 missions and 171 stars. The first star opens the next mission, and the other two are
 for going further.
 
 | Chapter | Missions | What it teaches |
@@ -365,6 +379,7 @@ for going further.
 | 🎵 Make Music | First notes, Twinkle, Make a beat | `note()`: one note, a tune kept in a list, and a beat made with a `def` |
 | 🔤 Word Play | Big name, How long?, First letter | Words: repeating with `*`, counting letters with `len()`, and `word[0]` / a loop over each letter |
 | 📦 Give It Back | Double it, How many jumps?, Pick a mood | `return`: a `def` that hands a value back, used inside `say()` and `range()` |
+| 🔀 And, Or, Not | In between, Either one, Not that one | `and`, `or` and `!=` in an `if` inside a loop |
 | 🗂️ Fact Cards | Pet card, Change the card, Weather card | Dictionaries: `card["name"]` reads a fact, `card["mood"] = ...` changes one, `moods[sky]` looks one up |
 | 🧮 Count It Up | Every fact, Count the votes, Big scores | `for key in card:`, counting with `votes[snack] += 1`, and an `if` on each fact |
 
@@ -426,7 +441,7 @@ says every letter, and ends with a cheer. The first letter L is said twice: once
 own, then again when the loop starts. The guide shows the `"` and `*` keys, and Help
 me says where to put `len()` and which line belongs inside the loop.
 
-**📦 Give It Back** comes before 🗂️ Fact Cards and 🧮 Count It Up (see the top of this guide). A `def` can hand a value back with `return`.
+**📦 Give It Back** comes before 🔀 And, Or, Not, 🗂️ Fact Cards and 🧮 Count It Up (see the top of this guide). A `def` can hand a value back with `return`.
 Double it puts `return n * 2` in `double(n)`, so `say(double(3))` says 6 and
 `say(double(5))` says 10. How many jumps? hands back `len(word)` and uses it inside
 `range(jumps_for("Pip"))`, so the pal jumps once for each letter. Pick a mood uses `if`

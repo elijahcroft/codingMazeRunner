@@ -326,7 +326,7 @@ class ChapterEgg(Room):
         self.assertEqual(entry["eggs"][-1], {"egg": "egg", "warm": 0})
 
     def test_every_third_chapter_has_an_egg_and_the_last_is_golden(self):
-        self.assertEqual(list(pixel.CHAPTER_EGGS.values()), ["egg", "egg", "spotty", "spotty", "spotty", "spotty", "golden"])
+        self.assertEqual(list(pixel.CHAPTER_EGGS.values()), ["egg", "egg", "spotty", "spotty", "spotty", "spotty", "spotty", "golden"])     # 22 chapters since 🧮 Count It Up
         self.assertEqual(pixel.CHAPTER_EGGS["e"], "egg")         # 🐾 Pet Tricks gives a pet egg
         self.assertEqual(pixel.CHAPTER_EGGS[pixel.CHAPTERS[-1]["key"]], "golden")
         out = server.pixel_post("/pixel/run", {"id": self.mia["id"], "level": "a1", "code": pixel.LEVEL_BY_KEY["a1"]["reference"]})

@@ -260,6 +260,10 @@ const PalMagic = (() => {
     f: {
       under: (g, c) => cards(g, c, false), over: (g, c) => cards(g, c, true),
     },
+    o: {
+      under(g, c) { glow(g, c.x, c.base - 30, 64, c.big ? "#b98af0" : "#7ab8ff", env(c) * (.35 + .35 * flash(c))); },
+      over: (g, c) => lightning(g, c),
+    },
     y: {
       over: (g, c) => fountain(g, c),
     },
@@ -326,6 +330,24 @@ const PalMagic = (() => {
     }
     g.restore();
   }
+  // ⚡ jagged bolts strike down round the pal, a new one every few beats, in calm mode a slow soft glow only
+  function flash(c) { return c.calm ? .5 : Math.max(0, 1 - (c.t % 650) / 300); }      // about 1.5 flashes a second, well under 3
+  function lightning(g, c) {
+    if (c.calm || env(c) < .2) return;
+    const beat = Math.floor(c.t / 650), k = flash(c), bolts = c.big ? 3 : 2;
+    if (k <= 0) return;
+    g.save(); g.globalAlpha *= k;
+    for (let b = 0; b < bolts; b++) {
+      const r = n => rnd(beat * 17 + b * 5 + n + c.seed), x0 = c.x + (r(1) - .5) * (c.big ? 150 : 110);
+      let x = x0, y = 0;
+      const pts = [[x, y]];
+      while (y < c.base - 34) { y += 9 + r(pts.length) * 10; x += (r(pts.length + 9) - .5) * 18; pts.push([x, Math.min(y, c.base - 34)]); }
+      for (const [w, ink] of [[5, "#1b1530"], [3, c.big ? RAIN[(beat + b) % 6] : "#ffe14a"], [1, "#ffffff"]]) {
+        g.strokeStyle = ink; g.lineWidth = w; g.lineJoin = "miter"; g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
+      }
+    }
+    g.restore();
+  }
   function fountain(g, c) {          // ⛲ digits shoot up out of the pal and fall back down, like a fountain
     const n = c.big ? 30 : 18, life = c.calm ? 2600 : 1400, k = env2(c, 500);      // always n in the air, each on its own loop
     g.save(); g.font = `900 ${c.big ? 16 : 14}px ui-rounded, Nunito, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
@@ -354,7 +376,7 @@ const PalMagic = (() => {
   }
   const dragon = c => PalItems.ride(c.big ? "gemdragon" : "dragonride", c.calm ? 0 : Math.floor(c.t / 150) % Math.max(1, (PalItems.RIDES[c.big ? "gemdragon" : "dragonride"] || {}).frames || 1));
 
-  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime"};
+  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime", o: "whoosh"};
   const MOVE = {a: "cheer", v: "cheer", l: "dance", u: "dance", d: "dance", g: "cheer", j: "cheer", m: "cheer"};     // what the pal does as it starts
   /** Draws `pal` (a function that paints it at its spot) with a trick on it. */
   function draw(g, key, c, pal) {

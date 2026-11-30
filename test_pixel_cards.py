@@ -24,9 +24,9 @@ def error(code):
 
 class TheChapter(unittest.TestCase):
     def test_it_comes_after_give_it_back(self):
-        self.assertEqual(pixel.CHAPTERS[19], {"key": "f", "name": "Fact Cards", "icon": "🗂️"})
-        self.assertEqual(pixel.LEVEL_ORDER[48:51], ["f1", "f2", "f3"])
-        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[48:51]}, {19})
+        self.assertEqual(pixel.CHAPTERS[20], {"key": "f", "name": "Fact Cards", "icon": "🗂️"})     # after 🔀 And, Or, Not
+        self.assertEqual(pixel.LEVEL_ORDER[51:54], ["f1", "f2", "f3"])
+        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[51:54]}, {20})
 
     def test_each_reference_earns_all_three_stars(self):
         for key in ("f1", "f2", "f3"):
@@ -235,7 +235,7 @@ class CountItUp(unittest.TestCase):
         self.assertEqual(pixel.CHAPTERS[-1], {"key": "y", "name": "Count It Up", "icon": "🧮"})
         self.assertEqual(pixel.LEVEL_ORDER[-3:], ["y1", "y2", "y3"])
         self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[-3:]}, {len(pixel.CHAPTERS) - 1})
-        self.assertEqual(len(pixel.LEVELS), 54)
+        self.assertEqual(len(pixel.LEVELS), 57)
         self.assertEqual(pixel_magic.SPELLS["y"]["title"], "Data Wizard")
         for key in ("abacushat", "scorehat", "numberspark"):
             self.assertIn(key, pixel.BOX_GIFTS)
@@ -280,8 +280,8 @@ class CardsOverHttp(unittest.TestCase):
                 out = self.post("/pixel/run", {"id": me, "level": key, "code": pixel.LEVEL_BY_KEY[key]["reference"]})
                 self.assertEqual(out["stars"], [True, True, True], out.get("reply"))
         state = self.get(f"/pixel/state?id={me}")
-        self.assertEqual(state["chapters"][19]["name"], "Fact Cards")
-        self.assertEqual(len(state["chapters"][19]["levels"]), 3)
+        self.assertEqual(state["chapters"][20]["name"], "Fact Cards")
+        self.assertEqual(len(state["chapters"][20]["levels"]), 3)
 
 
 if __name__ == "__main__":

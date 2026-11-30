@@ -103,12 +103,14 @@ def setup_state(base, tag, report):
     post(base, "/pixel/teacher", {"key": server.ADMIN_KEY, "action": "room", "on": True})
     fails = []
     for name in names[:2]:
-        for key in pixel.LEVEL_ORDER:
+        # The first 48 missions, as before the chapters added on Nov 30: all of them now gives the class
+        # enough stars that the next 🎉 class party lands right on the "saved up" banner check below.
+        for key in pixel.LEVEL_ORDER[:48]:
             out = post(base, "/pixel/run", {"id": ids[name], "level": key,
                                             "code": pixel.LEVEL_BY_KEY[key]["reference"]})
             if out.get("error") or not (out.get("stars") or [False])[0]:
                 fails.append((name, key, out.get("error"), out.get("stars")))
-    report.check("setup: the two rich students finish every mission", not fails, fails[:2])
+    report.check("setup: the two rich students finish 48 missions", not fails, fails[:2])
     cy = ids[names[2]]
     out = post(base, "/pixel/run", {"id": cy, "level": "m1", "code": pixel.LEVEL_BY_KEY["m1"]["reference"]})
     report.check("setup: Cy can finish My Move for coins", not out.get("error"), out.get("error"))

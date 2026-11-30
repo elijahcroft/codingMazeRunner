@@ -28,6 +28,7 @@ SPELLS = {
     "u": {"icon": "🪩", "name": "Dance floor", "say": "Everyone near you dances!", "ms": 8000, "title": "Music Star"},
     "p": {"icon": "🔤", "name": "Letter storm", "say": "Letters fly round you!", "ms": 8000, "title": "Word Wizard"},
     "g": {"icon": "🐉", "name": "Dragon", "say": "A dragon flies over!", "ms": 7000, "title": "Code Legend"},
+    "o": {"icon": "⚡", "name": "Lightning", "say": "Lightning flashes all round you!", "ms": 6000, "title": "Logic Boss"},
     "f": {"icon": "🃏", "name": "Card trick", "say": "Cards fly out and spin round you!", "ms": 7000, "title": "Fact Finder"},
     "y": {"icon": "⛲", "name": "Number fountain", "say": "Numbers spray up all round you!", "ms": 7000, "title": "Data Wizard"},
 }
