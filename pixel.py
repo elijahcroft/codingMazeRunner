@@ -2490,7 +2490,7 @@ LEVELS = [
                 else f"Your pal felt {_feels(r)[:2]}. Feel the card's mood, change it to silly, then feel it again."),
                ("You change the fact with card[\"mood\"] = ...", lambda r: r.card_sets >= 1,
                 'Change one fact on its own line:  card["mood"] = "silly"'),
-               ("Both feels read card[\"mood\"]", lambda r: r.read_in["feel"] >= 2,
+               ("Both feel( ) lines read card[\"mood\"]", lambda r: r.read_in["feel"] >= 2,
                 'Put  card["mood"]  inside both feel( ) lines.')],
      "hints": ['Change a fact like this:  card["mood"] = "silly"  . Then  feel(card["mood"])  again.',
                'card = {"mood": "happy"}\nfeel(card["mood"])\ncard["mood"] = "silly"\nfeel(card["mood"])'],
