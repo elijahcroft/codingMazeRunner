@@ -283,6 +283,7 @@
   /* While the replay plays: the line the rover is on, in words. */
   .caption { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 12px; background: rgba(18,13,34,.9); color: var(--bone); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .caption code { font: 600 15px var(--mono); color: var(--mint); margin: 0 4px; }
+  .caption .loop-count { color: var(--gold); margin-right: 10px; }
   .where { position: absolute; left: 12px; bottom: 12px; font: 12px var(--mono); color: var(--haze); background: rgba(18,13,34,.6); padding: 3px 8px; border-radius: 6px; pointer-events: none; }
   .banner { position: absolute; left: 16px; right: 16px; bottom: 16px; width: fit-content; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 12px 10px 18px; border-radius: 14px; background: rgba(27,21,52,.92); backdrop-filter: blur(6px); box-shadow: 0 10px 40px rgba(0,0,0,.4), inset 0 0 0 1px var(--edge); }
   .banner p { flex: 1 1 280px; margin: 0; font-weight: 650; font-size: 16.5px; max-width: 62ch; white-space: pre-wrap; }
@@ -1394,7 +1395,7 @@ let scene = null;     // what the canvas shows: map, zone, frames, events
 let pos = 0, playing = false, lastTs = 0, fps = 8, heard = 0;
 let errorLine = 0, errorCount = 0;
 
-const ZONE_ICONS = {paint: "🎨", zoo: "🦋", studio: "🖌", murals: "🔍", practice: "🛝", garden: "🌻", rink: "⛸", pads: "🔮", bounce: "🐸", lookout: "👀", forks: "🔀", tricks: "🎓", numbers: "🔢", lane: "🧠", radio: "📡", breezy: "🍃", kite: "🪁", landing: "🪂", ice: "🧊", wind: "💨", crumble: "🪨", solar: "☀️", portals: "🌀", signal: "🧭", hops: "🦘", belts: "🛤", drill: "⛏", gates: "🔑", relay: "🚩", push: "🪨", laser: "🔦", cargo: "📦", tour: "🗺", uncharted: "🪐", street: "🎃", hollow: "👻", woods: "🧙", yard: "🏗", workshop: "🛠"};
+const ZONE_ICONS = {paint: "🎨", zoo: "🦋", studio: "🖌", murals: "🔍", practice: "🛝", garden: "🌻", rink: "⛸", pads: "🔮", bounce: "🐸", lookout: "👀", forks: "🔀", tricks: "🎓", numbers: "🔢", lane: "🧠", loopy: "🔁", looky: "🔭", nesty: "🪆", iffy: "🤔", tricky: "🎩", namey: "🏷", argy: "🎁", comp: "⚖️", elfy: "❓", eye: "👁", radio: "📡", breezy: "🍃", kite: "🪁", landing: "🪂", ice: "🧊", wind: "💨", crumble: "🪨", solar: "☀️", portals: "🌀", signal: "🧭", hops: "🦘", belts: "🛤", drill: "⛏", gates: "🔑", relay: "🚩", push: "🪨", laser: "🔦", cargo: "📦", tour: "🗺", uncharted: "🪐", street: "🎃", hollow: "👻", woods: "🧙", yard: "🏗", workshop: "🛠"};
 // Each sensor arrives with a zone (matches planet.SENSOR_ZONE).
 const SENSOR_ZONE = {look: 0, at_beacon: 0, x: 1, y: 1, report: 1, tick: 2, samples_left: 3,
   battery: 4, in_sun: 4, beacon_x: 6, beacon_y: 6, jump: 7, drill: 9, drills_left: 9,
@@ -2096,7 +2097,9 @@ function setPos(p) {
   $("scrub").style.setProperty("--done", last() ? (pos / last() * 100) + "%" : "0%");
   if (scene) $("clock").textContent = `${scene.frames[Math.floor(pos)].t} / ${scene.frames[last()].t}`;
   // The frame the rover is on its way to: its line is the one that's running.
-  followRun(scene && scene.run && !scout ? scene.frames[Math.ceil(pos)].ln : 0);
+  const frame = scene && scene.run && !scout ? scene.frames[Math.ceil(pos)] : null;
+  runLoop = frame && frame.lp || null;
+  followRun(frame ? frame.ln : 0);
 }
 function setPlaying(on) {
   playing = on && scene && last() > 0;
@@ -2345,7 +2348,7 @@ function finished() {
   const misses = site.misses || 0;
   // A younger class that has left the practice parks gets them back after one
   // miss too, while 📋 Use as code is still there to turn the drive into code.
-  const driveFirst = easyClass() && (!zoneOf(site.key).practice || site.typed) && site.solved == null && !typesOwn("closing");
+  const driveFirst = easyClass() && (!zoneOf(site.key).practice || site.typed) && !zoneOf(site.key).lesson && site.solved == null && !typesOwn("closing");
   if (!["goal", "error"].includes(run.end) && (misses >= 3 || kidsMode() || driveFirst)) {
     const zone = zoneOf(site.key);
     // (Not on a twin level: a drive by hand counts squares, the one thing that can't win both maps.)
@@ -2462,9 +2465,11 @@ async function celebrate(r, run) {
   const taught = site.taught && run.reached && !/range\(_\)/.test(scene.code) ? site.taught : null;
   site.taught = null;
   const here = site.key !== "7" && $("code").value === scene.code ? scene.code : "";
-  const rep = findRepeat(here), twin = !rep && !kidsMode() ? findTwin(here) : null;
+  // 📖 A lesson's win is about the lesson: no shortcut on offer.
+  const lesson = zoneOf(site.key).lesson;
+  const rep = !lesson && findRepeat(here), twin = !rep && !lesson && !kidsMode() ? findTwin(here) : null;
   // (Not on the win that shows off a shortcut: one new thing at a time.)
-  const count = !rep && !twin && !taught && run.mission === "beacon" && run.reached ? findCount(here) : null;
+  const count = !rep && !twin && !lesson && !taught && run.mission === "beacon" && run.reached ? findCount(here) : null;
   const shrank = taught && taught.from - codeSize(scene.code);
   $("celeSub").textContent = site.key === "7" ? unchartedSummary()
     : taught ? `🪄 ${shrank > 0 ? `${taught.from} lines became ${codeSize(scene.code)}. ` : ""}${taught.word ? `${roverName("Your rover")} knows ${taught.word}()!` : taught.look ? `${roverName("Your rover")} stopped by itself!` : "Same trip!"}` : run.mission === "report" ? (scene.spooky ? "🧙 The witch agrees" : "📡 Report confirmed")
@@ -2918,13 +2923,15 @@ function nextSite() {
   const order = allSites(), i = order.findIndex(s => s.key === site.key);
   // Memory Lane is for a level in the middle of a zone: in before it, out to it.
   const lane = order[i] && order[i].zone.at && order[i + 1] && order[i + 1].zone !== order[i].zone;
-  if (lane) return order[i].zone.at;
+  if (lane) return viaLane(order[i].zone.at, order[i].zone);
   const next = order.slice(i + 1).find(s => !s.zone.at || s.zone === order[i].zone);
   return next && next.open ? viaLane(next.key) : null;
 }
-// The way to a level that has a Memory Lane: its first level not done yet.
-function viaLane(key) {
-  const lane = state.zones.find(z => z.at === key), left = lane && lane.sites.find(s => s.open && s.solved == null);
+// The way to a level that has a Memory Lane or 📖 lessons: their first level
+// not done yet. Leaving one (`from`), only the ones after it count.
+function viaLane(key, from) {
+  const lanes = state.zones.filter(z => z.at === key);
+  const left = lanes.slice(from ? lanes.indexOf(from) + 1 : 0).flatMap(z => z.sites).find(s => s.open && s.solved == null);
   return left ? left.key : key;
 }
 // After a win: the level after this one. On a level a classmate made, it's
@@ -3013,7 +3020,8 @@ function playNext() {
   return next && viaLane(next.key);
 }
 const levelsShown = new Set();   // the class levels the Levels screen has opened on
-const NEW_ZONES = ["tricks", "numbers", "paint", "zoo", "studio", "murals", "lane", "radio", "breezy", "kite"];   // say NEW until a student has tried them
+const NEW_ZONES = ["tricks", "numbers", "paint", "zoo", "studio", "murals", "lane", "radio", "breezy", "kite",
+                   "loopy", "looky", "nesty", "iffy", "tricky", "namey", "argy", "comp", "elfy", "eye"];   // say NEW until a student has tried them
 function openLevels() {
   if (!state) return;
   note("levels");
@@ -3025,7 +3033,7 @@ function openLevels() {
   $("levelsPlay").dataset.key = next || "";
   $("levelsPlay").textContent = next && next !== here ? `▶ Play next: ${siteLabel(next)} ${nextSite.name}` : "▶ Keep playing";
   $("levelsMake").hidden = !state.maker;
-  const groupOf = z => z.workshop ? "🛠 Made by your class" : z.voyage ? "🚀 Star Voyage: new levels for everyone!" : z.halloween ? "🎃 Halloween night" : z.practice && !z.school ? "🛝 Practice parks" : "🪐 The planet";
+  const groupOf = z => z.workshop ? "🛠 Made by your class" : z.voyage ? "🚀 Star Voyage: new levels for everyone!" : z.halloween ? "🎃 Halloween night" : (z.practice && !z.school) || z.park ? "🛝 Practice parks" : "🪐 The planet";
   const doneIn = z => z.sites.filter(s => s.solved != null || got(s)).length;
   let group = "";
   $("zoneList").innerHTML = voyageFirst(state.zones).map((z, zi, zones) => {
@@ -3036,7 +3044,7 @@ function openLevels() {
     const before = zones.slice(0, zi).reverse().find(b => !b.school);
     const head = name === group ? "" : `<h3 class="zone-group${z.voyage ? " voyage" : ""}">${name}</h3>`;
     group = name;
-    if (!open) return `${head}<section class="zone-card locked" data-zone="${esc(z.key)}"><div class="zone-top"><span class="zone-ico">${ZONE_ICONS[z.key] || "🪐"}</span><div><h3>🔒 ${esc(z.name)}</h3><p>${z.build ? `Big missions for your loops. The first one opens after ${esc(z.sites[0].after)}.` : before ? `Finish ${z.at ? "1B" : esc(before.name)} to open it.` : "Locked."}</p></div></div></section>`;
+    if (!open) return `${head}<section class="zone-card locked" data-zone="${esc(z.key)}"><div class="zone-top"><span class="zone-ico">${ZONE_ICONS[z.key] || "🪐"}</span><div><h3>🔒 ${esc(z.name)}</h3><p>${z.build ? `Big missions for your loops. The first one opens after ${esc(z.sites[0].after)}.` : z.lesson ? `Opens with ${siteLabel(z.at)}, the level it gets you ready for.` : before ? `Finish ${z.at ? "1B" : esc(before.name)} to open it.` : "Locked."}</p></div></div></section>`;
     // Only where you are and where you're going start unfolded.
     const freshN = z.workshop ? freshLevels().length : 0;
     const unfold = isHere || z.sites.some(s => s.key === next) || freshN > 0;
@@ -3233,6 +3241,8 @@ async function openSite(key) {
   const codeAt = view.brief.indexOf("\n\n");
   $("siteBrief").innerHTML = codeAt < 0 ? `<div class="words-box"><div class="words">${codeSpans(view.brief)}</div></div>`
     : `<div class="words-box"><div class="words">${codeSpans(view.brief.slice(0, codeAt))}</div></div><pre>${esc(view.brief.slice(codeAt + 2))}</pre>`;
+  // 📖 A lesson's code can always be put back, after a change that went wrong.
+  if (view.start_code) $("siteBrief").insertAdjacentHTML("beforeend", `<button class="quiet lesson-again" onclick="lessonCode()">↺ Put the lesson's code back</button>`);
   $("siteBrief").classList.remove("open");
   foldBrief();
   $("fileName").textContent = `site_${key}.py`;
@@ -3242,6 +3252,7 @@ async function openSite(key) {
   // Not where the rover is driven by hand first: that starts from an empty editor.
   let code = recall(codeKey(key)), carried = false;
   if (code == null && view.code) code = view.code;
+  if (code == null && view.start_code) code = view.start_code;   // 📖 a lesson: its code is ready to watch
   if (code == null) {
     const order = allSites().map(s => s.key), prev = order[order.indexOf(key) - 1];
     code = prev && !kidsMode() ? recall(codeKey(prev)) : null;
@@ -3302,6 +3313,11 @@ async function openSite(key) {
     : "Write your program here, one command a line.\nPress a command under this box to add it, then Transmit ▶.";
   renderSteps();
   startWarmup(view);
+}
+function lessonCode() {
+  if (!site || !site.start_code || busy) return;
+  $("code").value = site.start_code;
+  saveCode(); updateEditor(); $("code").focus();
 }
 // The site as it is before anything has run.
 function resetScene() {
@@ -4945,6 +4961,7 @@ function selectPlanet(i) {
 // they are, and lights up the line the replay is running.
 let errorText = "", errorLineText = null;   // the last run's error, said on its line
 let runLine = 0;                             // the line the replay is on
+let runLoop = null;                          // and the loop it's in: [line, time round, of how many]
 let problems = {};                           // line number -> a slip, in a few words
 function updateEditor() {
   renderSteps();
@@ -5009,8 +5026,9 @@ function syncPaint() { $("paint").scrollTop = $("code").scrollTop; $("paint").sc
 // The replay's frame came from this line: light it up while it plays.
 function followRun(ln) {
   if (!scene || scene.code !== $("code").value) ln = 0;   // edited since: the lines have moved
-  if ((ln || 0) === runLine) return;
-  runLine = ln || 0;
+  const loop = runLoop ? runLoop.join() : "";
+  if ((ln || 0) === runLine && loop === shownLoop) return;
+  runLine = ln || 0; shownLoop = loop;
   refreshEditor();
   showCaption();
   const t = $("code");
@@ -5020,10 +5038,13 @@ function followRun(ln) {
 }
 
 // Over the replay: the line the rover is on, and what it's doing, in words.
+// Inside a loop, first which time round it is: "🔁 time 2 of 5".
+let shownLoop = "";
 function showCaption() {
   const box = $("caption"), line = ($("code").value.split("\n")[runLine - 1] || "").trim();
   box.hidden = !runLine || !line || !$("banner").hidden;
-  if (!box.hidden) box.innerHTML = `Line ${runLine}:<code>${esc(line)}</code>${esc(lineInWords(line))}`;
+  const loop = runLine && runLoop ? `<b class="loop-count">🔁 time ${runLoop[1]}${runLoop[2] ? ` of ${runLoop[2]}` : ""}</b>` : "";
+  if (!box.hidden) box.innerHTML = `${loop}Line ${runLine}:<code>${esc(line)}</code>${esc(lineInWords(line))}`;
 }
 function lineInWords(line) {
   const drive = /^(north|south|east|west)\(\s*(\d*)\s*\)/.exec(line);
