@@ -2470,7 +2470,7 @@ $("roomCanvas").addEventListener("click", async e => {
   if (hit && !hit.me) {
     const out = await tap("five", {seat: hit.seat});
     if (out && out.badges && out.badges.length) showRewards({badges: out.badges});
-    else if (out && out.ok) showFriendCard(hit);
+    if (out && out.ok) showFriendCard(hit);          // 🗂️ their card, even when the high-five wins a trophy too
     return;
   }
   if (seat) {     // friends on the same bench sit side by side
