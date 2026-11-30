@@ -2965,6 +2965,8 @@ FREE_IDEAS = [
     ("Drum beat", 'def beat():\n    note("C")\n    note("C")\n    note("rest")\n    jump()\nsay("Boom boom!")\nfor i in range(3):\n    beat()\ncheer()'),
     ("Count the stars", 'def count_stars():\n    return 4\nsay("Let\'s count the stars!")\nsay(count_stars())\nfor i in range(count_stars()):\n    stars()'),
     ("Picnic with a friend", 'scene("park")\nfriend("bunny")\nfriend_say("I brought cake!")\nsay("Yum! Let\'s dance!")\nfor i in range(2):\n    friend_jump()\nfor n in ["C", "E", "G"]:\n    note(n)\nnote("C2", 2)\ncheer()'),
+    ("My pet's card", 'card = {"kind": "bunny", "trick": "hop"}\npet(card["kind"])\nsay("Meet my " + card["kind"] + "!")\nfor i in range(3):\n    pet_trick(card["trick"])\nhearts()'),
+    ("Class vote", 'votes = {"cake": 0, "pie": 0}\nfor v in ["pie", "cake", "pie", "pie"]:\n    votes[v] += 1\nsay("Pie wins!")\nfor i in range(votes["pie"]):\n    jump()\ncheer()'),
 ]
 
 
