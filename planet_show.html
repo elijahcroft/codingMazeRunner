@@ -59,7 +59,6 @@
   .label { display: inline-flex; align-items: center; gap: 9px; font: 800 clamp(12px, .85vw, 15px) var(--ui); letter-spacing: .16em; color: var(--mint); text-transform: uppercase; }
   .label i { width: 11px; height: 11px; border-radius: 50%; background: currentColor; animation: beat 1.3s infinite; }
   .label.still i { animation: none; }
-  .label.coding { color: var(--violet); }
   .label.done { color: var(--haze); }
   @keyframes beat { 0% { box-shadow: 0 0 0 0 currentColor; } 70%, 100% { box-shadow: 0 0 0 12px transparent; } }
   .who h2 { margin: 6px 0 0; font-size: clamp(40px, 4.6vw, 88px); font-weight: 900; letter-spacing: -.045em; line-height: .95; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -211,6 +210,31 @@
   .tents canvas { width: var(--tent, 30px); height: var(--tent, 30px); }
   .tents span { align-self: center; padding: 0 5px; color: var(--gold); font-size: 14px; font-weight: 800; }
 
+  /* ---- Between runs: the kids typing right now, their code as it grows ---- */
+  .typing { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gap); padding: var(--gap) calc(var(--gap) * 1.2); border-radius: 28px; background: linear-gradient(165deg, #2a2350, #181430); animation: fade .6s; }
+  .typing h2 { margin: 0; font-size: clamp(26px, 2.5vw, 46px); font-weight: 850; letter-spacing: -.03em; }
+  .typing h2 small { margin-left: 12px; color: var(--haze); font-size: .5em; font-weight: 600; letter-spacing: 0; }
+  .desks { min-height: 0; display: grid; gap: var(--gap); grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+  .desk { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 14px; border-radius: 20px; background: var(--dusk); box-shadow: inset 0 0 0 1px var(--edge); }
+  .desk.busy { box-shadow: inset 0 0 0 3px var(--violet); }
+  .desk.fresh { animation: flash 1.4s ease-out; }
+  .desk-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .desk-top canvas { width: 52px; height: 52px; flex: none; border-radius: 15px; background: radial-gradient(circle at 50% 40%, #463a80, #211b3e); }
+  .desk-top div { flex: 1; min-width: 0; }
+  .desk-top b { display: block; font-size: clamp(20px, 1.6vw, 30px); font-weight: 850; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .desk-top div span { display: block; color: var(--haze); font-size: clamp(14px, 1vw, 18px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .desk-top em { font-style: normal; color: var(--gold); font-family: var(--mono); margin-right: 6px; }
+  .desk-top .doing { flex: none; color: var(--haze); font-weight: 700; font-size: clamp(14px, 1.1vw, 20px); }
+  .desk.busy .doing { color: var(--violet); }
+  .desk-body { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34%; gap: 10px; }
+  .desk-body canvas { width: 100%; height: 100%; min-height: 0; border-radius: 12px; background: #0c0a19; }
+  .desk pre { margin: 0; min-height: 0; overflow: hidden; padding: 10px 12px; border-radius: 12px; background: #0c0a19; font: var(--desk-code, 20px)/1.45 var(--mono); color: var(--bone); white-space: pre; }
+  .desk pre span { display: block; }
+  .desk pre i { font-style: normal; }
+  .desk pre .kw { color: #ff9ad5; } .desk pre .fn { color: var(--mint); } .desk pre .str { color: #ffcf8a; } .desk pre .num { color: var(--violet); } .desk pre .com { color: var(--dim); }
+  .caret { display: inline-block; width: .55em; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: var(--mint); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
   /* ---- The spinner ---- */
   .spin { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; align-content: center; gap: 10px; text-align: center; background: rgba(12,9,26,.95); }
   .spin canvas { width: clamp(220px, 34vh, 420px); height: clamp(220px, 34vh, 420px); border-radius: 44px; background: radial-gradient(circle at 50% 40%, #4a3d86, #211b3e); box-shadow: inset 0 0 0 3px var(--edge); }
@@ -263,6 +287,7 @@
         <div class="code"><div class="code-head"><b id="file">rover.py</b><span id="lines"></span></div><pre id="code" class="empty">No code yet.</pre></div>
       </div>
       <div class="trek" id="trek" hidden><h2>🗺 The expedition <small id="trekNote"></small></h2><div class="road" id="road"></div></div>
+      <div class="typing" id="typing" hidden><h2>✎ Coding now <small id="typingNote"></small></h2><div class="desks" id="desks"></div></div>
     </section>
     <aside class="crew">
       <h3>The crew <small id="crewCount"></small></h3>
@@ -326,15 +351,18 @@ function showCode(code, key) {
 // Every run anyone transmits plays here, one after another. Between runs, it
 // keeps the last one up; before the first, it follows whoever is coding.
 const stage = replayStage($("screen"), $("map"));
-stage.queue = []; stage.lastN = null; stage.until = 0; stage.who = null;
+stage.queue = []; stage.lastN = null; stage.until = 0; stage.who = null; stage.again = null;
 stage.onFinish = run => {
-  if (run.live) return;
   const win = run.reached;
   $("stage").classList.add(win ? "win" : "miss");
-  $("stamp").innerHTML = win ? (run.cleared ? `🗺 ${esc(run.cleared)} cleared!` : "🎉 Mission complete!")
-    : `Not yet!<small>The rover ${esc(ENDS[run.end] || "stopped")} · try again!</small>`;
-  $("stamp").className = `stamp ${win ? "win" : "miss"}`;
-  requestAnimationFrame(() => $("stamp").classList.add("show"));
+  // Only a run just sent gets a stamp, and only for a moment: a win then plays once more.
+  if (!run.replay) {
+    $("stamp").innerHTML = win ? (run.cleared ? `🗺 ${esc(run.cleared)} cleared!` : `🎉 ${esc(run.name)} did it!`)
+      : `Not yet!<small>The rover ${esc(ENDS[run.end] || "stopped")} · try again!</small>`;
+    $("stamp").className = `stamp ${win ? "win" : "miss"}`;
+    requestAnimationFrame(() => $("stamp").classList.add("show"));
+    if (win) stage.again = run;
+  }
   if (win) {
     const notes = run.replay ? [] : [run.new_stars ? `+${run.new_stars} ★` : "", run.first_try ? "🎯 First try" : "",
                    run.record ? "🏆 Class record" : ""].filter(Boolean);
@@ -344,9 +372,8 @@ stage.onFinish = run => {
     $("screen").classList.remove("shake"); void $("screen").offsetWidth; $("screen").classList.add("shake");
   }
   setLabel("done", `${run.name}'s run`);
-  // A finished run stays up until another comes, and at least this long.
-  stage.until = performance.now() + (win ? 3000 : 2200);
-  if (!run.replay) idleFrom = performance.now();
+  // A finished run stays up this long, then the replay or the kids coding.
+  stage.until = performance.now() + (win ? 2600 : 2400);
 };
 function setLabel(kind, text) {
   $("label").className = `label ${kind}${kind === "done" ? " still" : ""}`;
@@ -365,6 +392,8 @@ function introduce(id, name, showoff, look, where) {
 function playRun(run) {
   stage.play(run);
   stage.until = Infinity;
+  if (!run.replay) stage.again = null;
+  $("typing").hidden = true;
   const s = students.find(x => x.id === run.id);
   introduce(run.id, run.name, s && s.showoff, run.look, `<b>${esc(tag(run.site))}</b>${esc(siteName(run.site, run.site_name))} · ${esc(run.zone)}`);
   setLabel("", run.replay ? "⏪ One more time" : "Now running");
@@ -373,19 +402,6 @@ function playRun(run) {
   $("result").innerHTML = "";
   $("tick").hidden = false;
   showCode(run.code, run.site);
-}
-// Before anyone has run: the student who typed last, live.
-function followCoder() {
-  // (Only someone here now: last lesson's code under "Coding now" looked live.)
-  const s = students.filter(x => x.here && x.typed && x.now.code.trim()).sort((a, b) => b.typed - a.typed)[0];
-  if (!s) return;
-  const n = s.now, pos = String(n.pos);
-  if (!stage.run || stage.run.id !== s.id || stage.run.pos !== pos || stage.run.site !== n.site)
-    stage.play({live: true, id: s.id, site: n.site, zone_key: n.zone, map: n.map, path: [[n.pos[0], n.pos[1], null]], look: s.look, pos});
-  introduce(s.id, s.name, s.showoff, s.look, `<b>${esc(tag(n.site))}</b>${esc(siteName(n.site, n.site_name))}`);
-  setLabel("coding", "Coding now");
-  $("tick").hidden = true;
-  showCode(n.code, n.site);
 }
 function takeRuns(runs) {
   runs = runs || [];
@@ -431,7 +447,7 @@ function startFarm(day) {
                            step: Math.max(90, Math.min(320, 6000 / Math.max(day.frames.length, 1))), until: Infinity});
   Object.assign(rover, {x: 1, y: 1, px: 1, py: 1, angle: 0});
   floaters = []; bubble = null;
-  $("farmYard").hidden = false; $("map").hidden = true; $("trek").hidden = true;
+  $("farmYard").hidden = false; $("map").hidden = true; $("trek").hidden = true; $("typing").hidden = true;
   const s = students.find(x => x.id === day.id);
   introduce(day.id, day.name, s && s.showoff, day.look, `<b>🌱</b>Rover Farm · day ${day.day}`);
   setLabel("", "🌱 Farming now");
@@ -447,7 +463,7 @@ function stopFarm() {
   farmShow.on = false; farmShow.day = null;
   $("farmYard").hidden = true; $("map").hidden = false;
   $("stamp").className = "stamp"; $("stamp").innerHTML = "";
-  idleFrom = performance.now() - IDLE_MS;   // straight back to the usual show
+  nextSlide = 0;   // straight back to the usual show
 }
 function farmLine(n) {
   [...$("code").children].forEach((el, i) => el.classList.toggle("now", i + 1 === n));
@@ -503,31 +519,74 @@ function drawFarm(now) {
   drawYard($("farmYard"), {w: d.w, h: d.h, field: farmShow.field, decor: d.decor, icons: d.icons, days: d.days, look: d.look}, now, true);
 }
 
-// A pause in the runs: the expedition map, then a good run from earlier, by turns.
-const IDLE_MS = 40000, SLIDE_MS = 15000;
-let idleFrom = performance.now(), nextSlide = 0, slideTurn = 0, latestRuns = [];
+// ---- Between runs: the kids typing right now ---------------------------------------------
+// Up to four who typed in the last minute and a half, each with their code as it
+// grows (the newest lines in view) and their rover on its map.
+const TYPING_S = 90, BUSY_S = 8;
+let lastDesks = "", deskCode = {};
+function typers() {
+  const t = Date.now() / 1000;
+  return students.filter(s => s.here && s.typed && t - s.typed < TYPING_S && s.now.code.trim())
+    .sort((a, b) => b.typed - a.typed).slice(0, 4).sort((a, b) => a.name.localeCompare(b.name));
+}
+function showTyping(list) {
+  const box = $("typing"), opened = box.hidden, t = Date.now() / 1000, busy = s => t - s.typed < BUSY_S;
+  box.hidden = false; $("trek").hidden = true;
+  const sig = JSON.stringify([innerWidth, innerHeight, list.map(s => [s.id, s.name, s.look, s.now, busy(s)])]);
+  if (sig === lastDesks && !opened) return;
+  lastDesks = sig;
+  $("typingNote").textContent = list.length > 1 ? `${list.length} rovers being programmed` : "";
+  const desks = $("desks");
+  desks.style.setProperty("--cols", list.length > 1 ? 2 : 1);
+  desks.style.setProperty("--desk-code", list.length > 2 ? "17px" : list.length > 1 ? "20px" : "26px");
+  desks.innerHTML = list.map(s => {
+    const code = s.now.code.replace(/\s+$/, ""), changed = deskCode[s.id] != null && deskCode[s.id] !== code;
+    const lines = code.split("\n").map((l, i, all) => `<span>${paint(l) || (i < all.length - 1 ? " " : "")}${i === all.length - 1 ? '<b class="caret"></b>' : ""}</span>`);
+    return `<div class="desk${busy(s) ? " busy" : ""}${changed && !REDUCED ? " fresh" : ""}">
+      <div class="desk-top"><canvas></canvas><div><b>${esc(s.name)}${s.showoff ? ` ${esc(s.showoff)}` : ""}</b><span><em>${esc(tag(s.now.site))}</em>${esc(siteName(s.now.site, s.now.site_name))}</span></div><span class="doing">${busy(s) ? "✎ typing…" : "🤔 thinking"}</span></div>
+      <div class="desk-body"><pre>${lines.join("")}</pre><canvas class="mini"></canvas></div>
+    </div>`;
+  }).join("");
+  desks.querySelectorAll(".desk").forEach((el, i) => {
+    const s = list[i], pre = el.querySelector("pre");
+    replayAvatar(el.querySelector(".desk-top canvas"), s.look, 52);
+    mini(el.querySelector("canvas.mini"), s);
+    pre.scrollTop = pre.scrollHeight;   // the newest lines, where they're typing
+    deskCode[s.id] = s.now.code.replace(/\s+$/, "");
+  });
+}
+
+// A pause in the runs: a win just sent plays once more, then the kids coding right
+// now; with nobody typing, the expedition map and good runs from earlier by turns.
+const SLIDE_MS = 12000;
+let nextSlide = 0, slideTurn = 0, latestRuns = [];
 function covered() { return !$("spot").hidden || !$("spin").hidden || !$("unlock").hidden || !$("room").hidden || !$("notice").hidden; }
-function attract(now) {
+function idle(now) {
   const run = stage.run;
-  if (stage.queue.length || now - idleFrom < IDLE_MS || now < nextSlide || (run && !run.live && !stage.done)) return;
+  if (stage.queue.length || (run && !stage.done) || now < stage.until) return;
+  $("stamp").classList.remove("show");
+  if (stage.again) { const again = stage.again; stage.again = null; playRun({...again, replay: true}); return; }
+  const list = typers();
+  if (list.length) { showTyping(list); nextSlide = 0; return; }
+  $("typing").hidden = true;
+  if (now < nextSlide) return;
   nextSlide = now + SLIDE_MS;
   const wins = latestRuns.filter(r => r.reached);
-  if (++slideTurn % 2 && students.some(s => s.here)) { $("trek").hidden = false; return; }
+  if (students.some(s => s.here) && (++slideTurn % 2 || !wins.length)) { $("trek").hidden = false; return; }
   $("trek").hidden = true;
   if (wins.length) playRun({...wins[Math.floor(Math.random() * wins.length)], replay: true});
-  else followCoder();
 }
 function frame(now) {
   const run = stage.run;
-  const free = !run || run.live || run.replay || !$("trek").hidden || (stage.done && now > stage.until);
+  const free = !run || run.replay || !$("trek").hidden || (stage.done && now > stage.until);
   const farmFree = !farmShow.on || now > farmShow.until;
   if (stage.queue.length && free && !covered()) { stopFarm(); $("trek").hidden = true; playRun(stage.queue.shift()); }
-  else if (farmShow.pending && free && farmFree && !covered() && $("room").hidden) startFarm(farmShow.pending);
-  else if (!covered() && !farmShow.on) attract(now);
+  else if (farmShow.pending && free && farmFree && !stage.again && !covered() && $("room").hidden) startFarm(farmShow.pending);
+  else if (!covered() && !farmShow.on) idle(now);
   if (farmShow.on) drawFarm(now);
   else if (stage.run) {
     stage.draw(now);
-    if (!stage.run.live) $("tick").textContent = stage.tick;
+    $("tick").textContent = stage.tick;
   }
   requestAnimationFrame(frame);
 }
@@ -840,7 +899,6 @@ async function refresh() {
   renderTrek(data);
   takeRuns(data.runs);
   takeFarmDays(data.farm_days, data.farm);
-  if ($("room").hidden && !stage.queue.length && !farmShow.on && (!stage.run || stage.run.live) && $("trek").hidden) followCoder();
 }
 refresh();
 setInterval(refresh, 1500);
