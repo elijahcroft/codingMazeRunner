@@ -226,6 +226,8 @@ const PalStage = (() => {
     boxhat: {rows: ["..p.....p..", ".ppp...ppp.", "..ppppppp..", "..rrrrrrr..", ".rrryyyrrr.", "..rrrrrrr.."], ink: {p: "#ff5fa2", r: "#e8294f", y: "#ffd93b"}},
     thinkcap: {rows: ["....y......", "...yk......", "..kkkkkkk..", ".kbbbbbbbk.", "kbbwbbbbbbk", "kkkkkkkkkkk", "....kkkk..."], ink: {y: "#ffd93b", k: "#1b1530", b: "#4a6cf0", w: "#ffffff"}},
     bulbhat: {rows: ["...yyyyy...", "..yyywyyy..", "..yyyyyyy..", "...yyyyy...", "....ggg....", "....kkk...."], ink: {y: "#ffe14a", w: "#ffffff", g: "#9aa3b5", k: "#1b1530"}},
+    detectivehat: {rows: ["...bbbbb...", "..bbbbbbb..", "..bbbbbbb..", "kkkkkkkkkkk", ".bbbbbbbbb.", "...........", ], ink: {b: "#8a6a4a", k: "#3a2a1a"}},
+    magnifier: {rows: ["..kkk.......", ".kwwwk......", "kwwbwwk.....", ".kwwwk......", "..kkkoo.....", ".....oo....."], ink: {k: "#1b1530", w: "#d6f4ff", b: "#ffffff", o: "#a06a3a"}},
     abacushat: {rows: ["kkkkkkkkkkk", "k.r..b..g.k", "kkkkkkkkkkk", "k..y..p..ok", "kkkkkkkkkkk", "kwwwwwwwwwk"], ink: {k: "#6a4a30", r: "#e8294f", b: "#7ab8ff", g: "#5bc84b", y: "#ffd93b", p: "#ff5fa2", o: "#ff9a3c", w: "#c98a4a"}},
     scorehat: {rows: ["kkkkkkkkkkk", "kgkgkkgggkk", "kgkgkkkgkkk", "kgggkkgggkk", "kkkkkkkkkkk", "..k.....k.."], ink: {k: "#1b1530", g: "#5bf08b"}},
     cardhat: {rows: ["..y.....y..", ".yyy...yyy.", "kkkkkkkkkkk", "kwwkwwkwwwk", "kwrkwbkwgwk", "kkkkkkkkkkk"], ink: {y: "#ffd93b", k: "#1b1530", w: "#ffffff", r: "#e8294f", b: "#7ab8ff", g: "#5bc84b"}},
@@ -271,6 +273,7 @@ const PalStage = (() => {
                        givespark: ["#ff9a3c", "#ffd93b", "#7ab8ff", "#ffffff"],
                        cardspark: ["#ffffff", "#e8294f", "#1b1530", "#ffd93b"],
                        zapspark: ["#ffe14a", "#ffffff", "#7ab8ff"],
+                       findspark: ["#ffd93b", "#ffffff", "#ff5fa2"],
                        numberspark: ["#5bf08b", "#7ab8ff", "#ffd93b", "#ff5fa2"],
                        glamspark: ["#ff5fa2", "#ffd93b", "#c5a3ff", "#ffffff"], pawspark: ["#8a5a3c", "#ffb3c8", "#ffffff", "#d9a066"],
                        bonespark: ["#ffffff", "#f3ead2", "#d9a066"]};

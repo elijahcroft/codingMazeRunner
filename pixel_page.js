@@ -103,6 +103,9 @@ const PYTHON = {
   noteq: ["!=", 'if mood != "sad":\n    ', "Means NOT the same. The opposite of ==."],
   card: ["card { }", 'card = {"kind": "puppy", "name": "Rex"}', 'Keeps facts, each with a name. card["name"] reads one fact.'],
   cardset: ['card["..."] =', 'card["mood"] = "silly"', "Changes one fact on a card, or adds a new one. The other facts stay."],
+  biggest: ["keep the biggest", "if s > best:\n    best = s", "In a loop: if this one is bigger than the best so far, it's the new best."],
+  filter: ["keep only some", "if s > 5:\n    big.append(s)", "In a loop: add only the ones you want to a new list that starts empty."],
+  flag: ["found = True", "found = True", "A True or False variable that remembers if something turned up in a loop."],
   cardloop: ["for key in card", "for key in card:\n    ", "Goes through a card. key is one fact's name each time round, and card[key] is its fact."],
 };
 const ALL_PYTHON = Object.keys(PYTHON);

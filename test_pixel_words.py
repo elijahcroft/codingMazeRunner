@@ -117,7 +117,7 @@ class WordsOverHttp(unittest.TestCase):
         state = self.get(f"/pixel/state?id={me}")
         chapter = next(ch for ch in state["chapters"] if ch["name"] == "Word Play")
         self.assertEqual(len(chapter["levels"]), 3)
-        self.assertEqual(state["max_stars"], 171)      # 57 missions since 🔀 And, Or, Not
+        self.assertEqual(state["max_stars"], 180)      # 60 missions since 🔍 Find It
 
 
 if __name__ == "__main__":

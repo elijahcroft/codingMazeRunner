@@ -573,7 +573,9 @@ def card_syntax(line, code_only):
     opens, shuts = code_only.count("{"), code_only.count("}")
     starts, ends = code_only.split("=", 1)[1].strip()[:1], code_only.rstrip()[-1:]
     if (starts, ends) in (("[", "}"), ("{", "]")):
-        return "A card starts with  {  and ends with  }  . Make both ends curly: hold Shift and press the [ or ] key"
+        if ":" in code_only.split("=", 1)[1]:          # facts with colons: they meant a card
+            return "A card starts with  {  and ends with  }  . Make both ends curly: hold Shift and press the [ or ] key"
+        return "A list starts with  [  and ends with  ]  . Make both ends square: the [ and ] keys are next to P"
     if opens > shuts:
         return "This card opens with  {  but never closes it. Add a  }  after the last fact: hold Shift and press the ] key"
     if shuts > opens:
@@ -715,6 +717,8 @@ def plain_syntax(code, e):
                 "Press Enter, then Tab, and add a command like  jump()")
     if re.match(r"(repeat|loop)\b", line) or (re.match(r"for\b", line) and " in " not in line):
         return "To repeat lines, write it like this:  for i in range(3):"
+    if re.match(r"[A-Za-z_]\w*\s*=\s*\(", code_only) and code_only.rstrip().endswith("]"):      # snacks = ("cake", "pie"]
+        return "A list starts with  [  and ends with  ]  . Make both ends square: the [ and ] keys are next to P"
     stray = re.search(r"([/\\?\]}>|])\s*$", line)
     if stray and line.count("(") > line.count(")"):       # say("Hi"/ : the key next to the bracket
         return (f"This line ends with  {stray[1]}  but it still needs a  )  to close the bracket. "
@@ -1436,6 +1440,24 @@ class Report:
                     pass
         self.loops_over = [n.iter.id for n in nodes if isinstance(n, ast.For) and isinstance(n.iter, ast.Name)]
         # 🗂️ Fact cards: { } cards, facts read with card["name"], set with card["name"] = ..., looked up with card[sky]
+        # 🔍 Find It: the loop patterns. In a for loop, an if that keeps the biggest (best = s), adds to a
+        # new list (big.append(s)) or remembers it found something (found = True); and what starts above the loop.
+        loop_ifs = [(f, i) for f in nodes if isinstance(f, ast.For) for i in ast.walk(f) if isinstance(i, ast.If)]
+        tested = lambda i: {m.id for m in ast.walk(i.test) if isinstance(m, ast.Name)}
+        self.keeps = {a.targets[0].id for f, i in loop_ifs for a in i.body if isinstance(a, ast.Assign)
+                      and isinstance(a.targets[0], ast.Name) and isinstance(a.value, ast.Name)
+                      and a.targets[0].id in tested(i) and isinstance(f.target, ast.Name) and a.value.id == f.target.id}
+        self.filters = {c.value.func.value.id for f, i in loop_ifs for c in i.body if isinstance(c, ast.Expr)
+                        and isinstance(c.value, ast.Call) and isinstance(c.value.func, ast.Attribute) and c.value.func.attr == "append"
+                        and isinstance(c.value.func.value, ast.Name)}
+        self.flags = {a.targets[0].id for f, i in loop_ifs for a in i.body if isinstance(a, ast.Assign)
+                      and isinstance(a.targets[0], ast.Name) and isinstance(a.value, ast.Constant) and a.value.value is True}
+        top = tree.body if tree else []
+        first_loop = next((n for n, s in enumerate(top) if isinstance(s, ast.For)), len(top))
+        self.starts = {s.targets[0].id: s.value for s in top[:first_loop] if isinstance(s, ast.Assign) and len(s.targets) == 1
+                       and isinstance(s.targets[0], ast.Name)}
+        self.starts_empty = {k for k, v in self.starts.items() if isinstance(v, ast.List) and not v.elts}
+        self.after_ifs = {n.id for s in top[first_loop + 1:] if isinstance(s, ast.If) for n in ast.walk(s.test) if isinstance(n, ast.Name)}
         self.ands = sum(1 for n in nodes if isinstance(n, ast.BoolOp) and isinstance(n.op, ast.And))
         self.ors = sum(1 for n in nodes if isinstance(n, ast.BoolOp) and isinstance(n.op, ast.Or))
         self.not_sames = sum(1 for n in nodes if isinstance(n, ast.Compare) for op in n.ops if isinstance(op, ast.NotEq))
@@ -1598,6 +1620,7 @@ CHAPTERS = [
     {"key": "o", "name": "And, Or, Not", "icon": "🔀"},
     {"key": "f", "name": "Fact Cards", "icon": "🗂️"},
     {"key": "y", "name": "Count It Up", "icon": "🧮"},
+    {"key": "z", "name": "Find It", "icon": "🔍"},
 ]
 
 # The teacher page's "Where the class is" strip has one tile per chapter, so
@@ -1608,7 +1631,7 @@ CHAPTER_SHORT = {
     "t": "Encore!", "l": "Count on Me", "v": "Name Tags", "w": "Smart Pal",
     "r": "Surprise!", "k": "Click Me!", "c": "Keep Going", "j": "My List",
     "s": "Keep Score", "n": "Loop in Loop", "u": "Music", "p": "Word Play",
-    "g": "Give Back", "o": "And Or Not", "f": "Fact Cards", "y": "Count It Up",
+    "g": "Give Back", "o": "And Or Not", "f": "Fact Cards", "y": "Count It Up", "z": "Find It",
 }
 
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
@@ -2675,6 +2698,76 @@ LEVELS = [
      "hints": ['In the loop, write  if scores[name] > 4:  and push  say(name)  and  cheer()  in under it.',
                'scores = {"Ana": 3, "Ben": 7, "Cy": 5}\nfor name in scores:\n    if scores[name] > 4:\n        say(name)\n        cheer()'],
      "reference": 'scores = {"Ana": 3, "Ben": 7, "Cy": 5}\nfor name in scores:\n    if scores[name] > 4:\n        say(name)\n        cheer()'},
+    # Find It: the loop patterns every program uses. Keep the biggest so far, keep only some in a new
+    # list, and remember that something turned up.
+    {"key": "z1", "chapter": 22, "name": "Biggest one", "adds": [], "python": ["for", "if", "biggest"],
+     "pip": "A loop can find the biggest score. Keep the best so far, and swap it when a bigger one comes along!",
+     "job": "Go through the scores 3, 9 and 4. Keep the biggest in best, then say best at the end.",
+     "coach": [
+               ('scores = [3, 9, 4]', "Three scores."),
+               ('best = 0', "The best so far. Start at 0."),
+               ('for s in scores:', "Look at each score."),
+               ('    if s > best:', "Bigger than the best so far?"),
+               ('        best = s', "Yes? Now it's the best."),
+               ('say(best)', "Not pushed in. Say the best at the end."),
+     ],
+     "goals": [("Your pal says 9, once", lambda r: len(_loop_numbers(r)) >= 3 and r.said == [str(max(_loop_numbers(r)))] and bool(r.keeps),
+                lambda r: "Keep the biggest in the loop:  if s > best:  then  best = s  ." if not r.keeps
+                else f"Your pal said {r.said[:4]}. Say best once, after the loop: not pushed in."),
+               ("best starts at 0, above the loop", lambda r: any(k in r.starts for k in r.keeps),
+                "Put  best = 0  on its own line, above the for line."),
+               ("The loop swaps in each bigger score", lambda r: bool(r.keeps) and r.fors >= 1,
+                "Inside the loop:  if s > best:  and pushed in under it,  best = s")],
+     "hints": ['Start with  best = 0  . In the loop, ask  if s > best:  and then  best = s  . Say best at the end.',
+               'scores = [3, 9, 4]\nbest = 0\nfor s in scores:\n    if s > best:\n        best = s\nsay(best)'],
+     "reference": 'scores = [3, 9, 4]\nbest = 0\nfor s in scores:\n    if s > best:\n        best = s\nsay(best)'},
+
+    {"key": "z2", "chapter": 22, "name": "Only the big ones", "adds": [], "python": ["append", "if", "filter"],
+     "pip": "A loop can make a new list with only the ones you want. Start it empty, then append the big ones!",
+     "job": "Go through 3, 9, 4 and 7. Put every score more than 5 in a new list called big, then say big.",
+     "coach": [
+               ('scores = [3, 9, 4, 7]', "Four scores."),
+               ('big = []', "An empty list for the big ones."),
+               ('for s in scores:', "Look at each score."),
+               ('    if s > 5:', "More than 5?"),
+               ('        big.append(s)', "Yes? Add it to big."),
+               ('say(big)', "Say the big ones at the end."),
+     ],
+     "goals": [("Your pal says [9, 7]", lambda r: r.said == [show_value([v for v in _loop_numbers(r) if v > 5])]
+                and len(_loop_numbers(r)) >= 4 and bool(r.filters),
+                lambda r: "Add each big one in the loop:  big.append(s)  under  if s > 5:" if not r.filters
+                else f"Your pal said {r.said[:3]}. Say big once, after the loop."),
+               ("big starts as an empty list, above the loop", lambda r: bool(r.filters & r.starts_empty),
+                "Put  big = []  on its own line, above the for line."),
+               ("The loop appends only the scores more than 5", lambda r: bool(r.filters) and r.ifs >= 1,
+                "Inside the loop:  if s > 5:  and pushed in under it,  big.append(s)")],
+     "hints": ['Start with  big = []  . In the loop, ask  if s > 5:  and then  big.append(s)  . Say big at the end.',
+               'scores = [3, 9, 4, 7]\nbig = []\nfor s in scores:\n    if s > 5:\n        big.append(s)\nsay(big)'],
+     "reference": 'scores = [3, 9, 4, 7]\nbig = []\nfor s in scores:\n    if s > 5:\n        big.append(s)\nsay(big)'},
+
+    {"key": "z3", "chapter": 22, "name": "Is it there?", "adds": [], "python": ["if", "flag"],
+     "pip": "A True or False variable can remember if something turned up. Then, after the loop, you can ask it!",
+     "job": "Look through dog, fish and cat for the cat. Remember it in found, then cheer after the loop if found.",
+     "coach": [
+               ('pets = ["dog", "fish", "cat"]', "Three pets."),
+               ('found = False', "Not found yet."),
+               ('for p in pets:', "Look at each pet."),
+               ('    if p == "cat":', "Is it the cat?"),
+               ('        found = True', "Yes! Found it."),
+               ('if found:', "After the loop: did we find it?"),
+               ('    cheer()', "Cheer!"),
+     ],
+     "goals": [("Your pal cheers once, after the loop", lambda r: r.n("cheer") == 1 and bool(r.flags & r.after_ifs),
+                lambda r: "Remember it with  found = True  in the loop, then  if found:  after it." if not r.flags
+                else f"Your pal cheered {r.n('cheer')} times. Cheer once, after the loop:  if found:  not pushed in."),
+               ("found starts as False, above the loop", lambda r: any(isinstance(r.starts.get(k), ast.Constant)
+                and r.starts[k].value is False for k in r.flags),
+                "Put  found = False  on its own line, above the for line."),
+               ("The loop sets found = True when it sees the cat", lambda r: bool(r.flags) and r.fors >= 1,
+                'Inside the loop:  if p == "cat":  and pushed in under it,  found = True')],
+     "hints": ['Start with  found = False  . In the loop,  if p == "cat":  then  found = True  . After the loop,  if found:  cheer.',
+               'pets = ["dog", "fish", "cat"]\nfound = False\nfor p in pets:\n    if p == "cat":\n        found = True\nif found:\n    cheer()'],
+     "reference": 'pets = ["dog", "fish", "cat"]\nfound = False\nfor p in pets:\n    if p == "cat":\n        found = True\nif found:\n    cheer()'},
 ]
 
 # "Your turn": after a mission, one change for the student to make with the guide off.
@@ -2809,6 +2902,15 @@ REMIXES = {
     "f3": ('Add a new sky: "snow" feels surprised. Put it on the card and in the list.',
            lambda r: "surprised" in _feels(r) and len(_feels(r)) >= 3 and r.biggest_card >= 3 and r.card_lookups >= 1,
            'Inside the { }, add  , "snow": "surprised"  . Inside the [ ], add  , "snow"  .'),
+    "z1": ("Add a 12 to the end of the scores. The loop finds it by itself.",
+           lambda r: r.said == ["12"] and bool(r.keeps),
+           "Inside the [ ], add  , 12  at the end."),
+    "z2": ("Add a 6 to the end of the scores. It's more than 5, so it goes in big too.",
+           lambda r: r.said == ["[9, 7, 6]"] and bool(r.filters),
+           "Inside the [ ], add  , 6  at the end."),
+    "z3": ('Also say "Found it!" the moment the cat turns up, inside the loop.',
+           lambda r: "Found it!" in r.said and r.n("cheer") == 1 and bool(r.flags),
+           'Under  found = True  , add  say("Found it!")  pushed in the same.'),
     "y1": ('Add a third fact, "name": "Tom". The loop says it too.',
            lambda r: r.said[:3] == ["kind is kitten", "trick is spin", "name is Tom"] and r.card_loops >= 1 and r.card_lookups >= 1,
            'Inside the { }, add  , "name": "Tom"  . You don\'t need to change the loop!'),
@@ -2876,6 +2978,9 @@ GUESSES = {
     "f1": ("What will your pal say?", ["Hi, name!", "Hi, Rex!", "Hi, puppy!"], 1),
     "f2": ("How will your pal feel the second time?", ["Happy", "Sad", "Silly"], 2),
     "f3": ("How will your pal feel second?", ["Sad", "Happy", "Silly"], 0),
+    "z1": ("What will your pal say?", ["4", "9", "3"], 1),
+    "z2": ("What will your pal say?", ["[3, 4]", "[9, 7]", "[9]"], 1),
+    "z3": ("How many times will your pal cheer?", ["0", "1", "3"], 1),
     "y1": ("What will your pal say first?", ["trick is spin", "kind is kitten", "kitten is kind"], 1),
     "y2": ("What number will your pal say first?", ["1", "3", "2"], 2),
     "y3": ("Whose name will your pal say first?", ["Ben", "Ana", "Cy"], 0),
@@ -3029,6 +3134,15 @@ FIXES = {
     "f3": ("Pip put quotes round sky, so the card looks for a fact called sky!", 'moods = {"sun": "happy", "rain": "sad"}\nfor sky in ["sun", "rain"]:\n    say(sky)\n    feel(moods["sky"])',
            lambda r: _feels(r)[:2] == ["happy", "sad"] and r.card_lookups >= 1,
            "Look at line 4. Take the quotes off sky, so it uses the loop's sky."),
+    "z1": ("Pip's pal says lots of numbers, not just the biggest!", 'scores = [3, 9, 4]\nbest = 0\nfor s in scores:\n    if s > best:\n        best = s\n    say(best)',
+           lambda r: r.said == ["9"] and bool(r.keeps),
+           "Look at line 6.  say(best)  is pushed in, so it runs every time round. Move it back out."),
+    "z2": ("Pip's list only ever has one score in it!", 'scores = [3, 9, 4, 7]\nbig = []\nfor s in scores:\n    if s > 5:\n        big = [s]\nsay(big)',
+           lambda r: r.said == ["[9, 7]"] and bool(r.filters),
+           "Look at line 5.  big = [s]  makes a new list each time. Use  big.append(s)  to add to it."),
+    "z3": ("Pip's loop never remembers the cat, so the show stops!", 'pets = ["dog", "fish", "cat"]\nfound = False\nfor p in pets:\n    if p == "cat":\n        found == True\nif found:\n    cheer()',
+           lambda r: r.n("cheer") == 1 and bool(r.flags & r.after_ifs),
+           "Look at line 5.  ==  asks a question. Use one  =  to keep True in found."),
     "y1": ("Pip put quotes round key, so the card looks for a fact called key!", 'card = {"kind": "kitten", "trick": "spin"}\nfor key in card:\n    say(key + " is " + card["key"])',
            lambda r: r.said[:2] == ["kind is kitten", "trick is spin"] and r.card_lookups >= 1,
            "Look at line 3. Take the quotes off key, so it uses the loop's key."),
@@ -3334,6 +3448,15 @@ def _says_each(r):
     return bool(items) and all(any(str(x) in s for s in r.said) for x in items)
 
 
+def _loop_numbers(r):
+    """🔍 The whole numbers in the list the loop goes through, like scores = [3, 9, 4]."""
+    for name in r.loops_over:
+        held = r.values.get(name)
+        if isinstance(held, list) and held and all(isinstance(v, int) and not isinstance(v, bool) for v in held):
+            return held
+    return []
+
+
 def _feels(r):
     return [args[0] for name, args in r.log if name == "feel" and args]
 
@@ -3460,6 +3583,8 @@ GIFTS = {
     "zapspark": {"name": "Zap sparkles", "slot": "sparkle"},
     "cardhat": {"name": "Card crown", "slot": "hat"}, "filehat": {"name": "Index box hat", "slot": "hat"},
     "cardspark": {"name": "Card sparkles", "slot": "sparkle"},
+    "detectivehat": {"name": "Detective hat", "slot": "hat"}, "magnifier": {"name": "Magnifying glass", "slot": "face"},
+    "findspark": {"name": "Found-it sparkles", "slot": "sparkle"},
     "abacushat": {"name": "Abacus hat", "slot": "hat"}, "scorehat": {"name": "Scoreboard hat", "slot": "hat"},
     "numberspark": {"name": "Number sparkles", "slot": "sparkle"},
     # 👗 Dress Up: three showy things from the new chapter's gift boxes.

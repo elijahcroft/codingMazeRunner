@@ -139,6 +139,8 @@ class CardTypos(unittest.TestCase):
         self.says('card = {"kind": "puppy"', "never closes it. Add a  }")
         self.says('card = "kind": "puppy"}', "no  {  at the start")
         self.says('card = ["kind": "puppy"}', "Make both ends curly")
+        self.says('scores = {3, 9, 4]', "Make both ends square")
+        self.says('scores = (3, 9, 4]', "Make both ends square")
 
     def test_reading_a_fact_with_curly_brackets(self):
         self.says('card = {"kind": "puppy"}\npet(card{"kind"])', 'square brackets on both sides, like  card["kind"]')
@@ -266,11 +268,10 @@ class MyCard(RoomBase):
 
 class CountItUp(unittest.TestCase):
     """🧮 The chapter after Fact Cards: loops through cards, counting, and an if on each fact."""
-    def test_it_comes_last(self):
-        self.assertEqual(pixel.CHAPTERS[-1], {"key": "y", "name": "Count It Up", "icon": "🧮"})
-        self.assertEqual(pixel.LEVEL_ORDER[-3:], ["y1", "y2", "y3"])
-        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[-3:]}, {len(pixel.CHAPTERS) - 1})
-        self.assertEqual(len(pixel.LEVELS), 57)
+    def test_it_comes_after_fact_cards(self):
+        self.assertEqual(pixel.CHAPTERS[21], {"key": "y", "name": "Count It Up", "icon": "🧮"})     # 🔍 Find It comes after it
+        self.assertEqual(pixel.LEVEL_ORDER[54:57], ["y1", "y2", "y3"])
+        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[54:57]}, {21})
         self.assertEqual(pixel_magic.SPELLS["y"]["title"], "Data Wizard")
         for key in ("abacushat", "scorehat", "numberspark"):
             self.assertIn(key, pixel.BOX_GIFTS)

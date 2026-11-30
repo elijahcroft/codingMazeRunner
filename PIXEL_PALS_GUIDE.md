@@ -4,10 +4,11 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
-## New: 🔀 And, Or, Not, 🗂️ Fact Cards and 🧮 Count It Up, three new chapters (Nov 30)
+## New: four chapters after Give It Back (Nov 30)
 
 The two furthest students had reached mission 38 of 48, so the top of the class would run out
-of missions in a lesson or two. Three chapters go after 📦 Give It Back (57 missions now).
+of missions in a lesson or two. Four chapters go after 📦 Give It Back (60 missions now):
+🔀 And, Or, Not, 🗂️ Fact Cards, 🧮 Count It Up and 🔍 Find It.
 
 🔀 **And, Or, Not** comes first. No mission had used `and`, `or` or `!=` before:
 
@@ -50,6 +51,19 @@ Then 🧮 **Count It Up** goes through a card with a loop:
 Finishing it wins ⛲ **Number fountain** magic and the title **Data Wizard**. The Fix its are the
 mistakes kids really make here: `card["key"]` in quotes, `= 1` where `+= 1` was meant, and
 saying the score instead of the name.
+
+Last, 🔍 **Find It** teaches the loop patterns real programs are made of:
+
+| Mission | What they write | What it teaches |
+|---|---|---|
+| Biggest one | `best = 0`, then in the loop `if s > best:` and `best = s` | Keeping the best so far |
+| Only the big ones | `big = []`, then in the loop `if s > 5:` and `big.append(s)` | Making a new list of only some |
+| Is it there? | `found = False`, `found = True` in the loop, then `if found:` after it | A True/False variable that remembers |
+
+The Fix its: `say(best)` pushed into the loop (it says every number), `big = [s]` instead of
+`big.append(s)` (only one ever stays), and `found == True` (a question, not a change). The
+answer comes from the student's own list, so adding a 12 to the scores still counts. Wins 🧲
+Magnet magic and the title Super Sleuth, and now the golden egg.
 
 **🗂️ My card (in the Hang out):** after Pet card, 🧢 Me has a small code box. A student codes
 `me = {"food": "pizza", "pet": "cat"}` and presses Save. Friends see the card when they high-five
@@ -360,7 +374,7 @@ it never pulls a student out of a mission halfway. The 🎉 Hang out tab is alwa
 
 ## The missions
 
-57 missions and 171 stars. The first star opens the next mission, and the other two are
+60 missions and 180 stars. The first star opens the next mission, and the other two are
 for going further.
 
 | Chapter | Missions | What it teaches |
@@ -386,6 +400,7 @@ for going further.
 | 🔀 And, Or, Not | In between, Either one, Not that one | `and`, `or` and `!=` in an `if` inside a loop |
 | 🗂️ Fact Cards | Pet card, Change the card, Weather card | Dictionaries: `card["name"]` reads a fact, `card["mood"] = ...` changes one, `moods[sky]` looks one up |
 | 🧮 Count It Up | Every fact, Count the votes, Big scores | `for key in card:`, counting with `votes[snack] += 1`, and an `if` on each fact |
+| 🔍 Find It | Biggest one, Only the big ones, Is it there? | Loop patterns: keep the biggest, keep only some, remember you found it |
 
 The last thirty-six come after My Move on purpose, so a student who has already made their
 move doesn't have it locked behind new missions. They start easy (one new command each)
@@ -445,7 +460,7 @@ says every letter, and ends with a cheer. The first letter L is said twice: once
 own, then again when the loop starts. The guide shows the `"` and `*` keys, and Help
 me says where to put `len()` and which line belongs inside the loop.
 
-**📦 Give It Back** comes before 🔀 And, Or, Not, 🗂️ Fact Cards and 🧮 Count It Up (see the top of this guide). A `def` can hand a value back with `return`.
+**📦 Give It Back** comes before 🔀 And, Or, Not, 🗂️ Fact Cards, 🧮 Count It Up and 🔍 Find It (see the top of this guide). A `def` can hand a value back with `return`.
 Double it puts `return n * 2` in `double(n)`, so `say(double(3))` says 6 and
 `say(double(5))` says 10. How many jumps? hands back `len(word)` and uses it inside
 `range(jumps_for("Pip"))`, so the pal jumps once for each letter. Pick a mood uses `if`

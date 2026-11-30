@@ -267,6 +267,9 @@ const PalMagic = (() => {
     y: {
       over: (g, c) => fountain(g, c),
     },
+    z: {
+      over: (g, c) => magnet(g, c),
+    },
     g: {
       under(g, c) { glow(g, c.x, c.base - 30, 60, c.big ? "#b98af0" : "#ff8f3f", env(c) * .6); },
       over(g, c) {
@@ -348,6 +351,19 @@ const PalMagic = (() => {
     }
     g.restore();
   }
+  // 🧲 stars zoom in from all round to the pal, each on its own loop, and pop as they land
+  function magnet(g, c) {
+    const n = c.big ? 26 : 16, life = c.calm ? 2600 : 1300, k = env2(c, 500);
+    g.save();
+    for (let i = 0; i < n; i++) {
+      const round = Math.floor((c.t + i * life / n) / life), u = (c.t + i * life / n) % life / life;
+      const a = rnd(i * 17 + round * 5 + c.seed) * Math.PI * 2, far = (c.big ? 150 : 110) * (.8 + rnd(i + round * 3) * .4);
+      const pull = u * u, x = c.x + Math.cos(a) * far * (1 - pull), y = c.base - 30 + Math.sin(a) * far * .45 * (1 - pull);
+      g.globalAlpha = k * Math.min(1, u * 6);
+      star(g, x, y, u > .9 ? 4 : 2, c.big ? RAIN[i % 6] : ["#ffd93b", "#ffffff", "#ff5fa2"][i % 3]);
+    }
+    g.restore();
+  }
   function fountain(g, c) {          // ⛲ digits shoot up out of the pal and fall back down, like a fountain
     const n = c.big ? 30 : 18, life = c.calm ? 2600 : 1400, k = env2(c, 500);      // always n in the air, each on its own loop
     g.save(); g.font = `900 ${c.big ? 16 : 14}px ui-rounded, Nunito, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
@@ -376,7 +392,7 @@ const PalMagic = (() => {
   }
   const dragon = c => PalItems.ride(c.big ? "gemdragon" : "dragonride", c.calm ? 0 : Math.floor(c.t / 150) % Math.max(1, (PalItems.RIDES[c.big ? "gemdragon" : "dragonride"] || {}).frames || 1));
 
-  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime", o: "whoosh"};
+  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime", o: "whoosh", z: "ding"};
   const MOVE = {a: "cheer", v: "cheer", l: "dance", u: "dance", d: "dance", g: "cheer", j: "cheer", m: "cheer"};     // what the pal does as it starts
   /** Draws `pal` (a function that paints it at its spot) with a trick on it. */
   function draw(g, key, c, pal) {

@@ -31,6 +31,7 @@ SPELLS = {
     "o": {"icon": "⚡", "name": "Lightning", "say": "Lightning flashes all round you!", "ms": 6000, "title": "Logic Boss"},
     "f": {"icon": "🃏", "name": "Card trick", "say": "Cards fly out and spin round you!", "ms": 7000, "title": "Fact Finder"},
     "y": {"icon": "⛲", "name": "Number fountain", "say": "Numbers spray up all round you!", "ms": 7000, "title": "Data Wizard"},
+    "z": {"icon": "🧲", "name": "Magnet", "say": "Stars zoom in to you from everywhere!", "ms": 6500, "title": "Super Sleuth"},
 }
 GAP = 5                    # seconds after one trick ends before the next
 SUPER_MORE = 1.4           # SUPER magic lasts this much longer
