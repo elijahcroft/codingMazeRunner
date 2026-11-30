@@ -10516,6 +10516,27 @@ def room_buy(p, key):
     return dict(out, grew=grew) if grew else out
 
 
+def pixel_ej_powers(p):
+    """👑 ej's teacher powers: every thing to wear, every piece of furniture, wall, floor and collar,
+    legend eggs, top ⭐ level and lots of coins. Only reachable from the server's own computer."""
+    entry = pixel_entry(p)
+    top = max(level for level, _ in pixel_items.LEVEL_ROAD)
+    while pixel.pal_level(entry["earned"])[0] < top:
+        entry["earned"] += 100
+    entry["spun"] = max(entry.get("spun", 0), top - 1)      # no pile of level-up wheels
+    entry["coins"] = max(entry["coins"], 99999)
+    owned = set(pixel_owned(entry))
+    entry["gifts"] += [k for k in pixel.GIFTS if k not in owned]
+    entry["stuff"] += [k for k, item in pixel.SHOP.items()
+                       if item["kind"] in ("furniture", "wall", "floor") and not item.get("needs") and k not in entry["stuff"]]
+    entry["collars"] += [k for k in pixel.PET_COLLARS if k not in entry["collars"]]
+    while len(entry["eggs"]) < pixel.EGG_MAX and len(entry["pets"]) + len(entry["eggs"]) < pixel.PET_MAX:
+        entry["eggs"].append({"egg": "legend", "warm": 0})
+    pixel_prizes(p)
+    save_state()
+    return {"ok": True}
+
+
 def legend_feed(p, name):
     """👑 The whole class hears when someone gets a Legendary thing: it's what makes it worth saving for."""
     pixel_feed_add(f"👑 {hang_name(p)} got the LEGENDARY {name}!")
@@ -15074,6 +15095,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path.startswith("/cake/"):
             self.cake_post(self.path, data)
+            return
+        if self.path == "/pixel/ej":       # 👑 only from this computer, never from a kid's
+            if self.client_address[0] not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+                self._send(403, {"error": "Only on the teacher's computer."})
+                return
+            with lock:
+                p = players.get(data.get("id"))
+                self._send(200, pixel_ej_powers(p) if p else {"error": "join"})
             return
         if self.path.startswith("/pixel/"):
             self._send(200, pixel_post(self.path, data))

@@ -2002,5 +2002,19 @@
 <script src="/pixel/power.js"></script>
 <script src="/pixel/prophunt.js"></script>
 <script src="/pixel/page.js"></script>
+<script>
+// 👑 ej powers: only on the teacher's own computer (the server checks too).
+if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+  const b = document.createElement("button");
+  b.textContent = "👑 ej powers";
+  b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:99;padding:6px 12px;border:3px solid #222;border-radius:99px;background:#ffd84a;font:inherit;font-weight:900;cursor:pointer";
+  b.onclick = async () => {
+    if (!me) return banner("Join first!", 2000);
+    const out = await post("/pixel/ej", {id: me});
+    if (out.ok) location.reload(); else banner(out.error || "Didn't work", 2500);
+  };
+  document.body.appendChild(b);
+}
+</script>
 </body>
 </html>
