@@ -199,6 +199,7 @@
   .tile:disabled { cursor: default; opacity: .5; box-shadow: inset 0 0 0 1px var(--edge); background: transparent; }
   .tile:disabled b { color: var(--dim); }
   .tile .tgift { position: absolute; top: 6px; right: 8px; font-size: 15px; }
+  .tile .ttwin { position: absolute; bottom: 5px; right: 7px; font-size: 14px; }
   .tile .tlock { font-size: 18px; }
   .tile .tlock small { display: block; font: 700 12px var(--ui); color: var(--haze); }
   @media (max-width: 700px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } .levels-button span { display: none; } .zone-bar { display: none; } .zone-prog b { min-width: 0; } }
@@ -237,6 +238,22 @@
   .cell i { display: block; height: 100%; background: var(--mint); transition: width .1s; }
   .gauge.low .cell i { background: var(--coral); }
   .gauge.low { color: var(--coral); }
+  .memory { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; flex-basis: 100%; padding: 7px 12px; border-radius: 10px; background: var(--dusk); color: var(--bone); font-size: 14px; }
+  .uplink-head:has(.memory:not([hidden])) { flex-wrap: wrap; }
+  .memory[hidden] { display: none; }
+  .memory span { margin-right: 4px; }
+  .memory i { width: 20px; height: 16px; border-radius: 4px; border: 2px solid var(--haze); }
+  .memory i.on { background: var(--mint); border-color: var(--mint); }
+  .memory i.extra { background: var(--coral); border-color: var(--coral); }
+  .memory b { margin-left: 4px; }
+  .memory.over { box-shadow: inset 0 0 0 2px var(--coral); }
+  .memory small { flex-basis: 100%; color: var(--haze); font-size: 13px; }
+  .gust-dots { display: inline-flex; align-items: center; gap: 4px; align-self: center; }
+  .gust-dots i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--haze); }
+  .gust-dots i.on { background: #cfe9ff; border-color: #cfe9ff; }
+  .gust-dots b { opacity: .45; font-size: 17px; line-height: 1; }
+  .gust-dots b.blow { opacity: 1; filter: drop-shadow(0 0 6px #cfe9ff); }
+  .gust-gauge.soon { color: var(--amber); box-shadow: inset 0 0 0 2px var(--amber); }
   .status { padding: 6px 12px; border-radius: 99px; font-weight: 700; font-size: 13px; background: rgba(18,13,34,.72); display: flex; align-items: center; gap: 7px; white-space: nowrap; }
   .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--haze); }
   .status:not([class*="s-"]) { display: none; }   /* "Ready" says nothing new */
@@ -258,6 +275,11 @@
   .planet-tab.ok { background: radial-gradient(circle at 35% 30%, #c9ffe6, #59c99a); }
   .planet-tab.no { background: radial-gradient(circle at 35% 30%, #ffc4bc, #c8574c); }
   .planet-tab.on { border-color: var(--bone); transform: scale(1.12); }
+  .banner-code { font: 600 15px var(--mono); color: var(--mint); margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: rgba(18,13,34,.6); white-space: pre; overflow-x: auto; }
+  .twin-say { align-self: center; font-size: 12px; color: var(--haze); background: rgba(18,13,34,.72); padding: 4px 8px; border-radius: 99px; }
+  .twin-tab { font: 600 13px var(--ui); padding: 5px 11px; border-radius: 99px; border: 2px solid transparent; background: rgba(44,37,80,.92); color: var(--bone); cursor: pointer; }
+  .twin-tab.ok { background: #2f6b55; } .twin-tab.no { background: #7a3530; }
+  .twin-tab.on { border-color: var(--bone); }
   /* While the replay plays: the line the rover is on, in words. */
   .caption { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 12px; background: rgba(18,13,34,.9); color: var(--bone); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .caption code { font: 600 15px var(--mono); color: var(--mint); margin: 0 4px; }
@@ -461,6 +483,8 @@
   .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; font-size: 14px; color: var(--dim); }
   .step { padding: 4px 12px; border: 0; border-radius: 99px; background: var(--dusk); color: var(--haze); font: inherit; }
   button.step { cursor: pointer; }
+  .ask { flex-basis: 100%; color: var(--bone); font-size: 15px; line-height: 1.4; }
+  .ask b { color: var(--mint); }
   .step.done { color: var(--mint); }
   .step.now { background: var(--violet); color: #1b1733; font-weight: 700; }
   .type-coach { margin: 10px 12px 0; padding: 10px 12px; border-radius: 12px; background: rgba(39,27,72,.9); box-shadow: inset 0 0 0 2px var(--violet); color: #e5dcff; font-size: 16px; line-height: 1.5; }
@@ -516,10 +540,10 @@
   .feed-head { position: sticky; top: -4px; background: var(--dusk); padding: 8px 6px 4px; color: var(--haze); font-size: 14px; }
 
   /* ---- Toasts: badges and unlocks ---------------------------------------------- */
-  .toasts { position: fixed; z-index: 40; right: 16px; bottom: 16px; display: grid; gap: 10px; width: min(330px, calc(100vw - 32px)); pointer-events: none; }
-  .toast { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 16px; background: rgba(44,37,80,.97); box-shadow: 0 16px 40px rgba(0,0,0,.45), inset 0 0 0 1px var(--edge); animation: slidein .45s cubic-bezier(.2,1.4,.4,1); pointer-events: none; }
+  .toasts { position: fixed; z-index: 40; right: 16px; bottom: 16px; display: grid; gap: 10px; width: min(440px, calc(100vw - 32px)); pointer-events: none; }
+  .toast { display: grid; grid-template-columns: 38px 1fr; gap: 8px; align-items: center; padding: 7px 12px 7px 8px; line-height: 1.3; border-radius: 16px; background: rgba(44,37,80,.97); box-shadow: 0 16px 40px rgba(0,0,0,.45), inset 0 0 0 1px var(--edge); animation: slidein .45s cubic-bezier(.2,1.4,.4,1); pointer-events: none; }
   .toast.out { animation: slideout .3s forwards; }
-  .toast .ico { font-size: 30px; text-align: center; }
+  .toast .ico { font-size: 26px; text-align: center; }
   .toast b { display: block; }
   .toast small { color: var(--haze); font-size: 13px; }
   /* Only the toasts that open something take a click: a toast must never
@@ -536,6 +560,8 @@
   .goal.today { border: 0; font-family: inherit; cursor: pointer; background: rgba(127,240,214,.14); color: #7ff0d6; }
   .goal.challenge { border: 0; font-family: inherit; background: var(--gold); color: #33280a; font-weight: 750; }
   button.goal.challenge { cursor: pointer; }
+  .learn-at { display: block; margin-top: 8px; padding: 6px 12px; font-size: 14px; }
+  .goal.challenge.done { background: rgba(255,211,107,.14); color: var(--gold); font-weight: 600; }
   .goal.today.all { background: rgba(255,211,107,.18); color: var(--gold); }
   .mission { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin-bottom: 6px; border-radius: 10px; background: var(--dusk); font-size: 14px; }
   .mission .ico { font-size: 20px; }
@@ -561,6 +587,10 @@
   .intro-card canvas { display: block; width: 100%; height: 170px; }
   .intro-body { padding: 18px 22px 22px; }
   .intro-body ol { margin: 0 0 18px; padding-left: 22px; display: grid; gap: 6px; font-size: 17px; }
+  .intro-body ol.intro-kid-steps { list-style: none; padding: 0; gap: 10px; font-size: 19px; }
+  .intro-kid-steps li { display: flex; gap: 12px; align-items: center; }
+  .intro-kid-steps .ik { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    font-size: 24px; background: rgba(255,255,255,.08); }
   .intro-body li::marker { color: var(--mint); font-weight: 800; }
   .intro-body code { font: 600 .9em var(--mono); color: var(--mint); }
   /* One height for every tab, so the card doesn't jump when the tab changes. */
@@ -825,9 +855,10 @@
        lines, so the map keeps its room. */
     .title-row { flex-wrap: nowrap; align-items: flex-start; }
     #siteBrief { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; font-size: 14.5px; line-height: 1.32; }
-    #siteBrief pre { flex: none; max-height: 66px; overflow: auto; padding: 4px 8px; font-size: 12.5px; line-height: 1.4; }
+    #siteBrief pre { flex: none; max-height: 79px; overflow: auto; padding: 4px 8px; font-size: 12.5px; line-height: 1.4; }
     #siteBrief:not(.open) .words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-    .steps { flex-wrap: nowrap; margin-top: 5px; white-space: nowrap; }
+    .steps:not(.asking) { flex-wrap: nowrap; white-space: nowrap; }
+    .steps { margin-top: 5px; }
   }
   .brief-more { position: absolute; right: 0; bottom: 0; border: 0; border-radius: 99px; padding: 1px 10px; background: var(--panel); color: var(--bone); font-size: 13px; box-shadow: -14px 0 10px var(--sky); white-space: nowrap; }
   #siteBrief.open .brief-more { position: static; margin-top: 4px; box-shadow: none; }
@@ -871,6 +902,14 @@
     .intro-card canvas { height: 110px; }
     .intro-body { padding: 12px 18px 14px; }
     .intro-body ol { gap: 4px; font-size: 16px; margin-bottom: 10px; }
+    .intro-body ol.intro-kid-steps { gap: 6px; font-size: 17px; }
+    .intro-kid-steps .ik { width: 36px; height: 36px; font-size: 20px; }
+  }
+  @media (max-height: 660px) {
+    .intro-card canvas { height: 84px; }
+    .intro-more { margin-bottom: 8px; }
+    .intro-body ol.intro-kid-steps { gap: 4px; font-size: 16px; }
+    .intro-kid-steps .ik { width: 30px; height: 30px; font-size: 18px; border-radius: 9px; }
   }
   .word-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 8px 0 14px; font-size: 14.5px; line-height: 1.4; }
   .word-list dt { color: var(--bone); font-weight: 700; }
@@ -1009,6 +1048,7 @@
         <div class="hud">
           <div class="gauges">
             <div class="gauge" title="Ticks so far: one for every command"><small>tick</small><span id="tick">0</span></div>
+            <div class="gauge gust-gauge" id="gustGauge" hidden title="The wind clock: the wind blows when the 💨 lights up"><small>wind</small><span class="gust-dots" id="gustDots"></span><span id="gustWords"></span></div>
             <div class="gauge" id="batteryGauge" hidden title="battery()"><small>battery</small><span class="cell"><i id="batteryBar"></i></span><span id="battery">100</span></div>
             <div class="gauge" id="sampleGauge" hidden title="samples_left()"><small id="sampleLabel">samples</small><span id="samples">0</span></div>
             <div class="gauge" id="crystalGauge" hidden title="Crystals collected"><small id="crystalLabel">💎</small><span id="crystals">0</span></div>
@@ -1064,7 +1104,7 @@
     </section>
 
     <section class="uplink">
-      <div class="uplink-head"><b id="fileName">rover.py</b><span id="lineCount"></span></div>
+      <div class="uplink-head"><b id="fileName">rover.py</b><span id="lineCount"></span><div class="memory" id="memory" hidden></div></div>
       <div class="editor"><div class="lines" id="lines">1</div><div class="code-wrap"><pre class="paint" id="paint" aria-hidden="true"></pre><textarea id="code" aria-label="Your rover program. Press Escape then Tab to leave it." spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div class="ac" id="ac" hidden></div><div class="sig" id="sig" hidden></div><button class="problem" id="problem" hidden title="Go to that line"></button><div class="sig hover" id="hover" hidden></div></div><div class="warmup" id="warmup" hidden></div></div>
       <div class="type-coach" id="typeCoach" hidden aria-live="polite"></div>
       <div class="kit" id="kit" aria-label="Commands and sensors: click one to see how to type it"></div>
@@ -1277,7 +1317,13 @@
     <canvas id="introScene" aria-hidden="true"></canvas>
     <div class="intro-body">
       <h2 id="introTitle" class="announce">How it works</h2>
-      <ol>
+      <ol id="introKidSteps" class="intro-kid-steps" hidden>
+        <li><span class="ik">🕹</span><span><b>Drive</b> the rover to the beacon with the arrow buttons.</span></li>
+        <li><span class="ik">📋</span><span>Press <b>Use as code</b>. Your drive turns into code.</span></li>
+        <li><span class="ik">✏️</span><span><b>Finish the code</b>: type the letters it shows you.</span></li>
+        <li><span class="ik">▶</span><span>Press <b>Transmit</b>. The rover does your code!</span></li>
+      </ol>
+      <ol id="introSteps">
         <li><b>Read your job.</b> It's at the top of the screen. Every level has one.</li>
         <li><b>Write code in the box on the right.</b> Code is a list of jobs for your rover, one job on each line.</li>
         <li><b>Press Transmit ▶.</b> That sends your code to the rover. Then watch the map: it does your lines from top to bottom.</li>
@@ -1348,7 +1394,7 @@ let scene = null;     // what the canvas shows: map, zone, frames, events
 let pos = 0, playing = false, lastTs = 0, fps = 8, heard = 0;
 let errorLine = 0, errorCount = 0;
 
-const ZONE_ICONS = {paint: "🎨", zoo: "🦋", studio: "🖌", murals: "🔍", practice: "🛝", garden: "🌻", rink: "⛸", pads: "🔮", bounce: "🐸", lookout: "👀", forks: "🔀", tricks: "🎓", numbers: "🔢", landing: "🪂", ice: "🧊", wind: "💨", crumble: "🪨", solar: "☀️", portals: "🌀", signal: "🧭", hops: "🦘", belts: "🛤", drill: "⛏", gates: "🔑", relay: "🚩", push: "🪨", laser: "🔦", cargo: "📦", tour: "🗺", uncharted: "🪐", street: "🎃", hollow: "👻", woods: "🧙", yard: "🏗", workshop: "🛠"};
+const ZONE_ICONS = {paint: "🎨", zoo: "🦋", studio: "🖌", murals: "🔍", practice: "🛝", garden: "🌻", rink: "⛸", pads: "🔮", bounce: "🐸", lookout: "👀", forks: "🔀", tricks: "🎓", numbers: "🔢", lane: "🧠", radio: "📡", breezy: "🍃", kite: "🪁", landing: "🪂", ice: "🧊", wind: "💨", crumble: "🪨", solar: "☀️", portals: "🌀", signal: "🧭", hops: "🦘", belts: "🛤", drill: "⛏", gates: "🔑", relay: "🚩", push: "🪨", laser: "🔦", cargo: "📦", tour: "🗺", uncharted: "🪐", street: "🎃", hollow: "👻", woods: "🧙", yard: "🏗", workshop: "🛠"};
 // Each sensor arrives with a zone (matches planet.SENSOR_ZONE).
 const SENSOR_ZONE = {look: 0, at_beacon: 0, x: 1, y: 1, report: 1, tick: 2, samples_left: 3,
   battery: 4, in_sun: 4, beacon_x: 6, beacon_y: 6, jump: 7, drill: 9, drills_left: 9,
@@ -1797,6 +1843,7 @@ function render(now = performance.now()) {
   drawConfetti(ctx, dt);
   // The heads-up display.
   $("tick").textContent = f.t;
+  renderGusts(f.t);
   if (f.b != null) {
     $("battery").textContent = f.b;
     $("batteryBar").style.width = f.b + "%";
@@ -1817,6 +1864,20 @@ function render(now = performance.now()) {
     $("crystals").textContent = `${scene.crystals.filter(([r, c]) => visited.has(r + "," + c)).length}/${scene.crystals.length}`;
   }
   setStatus(i);
+}
+// The wind clock: a dot for every tick, and the 💨 the wind blows on. Once
+// tick() has been taught, it also shows the % sum the code does.
+function renderGusts(t) {
+  const n = site && site.gusts, now = n ? `${site.key} ${n} ${t}` : "";
+  $("gustGauge").hidden = !n;
+  if (!n || $("gustGauge").dataset.now === now) return;
+  $("gustGauge").dataset.now = now;
+  const on = t % n, left = n - on;
+  $("gustDots").innerHTML = Array.from({length: n - 1}, (_, i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")
+    + `<b class="${left === 1 || t && !on ? "blow" : ""}">💨</b>`;
+  $("gustWords").textContent = (left === 1 ? "gust is next!" : t && !on ? "whoosh!" : `gust in ${left}`)
+    + (site.sensors.includes("tick") ? ` · tick() % ${n} is ${on}` : "");
+  $("gustGauge").classList.toggle("soon", left === 1);
 }
 // A map too big to show whole says which way the rest of it is.
 function moreMap(ctx, ox, oy, worldW, worldH, top, roomH, w, covered) {
@@ -1902,6 +1963,7 @@ function onStep(k) {
     if (!scene.bumped) { scene.bumped = true; say("Ow! Rock!"); }   // the rover didn't move, and that's why
   }
   else if (f.e === "gust") { SFX.play("gust"); burst(f.r, f.c, "wind", 5); }
+  else if (f.e === "wait" && site.gusts && f.t % site.gusts === 0) { SFX.play("gust"); burst(f.r, f.c, "wind", 5); say("Phew! Held on!"); }
   else if (f.e === "portal") { SFX.play("portal"); burst(p.r, p.c, "portal", 14); burst(f.r, f.c, "portal", 14); }
   else if (f.e === "jump") { SFX.play("jump"); burst(p.r, p.c, "dust", 6); burst(f.r, f.c, "dust", 6); }
   else if (f.e === "drill") { SFX.play("bump"); if (f.g) burst(f.g[0], f.g[1], "rock", 16); }
@@ -2147,7 +2209,7 @@ function ending(run) {
     spooked: ["lost", "Spooked!", `👻 BOO! The rover got spooked at tick ${t}. What was there?`],
     ticks: ["lost", "Out of time", `⏱ Out of time after ${plural(t, "tick")}. Is a loop going round forever?`],
     stopped: ["hold", "Stopped", SHORT[mission](t)],
-    error: ["lost", "Line to fix", "⚠️ A line needs fixing"],
+    error: ["lost", run.memory_full ? "Memory full" : "Line to fix", "⚠️ A line needs fixing"],
   }[run.end];
 }
 function setStatus(i) {
@@ -2224,16 +2286,26 @@ function showRun(run, map, crystals, startAt = 0) {
 }
 // Why the rover stopped at a line it couldn't do, and that nothing is broken.
 function errorNext() {
+  if (scene.run.memory_full) return "Nothing's broken. Make your code shorter until it fits the boxes 🧠, then press Transmit ▶";
   return `${last() > 0 ? "The rover did the lines above it, then stopped here." : "The rover got stuck on this line before it could move."} Nothing's broken. Fix the line, then press Transmit ▶`;
 }
+const NOT_A_MISTAKE = "That's not a mistake: the rover does every line you wrote, then waits for more.";
+let saidNotAMistake = 0;
 // The replay reached its end: celebrate, or say what went wrong.
 function finished() {
   $("caption").hidden = true;
   if (!scene || !scene.run) return;
   const run = scene.run;
   if (scout) return scoutFinished(run);
+  renderSteps();
   releaseCandy();
-  const anyReached = site.key === "7" ? runs.some(x => x.reached) : run.reached;
+  const twins = site.twin && runs && runs.length > 1 && runs.includes(run);
+  const anyReached = site.key === "7" ? runs.some(x => x.reached) : twins ? runs.every(x => x.reached) : run.reached;
+  if (twins && run.reached && !anyReached) {
+    // This map worked; the other didn't. No Next button: the level isn't done.
+    rewards = null;
+    return showBanner("", "✓ Your code works on this map. Not on the other one yet: press its 🗺 tab to watch what happened there.");
+  }
   if (rewards && anyReached) {
     // Time to see the dance the student earned, then the card (unless another
     // run started meanwhile).
@@ -2273,16 +2345,19 @@ function finished() {
   const misses = site.misses || 0;
   // A younger class that has left the practice parks gets them back after one
   // miss too, while 📋 Use as code is still there to turn the drive into code.
-  const driveFirst = easyClass() && !zoneOf(site.key).practice && site.solved == null && !typesOwn("closing");
+  const driveFirst = easyClass() && (!zoneOf(site.key).practice || site.typed) && site.solved == null && !typesOwn("closing");
   if (!["goal", "error"].includes(run.end) && (misses >= 3 || kidsMode() || driveFirst)) {
     const zone = zoneOf(site.key);
-    if (site.key !== "7") buttons.push(`<button class="quiet" onclick="toggleScout()">🕹 Try it by hand</button>`);
+    // (Not on a twin level: a drive by hand counts squares, the one thing that can't win both maps.)
+    if (site.key !== "7" && !site.twin) buttons.push(`<button class="quiet" onclick="toggleScout()">🕹 Try it by hand</button>`);
     if (misses >= 3 && zone.hints.length < zone.hint_count) buttons.push(`<button class="quiet" onclick="openPop($('radioPop'), $('radioButton'))">📻 Get a hint</button>`);
   }
   // Many misses in a row: the next site can open, so nobody stays stuck
   // in one place (and classmates who cleared it are named below).
   // Missed many times, and for a while: the rover offers to build the answer
   // with them, so the way out of a level that's too hard is a win.
+  if (site.twin && run.end !== "goal" && run.end !== "error" && (lookTarget(scene.code) || checkTarget(scene.code)))
+    buttons.unshift(`<button class="go trick" onclick="teachLookTwin()">🪄 Teach ${esc(roverName())} to ${lookTarget(scene.code) ? "look" : "check"}</button>`);
   if (site.can_together && run.end !== "goal" && !site.together) buttons.push(togetherButton());
   if (sitesRewards && sitesRewards.can_skip) buttons.push(`<button class="quiet" onclick="skipSite()">⏭ Skip for now</button>`);
   // A def that never ran is the likeliest reason a program stopped short.
@@ -2292,6 +2367,9 @@ function finished() {
   let text = unused ? unused.replace(/^tick \d+: /, "") : run.end === "error" ? `⚠️ ${run.error}` : coachTip(run);
   const plain = !text && run.explain;
   if (!text) text = plain ? run.explain.what : say;
+  // The reassurance is for the first times: building a route a line at a
+  // time, a kid read it on every run (six in two minutes on P43).
+  if (text.includes(NOT_A_MISTAKE) && ++saidNotAMistake > 2) text = text.replace(" " + NOT_A_MISTAKE, "");
   const looped = site.taught && Number((/range\((\d+)\)/.exec(scene.code.split("\n")[site.taught.at]) || [])[1]);
   if (looped && looped !== site.taught.times) text = `Your loop went round ${looped} ${looped === 1 ? "time" : "times"}, and you wrote it ${site.taught.times} times. ${text}`;
   if (site.key === "7" && runs) text = `${unchartedSummary()} Planet ${runs.indexOf(run) + 1}: ${text}`;
@@ -2328,14 +2406,17 @@ function coachTip(run) {
   if (short) site.toldShort = true;
   // A classmate's number: say so first, then the next step.
   const copied = run.explain && (run.explain.copied || run.explain.lead) ? `${run.explain.what} ` : "";
-  const text = copied + (short ? c.short : c.steps[Math.min(step, c.steps.length - 1)]);
+  const sent = run.sent != null && !copied ? `You sent ${run.sent}. ` : "";
+  const text = copied + sent + (short ? c.short : c.steps[Math.min(step, c.steps.length - 1)]);
   site.coached = {run, text, step: short ? step : step + 1};
   return text;
 }
 function showBanner(cls, text, actions = "", next = "") {
   $("caption").hidden = true;
   $("banner").className = "banner " + cls; $("bannerText").innerHTML = codeSpans(text);
-  if (next) $("bannerText").insertAdjacentHTML("beforeend", `<span class="next">👉 ${codeSpans(next)}</span>`);
+  // Code after a blank line is a block, kept as it's laid out (indents and all).
+  const at = next.indexOf("\n\n");
+  if (next) $("bannerText").insertAdjacentHTML("beforeend", `<span class="next">👉 ${at < 0 ? codeSpans(next) : `${codeSpans(next.slice(0, at))}<pre class="banner-code">${esc(next.slice(at + 2))}</pre>`}</span>`);
   // A note with nothing to press can be put away, to see the map under it.
   $("bannerActions").innerHTML = actions + (!cls && !actions ? `<button class="quiet" onclick="hideBanner()">OK</button>`
     : cls !== "win" && cls !== "scout" ? `<button class="quiet" onclick="hideBanner()">👀 See the map</button>` : "");
@@ -2386,7 +2467,8 @@ async function celebrate(r, run) {
   const count = !rep && !twin && !taught && run.mission === "beacon" && run.reached ? findCount(here) : null;
   const shrank = taught && taught.from - codeSize(scene.code);
   $("celeSub").textContent = site.key === "7" ? unchartedSummary()
-    : taught ? `🪄 ${shrank > 0 ? `${taught.from} lines became ${codeSize(scene.code)}. ` : ""}${taught.word ? `${roverName("Your rover")} knows ${taught.word}()!` : taught.look ? `${roverName("Your rover")} stopped by itself!` : "Same trip!"}` : run.mission === "report" ? (scene.spooky ? "🧙 The witch agrees" : "📡 Report confirmed") : ticks(run.ticks);
+    : taught ? `🪄 ${shrank > 0 ? `${taught.from} lines became ${codeSize(scene.code)}. ` : ""}${taught.word ? `${roverName("Your rover")} knows ${taught.word}()!` : taught.look ? `${roverName("Your rover")} stopped by itself!` : "Same trip!"}` : run.mission === "report" ? (scene.spooky ? "🧙 The witch agrees" : "📡 Report confirmed")
+    : site.twin ? `🗺 The same code won both maps! · ${ticks(run.ticks)}` : ticks(run.ticks);
   $("bigStars").innerHTML = r.stars.map((s, i) => `<div class="big-star${s ? " got" : r.best[i] ? " was" : ""}" title="${esc(goals[i] || "")}"><i>★</i><span>${esc([...(goals[i] || "★")][0])}</span></div>`).join("");
   const missing = goals.filter((g, i) => !r.best[i] && !rep && !twin && !count);
   // One thing to try next at a time: a trick on offer takes the tips' place.
@@ -2551,6 +2633,45 @@ function teachLook() {
   if (scene) say("I'll watch for it!");
   showBanner("", `🪄 No more counting: ${roverName()} keeps going until it's at the beacon. Press Transmit ▶`);
 }
+// On a 🗺 twin level of Look-Out Point, a counted drive can become the level's
+// while loop: each east(5) turns into "keep going east until the next square
+// is rock", with while and look left for the student to finish. Only where
+// the answer drives each way one way (P45 goes east by loop and by hand: no).
+function lookTarget(code) {
+  if (!site || !site.twin || !site.loops) return null;
+  const lines = code.split("\n").map(x => x.trim()).filter(Boolean);
+  const drive = /^(north|south|east|west)\((\d*)\)$/;
+  if (!lines.length || !lines.every(x => drive.test(x))) return null;
+  const out = [];
+  let changed = false;
+  for (const line of lines) {
+    const way = drive.exec(line)[1], loop = site.loops[way];
+    if (loop) { changed = true; if (out[out.length - 1] !== loop) out.push(loop); }
+    else out.push(line);
+  }
+  return changed ? out.join("\n") + "\n" : null;
+}
+// On an if level (P47, P48): code that only drives becomes the if and else.
+function checkTarget(code) {
+  if (!site || !site.twin || !site.check) return null;
+  const lines = code.split("\n").map(x => x.trim()).filter(Boolean);
+  return lines.length && lines.every(x => /^(north|south|east|west)\(\d*\)$/.test(x)) ? site.check : null;
+}
+function teachLookTwin() {
+  const target = lookTarget($("code").value) || checkTarget($("code").value);
+  if (!target) return $("code").focus();
+  note("shortcut_taken");
+  hideBanner();
+  const mask = target.replace(/\bwhile\b/g, "w____").replace(/\blook\(/g, "l___(")
+    .replace(/^if\b/gm, "i_").replace(/^else:/gm, "e___:");
+  site.handed = true; site.coached = {run: null, text: "", step: 0};
+  site.typing = {target, mask};
+  replaceText(0, $("code").value.length, mask);
+  if (scene) say("I'll look first!");
+  showBanner("", target.startsWith("if") ? `🪄 Now ${roverName()} looks first, then picks the way, on any map. Finish the words, then press Transmit ▶`
+    : `🪄 No more counting: ${roverName()} keeps going until the next square says stop, on any map. Finish the words, then press Transmit ▶`);
+  goToBlank();
+}
 const SHORTCUT_BLANK = /range\(_\)/;
 function goToShortcut() {
   const t = $("code"), m = SHORTCUT_BLANK.exec(t.value);
@@ -2692,7 +2813,20 @@ function toast(icon, title, text, garage, rarity) {
   const shown = [...$("toasts").children].filter(t => !t.classList.contains("out"));
   if (shown.length >= 3) { shown[0].classList.add("out"); setTimeout(() => shown[0].remove(), 350); }
   $("toasts").appendChild(el);
+  fitToasts();
   setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 350); }, 5200);
+}
+// The stack stays below the Transmit row: three toasts at once used to cover
+// Transmit, Scout and Hints on a class laptop. The oldest go first; the newest
+// always shows.
+function fitToasts() {
+  const row = $("runButton") && $("runButton").parentElement;
+  if (!row || !row.offsetParent) return;
+  const floor = row.getBoundingClientRect().bottom + 6;
+  let shown = [...$("toasts").children].filter(t => !t.classList.contains("out"));
+  while (shown.length > 1 && $("toasts").getBoundingClientRect().top < floor) {
+    shown[0].remove(); shown = shown.slice(1);
+  }
 }
 
 // ---- Joining ---------------------------------------------------------------------------
@@ -2751,6 +2885,7 @@ function useState(data) {
   renderFunctions();
   if (site) renderSiteNav();
   renderClassLevels();
+  if (me) twinNews();
 }
 
 // The rank beside the stars: its icon, a bar to the next one, and the words on hover.
@@ -2781,7 +2916,16 @@ function siteOpen(key) { return allSites().some(s => s.key === key && s.open); }
 function zoneOf(key) { return state.zones.find(z => z.sites.some(s => s.key === key)); }
 function nextSite() {
   const order = allSites(), i = order.findIndex(s => s.key === site.key);
-  return order[i + 1] && order[i + 1].open ? order[i + 1].key : null;
+  // Memory Lane is for a level in the middle of a zone: in before it, out to it.
+  const lane = order[i] && order[i].zone.at && order[i + 1] && order[i + 1].zone !== order[i].zone;
+  if (lane) return order[i].zone.at;
+  const next = order.slice(i + 1).find(s => !s.zone.at || s.zone === order[i].zone);
+  return next && next.open ? viaLane(next.key) : null;
+}
+// The way to a level that has a Memory Lane: its first level not done yet.
+function viaLane(key) {
+  const lane = state.zones.find(z => z.at === key), left = lane && lane.sites.find(s => s.open && s.solved == null);
+  return left ? left.key : key;
 }
 // After a win: the level after this one. On a level a classmate made, it's
 // another one of those they haven't beaten, or back to their own next level.
@@ -2801,7 +2945,7 @@ function renderClassLevels() {
   const fresh = freshLevels();
   $("levelsPip").hidden = !fresh.length; $("levelsPip").textContent = fresh.length;
   $("levelsButton").title = fresh.length ? `Every level. Your class made ${plural(fresh.length, "level")} you haven't beaten yet!` : "Every level: pick one to play";
-  if (!me || recall("planetIntroSeen") !== "1") return;
+  if (!me || recall("planetIntroSeen") !== "1" || !settledIn()) return;
   const seenKey = `planetLevelsSeen:${me}`, seen = listOf(seenKey) || [];
   const news = fresh.filter(s => !seen.includes(s.key));
   if (news.length) {
@@ -2865,10 +3009,11 @@ function renderSiteNav() {
 // The first open level without its first star: where to go next.
 function playNext() {
   const open = allSites().filter(s => s.open);
-  return (open.find(s => !s.solved && !(s.stars || []).some(Boolean)) || open[open.length - 1] || {}).key;
+  const next = open.find(s => !s.solved && !(s.stars || []).some(Boolean)) || open[open.length - 1];
+  return next && viaLane(next.key);
 }
 const levelsShown = new Set();   // the class levels the Levels screen has opened on
-const NEW_ZONES = ["tricks", "numbers", "paint", "zoo", "studio", "murals"];   // say NEW until a student has tried them
+const NEW_ZONES = ["tricks", "numbers", "paint", "zoo", "studio", "murals", "lane", "radio", "breezy", "kite"];   // say NEW until a student has tried them
 function openLevels() {
   if (!state) return;
   note("levels");
@@ -2880,17 +3025,18 @@ function openLevels() {
   $("levelsPlay").dataset.key = next || "";
   $("levelsPlay").textContent = next && next !== here ? `▶ Play next: ${siteLabel(next)} ${nextSite.name}` : "▶ Keep playing";
   $("levelsMake").hidden = !state.maker;
-  const groupOf = z => z.workshop ? "🛠 Made by your class" : z.voyage ? "🚀 Star Voyage: new levels for everyone!" : z.halloween ? "🎃 Halloween night" : z.practice ? "🛝 Practice parks" : "🪐 The planet";
+  const groupOf = z => z.workshop ? "🛠 Made by your class" : z.voyage ? "🚀 Star Voyage: new levels for everyone!" : z.halloween ? "🎃 Halloween night" : z.practice && !z.school ? "🛝 Practice parks" : "🪐 The planet";
   const doneIn = z => z.sites.filter(s => s.solved != null || got(s)).length;
   let group = "";
   $("zoneList").innerHTML = voyageFirst(state.zones).map((z, zi, zones) => {
     const open = z.sites.some(s => s.open), isHere = z.sites.some(s => s.key === here);
     const done = doneIn(z), name = groupOf(z);
     const stars = z.sites.reduce((n, s) => n + got(s), 0), max = z.sites.reduce((n, s) => n + s.stars.length, 0);
-    const before = zones[zi - 1];
+    // A school opens with the zone it's for, so neither waits for the school before it.
+    const before = zones.slice(0, zi).reverse().find(b => !b.school);
     const head = name === group ? "" : `<h3 class="zone-group${z.voyage ? " voyage" : ""}">${name}</h3>`;
     group = name;
-    if (!open) return `${head}<section class="zone-card locked" data-zone="${esc(z.key)}"><div class="zone-top"><span class="zone-ico">${ZONE_ICONS[z.key] || "🪐"}</span><div><h3>🔒 ${esc(z.name)}</h3><p>${z.build ? `Big missions for your loops. The first one opens after ${esc(z.sites[0].after)}.` : before ? `Finish ${esc(before.name)} to open it.` : "Locked."}</p></div></div></section>`;
+    if (!open) return `${head}<section class="zone-card locked" data-zone="${esc(z.key)}"><div class="zone-top"><span class="zone-ico">${ZONE_ICONS[z.key] || "🪐"}</span><div><h3>🔒 ${esc(z.name)}</h3><p>${z.build ? `Big missions for your loops. The first one opens after ${esc(z.sites[0].after)}.` : before ? `Finish ${z.at ? "1B" : esc(before.name)} to open it.` : "Locked."}</p></div></div></section>`;
     // Only where you are and where you're going start unfolded.
     const freshN = z.workshop ? freshLevels().length : 0;
     const unfold = isHere || z.sites.some(s => s.key === next) || freshN > 0;
@@ -2901,7 +3047,7 @@ function openLevels() {
         const n = got(s), cls = [s.key === here ? "now" : "", s.key === next ? "next" : "", n && n === s.stars.length ? "gold" : n || s.solved != null ? "done" : ""].join(" ");
         const label = `${siteLabel(s.key)} ${s.name}${s.open ? `, ${n} of ${plural(s.stars.length, "star")}` : ", locked"}`;
         return s.open
-          ? `<button class="tile ${cls}" data-key="${esc(s.key)}" aria-label="${esc(label)}"><b>${siteLabel(s.key)}</b><span class="tname">${esc(s.name)}</span>${levelLine(s)}<span class="tstars">${s.stars.map(x => x ? "<i>★</i>" : "★").join("")}</span>${s.gift ? '<span class="tgift" title="A mystery gift is hidden here">🎁</span>' : ""}</button>`
+          ? `<button class="tile ${cls}" data-key="${esc(s.key)}" aria-label="${esc(label)}"><b>${siteLabel(s.key)}</b><span class="tname">${esc(s.name)}</span>${levelLine(s)}<span class="tstars">${s.stars.map(x => x ? "<i>★</i>" : "★").join("")}</span>${s.gift ? '<span class="tgift" title="A mystery gift is hidden here">🎁</span>' : ""}${s.twin_todo ? '<span class="ttwin" title="It has a 🗺 twin map now. Can your code win both?">🗺</span>' : ""}</button>`
           : `<button class="tile" disabled aria-label="${esc(label)}"><b>${siteLabel(s.key)}</b><span class="tname">${esc(s.name)}</span><span class="tlock">🔒${s.after ? `<small>after ${esc(s.after)}</small>` : ""}</span></button>`;
       }).join("")}</div></section>`;
   }).join("");
@@ -2928,10 +3074,22 @@ function voyageNext() {
   const left = sites.find(s => s.solved == null);
   return left && left.key;
 }
+// A student who has only just joined hears about new levels once they've won
+// a few: in the first minutes, a toast about Paint Planet pulls them off P1.
+function settledIn() { return !!state && state.zones.flatMap(z => z.sites).filter(s => s.solved != null).length >= 3; }
+// Levels a student cleared by counting, before they had twin maps: said once.
+function twinNews() {
+  const todo = state.zones.flatMap(z => z.sites).filter(s => s.twin_todo);
+  if (!todo.length || !settledIn() || recall(`planetTwins:${me}`) === "1" || recall("planetIntroSeen") !== "1") return;
+  store(`planetTwins:${me}`, "1");
+  setTimeout(() => toast("🗺", "Twin maps on Look-Out Point and Fork Road!",
+    `Your code there has to win your map and a twin map now. ${plural(todo.length, "level")} to try again: press here.`,
+    () => openSite(todo[0].key)), 2600);
+}
 function renderVoyage() {
   const next = voyageNext();
   $("voyageButton").hidden = !next;
-  if (next && recall(`planetVoyage:${me}`) !== "1" && recall("planetIntroSeen") === "1") {
+  if (next && settledIn() && recall(`planetVoyage:${me}`) !== "1" && recall("planetIntroSeen") === "1") {
     // Don't drop this late announcement on top of a sheet the student has
     // already opened (the garage, the Paint Shop or the levels map): it waits
     // for the next time the page draws the voyage, and only counts once shown.
@@ -3040,7 +3198,7 @@ function routeEdges() {
 // A class with the practice parks: younger, and used to driving a level first.
 // Star Voyage's drive-first zones say practice too, but every class has them,
 // so they don't mean easy mode.
-function easyClass() { return !!state && state.zones.some(z => z.practice && !z.voyage); }
+function easyClass() { return !!state && state.zones.some(z => z.practice && !z.voyage && !z.school); }
 // Is the code from the level before worth trying on this one? Not if it uses a
 // word this level doesn't have: jump() after Jump Park stopped on its first
 // line. And for a younger class, only an idea carries over (a loop, an if, a
@@ -3050,6 +3208,7 @@ function worthCarrying(code, prev, view) {
   const here = new Set([...COMMANDS, ...view.sensors, "print", "range"]);
   const called = code.match(/\b[a-z_]+(?=\s*\()/g) || [];
   if (called.some(w => (w in SENSOR_ZONE || w === "knock" || w === "candy") && !here.has(w))) return false;
+  if (view.memory && codeSize(code) > view.memory) return false;
   if (!easyClass()) return true;
   return zoneOf(prev) === zoneOf(view.key) && /^\s*(for|while|if|def)\b/m.test(code);
 }
@@ -3103,6 +3262,8 @@ async function openSite(key) {
   renderSiteNav();
   playing = false;
   $("planets").hidden = true; $("marks").innerHTML = ""; $("clock").textContent = "";
+  site.ownMap = view.map; site.ownDir = view.dir;
+  if (view.twin) twinTabs(null, 0);
   $("scrub").max = 0; $("scrub").disabled = true; $("playButton").disabled = true;
   hideCelebrate();
   $("record").hidden = !view.record;
@@ -3183,16 +3344,19 @@ function challengeChip() {
   if (!c) return "";
   if (c.bug) return c.key === site.key ? `<button class="goal challenge" onclick="loadBug()">🐛 Bug hunt: press for the broken code · ${c.done.length} done</button>`
     : `<button class="goal challenge" onclick="openSite('${esc(c.key)}')">🐛 Bug hunt: ${esc(c.name)} ▶</button>`;
+  // Done already: it says so, and stops calling them back to it on every level.
+  if (c.key !== site.key && state.you && c.done.includes(state.you.name)) return `<span class="goal challenge done" title="You've done the class challenge: ${esc(c.name)}">🎯 Challenge done ✓</span>`;
   return c.key === site.key ? `<span class="goal challenge">🎯 Class challenge · ${c.done.length} done</span>`
     : `<button class="goal challenge" onclick="openSite('${esc(c.key)}')">🎯 Class challenge: ${esc(c.name)} ▶</button>`;
 }
 // What the student has taught the rover: the big ideas of coding, each lit up
 // by a win that used it (their badges), and the next one to teach.
+// In the order both routes teach them, so "teach me next!" is what's coming up.
 const IDEAS = [["loop", "🔁", "Repeat moves", "for i in range(3):"],
-               ["variable", "🏷", "Remember a number", "steps = 4"],
                ["while", "👀", "Keep checking", 'while look("east") != "rock":'],
                ["if", "🔀", "Decide for itself", 'if look("east") == "rock":'],
                ["def", "🧩", "Learn a new move", "def zigzag():"],
+               ["variable", "🏷", "Remember a number", "steps = 4"],
                ["nested", "🌀", "Loops inside loops", "for i in range(3):  for j in range(2):"],
                ["print", "🔬", "Tell you what it sees", "print(tick())"]];
 function ideasKnown() {
@@ -3200,15 +3364,21 @@ function ideasKnown() {
   return IDEAS.filter(x => earned.has(x[0]));
 }
 function brainChip() {
-  return `<button class="goal today" onclick="openBrain(this)" title="What you've taught your rover so far">🧠 ${ideasKnown().length}/${IDEAS.length}</button>`;
+  return `<button class="goal today" onclick="openBrain(this)" title="What you've taught your rover so far">💭 ${ideasKnown().length}/${IDEAS.length} ideas</button>`;
+}
+// Where the next idea is taught: a way there, unless that's where they are.
+function learnAt(idea) {
+  const key = (state.idea_sites || {})[idea], s = key && allSites().find(x => x.key === key);
+  if (!s || key === site.key || !siteOpen(key)) return "";
+  return `<button class="go learn-at" onclick="closePops(); openSite('${esc(key)}')">Learn it on ${esc(siteLabel(key))} ${esc(s.name)} ▶</button>`;
 }
 function openBrain(button) {
   const known = ideasKnown(), next = IDEAS.find(x => !known.includes(x));
-  $("brainTitle").textContent = `🧠 What ${roverName()} knows`;
+  $("brainTitle").textContent = `💭 What ${roverName()} knows`;   // (🧠 is the memory boxes)
   $("brainList").innerHTML = IDEAS.map(x => {
     const has = known.includes(x);
     return `<div class="mission${has ? " done" : ""}"><span class="ico">${has ? "✅" : x[1]}</span>${esc(x[2])}<small>${x === next ? "teach me next!" : ""}</small></div>`
-      + (x === next ? `<div class="msg"><code>${esc(x[3])}</code></div>` : "");
+      + (x === next ? `<div class="msg"><code>${esc(x[3])}</code>${learnAt(x[0])}</div>` : "");
   }).join("");
   popBelow($("brainPop"), button);
 }
@@ -3250,6 +3420,7 @@ function legend(map) {
           text.includes("h") && '🏠 lit house: knock("way") for candy',
           text.includes("z") && "🏚 haunted house: don't knock!",
           text.includes("m") && "❓ mystery house: lit or haunted, new every run",
+          site.gusts && "💨 wind: pushes the rover right, unless it waits",
           site.ghosts && "👻 ghost: never drive into one",
           text.includes("c") && "🍬 candy: drive over it"].filter(Boolean);
 }
@@ -3265,7 +3436,9 @@ function renderKit(zi) {
                   battery: site.battery != null, in_sun: site.battery != null, beacon_x: text.includes("G"), beacon_y: text.includes("G"),
                   drill: site.drills != null, drills_left: site.drills != null, has_key: keys, key_x: keys, key_y: keys,
                   next_x: flags, next_y: flags, flags_left: flags, cargo: home, home_x: home, home_y: home};
-  const names = [...COMMANDS, ...site.sensors.filter(n => USEFUL[n] !== false)];
+  // The drive-first levels have no if or while yet: a sensor chip there only
+  // lands in the middle of a word (one kid's P2 had "westat_beacon()(3)").
+  const names = [...COMMANDS, ...site.sensors.filter(n => USEFUL[n] !== false && !(kidsMode() && !LINE_CHIPS.includes(n)))];
   $("kit").setAttribute("aria-label", `Commands and sensors: click one to ${typesOwn("brackets") ? "see how to type it" : "add it"}`);
   $("kit").innerHTML = names.map(n => {
     const cmd = LINE_CHIPS.includes(n), fresh = SENSOR_ZONE[n] === zi && zi > 0 || n === "knock" && site.key === "h1";
@@ -3340,6 +3513,16 @@ const WARMUPS = {
   "4b": {idea: "your own function", code: "def hop():\n    east()\n    north()\n\nhop()\nhop()",
          ask: "Make it hop 3 times: add one more hop() at the end.", want: "def hop():\n    east()\n    north()\n\nhop()\nhop()\nhop()",
          next: "Now make a def for the part of the route that repeats."},
+  // The younger class meets the same ideas in the practice parks.
+  "p39": {idea: "a while loop", code: 'while look("east") != "rock":\n    east()',
+          ask: "Make it drive south until the rock: change both east words to south.", want: 'while look("south") != "rock":\n    south()',
+          next: "A while loop stops by itself, so it works on both your 🗺 maps."},
+  "p47": {idea: "if and else", code: 'if look("north") == "crater":\n    south(2)\nelse:\n    north(2)',
+          ask: "Make the else go 3 squares: change the 2 in north(2) to a 3.", want: 'if look("north") == "crater":\n    south(2)\nelse:\n    north(3)',
+          next: "if looks first, then picks a way. Now check which way your crater is!"},
+  "p52": {idea: "your own function", code: "def step():\n    east()\n    south()\n\nstep()\nstep()",
+          ask: "Make it step 3 times: add one more step() at the end.", want: "def step():\n    east()\n    south()\n\nstep()\nstep()\nstep()",
+          next: "def teaches the rover a new word. Now teach it yours!"},
   "b4": {idea: "if, elif and else", code: 'if look("east") != "rock":\n    east()\nelif look("north") != "rock":\n    north()\nelse:\n    south()',
          ask: 'Check south before north: swap the words north and south in the last four lines.',
          want: 'if look("east") != "rock":\n    east()\nelif look("south") != "rock":\n    south()\nelse:\n    north()',
@@ -4161,6 +4344,7 @@ function toggleScout() {
   if (scout) return stopScout();
   if (!site || !site.map || busy) return;
   note("scout");
+  if (site.ownMap) { site.map = site.ownMap; site.dir = site.ownDir; }   // (scouting drives your own map)
   scout = {moves: [], queue: [], over: false, arm: null};
   rewards = null;
   showJumpPad();
@@ -4174,7 +4358,7 @@ function toggleScout() {
   $("scoutHelp").classList.toggle("kids", kidsMode());
   $("scoutKid").innerHTML = scoutCan("jump") ? "🕹 Drive with the arrows <b>↑ ↓ ← →</b>. To jump, press <b>space</b>. Made a mistake? Press R."
     : scoutCan("knock") ? "🕹 Drive with the arrows <b>↑ ↓ ← →</b>. To knock on a door, press <b>🚪</b> and then the arrow towards the house."
-    : "🕹 Drive the rover with the arrow buttons <b>↑ ↓ ← →</b>. Made a mistake? Press R to start again.";
+    : `🕹 Drive the rover with the arrow buttons <b>↑ ↓ ← →</b>.${site.gusts ? " <b>⏳</b> waits." : ""} Made a mistake? Press R to start again.`;
   announce("Scouting. Use the arrow keys to drive.");
   renderSteps();
 }
@@ -4183,7 +4367,7 @@ function stopScout(quiet) {
   scout = null;
   $("scoutButton").classList.remove("on");
   $("scoutHelp").hidden = true; $("pad").hidden = true;
-  if (!quiet) { hideBanner(); resetScene(); setPlaying(false); render(); $("feed").innerHTML = '<div class="empty">Press Transmit ▶. Everything the rover does gets listed here.</div>'; }
+  if (!quiet) { hideBanner(); resetScene(); setPlaying(false); render(); $("feed").innerHTML = '<div class="empty">Press Transmit ▶. Everything the rover does gets listed here.</div>'; if (site.twin) twinTabs(null, 0); }
   renderSteps();
 }
 const SCOUT_MAX = 150;   // matches server.SCOUT_MAX
@@ -4474,7 +4658,7 @@ function guidedCoach(gap) {
     `<div class="keys">${[...part].map((ch, i) => `<kbd class="${from + i < gap ? "got" : from + i === gap ? "next" : ""}">${esc(ch)}</kbd>`).join("")}</div>` +
     (oops ? `<div class="oops">${oops}</div>` : shift ? `<div>${shift}</div>` : "");
 }
-function kidsMode() { const z = site && zoneOf(site.key); return !!(z && z.practice && !z.typed); }
+function kidsMode() { const z = site && zoneOf(site.key); return !!(z && z.practice && !z.typed && !site.typed); }
 // Letter by letter: always on the practice sites, and on every site when the
 // teacher's switch was on for the scouted code.
 function typingHelp() { return kidsMode() || !!(site && (site.coached || site.together)); }
@@ -4497,6 +4681,7 @@ function blankTarget(letters, length) {
 function renderSteps() {
   const kids = kidsMode(), code = $("code").value, gap = gapAt(), blank = gap >= 0 || BLANK.exec(code);
   $("steps").hidden = !kids;
+  $("steps").classList.remove("asking");
   $("typeCoach").hidden = true;
   document.body.classList.toggle("building", !!(site && site.together) && gap >= 0);
   if (kids) {
@@ -4508,6 +4693,7 @@ function renderSteps() {
       return i === 0 && !scout ? `<button class="${cls}" onclick="toggleScout()">${label}</button>` : `<span class="${cls}">${label}</span>`;
     }).join("<span aria-hidden=\"true\">→</span>");
   }
+  else renderAsk(code);
   if (!typingHelp()) return;
   const coach = $("typeCoach");
   if (gap >= 0) {
@@ -4531,6 +4717,24 @@ function renderSteps() {
     coach.hidden = false;
     $("runButton").classList.add("nudge");
   }
+}
+// A report() level: what mission control wants to know, what the last run
+// showed about it, and the steps to take, with the next one lit up.
+function renderAsk(code) {
+  const ask = site && site.coach && site.coach.ask;
+  $("steps").hidden = !ask;
+  $("steps").classList.toggle("asking", !!ask);
+  if (!ask) return;
+  const run = !scout && scene && scene.run, look = site.coach.watch;
+  const full = /\breport\(\s*[^)\s]/.test(code.replace(/#.*/g, ""));
+  const names = look ? ["▶ Drive it, and watch", "🔍 Find the number", "✏️ Last line: report(your number)", "▶ Transmit"]
+    : ["🔍 Find the number", "✏️ Type report(your number)", "▶ Transmit"];
+  const won = run && run.reached;
+  // A wrong number, and the code hasn't changed since: back to finding it.
+  const wrong = run && run.end === "wrong" && code === scene.code;
+  const now = wrong ? (look ? 2 : 1) : won ? names.length + 1 : full ? names.length : /\breport/.test(code) ? names.length - 1 : look ? (run ? 2 : 1) : 1;
+  $("steps").innerHTML = `<div class="ask">📡 Mission control asks: <b>${esc(ask)}</b>${run && run.saw && !won ? `<br>👀 ${esc(run.saw)}` : ""}</div>`
+    + names.map((name, i) => `<span class="step${i + 1 === now ? " now" : i + 1 < now ? " done" : ""}">${i + 1 < now ? "✓" : `${i + 1}.`} ${esc(name)}</span>`).join('<span aria-hidden="true">→</span>');
 }
 function restartScout() { if (scout) { stopScout(true); toggleScout(); } }
 
@@ -4618,6 +4822,20 @@ async function sameCode() {
   site.misses = out.misses; site.can_together = out.can_together;
   if (playing && scene === was) rewards = {badges: [], unlocked: [], found: [], new_stars: 0, can_skip: out.can_skip, helpers: out.helpers};
 }
+// The same code again right after it won does the same thing again, so it
+// isn't sent: the rover replays it here and points at the next level. (In the
+// class's saves, 311 of 378 wins were followed by the very same code, a median
+// 7 s later, and every one of those runs queued again on the class screen.)
+// Halloween's nightly houses change every run, so those still go out.
+function sameWin() {
+  note("same_win");
+  clearToasts();
+  say("Done it! Same code, same trip.");
+  if (last()) togglePlay();
+  const next = nextUp();
+  toast("🎉", "You've done this one!", next ? "Press here for the next level. Or change your code to try for fewer ticks." : "Change your code to try for fewer ticks.",
+        next ? () => openSite(next.key) : null);
+}
 async function transmit() {
   if (busy || !me || !site) return;
   if (gapAt() >= 0) {
@@ -4636,6 +4854,7 @@ async function transmit() {
   // Pressed again while the rover is still driving this same code: it heard.
   if (playing && !scout && scene.code === $("code").value) return say("I'm on it!");
   if (!scout && site.key !== "7" && site.lastMissed && scene.code === $("code").value && $("code").value === site.lastSent) return sameCode();
+  if (!scout && site.key !== "7" && !site.halloween && site.lastSent != null && !site.lastMissed && scene && scene.code === $("code").value && $("code").value === site.lastSent) return sameWin();
   busy = true;
   clearToasts();
   state.you.ran = true; nudgeFirstRun();
@@ -4676,6 +4895,9 @@ async function transmit() {
       const worst = runs.findIndex(r => !r.reached);
       selectPlanet(worst >= 0 ? worst : 0);
       announce(`${reached} of 5 planets reached.`);
+    } else if (site.twin && runs.length > 1) {
+      twinTabs(runs, 0);   // (the one that missed comes first)
+      announce(ending(runs[0])[2]);
     } else {
       $("planets").hidden = true;
       showRun(runs[0], runs[0].map || site.map, site.crystals);
@@ -4690,6 +4912,24 @@ async function transmit() {
     $("runButton").disabled = false;
     $("runButton").textContent = "Transmit ▶";
   }
+}
+// 🗺 Twin maps (the look() and if levels): the code drives the student's map
+// and a twin, and has to win both. Before a run the tabs show either map;
+// after one, each tab replays its run and says how it went.
+function twinTabs(list, i) {
+  const maps = [{map: site.ownMap, dir: site.ownDir}, site.twin];
+  const name = ["Your map", "Twin map"];
+  const runOf = j => list && list.find(r => r.which === (j ? "twin" : "yours"));
+  const pick = list ? (list[i].which === "twin" ? 1 : 0) : i;
+  $("planets").hidden = false;
+  $("planets").innerHTML = `<span class="twin-say">Your code drives both maps</span>` + name.map((n, j) => {
+    const r = runOf(j), mark = r ? (r.reached ? " ✓" : " ✗") : "";
+    return `<button class="twin-tab${r ? (r.reached ? " ok" : " no") : ""}${j === pick ? " on" : ""}" onclick="twinTabs(${list ? "runs" : "null"}, ${list ? `runs.indexOf(runs.find(r => r.which === '${j ? "twin" : "yours"}'))` : j})">🗺 ${n}${mark}</button>`;
+  }).join("");
+  site.map = maps[pick].map; site.dir = maps[pick].dir;
+  const r = runOf(pick);
+  if (r) { showRun(r, r.map, site.crystals); }
+  else { resetScene(); setPlaying(false); render(); }
 }
 function selectPlanet(i) {
   $("planets").hidden = false;
@@ -4718,7 +4958,8 @@ function updateEditor() {
   const m = site && site.goals && /✂️ (\d+)/.exec(site.goals[2] || "");
   const target = m ? Number(m[1]) : null;
   const fits = !!(target && lines && lines <= target);
-  $("lineCount").textContent = `${lines} line${lines === 1 ? "" : "s"}${site && site.memory ? ` · 🧠 holds ${site.memory}` : ""}${target ? ` · ✂️ ${target} or fewer${fits ? " ✓" : ""}` : ""}`;
+  $("lineCount").textContent = `${lines} line${lines === 1 ? "" : "s"}${target ? ` · ✂️ ${target} or fewer${fits ? " ✓" : ""}` : ""}`;
+  renderMemory(code, lines);
   // Cutting the code down to size is a little win of its own, as it happens.
   const popped = fits && site && site.fitted === false;
   $("lineCount").className = fits ? "fits" + (popped ? " pop" : "") : "";
@@ -4727,6 +4968,17 @@ function updateEditor() {
   saveCode();
   sendTyping();
   if (state) renderFunctions();
+}
+// The rover's memory: a box for every line it holds, filled as they're typed.
+function renderMemory(code, lines) {
+  const n = site && site.memory, over = n ? lines - n : 0;
+  $("memory").hidden = !n;
+  if (!n) return;
+  $("memory").classList.toggle("over", over > 0);
+  $("memory").innerHTML = `<span>🧠 Memory</span>` + Array.from({length: Math.max(n, Math.min(lines, 20))}, (_, i) => `<i class="${i < lines ? "on" : ""}${i >= n ? " extra" : ""}"></i>`).join("")
+    + `<b>${over > 0 ? `${plural(over, "line")} too many` : lines ? `${lines} of ${n} lines used` : `holds ${plural(n, "line")}`}</b>`
+    + (over > 0 ? findRepeat(code) ? `<button class="go trick" onclick="teachShortcut()">Teach ${esc(roverName())} a shortcut</button>`
+      : `<small>Which lines are the same again and again? Put them in a loop, once.</small>` : "");
 }
 // The gutter and the painted copy, which follow the cursor as well as the text.
 function refreshEditor() {
@@ -5321,6 +5573,9 @@ function joinScene() {
 }
 function openIntro() {
   $("intro").hidden = false;
+  // A younger class starts by driving, so its card says that, in four short steps.
+  const kids = !!state && kidsMode();
+  $("introKidSteps").hidden = !kids; $("introSteps").hidden = kids;
   const cv = $("introScene"), dpr = window.devicePixelRatio || 1;
   cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
   const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -5352,7 +5607,7 @@ function closeIntro() {
   welcomeHalloween();
   // The first state arrived while the intro was open, when both of these
   // stay quiet. Now the student can hear about Star Voyage and class levels.
-  if (me && state) { renderVoyage(); renderClassLevels(); }
+  if (me && state) { renderVoyage(); renderClassLevels(); twinNews(); }
 }
 
 // ---- Wiring ----------------------------------------------------------------------------------
@@ -5636,7 +5891,10 @@ function hearNotice(notice) {
 }
 // The teacher opened or closed the Rover Farm (its own page: planet_farm.html).
 let farmOpen = null;
+// A brand-new student's first lesson is the levels: the farm button waits for
+// 8 wins (the end of Practice Park), so the first minutes have one thing to do.
 function farmSet(on, tell) {
+  on = on && !!state && state.zones.flatMap(z => z.sites).filter(s => s.solved != null).length >= 8;
   if (on === farmOpen) return;
   farmOpen = on;
   $("farmButton").hidden = !on;

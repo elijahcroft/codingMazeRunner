@@ -376,7 +376,8 @@ function playRun(run) {
 }
 // Before anyone has run: the student who typed last, live.
 function followCoder() {
-  const s = students.filter(x => x.typed && x.now.code.trim()).sort((a, b) => b.typed - a.typed)[0];
+  // (Only someone here now: last lesson's code under "Coding now" looked live.)
+  const s = students.filter(x => x.here && x.typed && x.now.code.trim()).sort((a, b) => b.typed - a.typed)[0];
   if (!s) return;
   const n = s.now, pos = String(n.pos);
   if (!stage.run || stage.run.id !== s.id || stage.run.pos !== pos || stage.run.site !== n.site)
@@ -757,7 +758,7 @@ setInterval(showClock, 1000);
 // ---- The expedition map ------------------------------------------------------------------
 // Every stop on the journey, with the rovers that have got that far. Rovers,
 // not names or counts of stars: it shows the crew spread out, not who's last.
-const ZONE_ICONS = {practice: "🛝", garden: "🌻", rink: "⛸", pads: "🔮", bounce: "🐸", lookout: "👀", forks: "🔀", tricks: "🎓", numbers: "🔢", landing: "🪂", ice: "🧊", wind: "💨", crumble: "🪨", solar: "☀️", portals: "🌀", signal: "🧭", hops: "🦘", belts: "🛤", drill: "⛏", gates: "🔑", relay: "🚩", push: "🪨", laser: "🔦", cargo: "📦", tour: "🗺", uncharted: "🪐"};
+const ZONE_ICONS = {practice: "🛝", garden: "🌻", rink: "⛸", pads: "🔮", bounce: "🐸", lookout: "👀", forks: "🔀", tricks: "🎓", numbers: "🔢", lane: "🧠", radio: "📡", breezy: "🍃", kite: "🪁", landing: "🪂", ice: "🧊", wind: "💨", crumble: "🪨", solar: "☀️", portals: "🌀", signal: "🧭", hops: "🦘", belts: "🛤", drill: "⛏", gates: "🔑", relay: "🚩", push: "🪨", laser: "🔦", cargo: "📦", tour: "🗺", uncharted: "🪐"};
 let lastRoad = "";
 function renderTrek(data) {
   const here = data.students.filter(s => s.here), day = data.day;

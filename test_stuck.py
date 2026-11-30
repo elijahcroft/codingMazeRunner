@@ -262,7 +262,7 @@ class TogetherClassroomTests(unittest.TestCase):
         self.assertNotIn("loop", entry["badges"])
         self.assertIn("first", entry["badges"])
         # The next level is open, and the offer is over here.
-        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b1")
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "k1")   # Memory Lane comes before 1B1
         self.assertEqual(server.planet_frontier(server.players[pid]), planet.SITE_ORDER.index("1b1"))
         self.assertFalse(self.get(f"/planet/site?id={pid}&site=1b")["can_together"])
         # Sending the same program again earns nothing more.
@@ -366,6 +366,19 @@ class BeginnerSlipTests(unittest.TestCase):
         out = self.drive("p61", planet.answer_for("p60", 0))
         self.assertIn("change how n grows or shrinks", out["explain"]["next"])
 
+    def test_a_misspelt_range_is_named(self):
+        # From the saves: rangee(3), right(8), ran58noooo(2).
+        for word in ("rangee", "right"):
+            self.assertIn(f"{word} should be  range  here", self.drive("p9", f"for i in {word}(3):\n    east()\n")["error"])
+
+    def test_a_word_from_another_park_isnt_unlocked_later(self):
+        # jump() is in Jump Park, not Look-Out Point: "it arrives in Crater Hops" made no sense.
+        zone = planet.find_site("p39")[1]
+        error = planet.kit_error(zone, self.drive("p39", 'jump("east")\n')["error"])
+        self.assertEqual(error, "Line 1: jump() isn't on this level. The words it has are the buttons under your code.")
+        main = planet.find_site("1a")[1]
+        self.assertIn("arrives in", planet.kit_error(main, self.drive("1a", 'jump("east")\n')["error"]))
+
     def test_the_number_hint_keeps_the_bubble_words(self):
         """The hint names the variable, but the bubble still says how close it came."""
         out = self.drive("p59", planet.answer_for("p58", 0))
@@ -396,7 +409,7 @@ class BeginnerSlipTests(unittest.TestCase):
         self.assertIn("while not at_beacon()", out["explain"]["next"])
 
     def test_an_if_with_no_else_says_what_the_else_is_for(self):
-        out = self.drive("p47", 'if look("north") == "rock":\n    south(2)\n')
+        out = self.drive("p47", 'if look("north") == "crater":\n    south(2)\n')
         self.assertEqual(out["end"], "stopped")
         self.assertIn("if didn't run", out["explain"]["what"])
         self.assertIn("Add an else:", out["explain"]["next"])

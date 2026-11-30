@@ -26,6 +26,11 @@ QUESTIONS = (
     ("for i in range(4):\n    if i == 2:\n        south()\n    east()\n", (4, 5, 6, 8)),
     ("for i in range(2):\n    for j in range(3):\n        east()\n", (2, 3, 5, 6)),
     ('while look("east") != "rock":\n    east()\n', (5, 13, 14, 15)),
+    ('while look("south") != "rock":\n    south()\n', (4, 5, 6, 8)),
+    ('east(3)\nif look("east") == "rock":\n    south()\nelse:\n    east(2)\n', (3, 4, 5, 6)),
+    # The if decides each time round: two souths, then the edge, then east.
+    ('south(3)\nfor i in range(3):\n    if look("south") == "rock":\n        east()\n'
+     '    else:\n        south()\n', (3, 5, 6, 9)),
     ("size = 2\nfor i in range(3):\n    east(size)\n    size = size + 1\n", (6, 8, 9, 12)),
 )
 

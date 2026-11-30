@@ -113,8 +113,8 @@ screen. Every student gets the code and four answers: how many squares will the 
 The class screen counts the votes and keeps how they fell hidden, so nobody just copies the
 crowd. Press **🎬 Reveal**, here or on the class screen if it's the same browser: the rover drives
 it, the right answer lights up and the votes show. There are no names and nothing is earned, so a
-wrong guess costs nothing. Ask "why?" before you reveal. Pick *None* to finish. The twelve
-questions run from `east(3)` to loops inside loops, and each answer comes from running the code.
+wrong guess costs nothing. Ask "why?" before you reveal. Pick *None* to finish. The fifteen
+questions run from `east(3)` to loops inside loops and `if` with `look()`, and each answer comes from running the code.
 Picking another question while the cards are open brings the new code up on every screen, and a
 page that reloads keeps the answer it gave.
 
@@ -167,6 +167,12 @@ says "Same code, same trip!", and the banner asks for a change. Half of all trie
 row used to be the same code. After a miss the cursor is back in the code, at the end
 of it if the program stopped short.
 
+**Sending the same code after a win doesn't send it either.** The rover replays it on
+the student's screen, says "Done it!", and a toast and the banner point at ▶ Next level
+(or at changing the code to try for fewer ticks). In the saves, 311 of 378 wins were
+followed straight away by the very same code, and each of those runs queued again on the
+class screen. Halloween's nightly levels, whose houses change every run, still send it.
+
 **One step at a time.** ⏭ next to Play moves the replay on by one step and lights up
 the line that did it.
 
@@ -181,7 +187,8 @@ the line that did it.
   class gets less carried over: see "Leaving the practice parks" below.
 - **✍️ Warm-ups** before the sites that bring in a new idea: 1A (commands),
   1B (`for`), 1C (`while`), 2A (a variable and `report()`), 3B (`if`/`else`),
-  4B (`def`), B4 (`elif`) and B5 (a `def` with a number). Over the editor,
+  4B (`def`), B4 (`elif`) and B5 (a `def` with a number), and for a younger
+  class P39 (`while`), P47 (`if`) and P52 (`def`). Over the editor,
   the student types the idea's shape one key at a time: the next key glows,
   a wrong one shakes and names the key to look for ("Shift + 9" for `(`),
   and Tab pushes a line in. Then they change one thing ("make it repeat 8
@@ -391,7 +398,12 @@ lost.
   already solved, so a student who is stuck still has something to aim for.
   Each one done is a toast; all three is a 🏆 mission day (the first earns
   the Mission Day badge, three unlock the Gold medal topper). They reset at
-  midnight on your laptop's clock.
+  midnight on your laptop's clock. An idea mission a student can't do yet
+  (a `while` mission for a kid in Practice Park, or three stars on a
+  one-star practice level) is swapped for one they can, once at the start
+  of their day: an idea they've already used, the one their zone teaches,
+  `print()`, fixing an error, or another progress goal. (On a while-and-if
+  day, nobody in the parks had finished more than 1 of the 3.)
 - **Victory dances**: a fifth garage slot picks what the rover does at the
   beacon: Hop & spin, Happy wiggle (16 ★), Moonwalk (40 ★), Firework
   (75 ★), Backflip (the Triple Star badge), Zoomies (the Never Give Up
@@ -585,7 +597,9 @@ board while they work.
       by zone with names. Each student's card says how they're doing
       (🚀 just ran, ✎ typing, ✋ misses in a row, 💤 no run for 3+ min), the
       level they're really on (a practice level in easy mode too), their
-      progress, and what their last missed run told them. A card flashes
+      progress, what their last missed run told them, and the ideas they've
+      won a level with: 🔁 for loop · 👀 while · 🔀 if · 🧩 def · 🏷 variable, lit
+      or dim, so you can see who counted their way through. A card flashes
       green or amber when they run. Sort by **Needs help first**, **Furthest
       along** or **A–Z**, or find a name.
 - [ ] The admin key and the three class switches are under **⚙ Settings**.
@@ -593,8 +607,10 @@ board while they work.
       each ended, what it told them, and the code, newest first. After
       class, `scores.json` keeps them for every site (`planet` → `tries`).
 - [ ] **Level by level** (at the bottom, click to open) is for after class:
-      every site someone tried, how many cleared it, typical runs, who
-      hasn't cleared it, the hints each zone took, and what the game told
+      every site someone tried, how many cleared it (and, on a level whose
+      answer uses a loop, `while`, `if` or `def`, how many of them used it:
+      amber when it's under half, so a level kids count their way through
+      stands out), typical runs, who hasn't cleared it, the hints each zone took, and what the game told
       students most often when they missed. Use it to pick where the next
       lesson starts and what to explain on the board. It also names who
       **🙌 built a level with the rover**, and keeps the name after they do
@@ -752,8 +768,8 @@ words letter by letter and press **Transmit**:
 | ⛸ Ice Rink | P17–P24 | one press slides until something stops it |
 | 🔮 Pad Park | P25–P30 | magic pads: drive onto one, pop out of its partner; P30 is one drive in a loop |
 | 🐸 Jump Park | P31–P38 | `jump("east")` over craters and rocks; while scouting, space (or 🦘 then an arrow, or Shift+arrow) jumps |
-| 👀 Look-Out Point | P39–P46 | `look("east")` and `while` loops: everyone's paths are a different length, so a loop that looks beats counting |
-| 🔀 Fork Road | P47–P51 | `if` and `else`: maps that differ between neighbours, a `for` loop with an `if` in it, and a path finder that works on any staircase |
+| 👀 Look-Out Point | P39–P46 | `look("east")` and `while` loops: the code drives a 🗺 twin map with a longer path too, so a loop that looks beats counting |
+| 🔀 Fork Road | P47–P51 | `if` and `else`: a 🗺 twin map with the beacon the other way (on P47 and P48 a crater ⚫ is on the wrong side, so "try one way, then the other" falls in), a `for` loop with an `if` in it, and a path finder that works on any staircase |
 | 🎓 Trick School | P52–P57 | `def`: teach the rover a trick, call it, put it in a loop, give it a number |
 | 🔢 Number Lab | P58–P63 | variables: name a number, change one number to fit your own field, `n = n + 1` stairs and spirals |
 
@@ -783,6 +799,26 @@ driving by hand first, because the code is the lesson (🕹 Scout is still there
 for looking around). Trick School and Number Lab also give all three stars,
 not one: the 🧩 or 🔢 star is for using the new idea, and ✂️ is for keeping it short.
 
+**🗺 Twin maps (Look-Out Point and Fork Road).** On these 13 levels the code drives the
+student's own map *and* a twin map, and the level only counts when both reach the beacon.
+On Look-Out Point the twin's path is always longer than theirs; on Fork Road the beacon is
+the other way (and on P47–P48 the wrong way is a crater, so trying both ways falls in). Tabs over the map (🗺 Your map / 🗺 Twin map) show either one before a
+run, and after a run each tab replays its own drive with a ✓ or ✗. A route counted off the
+map wins one and never both, and the banner says so: "Counting squares fits one map, never
+both. Let the rover look and stop by itself" with the loop's first line. A miss there never
+says "add a line like south(2)" and doesn't offer Try it by hand, since both lead back to
+counting. On Look-Out Point a counted route gets **🪄 Teach your rover to look** instead: each
+straight drive becomes that level's while loop, with `while` and `look` left as blanks to type
+in with the letter-by-letter helper. On P47 and P48 it's **🪄 Teach your rover to check**: the
+drive becomes the level's `if`/`else`, with `if`, `else` and `look` to finish. 🙌 Build it together, hints and Skip work as everywhere else. A student who
+cleared one of these levels before it had a twin map, with code that has no `while` or `if`,
+sees a small 🗺 on its tile in Levels and gets one toast inviting them back (after their
+first 3 wins of the visit, like other news). A first win with an idea shows on the class
+screen's ticker as "👀 lucas won with a while loop for the first time!". Why: before this,
+1 win in 49 on Look-Out Point used `while`, and none in 27 on Fork Road used `if`.
+(`east(50)`, "drive until something stops me", still wins Look-Out levels. That's a real
+idea, not counting, so it was left.)
+
 **Leaving the practice parks.** In the parks a level takes about 40 seconds: drive it,
 finish the words, Transmit. The first levels where students type the whole program
 take a minute or two, and what tripped them there was mostly left-over code, not the
@@ -811,6 +847,37 @@ open), a strip of zone icons to jump along it, and each level as a tile with
 its stars, 🔒 for what's still locked,
 and **▶ Play next**. The ◀ ▶ arrows beside a level's name go to the level
 before or after.
+
+## Schools: easy levels right before the hard part
+
+Thirty-six levels in four zones that every class has, with easy mode on or off:
+
+| Zone | Levels | Comes before | What it teaches |
+|---|---|---|---|
+| 🧠 Memory Lane | K1–K11 | 1B1 Short Memory (the line limit) | K1–K4 driven by hand, so the loop folds itself up; then typed: how many times, how far, a line after the loop, four moves in a loop |
+| 📡 Radio School | R1–R6 | Ice Field | `report()`: send a number, count, read x, take away, `report(x())`, before and after |
+| 🍃 Breezy Park | W1–W8 | Wind Canyon | the wind, driven by hand first: let it push you, then ⏳ wait it out |
+| 🪁 Kite School | W9–W19 | Wind Canyon | `wait()` in a loop, `tick()`, `%`, `guard()`, then finding a gust with no clock |
+
+**The wind clock** (a row of dots ending in 💨, at the top of the map) fills up by one dot
+for every move and blows when it's full. In Kite School it also shows the sum the code does, like
+"tick() % 5 is 3". It's on 3A1, 3A2 and 3B too, where the card already says every 5 ticks. It's
+off on W19, 3A and 3C, where finding the number is the job.
+
+The **Next level** button goes through a school before the zone it's for, and **Wind Canyon** and
+the **Ice Field** open at the same time as their schools, so a quick student can go
+straight there from 🗺 Levels. Anyone already inside Wind Canyon or the Ice Field isn't sent back, but can go
+and play them. Kite School gives three stars a level, the others one.
+
+**The line limit** shows as memory boxes above the code: each line fills one, and lines that don't
+fit are red, with **Teach a shortcut** right there when there's something that repeats. 1B2 holds 8
+lines now (the ✂️ star still asks for 6), and its card gives the start of the loop. Memory Lane opens
+after 1B, and Next goes 1B → K1 … K11 → 1B1. It's listed after the Landing Site.
+
+**On a 📡 report() level** there's a line above the map with the question mission control is
+asking and the steps, with the next one lit up. After a run it also says what the rover saw (like
+"started on x 1 and stopped on x 9"), so the sum is the student's job but the
+reading isn't a hunt. A wrong number says which number was sent.
 
 ## 🚀 Star Voyage: new levels for everyone
 

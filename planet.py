@@ -551,6 +551,7 @@ class World:
         self.bumps = self.pushes = 0
         self.gusted = []        # the ticks a gust pushed the rover
         self.computed = False   # the right report() was worked out by code
+        self.sent = None        # the number report() sent on a measuring site
         self.reading = None     # (sensor, value) when report() sent a reading as it was
         self.copied = False     # report()ed the answer on a classmate's planet,
                                 # or "old": the answer from before each had their own
@@ -887,9 +888,11 @@ class World:
         else:
             self.d = COMPASS[way or command]
             self.drive(way or command, 2 if command == "jump" else 1)
-        if "wind" in self.rules and command not in ("wait", "drill") and \
-                self.t % self.v["wind"] == 0:
-            self.gust()
+        if "wind" in self.rules and self.t % self.v["wind"] == 0:
+            if command not in ("wait", "drill"):
+                self.gust()
+            elif self.v.get("forecast"):
+                self.say("💨 gust blew past: the rover was waiting, so it held on")
         if "battery" in self.rules and self.in_sun():
             self.battery = min(BATTERY_MAX, self.battery + SUN_CHARGE)
             self.frames[-1]["b"] = self.battery
@@ -1060,6 +1063,7 @@ class World:
             self.say(f"📡 report sent: {value}")
             return
         self.computed = computed
+        self.sent = value
         if self.houses and value == self.answer:   # the witch's candy count
             self.finish("goal", f"🧙 you told the witch {value}. The witch: "
                                 f"that's exactly what I counted!")
@@ -1848,8 +1852,9 @@ def drive(code, variant, rules, zone, use_memory=True):
     full = bool(memory) and code_lines(code) > memory
     try:
         if full:
-            raise BotError(f"🧠 This rover's memory holds {memory} lines, and your program "
-                           f"is {code_lines(code)}. Find the part that repeats and put it in a loop.")
+            raise BotError(f"🧠 Too many lines to remember! This rover's memory holds {memory} lines, "
+                           f"and your program is {code_lines(code)}. Find the lines that are the same "
+                           f"again and again, and put them in a loop once.")
         rover = Rover(str(code)[:MAX_CODE + 1], world, sensors)
         rover.run()
     except _End:
@@ -1883,7 +1888,7 @@ def drive(code, variant, rules, zone, use_memory=True):
                          len(variant.get("crystals", []))],
             "samples": len(world.samples),
             "bumps": world.bumps, "pushes": world.pushes,
-            "computed": world.computed,
+            "computed": world.computed, "sent": world.sent,
             "explain": None if error else explain(world, sensors, code),
             "drills": world.drills if "drills" in variant else None,
             "typed": world.typed,
@@ -2329,8 +2334,9 @@ def site(key, name, brief, variants, per_student=False, reference="",
     clears every variant. `bonus` is the site's challenge star and `compact`
     the most lines of code for the compact star; a variant may set its own of
     either. `coach` walks a field measurement through step by step: an
-    `intro` when the site opens, a tip for a run with no report() (`short`),
-    and `steps` that go further after each miss."""
+    `intro` when the site opens, what mission control wants to know (`ask`), a
+    tip for a run with no report() (`short`), and `steps` that go further after
+    each miss. `watch` is what a run shows about the number: see saw()."""
     if per_student and "answer" in variants[0]:
         # Each planet knows its classmates' numbers, to spot a copied one.
         for v in variants:
@@ -2392,10 +2398,12 @@ ZONES = [
               [{"map": corridor(stairs([2] * 6)), "memory": 4}],
               reference="for i in range(6):\n    east(2)\n    south()\n"),
          site("1b2", "Memory Full",
-              "Back and forth down the field, with a memory of 6 lines. What's "
-              "the piece that repeats? It's more than two moves this time.",
+              "A long snake: east 7, south 2, west 7, south 2, and that's 3 times. "
+              "Put all 4 moves in a loop. Here's the start. After the loop, add one "
+              "last  east(7)  that is not pushed in.\n\n"
+              "for i in range(3):\n    east(7)\n    south(2)",
               [{"map": corridor([("east", 7), ("south", 2), ("west", 7), ("south", 2)] * 3 + [("east", 7)]),
-                "memory": 6}],
+                "memory": 8}],   # two to spare: the ✂️ star still asks for 6
               reference="for i in range(3):\n    east(7)\n    south(2)\n    west(7)\n"
                         "    south(2)\neast(7)\n"),
          site("1c", "Rock Run",
@@ -2433,14 +2441,15 @@ ZONES = [
      ],
      "sites": [
          site("2a", "First Frost",
-              "📡 Field measurement: how many squares does ONE east() slide "
-              "on your ice? It's not the same length as anyone else's.\n"
+              "📡 Your job: measure how far ONE east() slides on your ice, then "
+              "send that number to mission control. report(4) sends the number "
+              "4: it doesn't move the rover. Everyone's number is different.\n"
               "1. Write east() and press Transmit.\n"
-              "2. Watch the replay. Which x does the rover stop on? The x "
+              "2. Watch where the rover stops. Which x is it on? The x "
               "numbers run along the top of the map.\n"
               "3. It started on x 1, so take 1 away from that x.\n"
-              "4. Add a last line with your number, like report(4), and Transmit "
-              "again.",
+              "4. Under east(), add a line:  report( )  with your number inside "
+              "the brackets. Transmit again.",
               # Each student's ice is a different length, so a classmate's
               # number is wrong here. 4 and 6 (the old answer) are left out.
               [{"map": ["#" * 14,
@@ -2452,6 +2461,7 @@ ZONES = [
               per_student=True,
               reference="east()\nreport(x() - 1)\n",
               coach={
+                  "ask": "How many squares does ONE east() slide?", "watch": "x",
                   "intro": "📡 To measure, use the numbers along the top of "
                            "the map: that's x, the column the rover is on. "
                            "x() tells your code the same number.",
@@ -2501,14 +2511,15 @@ ZONES = [
      ],
      "sites": [
          site("3a", "Canyon Floor",
-              "📡 Field measurement: something pushes the rover. How many "
-              "ticks apart are your pushes? Everyone's keep their own time.\n"
+              "📡 Your job: find out how often the wind 💨 pushes the rover, "
+              "then send that number to mission control. The clock is hidden "
+              "now, so you have to watch. Everyone's wind is different.\n"
               "1. Write south(16) and press Transmit.\n"
-              "2. Find the 💨 lines in the telemetry. Each one starts with "
-              "its tick.\n"
+              "2. Find the 💨 lines in the list of what the rover did. The "
+              "number at the start of each line is its tick.\n"
               "3. Take the first 💨 tick away from the second one.\n"
-              "4. Add a last line with your number, like report(3), and Transmit "
-              "again.",
+              "4. Under south(16), add a line:  report( )  with your number "
+              "inside the brackets. Transmit again.",
               # Each student's gusts keep their own time. 3B's 5 is left out,
               # and south(16) shows two pushes even at 8.
               [{"map": ["########",
@@ -2518,6 +2529,7 @@ ZONES = [
               per_student=True,
               reference="while x() == 2:\n    south()\nreport(tick())\n",
               coach={
+                  "ask": "How many ticks from one 💨 push to the next?", "watch": "gusts",
                   "intro": "⏱ Planet time is counted in ticks. Every command "
                            "takes one tick: south() is 1 tick, south(4) is 4 "
                            "ticks, wait() is 1 tick. The tick counter at the "
@@ -2527,8 +2539,8 @@ ZONES = [
                            "control. Watch for the 💨 pushes, then add a last "
                            "line: report() with how many ticks apart they are.",
                   "steps": [
-                      "Not quite. In the telemetry, the number at the start "
-                      "of each line is the tick it happened on. Find the 💨 "
+                      "Not quite. In the list of what the rover did, the number "
+                      "at the start of each line is the tick it happened on. Find the 💨 "
                       "pushes: which ticks did they come on? Drive far "
                       "enough to see two of them, like south(16).",
                       "The pushes come at the same gap every time. If they "
@@ -2544,7 +2556,7 @@ ZONES = [
               "waiting holds on. Drive 4 squares, wait() while the gust blows "
               "past, then drive on to the beacon:\n\n"
               "south(4)\nwait()\nsouth(4)",
-              [{"map": windy_ledge([(2, 8)]), "dir": 2, "wind": 5}],
+              [{"map": windy_ledge([(2, 8)]), "dir": 2, "wind": 5, "forecast": True}],
               reference="south(4)\nwait()\nsouth(4)\n"),
          site("3a2", "Gust Guard",
               "A longer ledge means a lot of waiting to work out, so let the "
@@ -2552,7 +2564,7 @@ ZONES = [
               "Check it before every square:\n\n"
               "for i in range(13):\n    if tick() % 5 == 4:\n        wait()\n"
               "    south()",
-              [{"map": windy_ledge([(2, 13)]), "dir": 2, "wind": 5}],
+              [{"map": windy_ledge([(2, 13)]), "dir": 2, "wind": 5, "forecast": True}],
               reference="for i in range(13):\n    if tick() % 5 == 4:\n"
                         "        wait()\n    south()\n"),
          site("3b", "The Ledge",
@@ -2562,7 +2574,7 @@ ZONES = [
               "def guard():\n    if tick() % 5 == 4:\n        wait()\n\n"
               "for i in range(6):\n    guard()\n    south()",
               [{"map": windy_ledge([(2, 6), (1, 5), (2, 6), (1, 4), (2, 5)]),
-                "dir": 2, "wind": 5}],
+                "dir": 2, "wind": 5, "forecast": True}],
               reference="def guard():\n    if tick() % 5 == 4:\n        wait()\n\n"
                         "def go_south(n):\n    for i in range(n):\n"
                         "        guard()\n        south()\n\n"
@@ -2639,19 +2651,21 @@ ZONES = [
      ],
      "sites": [
          site("5a", "First Light",
-              "📡 Field measurement: how much battery does ONE wait() on the "
-              "bright ground give?\n"
-              "1. Write east() and then wait(), and press Transmit.\n"
-              "2. Play the replay and watch the 🔋 gauge at the top left on "
-              "the wait(). How much does it go up?\n"
-              "3. Add a last line with that number, like report(5), and Transmit "
-              "again.",
+              "📡 Your job: find out how much battery ONE wait() in the sun "
+              "gives, then send that number to mission control.\n"
+              "1. Write east() to drive onto the bright ground, and wait() "
+              "under it. Press Transmit.\n"
+              "2. Watch the 🔋 gauge at the top left. How much does it go up "
+              "on the wait()?\n"
+              "3. Under wait(), add a line:  report( )  with your number inside "
+              "the brackets. Transmit again.",
               [{"map": ["############",
                         "#S++++.....#",
                         "############"], "battery": 12, "answer": 2}],
               reference="east()\nbefore = battery()\nwait()\n"
                         "report(battery() - before)\n",
               coach={
+                  "ask": "How much does the battery go UP on ONE wait() in the sun?", "watch": "wait",
                   "intro": "🔋 The gauge at the top left is the battery, and "
                            "battery() tells your code the same number. Watch "
                            "it as the rover drives and waits.",
@@ -2860,13 +2874,14 @@ ZONES.append(
      ],
      "sites": [
          site("7a", "Homing Signal",
-              "📡 Field measurement: how many squares east of the lander is "
-              "your beacon? It's not where anyone else's is.\n"
-              "1. Find the lander's x and the beacon's x. The x numbers run "
-              "along the top of the map.\n"
-              "2. Take the lander's x away from the beacon's x.\n"
-              "3. Write report() with that number, like report(5), and press "
-              "Transmit.",
+              "📡 Your job: find out how many squares east of the rover your "
+              "beacon 🛰 is, then send that number to mission control. You "
+              "don't have to drive there.\n"
+              "1. Which x is the rover on, and which x is the beacon on? The x "
+              "numbers run along the top of the map.\n"
+              "2. Take the rover's x away from the beacon's x.\n"
+              "3. Write  report( )  with your number inside the brackets, and "
+              "press Transmit.",
               # Each student's beacon is a different distance away, so a
               # classmate's number is wrong here. 12 (the old answer) is left out.
               [{"map": ["#" * 20,
@@ -2878,6 +2893,7 @@ ZONES.append(
               per_student=True,
               reference="report(beacon_x() - x())\n",
               coach={
+                  "ask": "How many squares east of the rover is the beacon?",
                   "intro": "🛰 Two new sensors: beacon_x() is the beacon's "
                            "column, numbered like x() along the top of the "
                            "map, and beacon_y() is its row.",
@@ -4820,15 +4836,19 @@ PAD_PARK = {"key": "pads", "name": "Pad Park", "rules": set(),
                                "########"],
                        "pairs": [[(2, 4), (5, 3)], [(2, 2), (2, 6)]]}],
                      reference="east(3)\nsouth()\neast(3)\nnorth()\n", compact=5),
+                # Each room needs a turn onto its pad, so the loop is the short
+                # way. (It used to be one long row, and all 13 kids who cleared it
+                # wrote east(8): one drive slid through every pad.)
                 site("p30", "Pad Hopper",
-                     "Drive to the beacon 🛰, through three pads in a row. The "
-                     "same drive works in every room: a for loop can do it again "
-                     "and again!",
-                     [{"map": ["#################",
-                               "#S.P#P.P#P.P#P.G#",
-                               "#################"],
-                       "pairs": [[(1, 3), (1, 5)], [(1, 7), (1, 9)], [(1, 11), (1, 13)]]}],
-                     reference="for i in range(4):\n    east(2)\n", compact=2),
+                     "Drive to the beacon 🛰. Every room is the same: east, then "
+                     "south onto the pad ✨, and you pop out in the next room. "
+                     "A for loop can do it again and again!",
+                     [{"map": ["#############",
+                               "#S.#P.#P.#P.#",
+                               "#.P#.P#.P#.G#",
+                               "#############"],
+                       "pairs": [[(2, 2), (1, 4)], [(2, 5), (1, 7)], [(2, 8), (1, 10)]]}],
+                     reference="for i in range(4):\n    east()\n    south()\n", compact=3),
             ]}
 # Jump Park drives like Crater Hops (zone index 7), so jump() works, but its
 # command chips show only what little kids need.
@@ -4966,13 +4986,14 @@ LOOKOUT = {"key": "lookout", "name": "Look-Out Point", "rules": set(), "sensors"
                'A while loop runs its lines again and again, as long as its check '
                'is True:\n\nwhile look("east") != "rock":\n    east()\n\n'
                '!= means "is not".',
-               "Everyone's paths are a different length, so counting squares "
-               "won't help. Let look() or at_beacon() tell the rover when to stop.",
+               "🗺 Your code drives your map and a twin map that's longer, so a "
+               "counted route can't win both. Let look() or at_beacon() tell the "
+               "rover when to stop.",
            ],
            "sites": [
                site("p39", "Look Out!",
-                    "Drive east to the beacon 🛰. Your path isn't the same length as "
-                    "anyone else's! look(\"east\") says what's on the next square. "
+                    "Drive east to the beacon 🛰. 🗺 Two maps! Your code drives your map "
+                    "and a twin map with a longer path. look(\"east\") says what's on the next square. "
                     "This keeps driving east until the next square is rock:\n\n"
                     "while look(\"east\") != \"rock\":\n    east()",
                     [{"map": carve([("east", n)])} for n in (3, 4, 5, 6, 7, 8)],
@@ -5041,30 +5062,33 @@ FORK_ROAD = {"key": "forks", "name": "Fork Road", "rules": set(), "sensors": ["l
              "blurb": "if lets the rover decide: do this, or else do that.",
              "hints": [
                  'An if runs its lines only when its check is True. else runs '
-                 'when it isn\'t:\n\nif look("north") == "rock":\n    south(2)\n'
+                 'when it isn\'t:\n\nif look("north") == "crater":\n    south(2)\n'
                  'else:\n    north(2)',
                  '== means "is the same as" (two = signs). != means "is not".',
-                 "Your map may not match your neighbour's. Write code that checks, "
-                 "so it would work on both!",
+                 "🗺 Your code drives your map and a twin map where the rock is on "
+                 "the other side. Write code that checks, so it works on both!",
              ],
              "sites": [
+                 # The wrong way is a crater, not rock: with rock there, "try one
+                 # way, then the other" (north(2) then south(2)) won both maps
+                 # without an if. Look before you leap.
                  site("p47", "Which Way?",
-                      "The beacon 🛰 is 2 squares up or 2 squares down, and rock is the "
-                      "other way. Your map might not match your neighbour's! Check "
-                      "first:\n\nif look(\"north\") == \"rock\":\n    south(2)\n"
+                      "The beacon 🛰 is 2 squares up or 2 squares down, and a crater ⚫ "
+                      "is the other way. 🗺 Your code drives your map and a twin where it's the "
+                      "other way round, so check first:\n\nif look(\"north\") == \"crater\":\n    south(2)\n"
                       "else:\n    north(2)",
-                      [{"map": ["#####", "#.G.#", "#...#", "#.S.#", "#####"]},
-                       {"map": ["#####", "#.S.#", "#...#", "#.G.#", "#####"]}],
+                      [{"map": ["#####", "#.G.#", "#...#", "#.S.#", "#.O.#", "#####"]},
+                       {"map": ["#####", "#.O.#", "#.S.#", "#...#", "#.G.#", "#####"]}],
                       per_student=True,
-                      reference='if look("north") == "rock":\n    south(2)\nelse:\n    north(2)\n',
+                      reference='if look("north") == "crater":\n    south(2)\nelse:\n    north(2)\n',
                       compact=4),
                  site("p48", "Left or Right?",
                       "The beacon 🛰 is 3 squares east or 3 squares west. Which way "
-                      "is the rock? Use if and else.",
-                      [{"map": ["######", "#S..G#", "######"]},
-                       {"map": ["######", "#G..S#", "######"]}],
+                      "is the crater ⚫? Don't drive into it! Use if and else.",
+                      [{"map": ["#######", "#OS..G#", "#######"]},
+                       {"map": ["#######", "#G..SO#", "#######"]}],
                       per_student=True,
-                      reference='if look("east") == "rock":\n    west(3)\nelse:\n    east(3)\n',
+                      reference='if look("east") == "crater":\n    west(3)\nelse:\n    east(3)\n',
                       compact=4),
                  site("p49", "Sample Check",
                       "Drive east along the top. Under some squares there's a sample "
@@ -5248,6 +5272,111 @@ NUMBER_LAB = {"key": "numbers", "name": "Number Lab", "rules": set(), "sensors":
 
 PRACTICE_ZONES = [PRACTICE_PARK, LOOP_GARDEN, ICE_RINK, PAD_PARK, JUMP_PARK, LOOKOUT, FORK_ROAD,
                   TRICK_SCHOOL, NUMBER_LAB]
+# 🗺 Twin maps. On the look() and if levels a run drives the student's own
+# map and a twin (the path a different length, or the rock on the other
+# side), and the mission needs both. A route counted off the map can only win
+# one of them, which is why the level has look(), while and if. (The class
+# data: 1 of 49 wins on Look-Out Point used while, and 0 of 27 on Fork Road
+# used if.) It does for them what the memory boxes do for loops.
+for _z in (LOOKOUT, FORK_ROAD):
+    for _s in _z["sites"]:
+        _s["twin"] = True
+
+
+# A route counted for a long path also wins a shorter one (the extra moves
+# just bump the rock at the beacon), so the twin is always longer than the
+# student's map. The longest map's twin is one of these, used only as a twin.
+for _key, _map in (("p39", carve([("east", 10)])), ("p40", carve([("south", 8)])),
+                   ("p41", carve([("east", 7), ("south", 6)])),
+                   ("p42", carve([("east", 9)], {(1, c): "*" for c in (3, 6, 9)})),
+                   ("p43", ["###############", "#.............#",
+                            "#S" + "." * 10 + "G.#", "#.............#", "###############"])):
+    next(x for z in (LOOKOUT, FORK_ROAD) for x in z["sites"] if x["key"] == _key)["twin_extra"] = [{"map": _map}]
+
+
+_twins = {}
+
+
+def twin_variant(s, own):
+    """A student's twin map: the next longer one, by how long the level's
+    answer drives there, or (where they're all as long, like a fork) the one
+    as far round the list as it gets. (Worked out once: the maps don't change.)"""
+    if (s["key"], own) not in _twins:
+        _twins[s["key"], own] = _twin_variant(s, own)
+    return _twins[s["key"], own]
+
+
+def _twin_variant(s, own):
+    zi, zone, _ = find_site(s["key"])
+    length = lambda v: drive(s["reference"], v, zone["rules"], zi)["ticks"]
+    mine = length(s["variants"][own])
+    longer = sorted((v for v in s["variants"] + s.get("twin_extra", []) if length(v) > mine), key=length)
+    if longer:
+        return longer[0]
+    n = len(s["variants"])
+    return s["variants"][(own + max(1, n // 2)) % n]
+
+
+def twin_loops(s):
+    """For "Teach your rover to look" on a twin level: each way the answer
+    drives with a one-line while loop, as {"east": 'while look("east") !=
+    "rock":\n    east()'}. A way it also drives by hand (P45) is left out."""
+    lines = s["reference"].rstrip("\n").split("\n")
+    loops, plain = {}, set()
+    for i, line in enumerate(lines):
+        m = re.match(r"^(north|south|east|west)\(\d*\)$", line)
+        if m:
+            plain.add(m.group(1))
+        body = lines[i + 1].strip() if i + 1 < len(lines) else ""
+        if line.startswith("while ") and line.endswith(":") and re.match(r"^(north|south|east|west)\(\)$", body) \
+                and not (i + 2 < len(lines) and lines[i + 2].startswith(" ")):
+            loops[body[:-2]] = f"{line}\n    {body}"
+    return {way: loop for way, loop in loops.items() if way not in plain}
+
+
+def twin_check(s):
+    """For "Teach your rover to check" on an if level: the answer, when it is
+    one if and one else with a single drive each (P47, P48), else None."""
+    lines = s["reference"].rstrip("\n").split("\n")
+    drive = r"^    (north|south|east|west)\(\d*\)$"
+    if len(lines) == 4 and lines[0].startswith("if ") and lines[2] == "else:" \
+            and re.match(drive, lines[1]) and re.match(drive, lines[3]):
+        return s["reference"]
+    return None
+
+
+def kit_error(zone, error):
+    """A level with its own short list of words (the practice parks, schools
+    and Star Voyage): a word from elsewhere isn't "unlocked later". jump() is
+    in Jump Park and not on Look-Out Point, and "it arrives in Crater Hops"
+    made no sense to a kid who used it a minute before."""
+    if error and zone.get("sensors") and "hasn't been unlocked yet" in error:
+        return re.sub(r"(\w+)\(\) hasn't been unlocked yet: it arrives in [^.]*\.",
+                      r"\1() isn't on this level. The words it has are the buttons under your code.",
+                      error)
+    return error
+
+
+def twin_next(s):
+    """One thing to try on a twin level: never "add a line like south(2)",
+    which only fits one of the maps."""
+    first = s["reference"].split("\n")[0]
+    if first.startswith("while"):
+        shape = "\n".join(s["reference"].split("\n")[:2])
+        return ("Counting squares fits one map, never both. Let the rover look and "
+                f"stop by itself, like this:\n\n{shape}")
+    return ("Counting squares fits one map, never both. An if lets the rover look "
+            f"first and pick the way. Start with:\n\n{first}")
+
+
+def twin_explain(s, run):
+    """The banner for code that won the student's own map but not the twin."""
+    why = ENDED_WHY.get(run["end"], "missed")
+    run["explain"] = {"what": f"🗺 Your code worked on your map! On the twin map it {why}.",
+                      "next": twin_next(s), "say": "That only fits one map!"}
+    return run
+
+
 # Added once a younger class was already playing: nobody who has moved on
 # to the main route is sent back for them (see the server's planet_state).
 LATE_PRACTICE = {s["key"] for z in (LOOKOUT, FORK_ROAD, TRICK_SCHOOL, NUMBER_LAB) for s in z["sites"]}
@@ -6238,6 +6367,437 @@ VOYAGE_ORDER = [s["key"] for z in VOYAGE_ZONES for s in z["sites"]]
 # Levels the class draws for each other. They're ordinary sites, in a zone with
 # no strange rules, added while the server runs. A student's drawing is the
 # middle of the map: the rock wall round it comes with every level.
+# Schools come right before the zone they get a class ready for, for everyone
+# (easy mode or not). They aren't in SITE_ORDER, so they move nobody's save and
+# never stand in the way: the way on from the zone before goes through them, and
+# they open with the zone they're for.
+def asks(ask, short, *steps, watch=None):
+    """The coach for a report() level: see site()."""
+    return {"ask": ask, "short": short, "steps": list(steps), "intro": "", "watch": watch}
+
+
+def crater_field(n, seed):
+    """Open ground with `n` craters, none of them touching."""
+    rng, grid, spots = random.Random(seed), open_ground(7, 13), []
+    grid[3][1] = "S"
+    while len(spots) < n:
+        r, c = rng.randrange(1, 6), rng.randrange(3, 12)
+        if all(max(abs(r - a), abs(c - b)) > 1 for a, b in spots):
+            spots.append((r, c))
+            grid[r][c] = "O"
+    return strings(grid)
+
+
+RADIO_SCHOOL = {"key": "radio", "name": "Radio School", "rules": set(), "zi": 1, "typed": True, "before": "ice",
+                "sensors": ["look", "at_beacon", "x", "y", "report"],
+                "blurb": "Learn to send numbers to mission control with report().",
+                "hints": [
+                    "report(3) sends the number 3 by radio 📡. It doesn't move the "
+                    "rover. Put your own number inside the brackets.",
+                    "The numbers along the top of the map are called x. The square "
+                    "under 5 is on x 5. The numbers down the side are called y.",
+                    "How far? Where it stopped, take away where it started. From "
+                    "x 2 to x 9 is 9 - 2 = 7 squares. The rover can work it out:\n\n"
+                    "before = x()\neast(3)\nreport(x() - before)",
+                ],
+                "sites": [
+                    site("r1", "Radio Check",
+                         "📡 report() sends a number to mission control by radio. "
+                         "report(3) sends the number 3. It doesn't move the rover.\n"
+                         "Your job: send them the number 7.",
+                         [{"map": ["#########", "#.......#", "#...S...#", "#.......#", "#########"],
+                           "answer": 7}],
+                         reference="report(7)\n",
+                         coach=asks("Can you hear us? Send us the number 7!",
+                                    "Nothing was sent. Type  report(7)  and press Transmit.",
+                                    "We wanted a 7. Put 7 inside the brackets:  report(7)")),
+                    site("r2", "Count the Craters",
+                         "📡 Your job: count the black craters on your map, then send "
+                         "that number to mission control. If you counted 2, you would "
+                         "write report(2).",
+                         [{"map": crater_field(n, n), "answer": n} for n in (4, 5, 6, 7)],
+                         per_student=True,
+                         coach=asks("How many craters are on your map?",
+                                    "No number was sent. Write  report( )  with how many "
+                                    "craters you counted inside the brackets.",
+                                    "Count again. Put your finger on each crater so you "
+                                    "don't miss one.",
+                                    "Count one row at a time, from the top row to the "
+                                    "bottom row, and add them up.")),
+                    site("r3", "Which x?",
+                         "📡 Your job: find which x the beacon 🛰 is on, then send that "
+                         "number. Put your finger on the beacon and go straight up: the "
+                         "number at the top of the map is its x.",
+                         [{"map": ["#############", "#...........#",
+                                   "#S" + "." * (n - 2) + "G" + "." * (11 - n) + "#",
+                                   "#...........#", "#############"], "answer": n}
+                          for n in (5, 6, 8, 10)],
+                         per_student=True,
+                         coach=asks("Which x is the beacon on?",
+                                    "No number was sent. Write  report( )  with the beacon's "
+                                    "x inside the brackets.",
+                                    "Find the beacon 🛰 and go straight up to the numbers "
+                                    "along the top. Which number is right above it?")),
+                    site("r4", "How Far?",
+                         "📡 Your job: find how many squares the rover has to drive to the "
+                         "beacon 🛰, then send that number. Where it ends, take away where "
+                         "it starts: from x 2 to x 9 is 9 - 2 = 7 squares.",
+                         [{"map": ["###############", "#.............#",
+                                   "#.." + "S" + "." * (n - 1) + "G" + "." * (10 - n) + "#",
+                                   "#.............#", "###############"], "answer": n}
+                          for n in (4, 6, 7, 8)],
+                         per_student=True,
+                         coach=asks("How many squares is it from the rover to the beacon?",
+                                    "No number was sent. Write  report( )  with how many "
+                                    "squares it is.",
+                                    "Find the rover's x and the beacon's x along the top of "
+                                    "the map. Then do: beacon's x take away rover's x.",
+                                    "Don't count the square the rover is on. Count only the "
+                                    "squares it drives onto, up to the beacon.")),
+                    site("r5", "Ask the Rover",
+                         "📡 The rover knows its own x! x() is the number of the column it's "
+                         "on. Drive to the rock, then send x(). You don't type a number, so "
+                         "you can't count wrong:\n\n"
+                         "while look(\"east\") != \"rock\":\n    east()\nreport(x())",
+                         [{"map": carve([("east", n)]), "answer": n + 1} for n in (4, 6, 7, 9)],
+                         per_student=True,
+                         reference="while look(\"east\") != \"rock\":\n    east()\nreport(x())\n",
+                         coach=asks("Which x is the rover on at the end of the tunnel?",
+                                    "No number was sent. Make  report(x())  the last line, and "
+                                    "don't push it in.",
+                                    "Drive all the way first. report(x()) goes last, at the very "
+                                    "left, so it waits until the loop is done.",
+                                    watch="x")),
+                    site("r6", "Before and After",
+                         "📡 Your job: how many squares does the rover drive? Remember x() "
+                         "before, drive, then take it away:\n\n"
+                         "before = x()\nwhile look(\"east\") != \"rock\":\n    east()\n"
+                         "report(x() - before)",
+                         [{"map": ["#" * (a + n + 2), "#" * a + "S" + "." * n + "#",
+                                   "#" * (a + n + 2)], "answer": n}
+                          for a, n in ((3, 4), (2, 6), (5, 7), (4, 5))],
+                         per_student=True,
+                         reference="before = x()\nwhile look(\"east\") != \"rock\":\n    east()\n"
+                                   "report(x() - before)\n",
+                         coach=asks("How many squares did the rover drive?",
+                                    "No number was sent. Make  report(x() - before)  the last "
+                                    "line, and don't push it in.",
+                                    "Where it stopped, take away where it started.",
+                                    "before = x()  has to come first, before the rover moves. "
+                                    "Then drive, then  report(x() - before) .",
+                                    watch="x")),
+                ]}
+
+
+def breezy(legs, wind):
+    """A ledge with the wind clock on show."""
+    return {"map": windy_ledge(legs), "dir": legs[0][0], "wind": wind, "forecast": True, "legs": legs}
+
+
+BREEZY_PARK = {"key": "breezy", "name": "Breezy Park", "rules": {"wind"}, "zi": 2, "kids": True, "before": "wind",
+               "sensors": ["look", "at_beacon"],
+               "blurb": "Meet the wind! The wind clock shows when it will blow.",
+               "hints": [
+                   "Look at the wind clock 💨 on the map. Every move fills one dot. "
+                   "When the last one fills, the wind blows!",
+                   "The wind only pushes a rover that is driving. Press ⏳ wait on the "
+                   "last dot, and the rover holds on.",
+                   "Every move is one tick: one square, or one wait. Drive until only "
+                   "the 💨 dot is left, wait once, then drive on.",
+               ],
+               "sites": [
+                   site("w1", "First Breeze",
+                        "Press ↓ 4 times. Watch the wind clock 💨 fill up! On the 4th "
+                        "press the wind blows, and pushes the rover one square right, "
+                        "onto the beacon 🛰.",
+                        [{"map": ["#######", "#.S...#", "#.....#", "#.....#", "#.....#", "#..G..#",
+                                  "#.....#", "#######"], "dir": 2, "wind": 4, "forecast": True}],
+                        reference="south(4)\n"),
+                   site("w2", "Blown Twice",
+                        "This wind blows every 3 moves. Drive down 6 squares and let it "
+                        "push you right twice, onto the beacon 🛰.",
+                        [{"map": ["########", "#.S....#", "#......#", "#......#", "#......#", "#......#",
+                                  "#......#", "#...G..#", "########"], "dir": 2, "wind": 3, "forecast": True}],
+                        reference="south(6)\n"),
+                   site("w3", "Hold On Tight",
+                        "Careful: the wind can blow you into the craters! A rover that "
+                        "waits can't be blown. Drive down 3, press ⏳ wait when only the 💨 "
+                        "dot is left, then drive on to the beacon 🛰.",
+                        [breezy([(2, 6)], 4)], reference="south(3)\nwait()\nsouth(3)\n"),
+                   site("w4", "Two Gusts",
+                        "A longer ledge, so the wind blows twice. Wait ⏳ each time only the "
+                        "💨 dot is left.",
+                        [breezy([(2, 8)], 4)], reference="south(3)\nwait()\nsouth(3)\nwait()\nsouth(2)\n"),
+                   site("w5", "Quick Wind",
+                        "This wind is quick: it blows every 3 moves. Drive 2, wait, drive 2, "
+                        "wait. Your drive turns into a loop!",
+                        [breezy([(2, 8)], 3)],
+                        reference="for i in range(3):\n    south(2)\n    wait()\nsouth(2)\n"),
+                   site("w6", "Windy Corner",
+                        "The ledge turns a corner. The wind can push you off the end, so keep "
+                        "watching the clock 💨, and wait ⏳ in time.",
+                        [breezy([(2, 3), (1, 4)], 4)],
+                        reference="south(3)\nwait()\neast(3)\nwait()\neast()\n"),
+                   site("w7", "Free Ride",
+                        "Now the wind is your friend! It blows the way you're going, so every "
+                        "gust gives you one square for free. Drive right → to the beacon 🛰.",
+                        [{"map": carve([("east", 10)]), "wind": 4, "forecast": True}],
+                        reference="east(8)\n"),
+                   site("w8", "Park Tour",
+                        "The big one! Down, right, and down again to the beacon 🛰. Watch the "
+                        "clock 💨 all the way.",
+                        [breezy([(2, 3), (1, 3), (2, 5)], 4)],
+                        reference="south(3)\nwait()\neast(3)\nwait()\nsouth(3)\nwait()\nsouth(2)\n"),
+               ]}
+
+KITE_SCHOOL = {"key": "kite", "name": "Kite School", "rules": {"wind"}, "zi": 2, "typed": True, "before": "wind",
+               "sensors": ["look", "at_beacon", "x", "y", "report", "tick"],
+               "blurb": "Write code that watches the wind for you, one small step at a time.",
+               "hints": [
+                   "The wind clock 💨 shows when the wind blows. wait() on the 💨 dot and "
+                   "the rover holds on. Every square and every wait() is one tick.",
+                   "tick() is the number of ticks so far. tick() % 5 counts 0, 1, 2, 3, 4 "
+                   "and starts again. When it says 4, the next tick is the gust.",
+                   "Check before every square, inside the loop:\n\n"
+                   "for i in range(8):\n    if tick() % 5 == 4:\n        wait()\n    south()",
+               ],
+               "sites": [
+                   site("w9", "Type the Wait",
+                        "Now you write the code. The wind blows every 6 ticks, so drive 5, "
+                        "wait for the gust to pass, and drive 5 more:\n\n"
+                        "south(5)\nwait()\nsouth(5)",
+                        [breezy([(2, 10)], 6)], reference="south(5)\nwait()\nsouth(5)\n",
+                        bonus={"kind": "no_push"}, compact=3),
+                   site("w10", "Wait in a Loop",
+                        "The wind blows every 4 ticks: drive 3, wait, again and again. Put "
+                        "them in a loop:\n\nfor i in range(4):\n    south(3)\n    wait()",
+                        [breezy([(2, 12)], 4)], reference="for i in range(4):\n    south(3)\n    wait()\n",
+                        bonus={"kind": "no_push"}, compact=3),
+                   site("w11", "Read the Clock",
+                        "tick() tells your code what time it is. The gust comes on tick 5. "
+                        "So when tick() is 4, the gust is next: wait!\n\n"
+                        "for i in range(7):\n    if tick() == 4:\n        wait()\n    south()",
+                        [breezy([(2, 7)], 5)],
+                        reference="for i in range(7):\n    if tick() == 4:\n        wait()\n    south()\n",
+                        bonus={"kind": "no_push"}, compact=4),
+                   site("w12", "Two Times to Wait",
+                        "Now there are two gusts: on tick 5 and on tick 10. Wait when tick() "
+                        "is 4, or when it is 9. Start from your last code and make the check:\n\n"
+                        "if tick() == 4 or tick() == 9:",
+                        [breezy([(2, 10)], 5)],
+                        reference="for i in range(10):\n    if tick() == 4 or tick() == 9:\n"
+                                  "        wait()\n    south()\n",
+                        bonus={"kind": "no_push"}, compact=4),
+                   site("w13", "The % Trick",
+                        "Too many gusts to list! tick() % 5 counts 0 1 2 3 4, then starts "
+                        "again at 0. Watch it next to the wind clock: it's 4 just before "
+                        "every gust.\n\n"
+                        "for i in range(14):\n    if tick() % 5 == 4:\n        wait()\n    south()",
+                        [breezy([(2, 14)], 5)],
+                        reference="for i in range(14):\n    if tick() % 5 == 4:\n        wait()\n    south()\n",
+                        bonus={"kind": "no_push"}, compact=4),
+                   site("w14", "Change the Number",
+                        "This wind blows every 3 ticks, and the ledge is 12 squares. Use "
+                        "your last code, with the numbers changed. The wind's number goes "
+                        "after the % sign. One less goes after the == sign.",
+                        [breezy([(2, 12)], 3)],
+                        reference="for i in range(12):\n    if tick() % 3 == 2:\n        wait()\n    south()\n",
+                        bonus={"kind": "no_push"}, compact=4),
+                   site("w15", "Your Own Wind",
+                        "Everyone's wind is different now! Count the dots on your wind clock "
+                        "💨 to find your number. The ledge is 13 squares.",
+                        [breezy([(2, 13)], n) for n in (3, 4, 6, 7)],
+                        per_student=True, bonus={"kind": "no_push"}, compact=4),
+                   site("w16", "Name Your Guard",
+                        "Give your check a name with def, at the top. Then make a loop of 10, "
+                        "with two lines inside: guard() and south(). guard() does the check, "
+                        "so the loop stays short:\n\n"
+                        "def guard():\n    if tick() % 5 == 4:\n        wait()",
+                        [breezy([(2, 10)], 5)],
+                        reference="def guard():\n    if tick() % 5 == 4:\n        wait()\n\n"
+                                  "for i in range(10):\n    guard()\n    south()\n",
+                        bonus={"kind": "def"}, compact=6),
+                   site("w17", "Guard the Corner",
+                        "Down 5, then right 4. Keep your guard() from the last level. You need "
+                        "two loops now: one with south(), then this one with east():\n\n"
+                        "for i in range(4):\n    guard()\n    east()",
+                        [breezy([(2, 5), (1, 4)], 5)],
+                        reference="def guard():\n    if tick() % 5 == 4:\n        wait()\n\n"
+                                  "for i in range(5):\n    guard()\n    south()\n"
+                                  "for i in range(4):\n    guard()\n    east()\n",
+                        bonus={"kind": "def"}, compact=9),
+                   site("w18", "Guard Dog",
+                        "Your turn: down 4, right 3, down 5. The wind blows every 4 ticks, so "
+                        "change the numbers in guard(). Use three loops.",
+                        [breezy([(2, 4), (1, 3), (2, 5)], 4)],
+                        reference="def guard():\n    if tick() % 4 == 3:\n        wait()\n\n"
+                                  "for i in range(4):\n    guard()\n    south()\n"
+                                  "for i in range(3):\n    guard()\n    east()\n"
+                                  "for i in range(5):\n    guard()\n    south()\n",
+                        bonus={"kind": "def"}, compact=12),
+                   site("w19", "Listen for the Wind",
+                        "📡 The wind clock is gone! Your job: find out which tick the first "
+                        "gust blows on, then send that number to mission control.\n"
+                        "1. Write south(8) and press Transmit.\n"
+                        "2. Find the first 💨 in the list of what the rover did. The number "
+                        "at the start of its line is the tick.\n"
+                        "3. Under south(8), add a line:  report( )  with that number inside "
+                        "the brackets. Transmit again.",
+                        [{"map": ["########", "#.S....#"] + ["#......#"] * 8 + ["########"],
+                          "dir": 2, "wind": n, "answer": n} for n in (3, 5, 6, 7)],
+                        per_student=True, reference="while x() == 2:\n    south()\nreport(tick())\n",
+                        bonus={"kind": "computed"}, compact=3,
+                        coach=asks("Which tick does the first 💨 gust blow on?",
+                                   "No number was sent. Under south(8), add  report( )  with the "
+                                   "tick of the first 💨 inside the brackets.",
+                                   "Look at the list of what the rover did. Find the first line "
+                                   "with 💨. Which number does the line start with?",
+                                   "Press ⏭ to go one step at a time, and watch the tick number "
+                                   "at the top left. What does it say when the rover gets pushed?",
+                                   "Let the rover find it: drive until it isn't on x 2 any more, "
+                                   "then send the tick.\n\nwhile x() == 2:\n    south()\nreport(tick())",
+                                   watch="listen")),
+               ]}
+
+MEMORY_LANE = {"key": "lane", "name": "Memory Lane", "rules": set(), "zi": 0, "kids": True,
+               # Before 1B1, which is in the middle of a zone: listed after that zone.
+               "before": "ice", "at": "1b1", "sensors": ["look", "at_beacon"],
+               "blurb": "A rover's memory only holds a few lines. Loops fold a long drive up small.",
+               "hints": [
+                   "Say the drive out loud: \"east 2, south, east 2, south...\" The part you "
+                   "say again and again is what goes inside the loop.",
+                   "How many times? Count how often you said that part. That number goes in "
+                   "range( ). How far? Count the squares the rover drives onto, not the one "
+                   "it's standing on.",
+                   "The lines in the loop are pushed in under the  for  line: click at the "
+                   "start of the line and press Tab.\n\nfor i in range(4):\n    east(2)\n    south()",
+               ],
+               "sites": [
+                   site("k1", "Memory Boxes",
+                        "See the boxes 🧠 above the code? Each line of code fills one, and this "
+                        "rover has 4. Drive to the beacon 🛰, and watch the boxes fill up.",
+                        [{"map": corridor([("east", 3), ("south", 2), ("east", 2)]), "memory": 4}],
+                        reference="east(3)\nsouth(2)\neast(2)\n"),
+                   site("k2", "Fold It Up",
+                        "Only 3 boxes 🧠 now! Drive down the steps: east, south, 3 times. That's 6 "
+                        "moves, but press 📋 Use as code and a loop folds them up into 3 lines.",
+                        [{"map": corridor(stairs([1] * 3)), "memory": 3}],
+                        reference="for i in range(3):\n    east()\n    south()\n"),
+                   site("k3", "Bigger Steps",
+                        "Bigger steps, still 3 boxes 🧠. Drive east 2, south 1, all the way down. "
+                        "Look how small the loop makes it!",
+                        [{"map": corridor(stairs([2] * 4)), "memory": 3}],
+                        reference="for i in range(4):\n    east(2)\n    south()\n"),
+                   site("k4", "Snake in a Box",
+                        "A snake this time: east 4, south 2, west 4, south 2, and then the same "
+                        "again. The loop has 4 moves inside, so it fits in 5 boxes 🧠.",
+                        [{"map": corridor([("east", 4), ("south", 2), ("west", 4), ("south", 2)] * 2), "memory": 5}],
+                        reference="for i in range(2):\n    east(4)\n    south(2)\n    west(4)\n    south(2)\n"),
+                   site("k5", "Type the Loop",
+                        "Now you type it! Here's all the code. The two lines under  for  are pushed "
+                        "in with Tab. Each one fills a box 🧠.\n\n"
+                        "for i in range(3):\n    east(2)\n    south()",
+                        [{"map": corridor(stairs([2] * 3)), "memory": 4}],
+                        reference="for i in range(3):\n    east(2)\n    south()\n"),
+                   site("k6", "How Many Times?",
+                        "The same steps, but more of them. Keep your code and change one number: "
+                        "how many steps are there now? That number goes in range( ).",
+                        [{"map": corridor(stairs([2] * 5)), "memory": 4}],
+                        reference="for i in range(5):\n    east(2)\n    south()\n"),
+                   site("k7", "Wide Steps",
+                        "4 wide steps. Change the number in east( ) too. Count only the squares the "
+                        "rover drives onto, not the one it's standing on.",
+                        [{"map": corridor(stairs([3] * 4)), "memory": 4}],
+                        reference="for i in range(4):\n    east(3)\n    south()\n"),
+                   site("k8", "Down First",
+                        "These steps start with south! Say it out loud: south 2, east 1, south 2, "
+                        "east 1. Put those two moves in the loop, 4 times.",
+                        [{"map": corridor([("south", 2), ("east", 1)] * 4), "memory": 4}],
+                        reference="for i in range(4):\n    south(2)\n    east()\n"),
+                   site("k9", "One More Line",
+                        "3 steps, then a long straight bit. After the loop, add one more line that is "
+                        "NOT pushed in. It runs once, when the loop is done:\n\n"
+                        "for i in range(3):\n    east(2)\n    south()\neast(4)",
+                        [{"map": corridor(stairs([2] * 3) + [("east", 4)]), "memory": 5}],
+                        reference="for i in range(3):\n    east(2)\n    south()\neast(4)\n"),
+                   site("k10", "Four Moves",
+                        "The snake again, but you type it. It goes east 3, south 2, west 3, south 2, "
+                        "and does that 2 times. All 4 moves go in the loop:\n\n"
+                        "for i in range(2):\n    east(3)\n    south(2)\n    west(3)",
+                        [{"map": corridor([("east", 3), ("south", 2), ("west", 3), ("south", 2)] * 2), "memory": 6}],
+                        reference="for i in range(2):\n    east(3)\n    south(2)\n    west(3)\n    south(2)\n"),
+                   site("k11", "Snake Tail",
+                        "Almost the same snake, 2 times, but 5 squares wide and with a tail: one more "
+                        "drive east at the very end. Change your numbers, then add the last line, not "
+                        "pushed in.",
+                        [{"map": corridor([("east", 5), ("south", 2), ("west", 5), ("south", 2)] * 2 + [("east", 5)]),
+                          "memory": 7}],
+                        reference="for i in range(2):\n    east(5)\n    south(2)\n    west(5)\n    south(2)\neast(5)\n"),
+               ]}
+for _s in MEMORY_LANE["sites"][4:]:   # the first four are driven by hand, the rest are typed
+    _s["typed"] = True
+
+SCHOOLS = [MEMORY_LANE, RADIO_SCHOOL, BREEZY_PARK, KITE_SCHOOL]
+SCHOOL_ORDER = [s["key"] for z in SCHOOLS for s in z["sites"]]
+for _z in (MEMORY_LANE, RADIO_SCHOOL, BREEZY_PARK):   # easy, so the mission is the star
+    for _s in _z["sites"]:
+        _s["stars_max"] = 1
+STAR_TIPS.update({k: {"compact": "Take out any lines you don't need."} for k in SCHOOL_ORDER})
+STAR_TIPS.update({
+    "w9": {"compact": "The card's three lines are all it takes."},
+    "w10": {"compact": "A for loop with south(3) and wait() inside: 3 lines."},
+    "w15": {"compact": "One loop of 13 with the check and south() inside: 4 lines."},
+    "w17": {"compact": "3 lines for guard(), then two loops of 3 lines."},
+    "w18": {"compact": "3 lines for guard(), then three loops of 3 lines."},
+    "w19": {"compact": "Let a while loop drive south until the push moves the rover off "
+                       "its column, then report the tick."},
+})
+
+
+def schools_for(zone):
+    """The schools that come right before a zone of the main route."""
+    return [z for z in SCHOOLS if z["before"] == zone["key"]]
+
+
+def road():
+    """The main route's zones with the schools in their places."""
+    return [z for zone in ZONES for z in schools_for(zone) + [zone]]
+
+
+def zone_after(zone):
+    """Where the main route goes on from a zone. Memory Lane leads back to the
+    level it's for, and nothing but that level's way in leads to it."""
+    if zone.get("at"):
+        return find_site(zone["at"])[1]
+    route = [z for z in road() if not z.get("at")]
+    return next(iter(route[route.index(zone) + 1:]), None)
+
+
+def saw(s, run):
+    """What a run on a report() level showed, in a sentence: the reading, and
+    the student does the sum. "" when there's nothing to say."""
+    watch, frames = (s.get("coach") or {}).get("watch"), run["frames"]
+    if watch == "x":
+        start, stop = frames[0]["c"], frames[-1]["c"]
+        return (f"The rover started on x {start} and stopped on x {stop}." if start != stop
+                else "The rover is still where it started. Make it drive east first.")
+    if watch in ("gusts", "listen"):
+        ticks = [f["t"] for f in frames if f.get("e") == "gust"]
+        if not ticks:
+            return "No 💨 push yet. Drive further, so the wind has time to blow."
+        if watch == "listen":   # the tick is the answer, so they find it
+            return "The wind blew! Find the first 💨 in the list of what the rover did."
+        if len(ticks) == 1:
+            return f"The wind 💨 pushed the rover on tick {ticks[0]}."
+        return f"The wind 💨 pushed the rover on tick {ticks[0]}, and then on tick {ticks[1]}."
+    if watch == "wait":
+        for a, b in zip(frames, frames[1:]):
+            if b.get("e") == "wait" and b["b"] > a["b"]:
+                return f"On the wait(), the 🔋 battery went from {a['b']} to {b['b']}."
+        return "No wait() in the sun yet. Drive onto the bright ground, then wait()."
+    return ""
+
+
 WORKSHOP = {"key": "workshop", "name": "Class Workshop", "rules": set(), "zi": 3,
             "blurb": "Levels made by your class.", "hints": [], "sites": []}
 CLASS_LEVELS = {}
@@ -6298,7 +6858,7 @@ def find_site(key):
         for s in zone["sites"]:
             if s["key"] == key:
                 return zi, zone, s
-    for zone in PRACTICE_ZONES + BUILD_ZONES + HALLOWEEN_ZONES + VOYAGE_ZONES:
+    for zone in PRACTICE_ZONES + BUILD_ZONES + HALLOWEEN_ZONES + VOYAGE_ZONES + SCHOOLS:
         for s in zone["sites"]:
             if s["key"] == key:
                 return zone.get("zi", 0), zone, s
@@ -6575,6 +7135,11 @@ def answer_for(key, vi):
         v = s["variants"][vi]
         if "size" in v:
             code = f"size = {v['size']}\neast(size)\nsouth(size)\nwest(size)\n"
+        elif "answer" in v:
+            code = f"report({v['answer']})\n"
+        elif v.get("wind") and len(v.get("legs", ())) == 1:   # straight: no def needed yet
+            code = (f"for i in range({v['legs'][0][1]}):\n    if tick() % {v['wind']} == {v['wind'] - 1}:\n"
+                    f"        wait()\n    south()\n")
         elif v.get("wind") and v.get("legs"):
             code = wind_answer(v["wind"], v["legs"])
         else:

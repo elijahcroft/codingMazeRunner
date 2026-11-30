@@ -286,10 +286,44 @@ class NewZoneTests(unittest.TestCase):
                                         for t in planet.star_tips(s, v)[1:]), s["key"])
 
 
+class SchoolTests(unittest.TestCase):
+    """Radio School, Breezy Park and Kite School."""
+    def test_every_answer_earns_every_star(self):
+        for key in planet.SCHOOL_ORDER:
+            zi, zone, s = planet.find_site(key)
+            for i, v in enumerate(s["variants"]):
+                code = planet.answer_for(key, i)
+                out = planet.drive(code, v, zone["rules"], zi)
+                self.assertEqual(planet.stars(s, v, out, code)[:planet.stars_max(s)],
+                                 [True] * planet.stars_max(s), (key, i))
+
+    def test_each_card_uses_only_what_its_school_has(self):
+        for zone in planet.SCHOOLS:
+            for s in zone["sites"]:
+                for name in planet.SENSOR_ZONE:
+                    if name + "(" in (s["reference"] or ""):
+                        self.assertIn(name, zone["sensors"], s["key"])
+
+    def test_ignoring_the_wind_falls_off_the_ledge(self):
+        for key in ("w3", "w9", "w13", "w15"):
+            self.assertEqual(run(key, "south(14)\n")["end"], "fell", key)
+
+    def test_waiting_out_a_gust_says_so(self):
+        self.assertIn("tick 4: 💨 gust blew past: the rover was waiting, so it held on",
+                      run("w3", "south(3)\nwait()\n")["log"])
+        self.assertFalse(any("held on" in x for x in run("3a", "wait(12)\n")["log"]))   # a secret there
+
+    def test_every_report_site_asks_its_question(self):
+        for zone in planet.road():
+            for s in zone["sites"]:
+                if any("answer" in v for v in s.get("variants", ())):
+                    self.assertTrue(s["coach"]["ask"], s["key"])
+
+
 class SiteClaims(unittest.TestCase):
     def test_no_level_is_won_without_code(self):
         # The page doesn't send an empty editor: there must be nothing to win by it.
-        for key in planet.SITE_ORDER + planet.PRACTICE_ORDER + planet.HALLOWEEN_ORDER:
+        for key in planet.SITE_ORDER + planet.PRACTICE_ORDER + planet.HALLOWEEN_ORDER + planet.SCHOOL_ORDER:
             for v in range(len(site(key)[2].get("variants", ()))):
                 for code in ("", "# only a comment\n"):
                     self.assertFalse(run(key, code, v)["reached"], (key, v))
@@ -1615,6 +1649,29 @@ class ClassroomTests(unittest.TestCase):
         state = self.post("/planet/run", {"id": pid, "site": "1a", "code": "east()\n"})["state"]
         self.assertTrue(next(i for i in state["garage"] if i["key"] == "medal")["open"])
 
+    def test_a_mission_nobody_in_the_parks_can_do_is_swapped(self):
+        # A while-and-if day: a kid in Practice Park gets ones they can do, once for the day.
+        server.planet_class_settings["easy"] = True
+        try:
+            pid = self.join()
+            with mock.patch.object(server, "todays_missions",
+                                   lambda day=None: ("2026-11-20", ["sites", "while", "if"])):
+                keys = [m["key"] for m in self.get(f"/planet/state?id={pid}")["missions"]["list"]]
+                self.assertEqual(keys[0], "sites")
+                self.assertEqual(len(set(keys)), 3)
+                self.assertFalse({"while", "if", "def", "triple"} & set(keys))
+                # Learning while later today doesn't move the list about.
+                server.players[pid]["planet"]["badges"].append("while")
+                self.assertEqual(keys, [m["key"] for m in self.get(f"/planet/state?id={pid}")["missions"]["list"]])
+            # Someone who has used while keeps the class's mission.
+            with mock.patch.object(server, "todays_missions",
+                                   lambda day=None: ("2026-11-21", ["sites", "while", "if"])):
+                keys = [m["key"] for m in self.get(f"/planet/state?id={pid}")["missions"]["list"]]
+                self.assertIn("while", keys)
+                self.assertNotIn("if", keys)
+        finally:
+            server.planet_class_settings["easy"] = False
+
     def test_badges_unlock_dances_and_one_can_be_worn(self):
         pid = self.join()
         state = self.post("/planet/run", {"id": pid, "site": "1a", "code": "east()\n"})["state"]
@@ -1739,7 +1796,7 @@ class ClassroomTests(unittest.TestCase):
         loop = site("1c")[2]["reference"]   # clears every student's rock run
         out = self.post("/planet/run", {"id": pid, "site": "1c", "code": loop})
         cleared = out["rewards"]["zone_cleared"]
-        self.assertEqual((cleared["name"], cleared["next"]["name"]), ("Landing Site", "Ice Field"))
+        self.assertEqual((cleared["name"], cleared["next"]["name"]), ("Landing Site", "Radio School"))
         again = self.post("/planet/run", {"id": pid, "site": "1c", "code": loop})
         self.assertIsNone(again["rewards"]["zone_cleared"])
 
@@ -1753,7 +1810,7 @@ class ClassroomTests(unittest.TestCase):
         self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b")
         # Clearing the unlocked site goes on past it, with 1A still to do.
         self.post("/planet/run", {"id": pid, "site": "1b", "code": site("1b")[2]["reference"]})
-        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b1")
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "k1")   # Memory Lane, then 1B1
 
     def transmit(self, pid, key, code):
         return self.post("/planet/run", {"id": pid, "site": key, "code": code})
@@ -2067,7 +2124,7 @@ class ClassroomTests(unittest.TestCase):
         self.assertEqual(out["run"]["frames"][-1]["c"], 8)
         # The same seven lines as a program are still too long for its memory.
         zi, zone, s = planet.find_site("1b2")
-        self.assertIn("memory", planet.drive("east()\n" * 7, s["variants"][0],
+        self.assertIn("memory", planet.drive("east()\n" * 9, s["variants"][0],
                                              zone["rules"], zi)["error"])
 
     def test_scouting_jumps_and_drills_once_code_can(self):
@@ -2416,11 +2473,81 @@ class ClassroomTests(unittest.TestCase):
             many = sum(len(z["sites"]) for z in (planet.TRICK_SCHOOL, planet.NUMBER_LAB))
             self.assertEqual(state["max_stars"], 3 * len(planet.SITE_ORDER + planet.BUILD_ORDER)
                              + len(planet.PRACTICE_ORDER) + 2 * many
-                             + sum(planet.stars_max(planet.find_site(k)[2]) for k in planet.VOYAGE_ORDER))
+                             + sum(planet.stars_max(planet.find_site(k)[2])
+                                   for k in planet.VOYAGE_ORDER + planet.SCHOOL_ORDER))
             typed = {z["key"] for z in state["zones"] if z.get("typed") and not z.get("voyage")}
-            self.assertEqual(typed, {"lookout", "forks", "tricks", "numbers"})
+            self.assertEqual(typed, {"lookout", "forks", "tricks", "numbers", "radio", "kite"})
         finally:
             self.post("/admin", {"key": server.ADMIN_KEY, "action": "planet_easy", "on": False})
+
+    def test_the_schools_come_before_the_zone_they_are_for(self):
+        pid = self.join()
+        order, entry = planet.SITE_ORDER, server.planet_entry(server.players[pid])
+        state = self.get(f"/planet/state?id={pid}")
+        self.assertEqual([z["key"] for z in state["zones"]][:6],
+                         ["landing", "lane", "radio", "ice", "breezy", "kite"])
+        self.assertFalse(any(s["open"] for z in state["zones"] if z.get("school") for s in z["sites"]))
+        self.assertIn("error", self.post("/planet/run", {"id": pid, "site": "w1", "code": "south(4)\n"}))
+        # The Ice Field's last win leads to Breezy Park, with Wind Canyon open too.
+        entry["solved"] = {k: 5 for k in order[:order.index("2c")]}
+        i = planet.variant_index(pid, planet.find_site("2c")[2])
+        out = self.transmit(pid, "2c", planet.answer_for("2c", i))
+        self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "breezy")
+        self.assertEqual(out["state"]["current"], "w1")
+        self.assertTrue(next(s for z in out["state"]["zones"] for s in z["sites"] if s["key"] == "3a")["open"])
+        for key in [s["key"] for z in (planet.BREEZY_PARK, planet.KITE_SCHOOL) for s in z["sites"]]:
+            s = planet.find_site(key)[2]
+            out = self.transmit(pid, key, planet.answer_for(key, planet.variant_index(pid, s)))
+            self.assertTrue(out["rewards"]["stars"][0], key)
+            if key == "w8":
+                self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "kite")
+        self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "wind")
+        self.assertEqual(out["state"]["current"], "3a")
+
+    def test_memory_lane_leads_to_the_short_memory_level_and_back(self):
+        pid = self.join()
+        entry = server.planet_entry(server.players[pid])
+        entry["solved"] = {"1a": 5}
+        self.assertFalse(server.planet_open(server.players[pid], "k1"))
+        out = self.transmit(pid, "1b", site("1b")[2]["reference"])
+        self.assertEqual(out["state"]["current"], "k1")
+        self.assertTrue(server.planet_open(server.players[pid], "1b1"))
+        for s in planet.MEMORY_LANE["sites"]:
+            self.assertFalse(run(s["key"], "east()\n" * 20)["reached"])
+            self.assertEqual(self.get(f"/planet/site?id={pid}&site={s['key']}")["typed"], int(s["key"][1:]) > 4)
+            out = self.transmit(pid, s["key"], s["reference"])
+            self.assertEqual(out["rewards"]["stars"], [True], s["key"])
+        self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "landing")
+        self.assertEqual(out["state"]["current"], "1b1")
+        # Past 1B1 already: not sent back.
+        entry["solved"]["1b1"] = entry["solved"]["1b2"] = 9
+        entry["solved"] = {k: v for k, v in entry["solved"].items() if k[0] != "k"}
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1c")
+
+    def test_a_student_already_in_the_zone_isnt_sent_back_to_its_school(self):
+        pid = self.join()
+        entry = server.planet_entry(server.players[pid])
+        order = planet.SITE_ORDER
+        entry["solved"] = {k: 5 for k in order[:order.index("3b")]}
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "3b")
+        self.assertTrue(server.planet_open(server.players[pid], "w1"))   # but may go
+
+    def test_the_wind_clock_shows_only_where_the_wind_is_no_secret(self):
+        pid = self.join()
+        server.planet_entry(server.players[pid])["unlocked"] = len(planet.SITE_ORDER)
+        gusts = lambda key: self.get(f"/planet/site?id={pid}&site={key}").get("gusts")
+        self.assertEqual([gusts(k) for k in ("w1", "w14", "3a1", "3b")], [4, 3, 5, 5])
+        self.assertEqual([gusts(k) for k in ("w19", "3a", "3c", "1a")], [None] * 4)
+
+    def test_a_report_run_says_what_it_saw(self):
+        pid = self.join()
+        server.planet_entry(server.players[pid])["unlocked"] = len(planet.SITE_ORDER)
+        out = self.post("/planet/run", {"id": pid, "site": "5a", "code": "east()\nwait()\nreport(9)\n"})
+        self.assertEqual((out["runs"][0]["sent"], out["runs"][0]["end"]), (9, "wrong"))
+        self.assertRegex(out["runs"][0]["saw"], r"went from 1\d to 1\d")
+        self.assertIn("No wait() in the sun", self.post("/planet/run", {"id": pid, "site": "5a", "code": "east()\n"})["runs"][0]["saw"])
+        out = self.post("/planet/run", {"id": pid, "site": "3a", "code": "south(16)\n"})
+        self.assertRegex(out["runs"][0]["saw"], r"on tick \d, and then on tick \d+")
 
     def test_new_practice_zones_never_send_anyone_back(self):
         self.post("/admin", {"key": server.ADMIN_KEY, "action": "planet_easy", "on": True})
@@ -3346,7 +3473,7 @@ class BuildersYardTests(unittest.TestCase):
         out = self.post("/planet/run", {"id": pid, "site": "b1",
                                         "code": planet.find_site("b1")[2]["reference"]})
         self.assertTrue(out["runs"][0]["reached"])
-        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b1")   # still the main route
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "k1")   # still on the way to 1B1
         self.assertEqual(yard()["sites"][0]["stars"], [True, False, True])
 
 
