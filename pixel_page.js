@@ -1455,7 +1455,12 @@ function celebrate(r) {
   const questNote = () => { const said = $("winBody").querySelector(".win-quest"); if (!said) $("winBody").insertAdjacentHTML("beforeend", Quest.winLines(r)); };
   const eggNote = () => { if (r.egg && !$("winBody").querySelector(".win-egg")) $("winBody").insertAdjacentHTML("beforeend",
     `<p class="guess-said win-egg">🥚 You finished the whole chapter! A ${esc(r.egg_name.toLowerCase())} for you. Hatch it in the Hang out: 🐾 Pets.</p>`); };
-  const after = () => { eggNote(); questNote(); return r.move ? showMoveNames(r) : showWinButtons(r); };
+  const cardNote = () => {      // 🗂️ Pet card opens My card in the Hang out
+    if (mode !== "f1" || !S.hang || S.hang.card || $("winBody").querySelector(".win-mycard")) return;
+    S.hang.card_open = true;
+    $("winBody").insertAdjacentHTML("beforeend", `<p class="guess-said win-mycard">🗂️ Now code a card about you! Friends see it when they high-five you: 🎉 Hang out → 🧢 Me.</p>`);
+  };
+  const after = () => { eggNote(); questNote(); cardNote(); return r.move ? showMoveNames(r) : showWinButtons(r); };
   if (!r.gift) { after(); return; }
   $("winBody").innerHTML = luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
