@@ -1279,7 +1279,7 @@ async function enter(id) {
   $("app").hidden = false;
   if (shelfList.length) openDrawing(shelfList[0]);
   else openDrawing({key: newKey(), title: "", size: 16, speed: 6, palette: A.PALETTE.slice(), frames: [A.encode(A.blank(16))], names: [""]});
-  if (!shelfList.length) { buildShelf(); $("shelf").hidden = false; $("closeShelf").hidden = true; }
+  if (!shelfList.length && !data.you.admin) { buildShelf(); $("shelf").hidden = false; $("closeShelf").hidden = true; }
   requestAnimationFrame(playLoop);
   $("frameName").innerHTML = `<option value="">No name</option>` +
     data.poses.map(p => `<option>${esc(p)}</option>`).join("");

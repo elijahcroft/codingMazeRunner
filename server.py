@@ -7952,7 +7952,7 @@ def pixel_state(p):
     pixel_prizes(p)
     pixel_day_touch(p)
     frontier = pixel_frontier(entry)
-    return {"you": {"name": p["name"]}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry), "prize_hello": prize_hello(entry),
+    return {"you": {"name": p["name"], "admin": bool(entry.get("admin"))}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry), "prize_hello": prize_hello(entry),
             "lesson": lesson_of(p), "magic": magic_view(entry), "park": park_view(p),
             "pay": [pixel.COINS_FIRST, pixel.COINS_STAR], "play_more": pixel.PLAY_PER_MISSION, "quiz_left": pixel_quiz_left(p), "master_coins": pixel.MASTER_COINS,
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
@@ -10539,7 +10539,7 @@ def pixel_ej_powers(p):
     entry["remixed"] += [lv["key"] for lv in pixel.LEVELS if lv["key"] not in entry["remixed"]]
     entry["fixed"] += [lv["key"] for lv in pixel.LEVELS if lv["fix"] and lv["key"] not in entry["fixed"]]
     entry["reached"] = pixel.LEVEL_ORDER[-1]
-    entry.update(admin=True, tabs_all=True, hang_let_in=True, title="all", prize_hello=True, magic_hello=True)
+    entry.update(admin=True, tabs_all=True, hang_let_in=True, title="all", prize_hello=True, magic_hello=True, news=pixel.NEWS)
     lesson = pixel_class.get("lesson")
     if lesson and p["id"] not in lesson["let_go"]:      # a 🔒 lesson lock never holds ej back
         lesson["let_go"].append(p["id"])

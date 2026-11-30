@@ -126,7 +126,8 @@ function pageEnter(data) {
   paintSteps("draw");
   // 👋 Back for another lesson with a pal drawn: straight to the mission they're up to (the first one,
   // for someone who only drew last time). Draw is one tab away. Someone brand new starts in Draw.
-  if (drewSomething()) showView("stage").then(() => flashToast(S.stars ? "👋 Welcome back! Here's your next mission." : "👋 Welcome back! Let's make your pal talk."));
+  if (S.you.admin) showView("hang");       // 👑 ej has nothing to code: straight to the Hang out
+  else if (drewSomething()) showView("stage").then(() => flashToast(S.stars ? "👋 Welcome back! Here's your next mission." : "👋 Welcome back! Let's make your pal talk."));
 }
 function paintCalm() {
   $("calm").setAttribute("aria-pressed", PalStage.calm);
@@ -271,7 +272,7 @@ function paintSteps(name) {
     : name === "stage" && !todo && S.free_open && mode !== "free" && view && view.best[0] ? ["🎬 Free stage →", null, "free"]
     : name === "stage" && !todo && !S.hang.needs ? ["🎉 Go hang out →", "hang"]
     : name === "hang" && to ? [to.key === "m1" ? "🌟 Make My Move →" : `💻 Next: ${to.name} →`, "stage", to.key]
-    : name === "hang" ? ["💻 Code more →", "stage"] : null;
+    : name === "hang" && !S.you.admin ? ["💻 Code more →", "stage"] : null;      // 👑 not for ej
   go.hidden = !next;
   delete go.dataset.view;
   delete go.dataset.mission;
