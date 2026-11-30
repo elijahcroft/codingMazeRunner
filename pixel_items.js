@@ -47,6 +47,7 @@ const PalItems = (() => {
     return cv;
   }
   const RAINBOW = ["#ff5f7a", "#ffa95c", "#ffd93b", "#62c97a", "#5aa9f0", "#b98af0"];
+  const hex = k => Math.round(Math.max(0, Math.min(1, k)) * 255).toString(16).padStart(2, "0");     // how see-through, as the last two letters of a colour
   const eye = (p, x, y) => { p.box(x, y, 2, 2, "#ffffff"); p.dot(x + 1, y + 1, "#1b1530"); p.dot(x + 1, y, "#1b1530"); };
 
   // ---- 🛹 Rides, facing right. `seat` is where the pal's feet go, `hover` is how far off the
@@ -182,6 +183,27 @@ const PalItems = (() => {
       p.box(18, 11, 3, 3, "#ffffff"); p.box(24, 11, 3, 3, "#ffffff"); p.dot(19, 12, "#1b1530"); p.dot(25, 12, "#1b1530");
       p.box(20, 16, 1, 2, "#ffffff"); p.box(24, 16, 1, 2, "#ffffff");
     }},
+    // 👑 Legendary
+    pegasus: {w: 40, h: 32, seat: [15, 17], hover: 8, sit: true, frames: 2, trail: ["#ffffff", "#ffe98a", "#9ad2ff"], draw(p, f) {
+      ["#9ad2ff", "#c5a3ff", "#9ad2ff"].forEach((c, i) => p.line(5, 17, i, 19 + i * 2, c, 2));
+      legs(p, f, [6, 11, 19, 24], 23, 7, 3, "#f3f6ff", "#ffd93b");
+      p.oval(16, 20, 12, 6, "#ffffff"); p.poly([[22, 20], [25, 8], [31, 9], [28, 22]], "#ffffff"); p.oval(30, 9, 5, 4, "#ffffff"); p.oval(34, 11, 3, 2.6, "#eef4ff");
+      p.poly([[26, 6], [26, 2], [29, 5]], "#ffffff"); eye(p, 30, 8);
+      ["#9ad2ff", "#c5a3ff", "#9ad2ff", "#c5a3ff"].forEach((c, i) => p.line(25 - i * .5, 6 + i * 2.6, 21, 8 + i * 2.8, c, 2.2));
+      if (f) { p.poly([[12, 17], [2, 10], [6, 15], [1, 17], [8, 19], [4, 22], [14, 21]], "#eef4ff"); p.line(13, 18, 4, 12, "#c5d6f5"); }
+      else { p.poly([[13, 17], [6, 0], [10, 5], [12, 0], [15, 6], [19, 2], [20, 17]], "#eef4ff"); p.line(15, 16, 8, 3, "#c5d6f5"); p.line(17, 16, 13, 3, "#c5d6f5"); }
+      p.oval(16, 23, 9, 2, "#e6ecfa");
+    }},
+    rainbowphoenix: {w: 38, h: 28, seat: [17, 12], hover: 12, sit: true, frames: 2, trail: [...RAINBOW, "#ffffff"], draw(p, f) {
+      bird(p, f, ["#ff5f7a", "#ffd93b", "#b98af0", "#5aa9f0"]);
+      RAINBOW.forEach((c, i) => p.line(10, 16 + i * .6, 0, 10 + i * 2.2, c, 1.6));
+      for (const [x, y] of [[15, 15], [20, 16]]) p.dot(x, y, "#ffffff");
+    }},
+    golddragon: {w: 42, h: 28, seat: [17, 14], hover: 10, sit: true, frames: 2, trail: ["#ffd93b", "#ffffff", "#fff2a6", "#ffa95c"], draw: (p, f) => {
+      dragon(p, f, ["#ffc83d", "#fff2b0", "#ffe27a", "#c98a1e", "#ffffff"]);
+      p.box(29, 2, 6, 2, "#e8294f"); for (const x of [29, 31, 33]) p.dot(x + .5, 1, "#ffd93b");
+      for (const [x, y] of [[13, 17], [19, 15], [25, 16], [31, 12]]) { p.dot(x, y, "#ffffff"); p.dot(x + 1, y + 1, "#fff6c8"); }
+    }},
     robotride: {w: 30, h: 34, seat: [14, 10], frames: 2, draw(p, f) {
       legs(p, f, [6, 18], 23, 10, 4, "#8a93b4", "#3a3358"); p.box(3, 10, 24, 14, "#b9c0d8"); p.box(3, 10, 24, 2, "#dfe4f2"); p.box(6, 14, 18, 7, "#1b1530");
       p.box(9, 16, 3, 3, f ? "#3ddc84" : "#8ff0b8"); p.box(18, 16, 3, 3, f ? "#3ddc84" : "#8ff0b8"); p.line(13, 19, 17, 19, "#3ddc84"); p.box(0, 14, 3, 6, "#8a93b4"); p.box(27, 14, 3, 6, "#8a93b4"); p.dot(5, 22, "#e8294f"); p.dot(7, 22, "#ffd93b");
@@ -202,6 +224,23 @@ const PalItems = (() => {
     gemwings: {kind: "wings", w: 20, h: 22, root: 12, draw(p) { p.poly([[0, 12], [8, 2], [15, 0], [10, 10]], "#8ff0ff"); p.poly([[2, 12], [12, 8], [20, 8], [12, 14]], "#5ad0f0"); p.poly([[1, 14], [10, 14], [16, 19], [7, 18]], "#b98af0"); p.line(3, 10, 13, 2, "#ffffff"); p.line(4, 12, 16, 9, "#e6fbff"); p.line(4, 15, 12, 17, "#eadcff"); }},
     paintwings: {kind: "wings", w: 20, h: 22, root: 11, draw(p) { [["#ff5f7a", 12, 4, 6, 4], ["#ffd93b", 14, 9, 6, 3.6], ["#62c97a", 12, 13, 6, 3.4], ["#5aa9f0", 8, 17, 5, 3.4]].forEach(([c, x, y, rx, ry]) => { p.oval(x, y, rx, ry, c); p.line(0, 11, x, y, c, 4); }); p.oval(18, 2, 1.4, 1.4, "#ff5f7a"); p.oval(18, 16, 1.4, 1.4, "#62c97a"); p.dot(10, 3, "#ffc9d6"); p.dot(13, 8, "#fff6c8"); }},
     robowings: {kind: "wings", w: 20, h: 20, root: 9, draw(p) { for (let i = 0; i < 4; i++) p.poly([[0, 7 + i * 2], [18 - i * 3, i * 4.4], [20 - i * 3, 3 + i * 4.4], [2, 11 + i * 2]], i % 2 ? "#8a93b4" : "#dfe4f2"); for (let i = 0; i < 4; i++) p.dot(17 - i * 3, 2 + i * 4, "#3ddc84"); }},
+    // 👑 Legendary
+    phoenixwings: {kind: "wings", w: 22, h: 24, root: 10, frames: 2, draw(p, f) {
+      p.poly([[0, 12], [6, 4], [14, 0], [22, 2], [18, 8], [22, 10], [16, 14], [20, 18], [12, 18], [14, 22], [6, 18], [2, 16]], "#e8452f");
+      p.poly([[2, 12], [8, 6], [15, 3], [19, 5], [13, 9], [17, 12], [10, 14], [11, 18], [5, 15]], "#ffa95c"); p.poly([[3, 12], [9, 8], [13, 7], [10, 11], [12, 13], [6, 13]], "#ffd93b");
+      for (const [x, y] of f ? [[21, 1], [22, 9], [19, 19], [13, 23]] : [[20, 4], [21, 13], [16, 20]]) p.dot(x, y, f ? "#ffd93b" : "#fff2a6");
+    }},
+    galaxywings: {kind: "wings", w: 22, h: 24, root: 9, frames: 2, draw(p, f) {
+      p.poly([[0, 8], [8, 1], [18, 0], [22, 4], [20, 12], [22, 18], [14, 22], [8, 20], [2, 14]], "#251a5a");
+      p.oval(12, 8, 6, 4, "#5a3fa8"); p.oval(13, 8, 3, 2, "#ff8fd6"); p.oval(10, 16, 5, 3, "#3a4fa8"); p.oval(10, 16, 2, 1.4, "#8ff0ff");
+      for (const [x, y, i] of [[4, 8, 0], [17, 3, 1], [19, 14, 0], [7, 19, 1], [15, 18, 0], [20, 8, 1], [9, 4, 0]]) p.dot(x, y, (i + f) % 2 ? "#ffffff" : "#ffd93b");
+    }},
+    goldwings: {kind: "wings", w: 24, h: 24, root: 8, frames: 2, draw(p, f) {
+      p.poly([[0, 8], [6, 2], [14, 0], [22, 1], [24, 4], [19, 6], [24, 9], [18, 11], [22, 14], [15, 15], [18, 19], [11, 19], [12, 23], [6, 20], [2, 15]], "#ffc83d");
+      p.poly([[2, 9], [7, 4], [14, 2], [19, 3], [15, 6], [19, 8], [13, 10], [16, 13], [10, 14], [11, 17], [6, 16]], "#ffe98a");
+      for (const [a, b, c, d] of [[3, 8, 20, 4], [3, 10, 20, 10], [3, 12, 17, 16], [3, 14, 10, 20]]) p.line(a, b, c, d, "#d99a1e");
+      for (const [x, y] of f ? [[21, 2], [22, 9], [7, 21]] : [[16, 5], [14, 12], [19, 16]]) p.dot(x, y, "#ffffff");
+    }},
     redcape: {kind: "cape", w: 18, h: 18, draw(p) { p.poly([[4, 0], [14, 0], [18, 18], [0, 18]], "#e8294f"); for (const x of [5, 12]) p.line(x, 4, x - 1, 17, "#b51c3d"); p.oval(9, 10, 3, 3, "#ffd93b"); }},
     royalcape: {kind: "cape", w: 18, h: 18, draw(p) { p.poly([[4, 0], [14, 0], [18, 18], [0, 18]], "#7a3fe4"); p.box(0, 15, 18, 3, "#ffffff"); for (const x of [2, 6, 10, 14]) p.dot(x, 16, "#1b1530"); p.box(4, 0, 10, 2, "#ffd93b"); for (const [x, y] of [[6, 6], [11, 8], [7, 11]]) p.dot(x, y, "#ffd93b"); }},
     codecape: {kind: "cape", w: 18, h: 18, draw(p) { p.poly([[4, 0], [14, 0], [18, 18], [0, 18]], "#1b2a24"); p.rows(3, 3, ["..gg.ggg", "..ggg.g", ".gg.gg.ggg", ".g.ggg.gg", "ggg.g.gggg", "gg.ggg.g.gg", "g.gg.ggg.gg"].flatMap(r => [r, ""]), {g: "#3ddc84"}); }},
@@ -231,6 +270,9 @@ const PalItems = (() => {
     knight: [13, 11, p => { p.oval(6.5, 6, 6.5, 6, "#b9c0d8"); p.box(0, 6, 13, 5, "#b9c0d8"); p.box(1, 7, 11, 2, "#1b1530"); p.box(6, 5, 1, 6, "#8a93b4"); p.poly([[6, 1], [9, 0], [13, 3], [8, 3]], "#e8294f"); }],
     tvhead: [14, 12, p => { p.line(4, 2, 2, 0, "#3a3358"); p.line(9, 2, 11, 0, "#3a3358"); p.box(0, 2, 14, 10, "#a0673a"); p.box(1, 3, 10, 8, "#1b1530"); RAINBOW.forEach((c, i) => p.box(2 + i * 1.4, 4, 2, 6, c)); p.dot(12, 5, "#ffd93b"); p.dot(12, 8, "#ffd93b"); }],
     phoenixcrown: [13, 11, p => { for (const [x, h] of [[0, 5], [3, 8], [6, 11], [9, 8], [12, 5]]) { p.poly([[x - 1, 10], [x + .5, 10 - h], [x + 3, 10]], "#e8452f"); p.poly([[x, 10], [x + .7, 12 - h], [x + 2, 10]], "#ffb04a"); } p.box(0, 8, 13, 3, "#ffd93b"); p.box(5, 9, 3, 1, "#e8294f"); }],
+    icecrown: [15, 13, p => { for (const [x, h] of [[1, 6], [4, 9], [7, 13], [10, 9], [13, 6]]) { p.poly([[x - 1.5, 10], [x, 10 - h], [x + 1.5, 10]], "#8ff0ff"); p.line(x - .5, 9, x - .2, 11 - h, "#e6fbff"); } p.box(0, 9, 15, 4, "#cfe8f5"); p.box(0, 9, 15, 1, "#ffffff"); p.box(6, 10, 3, 2, "#4fd0ea"); p.dot(2, 11, "#b98af0"); p.dot(12, 11, "#b98af0"); }],
+    cosmiccrown: [17, 14, p => { p.poly([[0, 13], [0, 6], [4, 9], [8, 4], [9, 4], [13, 9], [17, 6], [17, 13]], "#ffd93b"); p.box(0, 11, 17, 3, "#7a3fe4"); for (const [x, c] of [[3, "#ff5fd2"], [8, "#35ffd8"], [13, "#ff5fd2"]]) p.box(x, 11, 2, 2, c); p.oval(8.5, 2.5, 2.5, 2.5, "#b98af0"); p.line(4, 3, 13, 2, "#ffd93b"); p.dot(0, 5, "#ffffff"); p.dot(16, 5, "#ffffff"); p.dot(8, 8, "#fff2a6"); }],
+    galaxyspecs: [15, 6, p => { for (const x of [0, 9]) { p.box(x, 0, 6, 6, "#251a5a"); p.oval(x + 3, 3, 2, 1.4, "#b98af0"); p.dot(x + 1, 1, "#ffffff"); p.dot(x + 4, 4, "#ffd93b"); } p.box(6, 2, 3, 1, "#ffd93b"); }],
     starcap: [13, 8, p => { p.oval(6, 6, 6, 6, "#7a3fe4"); p.box(0, 6, 13, 2, "#5a2fb0"); p.box(10, 6, 3, 2, "#ffd93b"); p.rows(4, 1, ["..y..", "yyyyy", ".yyy.", ".y.y."], {y: "#ffd93b"}); }],
     neoncrown: [13, 8, p => { p.poly([[0, 7], [0, 0], [3, 4], [6, 0], [7, 0], [10, 4], [13, 0], [13, 7]], "#1b1530"); p.line(0, 0, 3, 4, "#35ffd8"); p.line(3, 4, 6, 0, "#35ffd8"); p.line(6, 0, 9, 4, "#ff5fd2"); p.line(9, 4, 12, 0, "#ff5fd2"); p.box(0, 6, 13, 1, "#ffe94a"); p.dot(6, 4, "#ffffff"); }],
     gemhat: [13, 11, p => { p.poly([[0, 4], [3, 0], [10, 0], [13, 4], [7, 11], [6, 11]], "#4fd0ea"); p.poly([[3, 0], [6, 4], [0, 4]], "#8ff0ff"); p.poly([[4, 0], [9, 0], [6, 4]], "#e6fbff"); p.line(0, 4, 12, 4, "#2f8fc0"); p.line(4, 4, 6, 10, "#2f8fc0"); p.dot(9, 1, "#ffffff"); }],
@@ -258,6 +300,8 @@ const PalItems = (() => {
     partyspark: ["#ff5f7a", "#ffd93b", "#35d0bd", "#b98af0"], legendspark: ["#ffd93b", "#ff5fd2", "#35ffd8", "#ffffff", "#b98af0"],
     shakespark: ["#ffd93b", "#ff8fc7", "#7ab8ff", "#ffffff"],
     masterspark: ["#3ddc84", "#8ff0ff", "#ffffff", "#ffd93b"],
+    phoenixspark: ["#e8452f", "#ffa95c", "#ffd93b", "#fff2a6", "#ff5f7a"],
+    novaspark: ["#ffffff", "#ff5fd2", "#35ffd8", "#ffd93b", "#b98af0", "#7ab8ff"],
   };
   const kept = {};
   const keep = (key, make) => kept[key] || (kept[key] = make());
@@ -283,7 +327,8 @@ const PalItems = (() => {
   // Painted with hangout.js's own brushes (`brushes`), so they match the rest of a home. A piece
   // stands on (x, y). The ones in MOVING are painted again and again with `p` going from 0 to 1.
   const MOVING = ["jumbotron", "carousel", "lighttree", "ghostking", "kraken", "bigrex", "portal", "megabot", "ufobeam",
-                  "lavalamp", "jukebox", "dancefloor", "levelcrystal", "rainbowfall", "ferriswheel", "icecastle", "blackhole"];
+                  "lavalamp", "jukebox", "dancefloor", "levelcrystal", "rainbowfall", "ferriswheel", "icecastle", "blackhole",
+                  "rocketpad", "dragonhoard", "wishstar"];
   const FRAMES = 12;           // pictures in one turn of a moving piece
   const TAU = Math.PI * 2, wave = (p, k = 0) => Math.sin((p + k) * TAU);
   const FURNITURE = ({oval, box, shape, line, glow, twinkle, heart}) => {
@@ -452,15 +497,64 @@ const PalItems = (() => {
       shadow(g, x, y, 35); glow(g, x, y - 40, 44, "#b8f4ff55"); const tower = (cx, w, h, c) => { box(g, cx - w / 2, y - h, w, h, 1, c); shape(g, [[cx - w / 2 - 3, y - h], [cx, y - h - w * 1.3], [cx + w / 2 + 3, y - h]], "#5ad0f0"); shape(g, [[cx - w / 2 - 3, y - h], [cx, y - h - w * 1.3], [cx - 1, y - h]], "#8ff0ff"); box(g, cx - 2, y - h + 8, 4, 7, 2, "#2f8fc0"); box(g, cx - w / 2, y - h, w * .3, h, 1, "#ffffff66"); }; tower(x - 26, 14, 40, "#cdeefa"); tower(x + 26, 14, 40, "#cdeefa"); tower(x, 20, 60, "#e6fbff"); box(g, x - 28, y - 28, 56, 28, 2, "#d6f4ff"); for (let i = 0; i < 7; i++) box(g, x - 28 + i * 8.4, y - 33, 5, 6, 0, "#d6f4ff"); box(g, x - 8, y - 20, 16, 20, 8, "#2f8fc0"); box(g, x - 6, y - 18, 12, 18, 6, "#1f5f90"); [-18, 18].forEach(dx => box(g, x + dx - 2.4, y - 18, 5, 8, 2, "#5ad0f0"));
       for (let i = 0; i < 9; i++) { const t = (p + i / 9) % 1; oval(g, x - 32 + i * 8 + wave(p, i * .3) * 3, y - 92 + t * 92, 1.4, 1.4, "#ffffff"); } [[-26, -50], [0, -78], [26, -46], [14, -30]].forEach(([dx, dy], i) => twinkle(g, x + dx, y + dy, 1.4 + (wave(p, i * .25) + 1) * 1.8, "#ffffff"));
     },
+    // 👑 Legendary
+    rocketpad(g, x, y, p = 0) {
+      shadow(g, x, y, 34); box(g, x - 34, y - 6, 68, 6, 2, "#6d7694"); box(g, x - 30, y - 8, 60, 3, 1, "#ffd93b");
+      box(g, x + 18, y - 92, 6, 86, 1, "#e8452f"); for (let i = 0; i < 7; i++) line(g, [[x + 18, y - 10 - i * 12], [x + 24, y - 20 - i * 12]], "#ffd0c8", 1); line(g, [[x + 18, y - 70], [x + 8, y - 70]], "#8a93b4", 2);
+      const lift = Math.max(0, wave(p)) * 4, sh = wave(p * 6) * .8, ry = y - 10 - lift;
+      for (let i = 0; i < 5; i++) { const t = (p + i / 5) % 1; oval(g, x + (i % 2 ? 1 : -1) * (6 + t * 22), y - 4 - t * 6, 4 + t * 6, 3 + t * 4, `rgba(230,230,240,${((1 - t) * .8).toFixed(2)})`); }
+      for (let i = 0; i < 3; i++) { const fl = 10 + wave(p * 3, i * .3) * 4; shape(g, [[x - 6 + i * 4 + sh, ry], [x - 4 + i * 4 + sh, ry + fl], [x - 2 + i * 4 + sh, ry]], ["#ffa95c", "#ffd93b", "#ffa95c"][i]); }
+      g.save(); g.translate(sh, -lift);
+      shape(g, [[x - 8, y - 32], [x - 15, y - 12], [x - 8, y - 16]], "#e8294f"); shape(g, [[x + 8, y - 32], [x + 15, y - 12], [x + 8, y - 16]], "#e8294f");
+      box(g, x - 8, y - 70, 16, 58, 3, "#f1f1fb"); shape(g, [[x - 8, y - 70], [x, y - 92], [x + 8, y - 70]], "#e8294f");
+      oval(g, x, y - 52, 4.6, 4.6, "#7ab8ff"); oval(g, x - 1.4, y - 53.4, 1.4, 1.4, "#ffffff"); box(g, x - 8, y - 30, 16, 3, 0, "#e8294f"); box(g, x - 3, y - 12, 6, 3, 1, "#8a93b4");
+      g.restore();
+    },
+    dragonhoard(g, x, y, p = 0) {
+      g.save(); g.translate(x, y); g.scale(.78, .78); g.translate(-x, -y);     // drawn big, then shrunk to fit beside a pal
+      shadow(g, x, y, 42); const b = 1 + wave(p) * .04;
+      shape(g, [[x - 44, y], [x - 30, y - 18], [x - 10, y - 26], [x + 12, y - 24], [x + 32, y - 16], [x + 44, y]], "#f2b630");
+      for (let i = 0; i < 26; i++) oval(g, x - 38 + (i * 37) % 76, y - 3 - (i * 13) % 18, 3.4, 1.8, i % 3 ? "#ffd93b" : "#ffe98a");
+      [[-20, -22, "#e8294f"], [16, -20, "#4fd0ea"], [2, -6, "#62c97a"]].forEach(([dx, dy, c]) => shape(g, [[x + dx, y + dy - 3], [x + dx + 3, y + dy], [x + dx, y + dy + 3], [x + dx - 3, y + dy]], c));
+      line(g, [[x - 30, y - 8], [x - 40, y - 4], [x - 30, y + 2], [x + 10, y + 2]], "#7a3fe4", 5); shape(g, [[x + 10, y - 2], [x + 18, y + 2], [x + 10, y + 6]], "#ffd93b");
+      oval(g, x - 4, y - 34, 26 * b, 16 * b, "#8a4fd8"); oval(g, x - 4, y - 28, 20 * b, 8 * b, "#ffd27a");
+      for (let i = 0; i < 5; i++) shape(g, [[x - 24 + i * 9, y - 44 - i % 2 * 2], [x - 20 + i * 9, y - 54 * b + i % 2], [x - 16 + i * 9, y - 46]], "#ffd93b");
+      shape(g, [[x - 10, y - 40], [x - 32, y - 62 + wave(p) * 2], [x - 26, y - 46], [x - 36, y - 48], [x - 18, y - 34]], "#c5a3ff");
+      oval(g, x + 26, y - 26, 12, 9, "#8a4fd8"); oval(g, x + 34, y - 22, 7, 5, "#9a62e8"); oval(g, x + 37, y - 23, 1.2, 1, "#5a2f9a");
+      line(g, [[x + 22, y - 28], [x + 28, y - 27]], "#2a1f47", 1.4);
+      shape(g, [[x + 18, y - 32], [x + 14, y - 44], [x + 22, y - 34]], "#ffd93b"); shape(g, [[x + 24, y - 34], [x + 24, y - 46], [x + 28, y - 34]], "#ffd93b");
+      for (let i = 0; i < 3; i++) { const t = (p + i / 3) % 1; g.globalAlpha = 1 - t; g.fillStyle = "#ffffff"; g.font = `bold ${Math.round(5 + t * 4)}px sans-serif`; g.fillText("z", x + 40 + t * 6, y - 34 - t * 26); g.globalAlpha = 1; }
+      for (let i = 0; i < 6; i++) twinkle(g, x - 36 + (i * 29) % 72, y - 6 - (i * 11) % 20, 1 + (wave(p, i / 6) + 1) * 1.2, "#ffffff");
+      g.restore();
+    },
+    wishstar(g, x, y, p = 0) {
+      shadow(g, x, y, 26);
+      [[-16, -6, 12], [0, -9, 14], [16, -6, 12]].forEach(([dx, dy, r]) => oval(g, x + dx, y + dy, r, r * .6, "#ffffff")); oval(g, x, y - 4, 26, 5, "#e6ecfa");
+      const fy = y - 56 + wave(p) * 5;
+      glow(g, x, fy, 46, "#fff2a655"); glow(g, x, fy, 26, "#ffe39a88");
+      RAINBOW.forEach((c, i) => line(g, Array.from({length: 8}, (_, k) => [x - 4 + i * 1.6 + Math.sin(k * .9 + p * TAU) * 4, fy + 12 + k * 4]), c + "aa", 1.6));
+      const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 11 : 26; pts.push([x + Math.cos(a) * r, fy + Math.sin(a) * r]); }
+      shape(g, pts, "#ffd93b"); shape(g, pts.map(([px, py]) => [x + (px - x) * .62, fy + (py - fy) * .62]), "#fff2a6");
+      look(g, x - 6, fy - 2, 1.2); look(g, x + 6, fy - 2, 1.2); line(g, [[x - 4, fy + 6], [x, fy + 8], [x + 4, fy + 6]], "#c98a1e", 1.4);
+      oval(g, x - 11, fy + 4, 2.6, 1.6, "#ff9fc0"); oval(g, x + 11, fy + 4, 2.6, 1.6, "#ff9fc0");
+      for (let i = 0; i < 8; i++) { const a = (p + i / 8) * TAU; twinkle(g, x + Math.cos(a) * 36, fy + Math.sin(a) * 18, 2 + i % 2 * 1.4, ["#ffffff", "#ff8fd6", "#8ff0ff", "#ffd93b"][i % 4]); }
+    },
     blackhole(g, x, y, p = 0) {
       oval(g, x, y, 26, 3, "#2c535233"); const cy = y - 46; glow(g, x, cy, 46, "#b98af066"); const ring = front => { for (let n = 0; n < 5; n++) { g.strokeStyle = ["#ffd93b", "#ffa95c", "#ff5f9a", "#b98af0", "#5aa9f0"][n]; g.lineWidth = 2.6; g.beginPath(); g.ellipse(x, cy, 33 - n * 3, 10 - n, -.25, front ? 0 : Math.PI, front ? Math.PI : TAU); g.stroke(); } }; ring(false); oval(g, x, cy, 18, 18, "#0f0a24"); g.strokeStyle = "#fff2c0"; g.lineWidth = 1.6; g.beginPath(); g.arc(x, cy, 18, 0, TAU); g.stroke(); for (let i = 0; i < 12; i++) { const a = (p + i / 12) * TAU, r = 20 + i % 3 * 6; if (Math.sin(a) < 0) continue; oval(g, x + Math.cos(a) * r * 1.2, cy + Math.sin(a) * r * .34 - Math.cos(a) * r * .28, 1.2, 1.2, "#ffffff"); } ring(true); for (let i = 0; i < 6; i++) { const t = 1 - (p + i / 6) % 1, a = i * 1.05 + t * 3; oval(g, x + Math.cos(a) * (14 + t * 22), cy + Math.sin(a) * (14 + t * 28), 1 + t, 1 + t, ["#ffffff", "#ffd93b", "#8ff0ff"][i % 3]); }
     },
     };
   };
   const WALLS = {w_pixel: ["#4a3f9a", "#3f358a"], w_sunset: ["#ffb07a", "#ff8f9a"], w_city: ["#2a2f5c", "#1f2448"], w_haunted: ["#4a4468", "#3f3a5a"],
-                 w_neon: ["#1b1a35", "#151430"], w_aurora: ["#12274a", "#0f1f3c"], w_code: ["#14241d", "#0f1c17"]};
-  const FLOORS = {f_flower: "#b6df9f", f_chess: "#fffdf6", f_water: "#5cb8d8", f_neon: "#1b1a35", f_lava: "#5a2f2a", f_galaxy: "#251a5a"};
+                 w_neon: ["#1b1a35", "#151430"], w_aurora: ["#12274a", "#0f1f3c"], w_code: ["#14241d", "#0f1c17"],
+                 w_fireflies: ["#1f4a3a", "#163a2e"], w_deepsea: ["#0c2350", "#0a1d44"], w_fireworks: ["#0b0a24", "#14122e"], w_rainbowlive: ["#bfe8ff", "#a9dcf5"],
+                 w_galaxylive: ["#0a0820", "#120c30"], w_throne: ["#7a1f3a", "#6a1a32"], w_lair: ["#2a1418", "#1a0c10"]};
+  const FLOORS = {f_flower: "#b6df9f", f_chess: "#fffdf6", f_water: "#5cb8d8", f_neon: "#1b1a35", f_lava: "#5a2f2a", f_galaxy: "#251a5a",
+                  f_koi: "#3a8fb0", f_disco: "#1b1a35", f_cloudlive: "#cdeefa", f_starlive: "#120c30"};
+  // 👑 These move (pixel_items.py LIVE_LOOKS): a room with one is painted LIVE_FRAMES times, LIVE_MS apart.
+  const LIVE = ["w_fireflies", "w_deepsea", "w_fireworks", "w_rainbowlive", "w_galaxylive", "f_koi", "f_disco", "f_cloudlive", "f_starlive", "w_throne", "w_lair"];
+  const LIVE_FRAMES = 24, LIVE_MS = 180;
   // How each is painted: W across, `top` is where the floor starts. `at(i)` and `down(i, deep)` scatter things.
+  // The ones in LIVE get `p`, going from 0 to 1 and round again.
   const WALL_ART = ({oval, box, shape, line, glow, twinkle}) => ({
     w_pixel(g, W, top) { const art = [["#ff8fa8", [".xx.xx.", "xxxxxxx", "xxxxxxx", ".xxxxx.", "..xxx..", "...x..."]], ["#ffe94a", ["...x...", "..xxx..", "xxxxxxx", ".xxxxx.", ".xxxxx.", ".x...x."]], ["#8ff0b8", ["..xxx..", ".xxxxx.", "xx.x.xx", "xxxxxxx", ".x.x.x.", "x.....x"]]]; for (let r = 0; r < 3; r++) for (let c = 0; c < 7; c++) { const [ink, rows] = art[(r + c) % 3], x = c * 50 + r % 2 * 25 - 6, y = 8 + r * 36; rows.forEach((row, ry) => Array.from(row).forEach((ch, rx) => { if (ch === "x") box(g, x + rx * 3, y + ry * 3, 3, 3, 0, ink); })); } },
     w_sunset(g, W, top) { ["#7a4f9a", "#b8608f", "#e87a7a", "#ffa06a", "#ffc47a", "#ffe09a"].forEach((c, i) => box(g, 0, i * top / 6, W, top / 6 + 1, 0, c)); oval(g, W / 2, top - 22, 26, 26, "#fff2c0"); box(g, 0, top - 22, W, 22, 0, "#4a5a9a"); for (let i = 0; i < 5; i++) box(g, W / 2 - 30 + i * 4, top - 19 + i * 4, 60 - i * 8, 1.6, 0, "#ffd9a0"); [[40, 12], [280, 14]].forEach(([x, w]) => { line(g, [[x, top - 8], [x + 4, top - 50]], "#2a2140", 3); for (let i = 0; i < 5; i++) { const a = Math.PI + i * .78; line(g, [[x + 4, top - 50], [x + 4 + Math.cos(a) * w, top - 54 + Math.sin(a) * 8 + 4]], "#2a2140", 2.4); } }); },
@@ -468,6 +562,87 @@ const PalItems = (() => {
     w_haunted(g, W, top, at, down) { for (let x = 0; x < W; x += 32) { box(g, x, 0, 16, top, 0, "#3f3a5a"); oval(g, x + 24, 30, 4, 6, "#57507a"); oval(g, x + 24, 76, 4, 6, "#57507a"); } [[60, 24], [250, 30]].forEach(([x, y]) => { box(g, x - 14, y, 28, 36, 2, "#8a6a30"); box(g, x - 11, y + 3, 22, 30, 1, "#2a2440"); oval(g, x, y + 15, 7, 8, "#d9d2ea"); oval(g, x - 3, y + 14, 1.6, 2, "#27324f"); oval(g, x + 3, y + 14, 1.6, 2, "#27324f"); box(g, x - 8, y + 23, 16, 8, 2, "#7a5a9a"); }); for (let i = 0; i < 5; i++) line(g, [[0, 0], [30 - i * 6, 4 + i * 7]], "#d9d2ea", .8); for (let i = 1; i < 4; i++) line(g, [[i * 9, 0], [i * 5, i * 5], [0, i * 9]], "#d9d2ea", .8); },
     w_neon(g, W, top) { for (let i = 0; i < 9; i++) line(g, [[W / 2, 34], [i * 80 - 160, top]], "#7a3fe455", 1.2); for (let i = 0; i < 5; i++) line(g, [[0, 50 + i * i * 4], [W, 50 + i * i * 4]], "#7a3fe455", 1.2); const neon = (pts, c) => { line(g, pts, c + "55", 6); line(g, pts, c, 2.4); line(g, pts, "#ffffffcc", .8); }; neon([[0, 12], [W, 12]], "#ff5fd2"); neon([[0, top - 8], [W, top - 8]], "#35ffd8"); neon([[40, 60], [54, 34], [68, 60], [40, 60]], "#ffe94a"); neon([[240, 34], [272, 34], [272, 60], [240, 60], [240, 34]], "#35ffd8"); neon([[150, 74], [140, 64], [150, 54], [160, 64], [150, 74]], "#ff5fd2"); neon([[96, 40], [110, 54]], "#5aa9f0"); neon([[110, 40], [96, 54]], "#5aa9f0"); },
     w_aurora(g, W, top, at, down) { for (let i = 0; i < 36; i++) oval(g, at(i), down(i, top - 10), .6 + i % 3 * .3, .6 + i % 3 * .3, "#fff4cf"); [["#3ddc9a", 20], ["#5aa9f0", 34], ["#b98af0", 48]].forEach(([c, y], n) => { for (let x = 0; x < W; x += 4) { const yy = y + Math.sin(x / 34 + n * 1.4) * 12; box(g, x, yy, 4, 22 + Math.sin(x / 13 + n) * 6, 0, c + "44"); box(g, x, yy, 4, 8, 0, c + "66"); } }); for (let i = 0; i < 8; i++) shape(g, [[i * 44 - 20, top], [i * 44 + 4, top - 26 - i % 3 * 8], [i * 44 + 30, top]], i % 2 ? "#e6f4ff" : "#c9e0f5"); },
+    // 👑 Legendary walls: they move
+    w_fireflies(g, W, top, at, down, p = 0) {
+      const sky = g.createLinearGradient(0, 0, 0, top); sky.addColorStop(0, "#0f2a2e"); sky.addColorStop(1, "#1f4a3a"); g.fillStyle = sky; g.fillRect(0, 0, W, top);
+      glow(g, 250, 22, 22, "#fff4cf33"); oval(g, 250, 22, 9, 9, "#fff4cf");
+      for (let i = 0; i < 9; i++) { const x = i * 38 - 6, h = 60 + (i * 23) % 30, c = i % 2 ? "#163a2e" : "#1b4434"; shape(g, [[x - 18, top], [x, top - h], [x + 18, top]], c); shape(g, [[x - 12, top - h * .45], [x, top - h - 8], [x + 12, top - h * .45]], c); }
+      for (let i = 0; i < 22; i++) {
+        const a = (p + i * .37) * TAU, fx = at(i) + Math.sin(a) * 8, fy = 14 + down(i, top - 24) + Math.cos(a * 2) * 5, on = (Math.sin(a * 2 + i) + 1) / 2;
+        glow(g, fx, fy, 6 + on * 4, "#dcff78" + hex(.25 + on * .35)); oval(g, fx, fy, 1.2, 1.2, on > .3 ? "#f4ffb0" : "#b8d870");
+      }
+    },
+    w_deepsea(g, W, top, at, down, p = 0) {
+      const sea = g.createLinearGradient(0, 0, 0, top); sea.addColorStop(0, "#1f5f9a"); sea.addColorStop(1, "#0c2350"); g.fillStyle = sea; g.fillRect(0, 0, W, top);
+      for (let i = 0; i < 5; i++) { const s = wave(p, i * .2) * 6; shape(g, [[40 + i * 64 + s, 0], [60 + i * 64 + s, 0], [30 + i * 64, top], [i * 64, top]], "#8fd0f018"); }
+      for (let i = 0; i < 7; i++) { const x = 20 + i * 46, h = 18 + (i * 13) % 20; for (let k = 0; k < 3; k++) line(g, Array.from({length: 6}, (_, j) => [x + k * 4 + Math.sin(j + p * TAU + k) * 2, top - j * h / 5]), ["#2fa87a", "#3fc08a", "#62d0a0"][k], 2); }
+      [[70, 40, "#ff8fd6"], [230, 30, "#b98af0"]].forEach(([x, y, c], i) => {
+        const yy = y + wave(p, i * .5) * 8, sq = 1 + wave(p * 2, i * .5) * .12;
+        glow(g, x, yy, 16, c + "44"); oval(g, x, yy, 9 * sq, 7 / sq, c + "dd");
+        for (let k = 0; k < 4; k++) line(g, [[x - 5 + k * 3.4, yy + 4], [x - 5 + k * 3.4 + wave(p, k * .25) * 2, yy + 12], [x - 5 + k * 3.4, yy + 18]], c + "aa", 1);
+      });
+      [[150, 50, "#ffa95c", 1], [110, 76, "#ffd93b", -1], [280, 70, "#5ae0d0", -1], [30, 62, "#ff5f7a", 1]].forEach(([x, y, c, d], i) => {
+        const fx = x + wave(p, i * .25) * 24 * d, fy = y + wave(p * 2, i * .3) * 3, dir = Math.cos((p + i * .25) * TAU) * d >= 0 ? 1 : -1, flap = wave(p * 4) * 1.5;
+        oval(g, fx, fy, 7, 4, c); shape(g, [[fx - dir * 6, fy], [fx - dir * 12, fy - 4 + flap], [fx - dir * 12, fy + 4 + flap]], c); oval(g, fx + dir * 3.4, fy - 1, 1.2, 1.2, "#1b1530");
+      });
+      for (let i = 0; i < 14; i++) { const t = (p + i / 14) % 1, r = 1.2 + i % 3 * .5; oval(g, at(i) + Math.sin(t * TAU * 2 + i) * 2, top - t * top, r, r, "#d6f4ffaa"); }
+    },
+    w_fireworks(g, W, top, at, down, p = 0) {
+      const sky = g.createLinearGradient(0, 0, 0, top); sky.addColorStop(0, "#0b0a24"); sky.addColorStop(1, "#2a2058"); g.fillStyle = sky; g.fillRect(0, 0, W, top);
+      for (let i = 0; i < 30; i++) oval(g, at(i), down(i, top - 30), .6, .6, "#fff4cf");
+      [[60, 30, "#ff5f9a", 0], [160, 22, "#ffd93b", .33], [260, 34, "#35ffd8", .66], [110, 46, "#b98af0", .5], [215, 50, "#ffa95c", .16]].forEach(([x, y, c, start]) => {
+        const t = (p + 1 - start) % 1;
+        if (t < .25) { const k = t / .25, yy = top - (top - y) * k; line(g, [[x, yy], [x, yy + 6]], "#fff2c0", 1.4); return; }
+        const k = (t - .25) / .75, r = 4 + k * 26;
+        glow(g, x, y, r + 6, c + "33");
+        g.globalAlpha = 1 - k;
+        for (let n = 0; n < 12; n++) { const a = n / 12 * TAU, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r + k * k * 8; line(g, [[x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6 + k * k * 6], [px, py]], c, 1.6); oval(g, px, py, 1.3, 1.3, "#ffffff"); }
+        g.globalAlpha = 1;
+      });
+      for (let i = 0; i < 11; i++) { const h = 16 + (i * 29) % 26, x = i * 30 - 4; box(g, x, top - h, 27, h, 0, "#14122e"); for (let r = 0; r * 8 < h - 8; r++) for (let c = 0; c < 3; c++) if ((i * 5 + r * 3 + c) % 3) box(g, x + 4 + c * 8, top - h + 5 + r * 8, 3, 3, 0, "#ffe39a"); }
+    },
+    w_rainbowlive(g, W, top, at, down, p = 0) {
+      g.fillStyle = "#bfe8ff"; g.fillRect(0, 0, W, top);
+      RAINBOW.forEach((c, n) => { for (let x = 0; x < W; x += 4) box(g, x, 10 + n * 14 + Math.sin(x / 40 + (p + n * .08) * TAU) * 10, 4, 15, 0, c); });
+      for (let i = 0; i < 5; i++) { const cx = i * 80 - 40 + p * 80; [[-10, 0, 9], [0, -4, 11], [11, 0, 9]].forEach(([dx, dy, r]) => oval(g, cx + dx, top - 16 + dy, r, r * .7, "#ffffff")); }
+      for (let i = 0; i < 14; i++) twinkle(g, at(i), down(i, top - 10), 1 + (wave(p, i / 14) + 1) * 1.4, "#ffffff");
+    },
+    w_galaxylive(g, W, top, at, down, p = 0) {
+      g.fillStyle = "#0a0820"; g.fillRect(0, 0, W, top);
+      [[60, 30, "#b98af033", 50], [270, 70, "#ff8fd622", 60], [170, 90, "#5aa9f022", 50]].forEach(([x, y, c, r]) => glow(g, x, y, r, c));
+      for (let i = 0; i < 50; i++) { const r = i % 4 ? .5 : 1; oval(g, at(i), down(i, top), r, r, i % 5 ? "#ffffff" : "#ffe39a"); }
+      const gx = 160, gy = 50;
+      glow(g, gx, gy, 40, "#c5a3ff55");
+      for (let arm = 0; arm < 3; arm++) for (let k = 0; k < 26; k++) { const a = p * TAU + arm * TAU / 3 + k * .22, r = 3 + k * 1.5, s = 1.6 - k * .04; oval(g, gx + Math.cos(a) * r * 1.6, gy + Math.sin(a) * r * .7, s, s, ["#ffffff", "#ff8fd6", "#8ff0ff"][(k + arm) % 3]); }
+      glow(g, gx, gy, 12, "#fff6c8aa"); oval(g, gx, gy, 6, 4, "#fff6c8");
+      const py = 26 + wave(p) * 3; oval(g, 50, py, 13, 13, "#ff9a6a"); oval(g, 46, py - 4, 6, 4, "#ffc49a"); g.strokeStyle = "#ffe39a"; g.lineWidth = 2; g.beginPath(); g.ellipse(50, py, 22, 5, -.3, 0, TAU); g.stroke();
+      oval(g, 280, 34 - wave(p) * 3, 8, 8, "#8ff0b8"); oval(g, 277, 31 - wave(p) * 3, 3, 2, "#c8ffe0");
+      const t = (p * 2) % 1; if (t < .4) { const k = t / .4, sx = 230 - k * 120, sy = 10 + k * 40; line(g, [[sx, sy], [sx + 26, sy - 9]], "#ffffff88", 1.6); twinkle(g, sx, sy, 3, "#ffffff"); }
+      for (let i = 0; i < 10; i++) twinkle(g, at(i + 60), down(i + 60, top - 10), (wave(p, i / 10) + 1) * 1.6, "#ffffff");
+    },
+    // 👑 The Legendary rooms' own walls
+    w_throne(g, W, top, at, down, p = 0) {
+      for (let x = 0; x < W; x += 40) box(g, x, 0, 20, top, 0, "#6a1a32");
+      box(g, 0, 0, W, 6, 0, "#ffd93b"); box(g, 0, top - 14, W, 3, 0, "#ffd93b");
+      [100, 220].forEach(x => { box(g, x - 12, 10, 24, 44, 0, "#2f6fe4"); shape(g, [[x - 12, 54], [x, 46], [x + 12, 54], [x + 12, 60], [x - 12, 60]], "#2f6fe4"); box(g, x - 12, 10, 24, 3, 0, "#ffd93b"); shape(g, [[x - 6, 30], [x - 6, 22], [x - 3, 26], [x, 20], [x + 3, 26], [x + 6, 22], [x + 6, 30]], "#ffd93b"); });
+      [40, 280].forEach((x, i) => {
+        const fl = 1 + wave(p * 3, i * .3) * .2, sway = wave(p * 4, i * .2);
+        box(g, x - 3, 48, 6, 14, 1, "#8a6a30"); glow(g, x, 40, 18 + wave(p * 2, i * .4) * 4, "#ffb04a55");
+        shape(g, [[x - 5, 48], [x - 2 + sway * 1.5, 48 - 14 * fl], [x + 5, 48]], "#ffa95c"); shape(g, [[x - 3, 48], [x + sway, 48 - 8 * fl], [x + 3, 48]], "#ffe94a");
+      });
+    },
+    w_lair(g, W, top, at, down, p = 0) {
+      g.fillStyle = "#2a1418"; g.fillRect(0, 0, W, top);
+      glow(g, 160, top, 90, "#ff5a1f33");
+      for (let x = 4; x < W; x += 30) shape(g, [[x, 0], [x + 14, 0], [x + 7, 12 + (x * 7) % 20]], "#1a0c10");
+      for (let i = 0; i < 4; i++) {
+        const x = 30 + i * 80, pts = Array.from({length: 7}, (_, k) => [x + Math.sin(k * 1.7 + i) * 8, 10 + k * 15]);
+        line(g, pts, "#ff5a1f55", 5); line(g, pts, "#ffa95c", 1.6);
+        const k = (p + i / 4) % 1 * 6, n = Math.floor(k), f = k - n;
+        oval(g, pts[n][0] + (pts[n + 1][0] - pts[n][0]) * f, pts[n][1] + (pts[n + 1][1] - pts[n][1]) * f, 2, 2, "#fff2a6");
+      }
+      for (let i = 0; i < 16; i++) { const t = (p + i / 16) % 1; oval(g, at(i) + Math.sin(t * TAU + i) * 4, top - t * top, 1, 1, t < .7 ? "#ffa95c" : "#ff5a1f"); }
+    },
     w_code(g, W, top) { const ink = ["#3ddc84", "#8ff0b8", "#ffd93b", "#ff8fc7", "#7ab8ff"]; for (let r = 0; r < 9; r++) { let x = 10 + [0, 16, 32, 16, 0, 16, 16, 32, 0][r], i = r; while (x < W - 24) { const w = 10 + (r * 7 + i * 11) % 26; box(g, x, 8 + r * 12, w, 4.4, 2, ink[(r + i * 2) % 5] + (i % 3 ? "cc" : "ff")); x += w + 6; if (++i > r + 3 + r % 3 * 2) break; } } },
   });
   const FLOOR_ART = ({oval, box, shape, line, glow, twinkle}) => ({
@@ -476,6 +651,34 @@ const PalItems = (() => {
     f_water(g, W, top, H, at, down) { for (let i = 0; i < 26; i++) { const x = at(i), y = top + 4 + down(i, 64); line(g, [[x, y], [x + 5, y - 2], [x + 10, y]], i % 2 ? "#8ed6ec" : "#d6f4ff", 1.4); } [[70, 26], [220, 50]].forEach(([x, y]) => { oval(g, x, top + y, 9, 3, "#62b065"); oval(g, x + 2, top + y - 2, 2.4, 1.8, "#ff9fc0"); }); },
     f_neon(g, W, top, H) { for (let i = 0; i < 6; i++) line(g, [[0, top + i * 14], [W, top + i * 14]], "#ff5fd2", 1.4); for (let i = -6; i <= 16; i++) line(g, [[W / 2 + (i - 5) * 22, top], [W / 2 + (i - 5) * 44, H]], "#35ffd8", 1.2); },
     f_lava(g, W, top, H, at, down) { for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) box(g, c * 38 + r % 2 * 19 - 8, top + r * 15 + 1, 34, 13, 6, (r + c) % 3 ? "#4a2a28" : "#3f2422"); for (let r = 0; r < 5; r++) line(g, Array.from({length: 18}, (_, i) => [i * 19, top + r * 15 + (i % 2 ? 1.4 : -.6)]), r % 2 ? "#ff7a2f" : "#ffa95c", 2); for (let i = 0; i < 12; i++) glow(g, at(i), top + 6 + down(i, 60), 8, "#ffa95c77"); },
+    // 👑 Legendary floors: they move
+    f_koi(g, W, top, H, at, down, p = 0) {
+      for (let i = 0; i < 18; i++) { const x = at(i), y = top + 4 + down(i, 70); line(g, [[x, y], [x + 6, y - 1.6], [x + 12, y]], "#8ed6ec88", 1.2); }
+      const koi = (cx, cy, rx, ry, a, s, c1, c2) => {
+        for (let k = 4; k >= 0; k--) { const b = a - s * k * .09, r = 4 - k * .6; oval(g, cx + Math.cos(b) * rx, cy + Math.sin(b) * ry, r, r * .8, k === 1 ? c2 : c1); }
+        const t = a - s * .5, tx = cx + Math.cos(t) * rx, ty = cy + Math.sin(t) * ry; shape(g, [[tx, ty], [tx - 3, ty - 3 + wave(p * 4)], [tx + 3, ty + 3 + wave(p * 4)]], c1);
+      };
+      koi(90, top + 34, 50, 14, p * TAU, 1, "#ff7a2f", "#ffffff"); koi(220, top + 50, 44, 12, 2 - p * TAU, -1, "#ffffff", "#e8294f"); koi(160, top + 66, 60, 8, 4 + p * TAU, 1, "#ffd93b", "#ff7a2f");
+      [[40, 20], [270, 30], [190, 74], [30, 70]].forEach(([x, y], i) => { const yy = top + y + wave(p, i / 4); oval(g, x, yy, 9, 3.4, "#62b065"); shape(g, [[x, yy], [x + 9, yy - 2], [x + 9, yy + 2]], "#3a8fb0"); if (i % 2) oval(g, x - 2, yy - 2, 2.4, 1.8, "#ff9fc0"); });
+    },
+    f_disco(g, W, top, H, at, down, p = 0) {
+      const c = ["#ff5fa2", "#ffd93b", "#35d0bd", "#7ab8ff", "#c5a3ff", "#ff9a3c"], beat = Math.floor(p * 12);
+      for (let r = 0; r < 6; r++) for (let k = 0; k < 16; k++) box(g, k * 20 + 1, top + r * 14 + 1, 18, 12, 1, c[(r * 3 + k * 5 + beat) % 6] + ((r + k + beat) % 3 ? "bb" : "ff"));
+      for (let i = 0; i < 6; i++) glow(g, i * 60 + 30 + wave(p, i / 6) * 20, top + 40, 24, "#ffffff33");
+    },
+    f_cloudlive(g, W, top, H, at, down, p = 0) {
+      const sky = g.createLinearGradient(0, top, 0, H); sky.addColorStop(0, "#9fd8f5"); sky.addColorStop(1, "#e6f6ff"); g.fillStyle = sky; g.fillRect(0, top, W, H - top);
+      for (let row = 0; row < 3; row++) for (let i = -1; i < 5; i++) {
+        const x = i * 80 + (row % 2 ? 40 : 0) + p * 80 * (row % 2 ? -1 : 1), y = top + 12 + row * 24;
+        [[-12, 0, 10], [0, -4, 13], [12, 0, 10]].forEach(([dx, dy, r]) => oval(g, x + dx, y + dy, r, r * .55, row === 1 ? "#ffffff" : "#f4faff"));
+      }
+      for (let i = 0; i < 6; i++) twinkle(g, at(i), top + 6 + down(i, 70), (wave(p, i / 6) + 1) * 1.2, "#ffffff");
+    },
+    f_starlive(g, W, top, H, at, down, p = 0) {
+      [[70, 30, "#b98af044"], [240, 50, "#ff8fd633"], [160, 70, "#5aa9f033"]].forEach(([x, y, c]) => glow(g, x, top + y, 44, c));
+      for (let i = 0; i < 50; i++) { const x = at(i), y = top + 3 + down(i, 76), on = wave(p, i / 7); if (i % 6) { const r = .6 + (on + 1) * .3; oval(g, x, y, r, r, i % 2 ? "#ffffff" : "#c5a3ff"); } else twinkle(g, x, y, 1.6 + on * 1.2, "#ffd93b"); }
+      for (let s = 0; s < 2; s++) { const t = (p * 2 + s * .5) % 1; if (t < .5) { const k = t / .5, d = s ? -1 : 1, x = (s ? 300 : 40) + d * k * 200, y = top + 10 + k * 50 + s * 10; line(g, [[x, y], [x - d * 24, y - 6]], "#ffffffaa", 1.6); twinkle(g, x, y, 3, "#fff6c8"); } }
+    },
     f_galaxy(g, W, top, H, at, down) { [[80, 24, "#b98af055"], [220, 40, "#ff8fd644"], [150, 60, "#5aa9f055"]].forEach(([x, y, c]) => glow(g, x, top + y, 40, c)); for (let i = 0; i < 44; i++) { const x = at(i), y = top + 4 + down(i, 64); if (i % 5) oval(g, x, y, .9, .7, i % 2 ? "#ffffff" : "#c5a3ff"); else twinkle(g, x, y, 2.4, "#ffd93b"); } },
   });
 
@@ -500,7 +703,7 @@ const PalItems = (() => {
   }
   const bolt = (stage, frame = 0) => keep(`bolt:${stage}:${frame}`, () => pixels(14, 20, p => drawBolt(p, stage, frame)));
 
-  return {RIDES, BACKS, WEAR, FACE_BELOW, SPARKLES, ride, back, wear, picture, bolt, FURNITURE, MOVING, FRAMES, WALLS, FLOORS, WALL_ART, FLOOR_ART};
+  return {RIDES, BACKS, WEAR, FACE_BELOW, SPARKLES, ride, back, wear, picture, bolt, FURNITURE, MOVING, FRAMES, WALLS, FLOORS, WALL_ART, FLOOR_ART, LIVE, LIVE_FRAMES, LIVE_MS};
 })();
 
 if (typeof module !== "undefined") module.exports = PalItems;

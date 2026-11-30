@@ -3748,11 +3748,15 @@ PETS = {
     # ❄️ Only while the Snow Village is open.
     "polarbear": {"name": "Polar bear cub", "egg": "snow"}, "arcticfox": {"name": "Arctic fox", "egg": "snow"},
     "snowowl": {"name": "Snowy owl", "egg": "snow"}, "reindeer": {"name": "Reindeer", "egg": "snow"},
+    # 👑 Only from the Legend egg.
+    "phoenixchick": {"name": "Baby phoenix", "egg": "legend"}, "crystalfox": {"name": "Crystal fox", "egg": "legend"},
+    "galaxybunny": {"name": "Galaxy bunny", "egg": "legend"},
 }
 EGGS = {"egg": {"name": "Pet egg", "price": 40, "icon": "🥚"},
         "spotty": {"name": "Spotty egg", "price": 90, "icon": "🥚"},
         "golden": {"name": "Golden egg", "price": 200, "icon": "🥚"},
-        "snow": {"name": "Snow egg", "price": 120, "icon": "🥚", "season": "winter"}}
+        "snow": {"name": "Snow egg", "price": 120, "icon": "🥚", "season": "winter"},
+        "legend": {"name": "Legend egg", "price": 500, "icon": "🥚", "legend": True}}
 PET_ALIASES = {"dog": "puppy", "cat": "kitten", "pig": "piggy", "piglet": "piggy", "rabbit": "bunny", "chicken": "chick",
                "duck": "chick", "bird": "owl", "star cat": "starcat", "baby dragon": "dragon", "rainbow slime": "slime",
                "doggy": "puppy", "doggie": "puppy", "pup": "puppy", "kitty": "kitten", "bunny rabbit": "bunny", "froggy": "frog",
@@ -3771,7 +3775,8 @@ PET_TRICKS = ("hop", "spin", "love", "nap", "fetch")
 # 🎀 Collars, bought once each and swapped freely between pets. The colours are in pixel_stage.js PET_COLLARS.
 PET_COLLARS = {"red": {"name": "Red collar", "price": 15}, "blue": {"name": "Blue collar", "price": 15},
                "pink": {"name": "Pink collar", "price": 15}, "bell": {"name": "Bell collar", "price": 30},
-               "gold": {"name": "Gold collar", "price": 50}, "rainbow": {"name": "Rainbow collar", "price": 60}}
+               "gold": {"name": "Gold collar", "price": 50}, "rainbow": {"name": "Rainbow collar", "price": 60},
+               "diamond": {"name": "Diamond collar", "price": 150, "legend": True}, "galaxy": {"name": "Galaxy collar", "price": 300, "legend": True}}
 # 🎁 A surprise to open once a day in the Hang out. Every DAILY_EVERY-th day it's a golden egg.
 # Missing a day loses nothing: it counts days you came, not days in a row.
 DAILY_EVERY = 5
@@ -3970,7 +3975,10 @@ HOME_WALLS = {"w_cream": {"name": "Cream walls", "price": 0}, "w_pink": {"name":
               "w_aqua": {"name": "Fish tank walls", "price": 0, "room": "r_aquarium"},
               "w_bakery": {"name": "Cupcake walls", "price": 0, "room": "r_bakery"},
               "w_wizard": {"name": "Magic walls", "price": 0, "room": "r_wizard"},
-              "w_jungle": {"name": "Jungle walls", "price": 0, "room": "r_dino"}}
+              "w_jungle": {"name": "Jungle walls", "price": 0, "room": "r_dino"},
+              # 👑 The Legendary rooms' own walls: they move (pixel_items.LIVE_LOOKS)
+              "w_throne": {"name": "Throne room walls", "price": 0, "room": "r_throne"},
+              "w_lair": {"name": "Dragon's lair walls", "price": 0, "room": "r_lair"}}
 HOME_FLOORS = {"f_wood": {"name": "Wood floor", "price": 0}, "f_check": {"name": "Checked floor", "price": 30},
                "f_grass": {"name": "Grass floor", "price": 30}, "f_carpet": {"name": "Purple carpet", "price": 30},
                "f_tile": {"name": "Blue tiles", "price": 30}, "f_sand": {"name": "Sand floor", "price": 35},
@@ -4014,7 +4022,10 @@ HOME_ROOMS = {"r_bed": {"name": "Bedroom", "icon": "🛏️", "price": 50, "wall
               # rooms that "need" it can only be built after it, and only go down there.
               "r_basement": {"name": "Basement", "icon": "⛏️", "price": 100, "wall": "w_stone", "floor": "f_stone", "deep": True},
               "r_cave": {"name": "Crystal cave", "icon": "💎", "price": 150, "wall": "w_cave", "floor": "f_crystal", "deep": True, "needs": "r_basement"},
-              "r_lab": {"name": "Secret lab", "icon": "🧪", "price": 170, "wall": "w_lab", "floor": "f_tile", "deep": True, "needs": "r_basement"}}
+              "r_lab": {"name": "Secret lab", "icon": "🧪", "price": 170, "wall": "w_lab", "floor": "f_tile", "deep": True, "needs": "r_basement"},
+              # 👑 Legendary rooms: their walls move. The house has room for one more up top and one more down below.
+              "r_throne": {"name": "Throne room", "icon": "🏰", "price": 400, "wall": "w_throne", "floor": "f_red", "legend": True},
+              "r_lair": {"name": "Dragon's lair", "icon": "🐉", "price": 800, "wall": "w_lair", "floor": "f_lava", "deep": True, "needs": "r_basement", "legend": True}}
 HOME_FIRST = "Living room"
 # The Treehouse comes with the Treetop, a room of its own that starts on top of it.
 TREETOP = {"name": "Treetop", "icon": "🪺", "wall": "w_sky", "floor": "f_wood"}

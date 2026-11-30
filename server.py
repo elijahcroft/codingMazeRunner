@@ -10465,12 +10465,19 @@ def room_buy(p, key):
         grew = home_grow(p)
     if item.get("dream"):
         pixel_feed_add(f"🌟 {hang_name(p)} saved up for a {item['name'].lower()}!")
+    if item.get("legend"):
+        legend_feed(p, item["name"])
     won = [k for k in pixel_prizes(p) if pixel.FURNITURE.get(k, {}).get("set_prize")]     # 🧩 that was the last piece of a set
     pixel_save_soon()
     out = {"ok": True, "coins": entry["coins"], "gifts": pixel_owned(entry), "stuff": entry["stuff"]}
     if won:
         out["set_won"] = {"key": won[0], "name": pixel.FURNITURE[won[0]]["name"], "set": pixel_items.SETS[pixel.FURNITURE[won[0]]["set_prize"]]["name"]}
     return dict(out, grew=grew) if grew else out
+
+
+def legend_feed(p, name):
+    """👑 The whole class hears when someone gets a Legendary thing: it's what makes it worth saving for."""
+    pixel_feed_add(f"👑 {hang_name(p)} got the LEGENDARY {name}!")
 
 
 def room_mystery(p):
@@ -11896,6 +11903,8 @@ def room_pet(p, spot, data):
             return {"error": f"You need {price - entry['coins']} more coins. A coding mission pays the most!"}
         entry["coins"] -= price
         entry["eggs"].append({"egg": egg, "warm": 0})
+        if pixel.EGGS[egg].get("legend"):
+            legend_feed(p, pixel.EGGS[egg]["name"])
         pixel_save_soon()
         return dict(pets_view(entry), ok=True)
     if do == "warm":
@@ -12002,6 +12011,8 @@ def room_pet(p, spot, data):
                 return {"error": f"You need {price - entry['coins']} more coins. A coding mission pays the most!"}
             entry["coins"] -= price
             entry["collars"].append(key)
+            if pixel.PET_COLLARS[key].get("legend"):
+                legend_feed(p, pixel.PET_COLLARS[key]["name"])
         entry["pets"][i]["collar"] = key
         if i == entry["pet_out"]:
             show_pet()

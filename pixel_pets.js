@@ -38,7 +38,7 @@ function petPictureInto(cv, kind, zoom = 3, shadow = false, shiny = false) {
   if (shadow) { g.globalCompositeOperation = "source-in"; g.fillStyle = "#b9b2c9"; g.fillRect(0, 0, cv.width, cv.height); }
 }
 // An egg, drawn here so it can wobble and crack as it warms up.
-const EGG_INK = {egg: ["#fff7e6", "#f0dcb4"], spotty: ["#e8f6ff", "#7ab8ff"], golden: ["#ffe58a", "#f2b630"], snow: ["#f4fbff", "#9fd8ee"]};
+const EGG_INK = {egg: ["#fff7e6", "#f0dcb4"], spotty: ["#e8f6ff", "#7ab8ff"], golden: ["#ffe58a", "#f2b630"], snow: ["#f4fbff", "#9fd8ee"], legend: ["#6a4fd0", "#ffd93b"]};
 function eggPictureInto(cv, egg, warm, zoom = 4) {
   const rows = ["....kkkk....", "...kwwwwk...", "..kwwwwwwk..", ".kwwswwwwwk.", ".kwwwwwwswk.", "kwwwwwwwwwwk",
                 "kwswwwwwwwwk", "kwwwwwswwwwk", "kwwwwwwwwswk", ".kwwswwwwwk.", "..kwwwwwwk..", "...kkkkkk..."];
@@ -78,7 +78,7 @@ function buildPetPane(box) {
     html = `<div class="mk-card"><canvas data-petpic="${esc(pet.kind)}" data-zoom="4"></canvas><p><b>A collar for ${esc(pet.name)}</b><br><small>Buy one once, then any pet can wear it.</small></p></div>` +
       `<button data-pet-collar="" aria-pressed="${!pet.collar}"><span>🚫</span>No collar</button>` +
       Object.entries(kinds).map(([k, c]) => `<button data-pet-collar="${k}" aria-pressed="${pet.collar === k}"${have.includes(k) || S.hang.coins >= c.price ? "" : ' aria-disabled="true" class="dear"'}>` +
-        `<span class="collar-swatch collar-${k}"></span>${esc(c.name)}<small>${pet.collar === k ? "✅ On" : have.includes(k) ? "Yours" : `🪙 ${c.price}`}</small></button>`).join("") +
+        `<span class="collar-swatch collar-${k}"></span>${c.legend ? "👑 " : ""}${esc(c.name)}<small>${pet.collar === k ? "✅ On" : have.includes(k) ? "Yours" : `🪙 ${c.price}`}</small></button>`).join("") +
       `<button class="wide" data-pet-collars="0"><span>✔</span>Done</button>`;
     box.innerHTML = html;
     paintPetPictures(box);
@@ -147,8 +147,8 @@ function eggShopHtml() {
   const have = new Set(myPets().map(p => p.kind));
   return Object.entries(eggKinds()).filter(([, egg]) => egg.season !== "winter" || (S.hang.winter && S.hang.winter.on)).map(([key, egg]) => {
     const inside = Object.entries(petKinds()).filter(([, p]) => p.egg === key), got = inside.filter(([k]) => have.has(k)).length;
-    return `<button class="pet-buy" data-pet-buy="${key}" ${S.hang.coins < egg.price ? "aria-disabled=\"true\"" : ""}><canvas data-eggshop="${key}"></canvas>` +
-      `${egg.season ? "❄️ " : ""}${esc(egg.name)}<small>🪙 ${egg.price} · found ${got} of ${inside.length}</small></button>`;
+    return `<button class="pet-buy${egg.legend ? " legend" : ""}" data-pet-buy="${key}" ${S.hang.coins < egg.price ? "aria-disabled=\"true\"" : ""}><canvas data-eggshop="${key}"></canvas>` +
+      `${egg.season ? "❄️ " : egg.legend ? "👑 " : ""}${esc(egg.name)}<small>🪙 ${egg.price} · found ${got} of ${inside.length}</small></button>`;
   }).join("");
 }
 function paintPetPictures(box) {
