@@ -3194,6 +3194,17 @@ GARAGE = [
     {"slot": "paint", "key": "aiden", "name": "Aiden", "stars": 0},
     # What the rover drives on.
     {"slot": "wheels", "key": "std", "name": "Rover wheels", "stars": 0},
+    # Skins batch 2 (branch planet-skins): the pieces the garage didn't have yet.
+    {"slot": "paint", "key": "mecha", "name": "Mecha", "stars": 60},     # levels up: Mk II at 100 stars, Mk III at 140
+    {"slot": "glow", "key": "confetti", "name": "Confetti", "stars": 45},
+    {"slot": "pet", "key": "hamster", "name": "Hamster ball", "stars": 25},
+    {"slot": "pet", "key": "puppy", "name": "Puppy", "stars": 4},
+    {"slot": "topper", "key": "flowercrown", "name": "Flower crown", "stars": 8},
+    {"slot": "wheels", "key": "skates", "name": "Ice skates", "stars": 30},
+    {"slot": "dance", "key": "cannon", "name": "Confetti cannon", "stars": 70},
+    {"slot": "wheels", "key": "rocketboots", "name": "Rocket boots", "badge": "master_hops", "legend": True},
+    {"slot": "paint", "key": "goldrush", "name": "Gold Rush", "badge": "master_cargo", "legend": True},
+    {"slot": "pet", "key": "galaxydragon", "name": "Galaxy dragon", "badge": "master_tour", "legend": True},
     {"slot": "wheels", "key": "monster", "name": "Monster tyres", "stars": 4},
     {"slot": "wheels", "key": "glowrims", "name": "Neon wheels", "stars": 12},
     {"slot": "wheels", "key": "pixelwheels", "name": "Block wheels", "stars": 20},
@@ -3420,6 +3431,7 @@ def planet_entry(p):
     entry["look"].setdefault("pet", "nopet")
     entry["look"].setdefault("horn", "beep")
     entry["look"].setdefault("wheels", "std")
+    entry["look"]["mk"] = mecha_mk(star_count(entry))      # 🤖 Mecha's level, so every screen draws the same one
     entry.setdefault("showoff", None)   # a badge worn on the class screen
     # Two levels went in before The Ledge after some "unlocked" numbers were
     # saved. They count places in SITE_ORDER, so those saves move up by two.
@@ -3738,6 +3750,13 @@ def can_skip(p, key):
 def measuring(p, key):
     """Is this site a field measurement (report a number) for this student?"""
     return planet.mission_of(planet_variant(p, key)) == "report"
+
+
+MECHA_LEVELS = (100, 140)   # the stars Mecha's Mk II and Mk III arrive at
+
+
+def mecha_mk(stars):
+    return 1 + sum(stars >= n for n in MECHA_LEVELS)
 
 
 def star_count(entry):

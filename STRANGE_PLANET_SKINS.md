@@ -317,3 +317,26 @@ and `planet_render.js`. To keep the merge easy, this branch:
   the two places a dance is drawn.
 
 If a hunk does conflict, keep both sides: every change here only adds items.
+
+## Batch 2 from the planet-skins branch: merged (November 30)
+
+The branch built its own wheels slot (`stock`), packs and practice-park gifts
+alongside Batch 3. Those overlap what's here (`std` wheels, SETS, practice-zone
+gifts), and saved looks use these keys, so this garage's system stays. The
+pieces it didn't have yet came across:
+
+| Item | Slot | Unlock |
+|---|---|---|
+| Puppy | pet | 4 ★ |
+| Flower crown | topper | 8 ★ |
+| Hamster ball | pet | 25 ★ |
+| Ice skates | wheels | 30 ★ |
+| Confetti | glow | 45 ★ |
+| Mecha (Mk I, Mk II at 100 ★, Mk III at 140 ★, `look["mk"]`) | paint | 60 ★ |
+| Confetti cannon | dance | 70 ★ |
+| Rocket boots | wheels | 🏅 master Hops (legendary) |
+| Gold Rush | paint | 🏅 master Cargo (legendary) |
+| Galaxy dragon | pet | 🏅 master Tour (legendary) |
+
+Left out as doubles of items already here: neon, flame and gold wheels,
+Diamond armor, Frog, Portal glow.
