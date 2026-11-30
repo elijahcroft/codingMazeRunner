@@ -29,6 +29,7 @@ SPELLS = {
     "p": {"icon": "🔤", "name": "Letter storm", "say": "Letters fly round you!", "ms": 8000, "title": "Word Wizard"},
     "g": {"icon": "🐉", "name": "Dragon", "say": "A dragon flies over!", "ms": 7000, "title": "Code Legend"},
     "f": {"icon": "🃏", "name": "Card trick", "say": "Cards fly out and spin round you!", "ms": 7000, "title": "Fact Finder"},
+    "y": {"icon": "⛲", "name": "Number fountain", "say": "Numbers spray up all round you!", "ms": 7000, "title": "Data Wizard"},
 }
 GAP = 5                    # seconds after one trick ends before the next
 SUPER_MORE = 1.4           # SUPER magic lasts this much longer

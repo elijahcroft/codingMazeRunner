@@ -23,11 +23,10 @@ def error(code):
 
 
 class TheChapter(unittest.TestCase):
-    def test_it_comes_last(self):
-        self.assertEqual(pixel.CHAPTERS[-1], {"key": "f", "name": "Fact Cards", "icon": "🗂️"})
-        self.assertEqual(pixel.LEVEL_ORDER[-3:], ["f1", "f2", "f3"])
-        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[-3:]}, {len(pixel.CHAPTERS) - 1})
-        self.assertEqual(len(pixel.LEVELS), 51)
+    def test_it_comes_after_give_it_back(self):
+        self.assertEqual(pixel.CHAPTERS[19], {"key": "f", "name": "Fact Cards", "icon": "🗂️"})
+        self.assertEqual(pixel.LEVEL_ORDER[48:51], ["f1", "f2", "f3"])
+        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[48:51]}, {19})
 
     def test_each_reference_earns_all_three_stars(self):
         for key in ("f1", "f2", "f3"):
@@ -39,7 +38,7 @@ class TheChapter(unittest.TestCase):
     def test_hardcoded_answers_earn_nothing(self):
         for key, code in {"f1": 'pet("puppy")\nsay("Hi, Rex!")',
                           "f2": 'feel("happy")\nfeel("silly")',
-                          "f3": 'for sky in ["sun", "rain", "snow"]:\n    say(sky)\nfeel("happy")\nfeel("sad")\nfeel("surprised")'}.items():
+                          "f3": 'for sky in ["sun", "rain"]:\n    say(sky)\nfeel("happy")\nfeel("sad")'}.items():
             with self.subTest(level=key):
                 self.assertEqual(run(key, code)["stars"], [False, False, False])
 
@@ -72,7 +71,7 @@ class Cards(unittest.TestCase):
 
     def test_the_report_counts_reads_lookups_and_sets(self):
         r = report(pixel.LEVEL_BY_KEY["f3"]["reference"])
-        self.assertEqual((r.card_lookups, r.card_reads, r.biggest_card), (1, 0, 3))
+        self.assertEqual((r.card_lookups, r.card_reads, r.biggest_card), (1, 0, 2))
         r = report(pixel.LEVEL_BY_KEY["f2"]["reference"])
         self.assertEqual((r.card_reads, r.card_sets, r.read_in["feel"]), (2, 1, 2))
 
@@ -145,6 +144,9 @@ class CardTypos(unittest.TestCase):
         self.says('card = {"kind": "puppy"}\npet(card{"kind"])', 'square brackets on both sides, like  card["kind"]')
         self.says('moods = {"sun": "happy"}\nfor sky in ["sun"]:\n    feel(moods{sky])', "moods[sky]")
 
+    def test_a_missing_square_bracket_after_the_card(self):
+        self.says('scores = {"Ana": 3}\nfor name in scores:\n    if scoresname] > 2:\n        say(name)', "like  scores[name]")
+
     def test_a_missing_quote_still_says_quotes(self):
         self.says('card = {"kind: "puppy"}', 'Words need a  "  at both ends')
 
@@ -210,10 +212,59 @@ class MyCard(RoomBase):
         out = self.do("card", code='me = {"food": "' + "pizza " * 10 + '"}')
         self.assertLessEqual(len(out["card"][0][1]), pixel.MADE_NAME_MAX)
 
+    def test_the_teacher_sees_every_card_and_can_clear_one(self):
+        self.solve_f1(self.ana)
+        self.do("card", code='me = {"pet": "cat"}')
+        out = server.pixel_teacher({"key": server.ADMIN_KEY, "action": "made_list"})
+        self.assertEqual(out["cards"], [{"id": self.ana["id"], "student": "Ana", "card": [["pet", "cat"]]}])
+        self.assertTrue(server.pixel_teacher({"key": server.ADMIN_KEY, "action": "card_clear", "id": self.ana["id"]})["ok"])
+        self.assertIsNone(server.room_row(server.pixel_room["here"][self.ana["id"]])["card"])
+        self.assertEqual([e["card"] for e in server.pixel_room["events"] if e["kind"] == "card"][-1], None)
+        self.assertIn("error", server.pixel_teacher({"key": server.ADMIN_KEY, "action": "card_clear", "id": self.ana["id"]}))
+        self.assertIn("me = {", server.pixel_state(self.ana)["hang"]["card_code"])
+
     def test_the_page_gets_the_card_and_a_start(self):
         state = server.pixel_state(self.ana)["hang"]
         self.assertFalse(state["card_open"])
         self.assertIn("me = {", state["card_code"])
+
+
+class CountItUp(unittest.TestCase):
+    """🧮 The chapter after Fact Cards: loops through cards, counting, and an if on each fact."""
+    def test_it_comes_last(self):
+        self.assertEqual(pixel.CHAPTERS[-1], {"key": "y", "name": "Count It Up", "icon": "🧮"})
+        self.assertEqual(pixel.LEVEL_ORDER[-3:], ["y1", "y2", "y3"])
+        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[-3:]}, {len(pixel.CHAPTERS) - 1})
+        self.assertEqual(len(pixel.LEVELS), 54)
+        self.assertEqual(pixel_magic.SPELLS["y"]["title"], "Data Wizard")
+        for key in ("abacushat", "scorehat", "numberspark"):
+            self.assertIn(key, pixel.BOX_GIFTS)
+
+    def test_each_reference_earns_all_three_stars(self):
+        for key in ("y1", "y2", "y3"):
+            with self.subTest(level=key):
+                out = run(key)
+                self.assertEqual(out["stars"], [True, True, True], out["reply"])
+
+    def test_hardcoded_answers_earn_nothing(self):
+        for key, code in {"y1": 'say("kind is kitten")\nsay("trick is spin")', "y2": "say(2)\nsay(1)",
+                          "y3": 'say("Ben")\ncheer()\nsay("Cy")\ncheer()'}.items():
+            with self.subTest(level=key):
+                self.assertEqual(run(key, code)["stars"], [False, False, False])
+
+    def test_a_loop_that_skips_the_card_misses(self):
+        out = run("y3", 'scores = {"Ana": 3, "Ben": 7, "Cy": 5}\nfor name in ["Ben", "Cy"]:\n    say(name)\n    cheer()')
+        self.assertFalse(out["stars"][0])
+
+    def test_counting_needs_a_start(self):
+        self.assertIn('no  "pie"', error('votes = {"cake": 0}\nfor snack in ["cake", "pie"]:\n    votes[snack] += 1'))
+
+    def test_the_fixes(self):
+        for key in ("y1", "y2", "y3"):
+            with self.subTest(level=key):
+                self.assertFalse(run(key, pixel.FIXES[key][1])["fix"])
+                self.assertTrue(run(key)["fix"])
+        self.assertIn("card[key]", run("y1", pixel.FIXES["y1"][1])["error"])
 
 
 class CardsOverHttp(unittest.TestCase):
@@ -229,8 +280,8 @@ class CardsOverHttp(unittest.TestCase):
                 out = self.post("/pixel/run", {"id": me, "level": key, "code": pixel.LEVEL_BY_KEY[key]["reference"]})
                 self.assertEqual(out["stars"], [True, True, True], out.get("reply"))
         state = self.get(f"/pixel/state?id={me}")
-        self.assertEqual(state["chapters"][-1]["name"], "Fact Cards")
-        self.assertEqual(len(state["chapters"][-1]["levels"]), 3)
+        self.assertEqual(state["chapters"][19]["name"], "Fact Cards")
+        self.assertEqual(len(state["chapters"][19]["levels"]), 3)
 
 
 if __name__ == "__main__":

@@ -67,7 +67,10 @@ CHANGED = {
     "g3": 'def mood_for(points):\n    if points >= 5:\n        return "happy"\n    return "sad"\nfeel(mood_for(8))\nfeel(mood_for(2))\nfeel(mood_for(5))',
     "f1": 'card = {"kind": "puppy", "name": "Rex", "trick": "fetch"}\npet(card["kind"])\nsay("Hi, " + card["name"] + "!")\npet_trick(card["trick"])',
     "f2": 'card = {"mood": "happy"}\nfeel(card["mood"])\ncard["mood"] = "silly"\nfeel(card["mood"])\ncard["mood"] = "cool"\nfeel(card["mood"])',
-    "f3": 'moods = {"sun": "happy", "rain": "sad", "snow": "surprised", "wind": "silly"}\nfor sky in ["sun", "rain", "snow", "wind"]:\n    say(sky)\n    feel(moods[sky])',
+    "f3": 'moods = {"sun": "happy", "rain": "sad", "snow": "surprised"}\nfor sky in ["sun", "rain", "snow"]:\n    say(sky)\n    feel(moods[sky])',
+    "y1": 'card = {"kind": "kitten", "trick": "spin", "name": "Tom"}\nfor key in card:\n    say(key + " is " + card[key])',
+    "y2": 'votes = {"cake": 0, "pie": 0, "jelly": 0}\nfor snack in ["cake", "pie", "cake", "jelly"]:\n    votes[snack] += 1\nsay(votes["cake"])\nsay(votes["pie"])\nsay(votes["jelly"])',
+    "y3": 'scores = {"Ana": 3, "Ben": 7, "Cy": 5, "Dee": 9}\nfor name in scores:\n    if scores[name] > 4:\n        say(name)\n        cheer()',
 }
 
 
@@ -147,6 +150,9 @@ TRUTH = {
     "f1": lambda st: _said(st)[0],
     "f2": lambda st: [s["mood"] for s in st if s["do"] == "feel"][1].capitalize(),
     "f3": lambda st: [s["mood"] for s in st if s["do"] == "feel"][1].capitalize(),
+    "y1": lambda st: _said(st)[0],
+    "y2": lambda st: _said(st)[0],
+    "y3": lambda st: _said(st)[0],
 }
 
 

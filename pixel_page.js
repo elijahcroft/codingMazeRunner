@@ -100,6 +100,7 @@ const PYTHON = {
   return: ["return", "return n * 2", "Hands a value back out of a def, so say(double(3)) can use it."],
   card: ["card { }", 'card = {"kind": "puppy", "name": "Rex"}', 'Keeps facts, each with a name. card["name"] reads one fact.'],
   cardset: ['card["..."] =', 'card["mood"] = "silly"', "Changes one fact on a card, or adds a new one. The other facts stay."],
+  cardloop: ["for key in card", "for key in card:\n    ", "Goes through a card. key is one fact's name each time round, and card[key] is its fact."],
 };
 const ALL_PYTHON = Object.keys(PYTHON);
 

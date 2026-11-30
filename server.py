@@ -6098,7 +6098,7 @@ def card_from_code(code):
     for key, value in me.items():
         name, said = pixel.made_name(str(key)), pixel.made_name(pixel.show_value(value))
         if not name or not said:
-            return None, f'Use letters and numbers on your card, like  "food": "pizza"'
+            return None, 'Use letters and numbers on your card, like  "food": "pizza"'
         if not pixel.made_name_ok(name) or not pixel.made_name_ok(said):
             return None, f'Pick other words for "{name}". Your card is for the whole class to see.'
         facts.append([name, said])
@@ -12319,7 +12319,7 @@ def room_do(p, data):
     if p["id"] not in room["here"] or not room["open"]:      # these work from Code too, even in lesson time or with the Hang out closed
         if data.get("what") == "title":       # 🏷️ put on from the treasure card
             return room_title(p, None, data.get("key"))
-        if data.get("what") == "card":        # 🗂️ saved from the Fact Cards win card
+        if data.get("what") == "card":        # 🗂️ like titles, a card can be saved with the Hang out closed
             return room_card(p, None, data.get("code"))
         if data.get("what") == "pet" and data.get("do") == "feed":     # 🍓
             return pet_feed(p, None, data.get("pet"))
@@ -13057,7 +13057,21 @@ def pixel_teacher(data):
                 if kind in pixel.MADE_KINDS and t["name"] not in pixel.MADE_NAMES[kind] and t["name"] != pixel.MADE_KINDS[kind]["name"]:
                     out.append({"id": q["id"], "student": q["name"], "key": t["key"], "name": t["name"], "by": t.get("by", ""),
                                 "icon": pixel.MADE_KINDS[kind]["icon"]})
-        return {"ok": True, "things": out[::-1]}
+        cards = [{"id": q["id"], "student": q["name"], "card": q["pixel"]["card"]} for q in players.values()
+                 if (q.get("pixel") or {}).get("card")]          # 🗂️
+        return {"ok": True, "things": out[::-1], "cards": cards}
+    if action == "card_clear":            # 🗂️ a card that isn't kind: gone, and the student can make a new one
+        q = players.get(data.get("id")) if isinstance(data.get("id"), str) else None
+        if not q or not (q.get("pixel") or {}).get("card"):
+            return {"error": "That card isn't there any more."}
+        entry = pixel_entry(q)
+        entry["card"], entry["card_code"] = None, ""
+        spot = pixel_room["here"].get(q["id"])
+        if spot:
+            spot["card"] = None
+            room_event("card", seat=spot["seat"], card=None)
+        pixel_save_soon()
+        return {"ok": True}
     if action == "made_rename":           # a new name, or "" to hide it (the thing is just called "Toy")
         q = players.get(data.get("id")) if isinstance(data.get("id"), str) else None
         t = q and q.get("pixel") and (made_any(pixel_entry(q), data.get("thing")) or design_of(pixel_entry(q), data.get("thing")))

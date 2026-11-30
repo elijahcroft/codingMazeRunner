@@ -565,8 +565,9 @@ def card_syntax(line, code_only):
     if glued and glued[1] not in ("in", "return", "and", "or", "not", "if", "elif", "while"):       # card{"kind"]  card["kind"}
         name = re.search(r"([A-Za-z_]\w*)[\[{]", line)
         fact = re.search(r'[A-Za-z_]\w*[\[{]\s*("[^"]*"|\w+)', line)
-        return (f"To read a fact, use square brackets on both sides, like  {name[1] if name else 'card'}[{fact[1] if fact else '\"name\"'}]  . "
-                f"Curly brackets are for making the card")
+        card, key = name[1] if name else "card", fact[1] if fact else '"name"'
+        return (f"To read a fact, use square brackets on both sides, like  {card}[{key}]  . "
+                "Curly brackets are for making the card")
     if not re.match(r"[A-Za-z_]\w*\s*=[^=]", code_only) or ("{" not in code_only and "}" not in code_only):
         return None
     opens, shuts = code_only.count("{"), code_only.count("}")
@@ -592,6 +593,22 @@ def card_syntax(line, code_only):
         if want == "name" and not thing:
             return None
         want = {"name": "colon", "colon": "value", "value": "comma", "comma": "name"}[want]
+    return None
+
+
+def card_glue(line, code):
+    """A card read with its  [  left out:  votes"cake"]  or  scoresname] ."""
+    if line.count("]") <= line.count("["):
+        return None
+    cards = sorted(re.findall(r"^\s*([A-Za-z_]\w*)\s*=\s*\{", code, re.M), key=len, reverse=True)
+    quoted = re.search(r'\b([A-Za-z_]\w*)\s*("[^"]*")\s*\]', line)
+    if quoted and quoted[1] in cards:
+        return f"Put a  [  between  {quoted[1]}  and  {quoted[2]}  , like  {quoted[1]}[{quoted[2]}]"
+    named = re.search(r"([A-Za-z_]\w*)\]", line)
+    card = named and next((c for c in cards if named[1].startswith(c) and len(named[1]) > len(c)), None)
+    if card:
+        rest = named[1][len(card):]
+        return f"Put a  [  between  {card}  and  {rest}  , like  {card}[{rest}]"
     return None
 
 
@@ -742,6 +759,9 @@ def plain_syntax(code, e):
         words_then = re.search(r'("[^"]*")\s+(\d+)', line)
         if words_then:                             # note("C" 2)
             return f"Put a comma between  {words_then[1]}  and  {words_then[2]}  , like  note(\"C\", 2)"
+        glued = card_glue(line, code)
+        if glued:
+            return glued
         if line.count("]") > line.count("[") and (re.search(r'"\s*\]', line) or re.search(r"\d\s*,.*\d\s*\]", line)):     # for name in "Ana", "Ben"]:
             return "This list has a  ]  at the end but no  [  at the start. Add a  [  before the first thing in the list"
         if line.count("[") != line.count("]"):     # feel(moods0])
@@ -1403,6 +1423,12 @@ class Report:
         self.read_in = Counter(n.func.id for n in nodes if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
                                and any(isinstance(a, ast.Subscript) and held_card(a) for a in n.args))
         self.biggest_card = max((len(v) for v in self.values.values() if isinstance(v, dict)), default=0)
+        self.card_counts = sum(1 for n in nodes if isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Subscript)
+                               and isinstance(n.target.slice, ast.Name) and held_card(n.target))      # votes[snack] += 1
+        self.card_loops = sum(1 for n in nodes if isinstance(n, ast.For) and isinstance(n.iter, ast.Name)
+                              and isinstance(self.values.get(n.iter.id), dict))                         # for key in card:
+        self.lookup_ifs = sum(1 for n in nodes if isinstance(n, ast.If) and any(
+            isinstance(m, ast.Subscript) and isinstance(m.slice, ast.Name) and held_card(m) for m in ast.walk(n.test)))
         self.lines = len(tree.body) if tree else 0
         self.code_lines = sum(1 for line in code.split("\n")
                               if line.strip() and not line.strip().startswith("#"))
@@ -1541,6 +1567,7 @@ CHAPTERS = [
     {"key": "p", "name": "Word Play", "icon": "🔤"},
     {"key": "g", "name": "Give It Back", "icon": "📦"},
     {"key": "f", "name": "Fact Cards", "icon": "🗂️"},
+    {"key": "y", "name": "Count It Up", "icon": "🧮"},
 ]
 
 # The teacher page's "Where the class is" strip has one tile per chapter, so
@@ -1551,7 +1578,7 @@ CHAPTER_SHORT = {
     "t": "Encore!", "l": "Count on Me", "v": "Name Tags", "w": "Smart Pal",
     "r": "Surprise!", "k": "Click Me!", "c": "Keep Going", "j": "My List",
     "s": "Keep Score", "n": "Loop in Loop", "u": "Music", "p": "Word Play",
-    "g": "Give Back", "f": "Fact Cards",
+    "g": "Give Back", "f": "Fact Cards", "y": "Count It Up",
 }
 
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
@@ -2471,24 +2498,88 @@ LEVELS = [
 
     {"key": "f3", "chapter": 19, "name": "Weather card", "adds": [], "python": ["card", "for", "list"],
      "pip": "A card can match one thing to another: sun to happy, rain to sad. A loop can look each one up!",
-     "job": "Make a card that matches each sky to a mood. Then loop over sun, rain and snow, and feel each one.",
+     "job": "Make a card that matches each sky to a mood. Then loop over sun and rain, and feel each one.",
      "coach": [
-               ('moods = {"sun": "happy", "rain": "sad", "snow": "surprised"}', "A card with 3 facts. Each sky has a mood."),
-               ('for sky in ["sun", "rain", "snow"]:', "Go through the skies, one at a time."),
+               ('moods = {"sun": "happy", "rain": "sad"}', "Each sky has a mood."),
+               ('for sky in ["sun", "rain"]:', "Go through the skies, one at a time."),
                ('    say(sky)', "Pushed in. Say the sky."),
                ('    feel(moods[sky])', "Look up this sky on the card. No quotes!"),
      ],
-     "goals": [("Your pal feels happy, sad, then surprised", lambda r: _feels(r)[:3] == ["happy", "sad", "surprised"]
+     "goals": [("Your pal feels happy, then sad", lambda r: _feels(r)[:2] == ["happy", "sad"]
                 and r.card_lookups >= 1,
                 lambda r: "Look each sky up on the card with  moods[sky]  inside feel( )." if r.card_lookups < 1
-                else f"Your pal felt {_feels(r)[:3]}. Loop over sun, rain, snow, in that order."),
-               ("The card has 3 facts or more", lambda r: r.biggest_card >= 3,
-                'Give the card 3 facts:  {"sun": "happy", "rain": "sad", "snow": "surprised"}'),
+                else f"Your pal felt {_feels(r)[:2]}. Loop over sun, then rain."),
+               ("The card has a mood for each sky", lambda r: r.biggest_card >= 2,
+                'Give the card 2 facts:  {"sun": "happy", "rain": "sad"}'),
                ("A loop looks up each sky with moods[sky]", lambda r: r.fors >= 1 and r.card_lookups >= 1,
                 'In the loop, use  moods[sky]  with no quotes round sky.')],
-     "hints": ['Loop with  for sky in ["sun", "rain", "snow"]:  and push in  feel(moods[sky])  .',
-               'moods = {"sun": "happy", "rain": "sad", "snow": "surprised"}\nfor sky in ["sun", "rain", "snow"]:\n    say(sky)\n    feel(moods[sky])'],
-     "reference": 'moods = {"sun": "happy", "rain": "sad", "snow": "surprised"}\nfor sky in ["sun", "rain", "snow"]:\n    say(sky)\n    feel(moods[sky])'},
+     "hints": ['Loop with  for sky in ["sun", "rain"]:  and push in  feel(moods[sky])  .',
+               'moods = {"sun": "happy", "rain": "sad"}\nfor sky in ["sun", "rain"]:\n    say(sky)\n    feel(moods[sky])'],
+     "reference": 'moods = {"sun": "happy", "rain": "sad"}\nfor sky in ["sun", "rain"]:\n    say(sky)\n    feel(moods[sky])'},
+    # Count It Up: going through a card with a loop. for key in card gives each fact's name,
+    # votes[snack] += 1 counts, and an if can ask about each fact.
+    {"key": "y1", "chapter": 20, "name": "Every fact", "adds": [], "python": ["card", "cardloop"],
+     "pip": "A for loop can go through a card. Each time round, it gives you the name of one fact!",
+     "job": "Make a card for a kitten that can spin. Loop through it and say each fact, like kind is kitten.",
+     "coach": [
+               ('card = {"kind": "kitten", "trick": "spin"}', "A card with 2 facts."),
+               ('for key in card:', "Go through the fact names: kind, then trick."),
+               ('    say(key + " is " + card[key])', "Say the name, then look up its fact."),
+     ],
+     "goals": [("Your pal says kind is kitten, then trick is spin", lambda r: r.said[:2] == ["kind is kitten", "trick is spin"]
+                and r.card_lookups >= 1,
+                lambda r: "Inside the loop, look the fact up with  card[key]  ." if r.card_lookups < 1
+                else f"Your pal said {r.said[:2]}. Say  key + \" is \" + card[key]  ."),
+               ("The loop goes through the card", lambda r: r.card_loops >= 1,
+                "Loop through the card itself:  for key in card:"),
+               ("Each fact is looked up with card[key]", lambda r: r.card_loops >= 1 and r.card_lookups >= 1,
+                "Use  card[key]  inside the loop, with no quotes round key.")],
+     "hints": ['Write  for key in card:  and push in  say(key + " is " + card[key])  .',
+               'card = {"kind": "kitten", "trick": "spin"}\nfor key in card:\n    say(key + " is " + card[key])'],
+     "reference": 'card = {"kind": "kitten", "trick": "spin"}\nfor key in card:\n    say(key + " is " + card[key])'},
+
+    {"key": "y2", "chapter": 20, "name": "Count the votes", "adds": [], "python": ["card", "cardset", "for", "list"],
+     "pip": "A card can count things! Start each one at 0, then add 1 every time it comes up.",
+     "job": "The class voted cake, pie, cake. Count the votes on a card, then say cake's votes and pie's votes.",
+     "coach": [
+               ('votes = {"cake": 0, "pie": 0}', "Each snack starts with 0 votes."),
+               ('for snack in ["cake", "pie", "cake"]:', "Three votes: cake, pie, cake."),
+               ('    votes[snack] += 1', "Add 1 to this snack's votes."),
+               ('say(votes["cake"])', "Cake got 2 votes."),
+               ('say(votes["pie"])', "Pie got 1 vote."),
+     ],
+     "goals": [("Your pal says 2, then 1", lambda r: r.said[:2] == ["2", "1"] and r.card_counts >= 1,
+                lambda r: "Count in the loop with  votes[snack] += 1  ." if r.card_counts < 1
+                else f"Your pal said {r.said[:2]}. Say votes[\"cake\"], then votes[\"pie\"]."),
+               ("The loop counts with votes[snack] += 1", lambda r: r.card_counts >= 1 and r.fors >= 1,
+                "Push  votes[snack] += 1  in under the for line."),
+               ("You read the counts from the card", lambda r: {"cake", "pie"} <= r.card_keys_read,
+                'Say  votes["cake"]  and  votes["pie"]  at the end.')],
+     "hints": ['Push in  votes[snack] += 1  under the loop. Then say  votes["cake"]  and  votes["pie"]  .',
+               'votes = {"cake": 0, "pie": 0}\nfor snack in ["cake", "pie", "cake"]:\n    votes[snack] += 1\nsay(votes["cake"])\nsay(votes["pie"])'],
+     "reference": 'votes = {"cake": 0, "pie": 0}\nfor snack in ["cake", "pie", "cake"]:\n    votes[snack] += 1\nsay(votes["cake"])\nsay(votes["pie"])'},
+
+    {"key": "y3", "chapter": 20, "name": "Big scores", "adds": [], "python": ["card", "cardloop", "if"],
+     "pip": "Loop through a card of scores, and ask about each one. Cheer for every score more than 4!",
+     "job": "Ana has 3, Ben has 7, Cy has 5. Loop through the scores. Say the name and cheer for each score more than 4.",
+     "coach": [
+               ('scores = {"Ana": 3, "Ben": 7, "Cy": 5}', "Three friends and their scores."),
+               ('for name in scores:', "Go through each friend's name."),
+               ('    if scores[name] > 4:', "Look up their score. More than 4?"),
+               ('        say(name)', "Yes? Say their name."),
+               ('        cheer()', "And cheer for them!"),
+     ],
+     "goals": [("Your pal says Ben and Cy, and cheers twice", lambda r: r.said[:2] == ["Ben", "Cy"] and "Ana" not in r.said
+                and r.n("cheer") >= 2 and r.lookup_ifs >= 1,
+                lambda r: "Ask about each score with  if scores[name] > 4:  inside the loop." if r.lookup_ifs < 1
+                else f"Your pal said {r.said} and cheered {r.n('cheer')} times. Only Ben and Cy have more than 4."),
+               ("The loop goes through the scores card", lambda r: r.card_loops >= 1,
+                "Loop through the card:  for name in scores:"),
+               ("The if looks up each score with scores[name]", lambda r: r.lookup_ifs >= 1 and r.biggest_card >= 3,
+                "Inside the loop:  if scores[name] > 4:  then push in  say(name)  and  cheer()  .")],
+     "hints": ['In the loop, write  if scores[name] > 4:  and push  say(name)  and  cheer()  in under it.',
+               'scores = {"Ana": 3, "Ben": 7, "Cy": 5}\nfor name in scores:\n    if scores[name] > 4:\n        say(name)\n        cheer()'],
+     "reference": 'scores = {"Ana": 3, "Ben": 7, "Cy": 5}\nfor name in scores:\n    if scores[name] > 4:\n        say(name)\n        cheer()'},
 ]
 
 # "Your turn": after a mission, one change for the student to make with the guide off.
@@ -2611,9 +2702,18 @@ REMIXES = {
     "f2": ("Change the mood one more time, to cool. Then feel it.",
            lambda r: _feels(r)[:3] == ["happy", "silly", "cool"] and r.card_sets >= 2 and r.read_in["feel"] >= 3,
            'At the bottom, add  card["mood"] = "cool"  and then  feel(card["mood"])  .'),
-    "f3": ('Add a new sky: "wind" feels silly. Put it on the card and in the list.',
-           lambda r: "silly" in _feels(r) and len(_feels(r)) >= 4 and r.biggest_card >= 4 and r.card_lookups >= 1,
-           'Inside the { }, add  , "wind": "silly"  . Inside the [ ], add  , "wind"  .'),
+    "f3": ('Add a new sky: "snow" feels surprised. Put it on the card and in the list.',
+           lambda r: "surprised" in _feels(r) and len(_feels(r)) >= 3 and r.biggest_card >= 3 and r.card_lookups >= 1,
+           'Inside the { }, add  , "snow": "surprised"  . Inside the [ ], add  , "snow"  .'),
+    "y1": ('Add a third fact, "name": "Tom". The loop says it too.',
+           lambda r: r.said[:3] == ["kind is kitten", "trick is spin", "name is Tom"] and r.card_loops >= 1 and r.card_lookups >= 1,
+           'Inside the { }, add  , "name": "Tom"  . You don\'t need to change the loop!'),
+    "y2": ('Add jelly to the votes: start it at 0, give it one vote in the list, then say its votes too.',
+           lambda r: r.said[:3] == ["2", "1", "1"] and r.card_counts >= 1 and r.biggest_card >= 3,
+           'Add  , "jelly": 0  inside the { },  , "jelly"  inside the [ ], and  say(votes["jelly"])  at the bottom.'),
+    "y3": ('Add a new friend to the card: "Dee" has 9.',
+           lambda r: r.said == ["Ben", "Cy", "Dee"] and r.n("cheer") == 3 and r.lookup_ifs >= 1,
+           'Inside the { }, add  , "Dee": 9  . The loop does the rest!'),
 }
 # "Guess first": before the first run of the guide's code, one question about what it will do.
 # (question, choices, the right choice). test_pixel_turn.py checks each answer against a real run.
@@ -2668,7 +2768,10 @@ GUESSES = {
     "g3": ("How will your pal feel first?", ["Sad", "Silly", "Happy"], 2),
     "f1": ("What will your pal say?", ["Hi, name!", "Hi, Rex!", "Hi, puppy!"], 1),
     "f2": ("How will your pal feel the second time?", ["Happy", "Sad", "Silly"], 2),
-    "f3": ("How will your pal feel second?", ["Sad", "Happy", "Surprised"], 0),
+    "f3": ("How will your pal feel second?", ["Sad", "Happy", "Silly"], 0),
+    "y1": ("What will your pal say first?", ["trick is spin", "kind is kitten", "kitten is kind"], 1),
+    "y2": ("What number will your pal say first?", ["1", "3", "2"], 2),
+    "y3": ("Whose name will your pal say first?", ["Ben", "Ana", "Cy"], 0),
 }
 # "Fix it": after a mission, Pip's code for it with one bug in it, to find and fix.
 # (what went wrong, the code with the bug, check that it's fixed, a hint that says where to look).
@@ -2807,9 +2910,18 @@ FIXES = {
     "f2": ("Pip changed the whole card, not one fact, so the show stops!", 'card = {"mood": "happy"}\nfeel(card["mood"])\ncard = "silly"\nfeel(card["mood"])',
            lambda r: _feels(r)[:2] == ["happy", "silly"] and r.card_sets >= 1,
            'Look at line 3. To change one fact, write  card["mood"] = "silly"  .'),
-    "f3": ("Pip put quotes round sky, so the card looks for a fact called sky!", 'moods = {"sun": "happy", "rain": "sad", "snow": "surprised"}\nfor sky in ["sun", "rain", "snow"]:\n    say(sky)\n    feel(moods["sky"])',
-           lambda r: _feels(r)[:3] == ["happy", "sad", "surprised"] and r.card_lookups >= 1,
+    "f3": ("Pip put quotes round sky, so the card looks for a fact called sky!", 'moods = {"sun": "happy", "rain": "sad"}\nfor sky in ["sun", "rain"]:\n    say(sky)\n    feel(moods["sky"])',
+           lambda r: _feels(r)[:2] == ["happy", "sad"] and r.card_lookups >= 1,
            "Look at line 4. Take the quotes off sky, so it uses the loop's sky."),
+    "y1": ("Pip put quotes round key, so the card looks for a fact called key!", 'card = {"kind": "kitten", "trick": "spin"}\nfor key in card:\n    say(key + " is " + card["key"])',
+           lambda r: r.said[:2] == ["kind is kitten", "trick is spin"] and r.card_lookups >= 1,
+           "Look at line 3. Take the quotes off key, so it uses the loop's key."),
+    "y2": ("Pip's votes never go past 1!", 'votes = {"cake": 0, "pie": 0}\nfor snack in ["cake", "pie", "cake"]:\n    votes[snack] = 1\nsay(votes["cake"])\nsay(votes["pie"])',
+           lambda r: r.said[:2] == ["2", "1"] and r.card_counts >= 1,
+           "Look at line 3.  = 1  sets it to 1 every time. Use  += 1  to add one."),
+    "y3": ("Pip's pal says the scores, not the names!", 'scores = {"Ana": 3, "Ben": 7, "Cy": 5}\nfor name in scores:\n    if scores[name] > 4:\n        say(scores[name])\n        cheer()',
+           lambda r: r.said == ["Ben", "Cy"] and r.lookup_ifs >= 1,
+           "Look at line 4.  scores[name]  is the score. To say who it is, use  say(name)  ."),
 }
 for _lv in LEVELS:
     _lv["remix"] = REMIXES[_lv["key"]]
@@ -3228,6 +3340,8 @@ GIFTS = {
     "givespark": {"name": "Give-back sparkles", "slot": "sparkle"},
     "cardhat": {"name": "Card crown", "slot": "hat"}, "filehat": {"name": "Index box hat", "slot": "hat"},
     "cardspark": {"name": "Card sparkles", "slot": "sparkle"},
+    "abacushat": {"name": "Abacus hat", "slot": "hat"}, "scorehat": {"name": "Scoreboard hat", "slot": "hat"},
+    "numberspark": {"name": "Number sparkles", "slot": "sparkle"},
     # 👗 Dress Up: three showy things from the new chapter's gift boxes.
     "showhat": {"name": "Show hat", "slot": "hat"}, "diva": {"name": "Diva shades", "slot": "face"},
     "glamspark": {"name": "Glam sparkles", "slot": "sparkle"},

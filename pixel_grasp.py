@@ -60,6 +60,9 @@ TRY_FIRST = {
     "f1": ('card = {"pet": "frog", "hi": "Ribbit!"}\nsay(card[{}])', ['"pet"', '"hi"'], "The name in [ ] picks the fact."),
     "f2": ('card = {"mood": "happy"}\ncard["mood"] = {}\nfeel(card["mood"])', ['"sad"', '"cool"'], "The card keeps the new fact."),
     "f3": ('moods = {"sun": "happy", "rain": "sad"}\nfeel(moods[{}])', ['"sun"', '"rain"'], "The card turns a sky into a mood."),
+    "y1": ('card = {"a": "apple", "b": "bee"}\nfor key in card:\n    say({})', ["key", "card[key]"], "key is the name. card[key] is its fact."),
+    "y2": ('votes = {"cake": 0}\nfor i in range({}):\n    votes["cake"] += 1\nsay(votes["cake"])', ["2", "5"], "+= 1 adds one each time round."),
+    "y3": ('scores = {"Ana": 3, "Ben": 7}\nfor name in scores:\n    if scores[name] > {}:\n        say(name)', ["2", "5"], "Only scores more than this get said."),
 }
 
 

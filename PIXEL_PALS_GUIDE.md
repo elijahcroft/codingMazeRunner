@@ -4,11 +4,11 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
-## New: 🗂️ Fact Cards, the 19th chapter (Nov 30)
+## New: 🗂️ Fact Cards and 🧮 Count It Up, two new chapters (Nov 30)
 
 The two furthest students had reached mission 38 of 48, so the top of the class would run out
-of missions in a lesson or two. Fact Cards is a new last chapter about Python dictionaries,
-called **cards** on screen:
+of missions in a lesson or two. Two new last chapters are about Python dictionaries, called
+**cards** on screen. First 🗂️ Fact Cards:
 
 | Mission | What they write | What it teaches |
 |---|---|---|
@@ -24,6 +24,23 @@ Mistakes get their own plain message: a fact that isn't on the card lists what i
 `"Name"` for `"name"`), quotes round a loop variable (`moods["sky"]`), a missing colon or
 comma between facts, `=` where the `:` goes, curly brackets used to read a fact
 (`card{"kind"]`), and `card = "silly"` writing over the whole card.
+
+Then 🧮 **Count It Up** goes through a card with a loop:
+
+| Mission | What they write | What it teaches |
+|---|---|---|
+| Every fact | `for key in card:` then `say(key + " is " + card[key])` | A loop over a card gives each fact's name |
+| Count the votes | `votes[snack] += 1` in a loop over `["cake", "pie", "cake"]` | Counting with a card, the classic tally |
+| Big scores | `for name in scores:` then `if scores[name] > 4:` | Asking about each fact; the name vs. the value |
+
+Finishing it wins ⛲ **Number fountain** magic and the title **Data Wizard**. The Fix its are the
+mistakes kids really make here: `card["key"]` in quotes, `= 1` where `+= 1` was meant, and
+saying the score instead of the name.
+
+**🗂️ My card (in the Hang out):** after Pet card, 🧢 Me has a small code box. A student codes
+`me = {"food": "pizza", "pet": "cat"}` and presses Save. Friends see the card when they high-five
+them. Up to 5 facts, cut to 20 letters each, and the same word filter as typed names. It is coded
+in Python, so a mistake gets the usual plain message.
 
 Cards also work anywhere else in Pixel Pals (Free stage, Your turn, the Hang out's toy code):
 `len(card)`, `if "food" in card:`, `for key in card:` and `card["score"] += 1`.
@@ -325,7 +342,7 @@ it never pulls a student out of a mission halfway. The 🎉 Hang out tab is alwa
 
 ## The missions
 
-51 missions and 153 stars. The first star opens the next mission, and the other two are
+54 missions and 162 stars. The first star opens the next mission, and the other two are
 for going further.
 
 | Chapter | Missions | What it teaches |
@@ -349,6 +366,7 @@ for going further.
 | 🔤 Word Play | Big name, How long?, First letter | Words: repeating with `*`, counting letters with `len()`, and `word[0]` / a loop over each letter |
 | 📦 Give It Back | Double it, How many jumps?, Pick a mood | `return`: a `def` that hands a value back, used inside `say()` and `range()` |
 | 🗂️ Fact Cards | Pet card, Change the card, Weather card | Dictionaries: `card["name"]` reads a fact, `card["mood"] = ...` changes one, `moods[sky]` looks one up |
+| 🧮 Count It Up | Every fact, Count the votes, Big scores | `for key in card:`, counting with `votes[snack] += 1`, and an `if` on each fact |
 
 The last thirty-six come after My Move on purpose, so a student who has already made their
 move doesn't have it locked behind new missions. They start easy (one new command each)
@@ -408,7 +426,7 @@ says every letter, and ends with a cheer. The first letter L is said twice: once
 own, then again when the loop starts. The guide shows the `"` and `*` keys, and Help
 me says where to put `len()` and which line belongs inside the loop.
 
-**📦 Give It Back** comes before 🗂️ Fact Cards (see the top of this guide). A `def` can hand a value back with `return`.
+**📦 Give It Back** comes before 🗂️ Fact Cards and 🧮 Count It Up (see the top of this guide). A `def` can hand a value back with `return`.
 Double it puts `return n * 2` in `double(n)`, so `say(double(3))` says 6 and
 `say(double(5))` says 10. How many jumps? hands back `len(word)` and uses it inside
 `range(jumps_for("Pip"))`, so the pal jumps once for each letter. Pick a mood uses `if`
