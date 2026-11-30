@@ -6073,6 +6073,7 @@ def room_title(p, spot, key):
 #   me = {"food": "pizza", "pet": "cat"}
 # and a friend who high-fives them sees it. Short, filtered facts, like a typed name.
 CARD_FACTS = 5
+CARD_SHOW_GAP = 4          # seconds between two Show my cards
 CARD_START = 'me = {"food": "pizza", "colour": "blue"}'
 
 
@@ -12502,6 +12503,20 @@ def room_do(p, data):
         return room_title(p, spot, data.get("key"))
     elif what == "card":
         return room_card(p, spot, data.get("code"))
+    elif what == "cardshow":               # 🗂️ the card pops up over the pal, for everyone here
+        facts = pixel_entry(p).get("card")
+        if not facts:
+            return {"error": "Make your card first: 🧢 Me → My card."}
+        if time.time() - spot.get("card_shown", 0) < CARD_SHOW_GAP:
+            return {"error": "Your card is still showing!"}
+        spot["card_shown"] = time.time()
+        text = "🗂️"
+        for name, value in facts:
+            more = f" {name}: {value}" if text == "🗂️" else f" · {name}: {value}"
+            if len(text) + len(more) > pixel.LIVE_WORDS_MAX:
+                break
+            text += more
+        room_event("say", seat=seat, text=text)
     elif what == "ride":
         return room_ride(p, spot, data.get("key"))
     elif what == "chest":

@@ -325,6 +325,7 @@ function buildRoomButtons() {
     box.innerHTML = Quest.doHtml() + (Quest.doHtml() ? `<h4>👋 Moves and faces</h4>` : "") + ROOM_PANES.do.map(big).join("") +
       (S.free_open && S.hang.free_show
         ? `<button data-perform="1"><span>🎤</span>My show<small>Play your Free stage show for everyone</small></button>` : "") +
+      (S.hang.card ? `<button data-showcard="1"><span>🗂️</span>Show my card<small>It pops up over your pal</small></button>` : "") +
       weddingButtonHtml();
   } else box.innerHTML = ROOM_PANES[roomPane].map(big).join("") + (roomPane === "party" ? weddingButtonHtml() : "");
   box.scrollTop = keepScroll;     // a poll refreshes the same pane in place, not back to the top
@@ -2180,6 +2181,7 @@ $("roomButtons").addEventListener("click", e => {
   if (pick("openhouse")) { startOpenHouse(); return; }
   if (pick("house-close")) { closeOpenHouse(); return; }
   if (pick("perform")) { pressPerform(); return; }
+  if (pick("showcard")) { tap("cardshow").then(out => { if (out && out.error) tipFor(out.error, 3000); }); return; }
   if (pick("mural-ink")) {
     muralInk = +pick("mural-ink");
     PalStage.SFX.wake(); PalStage.SFX.play("click");

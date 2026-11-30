@@ -212,6 +212,23 @@ class MyCard(RoomBase):
         out = self.do("card", code='me = {"food": "' + "pizza " * 10 + '"}')
         self.assertLessEqual(len(out["card"][0][1]), pixel.MADE_NAME_MAX)
 
+    def test_show_my_card_says_it_over_the_pal(self):
+        self.assertIn("Make your card", self.do("cardshow")["error"])
+        self.solve_f1(self.ana)
+        self.do("card", code='me = {"food": "pizza", "pet": "cat"}')
+        self.assertTrue(self.do("cardshow")["ok"])
+        said = [e for e in server.pixel_room["events"] if e["kind"] == "say"][-1]
+        self.assertEqual(said["text"], "🗂️ food: pizza · pet: cat")
+        self.assertIn("still showing", self.do("cardshow")["error"])
+
+    def test_a_long_card_is_cut_to_fit_a_bubble(self):
+        self.solve_f1(self.ana)
+        self.do("card", code='me = {"aaaaaaaaaaaa": "bbbbbbbbbbbbbbbbbbbb", "cccccccccccc": "dddddddddddddddddddd", "e": "f"}')
+        self.do("cardshow")
+        said = [e for e in server.pixel_room["events"] if e["kind"] == "say"][-1]["text"]
+        self.assertLessEqual(len(said), pixel.LIVE_WORDS_MAX)
+        self.assertIn("aaaaaaaaaaaa", said)
+
     def test_the_teacher_sees_every_card_and_can_clear_one(self):
         self.solve_f1(self.ana)
         self.do("card", code='me = {"pet": "cat"}')
