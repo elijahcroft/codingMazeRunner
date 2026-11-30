@@ -57,6 +57,9 @@ TRY_FIRST = {
     "p3": ('word = "star"\nsay(word[{}])', ["0", "1", "3"], "The number picks a letter. It starts at 0."),
     "g1": ("def add_one(n):\n    return n + 1\nsay(add_one({}))", ["4", "9"], "return gives the answer back."),
     "g3": ('def size(n):\n    if n > 5:\n        return "big"\n    return "small"\nsay(size({}))', ["2", "8"], "The if picks the word."),
+    "f1": ('card = {"pet": "frog", "hi": "Ribbit!"}\nsay(card[{}])', ['"pet"', '"hi"'], "The name in [ ] picks the fact."),
+    "f2": ('card = {"mood": "happy"}\ncard["mood"] = {}\nfeel(card["mood"])', ['"sad"', '"cool"'], "The card keeps the new fact."),
+    "f3": ('moods = {"sun": "happy", "rain": "sad"}\nfeel(moods[{}])', ['"sun"', '"rain"'], "The card turns a sky into a mood."),
 }
 
 

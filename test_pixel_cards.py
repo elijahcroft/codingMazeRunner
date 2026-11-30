@@ -1,0 +1,183 @@
+"""🗂️ Fact Cards: the chapter after Give It Back, where a { } card keeps facts by name."""
+import os
+import unittest
+
+import pixel
+import pixel_magic
+import server
+from test_pixel import StudioOverHttp, drawing
+
+
+def run(key, code=None):
+    lv = pixel.LEVEL_BY_KEY[key]
+    return pixel.run_level(lv, lv["reference"] if code is None else code, pixel.PIP)
+
+
+def report(code):
+    return pixel.perform(code)["report"]
+
+
+def error(code):
+    return pixel.perform(code)["error"]
+
+
+class TheChapter(unittest.TestCase):
+    def test_it_comes_last(self):
+        self.assertEqual(pixel.CHAPTERS[-1], {"key": "f", "name": "Fact Cards", "icon": "🗂️"})
+        self.assertEqual(pixel.LEVEL_ORDER[-3:], ["f1", "f2", "f3"])
+        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[-3:]}, {len(pixel.CHAPTERS) - 1})
+        self.assertEqual(len(pixel.LEVELS), 51)
+
+    def test_each_reference_earns_all_three_stars(self):
+        for key in ("f1", "f2", "f3"):
+            with self.subTest(level=key):
+                out = run(key)
+                self.assertIsNone(out["error"])
+                self.assertEqual(out["stars"], [True, True, True], out["reply"])
+
+    def test_hardcoded_answers_earn_nothing(self):
+        for key, code in {"f1": 'pet("puppy")\nsay("Hi, Rex!")',
+                          "f2": 'feel("happy")\nfeel("silly")',
+                          "f3": 'for sky in ["sun", "rain", "snow"]:\n    say(sky)\nfeel("happy")\nfeel("sad")\nfeel("surprised")'}.items():
+            with self.subTest(level=key):
+                self.assertEqual(run(key, code)["stars"], [False, False, False])
+
+    def test_it_has_magic_a_title_gifts_and_chips(self):
+        self.assertEqual(pixel_magic.SPELLS["f"]["name"], "Card trick")
+        for key in ("cardhat", "filehat", "cardspark"):
+            self.assertIn(key, pixel.BOX_GIFTS)
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "pixel_page.js"), encoding="utf-8") as f:
+            page = f.read()
+        self.assertIn("card: [", page)
+        self.assertIn("cardset: [", page)
+        with open(os.path.join(here, "pixel_stage.js"), encoding="utf-8") as f:
+            stage = f.read()
+        for key in ("cardhat:", "filehat:", "cardspark:"):
+            self.assertIn(key, stage)
+        with open(os.path.join(here, "pixel_magic.js"), encoding="utf-8") as f:
+            self.assertIn("function cards(", f.read())
+
+
+class Cards(unittest.TestCase):
+    def test_read_change_add_count_and_loop(self):
+        r = report('c = {"a": 1}\nc["a"] += 2\nc["b"] = 5\nsay(c["a"])\nsay(len(c))\nfor k in c:\n    say(k)\nif "b" in c:\n    jump()')
+        self.assertEqual(r.said, ["3", "2", "a", "b"])
+        self.assertEqual(r.n("jump"), 1)
+        self.assertEqual(r.card_sets, 2)
+
+    def test_a_card_shows_its_facts(self):
+        self.assertEqual(report('c = {"name": "Rex", "age": 3}\nsay(c)').said, ["{name: Rex, age: 3}"])
+
+    def test_the_report_counts_reads_lookups_and_sets(self):
+        r = report(pixel.LEVEL_BY_KEY["f3"]["reference"])
+        self.assertEqual((r.card_lookups, r.card_reads, r.biggest_card), (1, 0, 3))
+        r = report(pixel.LEVEL_BY_KEY["f2"]["reference"])
+        self.assertEqual((r.card_reads, r.card_sets, r.read_in["feel"]), (2, 1, 2))
+
+
+class CardMistakes(unittest.TestCase):
+    def test_a_fact_that_isnt_there_lists_what_is(self):
+        e = error('card = {"name": "Rex"}\nsay(card["food"])')
+        self.assertTrue(e.startswith("Line 2:"), e)
+        self.assertIn('"name"', e)
+        self.assertIn('card["food"] = ', e)
+
+    def test_a_near_miss_is_named(self):
+        self.assertIn('Did you mean  "name"', error('card = {"name": "Rex"}\nsay(card["Name"])'))
+        self.assertIn('Did you mean  "name"', error('card = {"name": "Rex"}\nsay(card["nmae"])'))
+
+    def test_a_position_on_a_card(self):
+        self.assertIn("no positions", error('card = {"name": "Rex"}\nsay(card[0])'))
+
+    def test_quotes_round_a_loop_variable(self):
+        e = error(pixel.FIXES["f3"][1])
+        self.assertIn("Take the quotes off", e)
+        self.assertIn("moods[sky]", e)
+
+    def test_a_fact_name_with_no_quotes(self):
+        self.assertIn("A fact name needs quotes", error('card = {name: "Rex"}'))
+        self.assertIn('like  "Rex"', error('card = {"name": Rex}'))
+
+    def test_a_comma_instead_of_a_colon(self):
+        self.assertIn("a colon", error('card = {"name", "Rex"}'))
+
+    def test_writing_over_the_whole_card(self):
+        self.assertIn("not  card = ...", error(pixel.FIXES["f2"][1]))
+
+    def test_a_fact_name_on_a_list(self):
+        self.assertIn("Only a card", error('names = ["Ana"]\nsay(names["Ana"])'))
+
+    def test_methods_a_sum_and_calling_it(self):
+        self.assertIn("for key in card", error('card = {"a": 1}\nsay(card.keys())'))
+        self.assertIn("whole card", error('card = {"a": 1}\nsay(card + "x")'))
+        self.assertIn('card["a"]', error('card = {"a": 1}\ncard()'))
+
+    def test_a_list_still_cant_change_one_thing(self):
+        self.assertIn("isn't part of Pixel Pals", error('names = ["Ana"]\nnames[0] = "Bo"'))
+
+    def test_a_card_cant_grow_forever(self):
+        self.assertIn("too long", error('card = {}\nfor i in range(500):\n    card[i] = i'))
+
+
+class CardTypos(unittest.TestCase):
+    """What a card line that can't be read says (found by breaking each answer on purpose)."""
+    def says(self, code, words):
+        e = error(code)
+        self.assertTrue(e.startswith("Line "), e)
+        self.assertIn(words, e)
+
+    def test_a_missing_colon_or_comma(self):
+        self.says('card = {"kind" "puppy", "name": "Rex"}', 'Put a colon  :  between  "kind"  and  "puppy"')
+        self.says('card = {"mood" "happy"}', 'Put a colon  :  between  "mood"  and  "happy"')
+        self.says('card = {"kind": "puppy" "name": "Rex"}', 'Put a comma between  "puppy"  and  "name"')
+
+    def test_an_equals_instead_of_a_colon(self):
+        self.says('card = {"kind" = "puppy"}', 'a colon  :  not  =')
+
+    def test_a_missing_or_mixed_up_curly_bracket(self):
+        self.says('card = {"kind": "puppy"', "never closes it. Add a  }")
+        self.says('card = "kind": "puppy"}', "no  {  at the start")
+        self.says('card = ["kind": "puppy"}', "Make both ends curly")
+
+    def test_reading_a_fact_with_curly_brackets(self):
+        self.says('card = {"kind": "puppy"}\npet(card{"kind"])', 'square brackets on both sides, like  card["kind"]')
+        self.says('moods = {"sun": "happy"}\nfor sky in ["sun"]:\n    feel(moods{sky])', "moods[sky]")
+
+    def test_a_missing_quote_still_says_quotes(self):
+        self.says('card = {"kind: "puppy"}', 'Words need a  "  at both ends')
+
+    def test_a_dot_on_a_card(self):
+        self.says('card = {"kind": "puppy"}\npet(card.kind)', 'card["kind"]')
+
+    def test_curly_brackets_in_an_f_string_are_left_alone(self):
+        self.assertEqual(report('name = "Mo"\nsay(f"Hi {name}")').said, ["Hi Mo"])
+
+
+class TheFixIts(unittest.TestCase):
+    def test_each_bug_misses_and_the_guide_fixes_it(self):
+        for key in ("f1", "f2", "f3"):
+            with self.subTest(level=key):
+                self.assertFalse(run(key, pixel.FIXES[key][1])["fix"])
+                self.assertTrue(run(key)["fix"])
+
+
+class CardsOverHttp(unittest.TestCase):
+    setUp, tearDown, post, get = StudioOverHttp.setUp, StudioOverHttp.tearDown, StudioOverHttp.post, StudioOverHttp.get
+
+    def test_the_new_missions_play_through_the_server(self):
+        me = self.post("/join", {"name": "Mia"})["id"]
+        self.post("/pixel/save", {"id": me, "drawing": drawing()})
+        server.pixel_entry(server.players[me])["solved"].update(
+            {key: [True] * 3 for key in pixel.LEVEL_ORDER[:pixel.LEVEL_ORDER.index("f1")]})
+        for key in ("f1", "f2", "f3"):
+            with self.subTest(level=key):
+                out = self.post("/pixel/run", {"id": me, "level": key, "code": pixel.LEVEL_BY_KEY[key]["reference"]})
+                self.assertEqual(out["stars"], [True, True, True], out.get("reply"))
+        state = self.get(f"/pixel/state?id={me}")
+        self.assertEqual(state["chapters"][-1]["name"], "Fact Cards")
+        self.assertEqual(len(state["chapters"][-1]["levels"]), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

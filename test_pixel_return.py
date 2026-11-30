@@ -18,14 +18,14 @@ def report(code):
 
 class TheChapter(unittest.TestCase):
     def test_it_comes_last_and_has_a_new_icon(self):
-        self.assertEqual(pixel.CHAPTERS[-1], {"key": "g", "name": "Give It Back", "icon": "📦"})
+        self.assertEqual(pixel.CHAPTERS[18], {"key": "g", "name": "Give It Back", "icon": "📦"})     # 🗂️ Fact Cards comes after it
         self.assertEqual([ch["icon"] for ch in pixel.CHAPTERS].count("📦"), 1)
-        self.assertEqual([lv["key"] for lv in pixel.LEVELS[-3:]], ["g1", "g2", "g3"])
-        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[-3:]}, {len(pixel.CHAPTERS) - 1})
+        self.assertEqual([lv["key"] for lv in pixel.LEVELS[45:48]], ["g1", "g2", "g3"])
+        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[45:48]}, {18})
 
     def test_there_are_now_48_missions(self):
-        self.assertEqual(len(pixel.LEVELS), 48)      # 45, then 3 for 🐾 Pet Tricks
-        self.assertEqual(pixel.LEVEL_ORDER[-3:], ["g1", "g2", "g3"])
+        self.assertEqual(len(pixel.LEVELS), 51)      # 48, then 3 for 🗂️ Fact Cards
+        self.assertEqual(pixel.LEVEL_ORDER[45:48], ["g1", "g2", "g3"])
 
     def test_each_reference_earns_all_three_stars(self):
         for key in ("g1", "g2", "g3"):
@@ -159,10 +159,10 @@ class ReturnOverHttp(unittest.TestCase):
                 self.assertEqual(out["stars"], [True, True, True], out.get("reply"))
                 self.assertEqual(out["rewards"]["gained"], 3)
         state = self.get(f"/pixel/state?id={me}")
-        self.assertEqual(state["chapters"][-1]["name"], "Give It Back")
-        self.assertEqual(state["chapters"][-1]["icon"], "📦")
-        self.assertEqual(len(state["chapters"][-1]["levels"]), 3)
-        self.assertEqual(state["max_stars"], 144)      # 48 missions since 🐾 Pet Tricks
+        self.assertEqual(state["chapters"][18]["name"], "Give It Back")
+        self.assertEqual(state["chapters"][18]["icon"], "📦")
+        self.assertEqual(len(state["chapters"][18]["levels"]), 3)
+        self.assertEqual(state["max_stars"], 153)      # 51 missions since 🗂️ Fact Cards
 
 
 if __name__ == "__main__":

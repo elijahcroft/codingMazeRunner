@@ -510,6 +510,8 @@ def show_value(value):
         return "nothing"
     if isinstance(value, list):
         return "[" + ", ".join(show_value(v) for v in value[:20]) + "]"
+    if isinstance(value, dict):         # a card: {name: Rex, food: bone}
+        return "{" + ", ".join(f"{show_value(k)}: {show_value(v)}" for k, v in list(value.items())[:20]) + "}"
     return str(value)
 
 
@@ -539,7 +541,7 @@ def glued_words(code):
     except (tokenize.TokenError, SyntaxError, IndentationError):
         return None
     depth = []
-    for one, two in zip(tokens, tokens[1:]):
+    for at, (one, two) in enumerate(zip(tokens, tokens[1:])):
         if one.type == tokenize.OP and one.string in "([{":
             depth.append(one.string)
         elif one.type == tokenize.OP and one.string in ")]}" and depth:
@@ -547,7 +549,49 @@ def glued_words(code):
         if one.type == tokenize.STRING and two.type == tokenize.STRING:
             if depth and depth[-1] == "[":
                 return one.start[0], f"Put a comma between  {one.string}  and  {two.string}  . Each thing in a list needs a comma after it."
+            if depth and depth[-1] == "{" and at and tokens[at - 1].string in "{,":       # {"mood" "happy"}: a fact name, then its value
+                return one.start[0], f"Put a colon  :  between  {one.string}  and  {two.string}  . The fact name goes first, then  :  then its value."
+            if depth and depth[-1] == "{":
+                return one.start[0], f"Put a comma between  {one.string}  and  {two.string}  . Each fact needs a comma after it."
             return one.start[0], f"Put a  +  between  {one.string}  and  {two.string}  to join them, or a comma if they are two things."
+    return None
+
+
+def card_syntax(line, code_only):
+    """🗂️ A card line that can't be read: card = {"kind": "puppy", "name": "Rex"}  or  card["kind"] ."""
+    if line.count('"') % 2 or line.count("'") % 2:
+        return None                  # a missing quote: the quote message says it better
+    glued = re.search(r"([A-Za-z_]\w*)(\{[^}\]]*\]|\[[^\]}]*\})", code_only)
+    if glued and glued[1] not in ("in", "return", "and", "or", "not", "if", "elif", "while"):       # card{"kind"]  card["kind"}
+        name = re.search(r"([A-Za-z_]\w*)[\[{]", line)
+        fact = re.search(r'[A-Za-z_]\w*[\[{]\s*("[^"]*"|\w+)', line)
+        return (f"To read a fact, use square brackets on both sides, like  {name[1] if name else 'card'}[{fact[1] if fact else '\"name\"'}]  . "
+                f"Curly brackets are for making the card")
+    if not re.match(r"[A-Za-z_]\w*\s*=[^=]", code_only) or ("{" not in code_only and "}" not in code_only):
+        return None
+    opens, shuts = code_only.count("{"), code_only.count("}")
+    starts, ends = code_only.split("=", 1)[1].strip()[:1], code_only.rstrip()[-1:]
+    if (starts, ends) in (("[", "}"), ("{", "]")):
+        return "A card starts with  {  and ends with  }  . Make both ends curly: hold Shift and press the [ or ] key"
+    if opens > shuts:
+        return "This card opens with  {  but never closes it. Add a  }  after the last fact: hold Shift and press the ] key"
+    if shuts > opens:
+        return "This card has a  }  at the end but no  {  at the start. Add a  {  before the first fact: hold Shift and press the [ key"
+    inside = line[line.find("{") + 1:line.rfind("}")]
+    tokens = re.findall(r'"[^"]*"|\'[^\']*\'|-?\d+|[A-Za-z_]\w*|\S', inside)
+    want = "name"                    # name, then :, then value, then a comma
+    for i, t in enumerate(tokens):
+        thing = not re.fullmatch(r"[:,=]", t)
+        if want == "colon" and t == "=":
+            after = tokens[i + 1] if i + 1 < len(tokens) else "..."
+            return f"Between a fact name and its value goes a colon  :  not  =  . Write  {tokens[i - 1]}: {after}"
+        if want == "colon" and thing:
+            return f"Put a colon  :  between  {tokens[i - 1]}  and  {t}  . The fact name goes first, then  :  then its value"
+        if want == "comma" and thing:
+            return f"Put a comma between  {tokens[i - 1]}  and  {t}  . Each fact needs a comma after it"
+        if want == "name" and not thing:
+            return None
+        want = {"name": "colon", "colon": "value", "value": "comma", "comma": "name"}[want]
     return None
 
 
@@ -580,6 +624,9 @@ def plain_syntax(code, e):
         return f"To make a new command in Python, write  def {made[1]}({made[2]}):  and push its lines in under it"
     if line in ("{", "}"):
         return "Python doesn't use  { }  . Delete it: the lines pushed in under the  :  line are the inside"
+    card = card_syntax(line, code_only)
+    if card:
+        return card
     declared = re.fullmatch(r"(let|var|const)\s+(\w+\s*=.*)", line)
     if declared:
         return f"Python doesn't need  {declared[1]}  . Just write  {declared[2]}"
@@ -830,6 +877,10 @@ class Director(Brain):
                      else ast.unparse(e) for e in up.elts[:4]]
             return f'Words in a list need quotes round each one, like  [{", ".join(items)}{", ..." if len(up.elts) > 4 else ""}]'
 
+        if isinstance(up, ast.Dict):
+            if node in up.keys:
+                return f'A fact name needs quotes round it, like  {{"{name}": ...}}'
+            return f'Words need quotes round them, like  "{name}"  . For a number, leave the quotes off.'
         if isinstance(up, ast.Call) and isinstance(up.func, ast.Attribute) and node in up.args:
             return f'Words need quotes round them, like  {ast.unparse(up.func)}("{name}")'
         if isinstance(up, ast.Call) and isinstance(up.func, ast.Name) and up.func.id in USAGE \
@@ -857,6 +908,9 @@ class Director(Brain):
             return a + b
         if isinstance(op, ast.Add) and isinstance(a, list) and isinstance(b, list):
             return self.fits(a + b)
+        if isinstance(a, dict) or isinstance(b, dict):
+            raise BotError('That\'s a whole card, and a whole card can\'t go in a sum or be joined with +. '
+                           'Pick one fact from it, like  pet["name"]')
         if isinstance(op, ast.Add) and {type(a), type(b)} == {list, str}:
             raise BotError("That's a whole list, and a list can't be joined to words with +. "
                            "In a for loop, use the loop's own name for one thing at a time, "
@@ -875,6 +929,9 @@ class Director(Brain):
         return super().math(op, a, b)
 
     def compare(self, op, a, b):
+        if isinstance(op, (ast.In, ast.NotIn)) and isinstance(b, dict):
+            found = a in b             # is there a fact with this name on the card?
+            return found if isinstance(op, ast.In) else not found
         if isinstance(op, (ast.In, ast.NotIn)):
             if not isinstance(b, (str, list)) or (isinstance(b, str) and not isinstance(a, str)):
                 raise BotError('in needs a list on its right, like  if mood in ["happy", "silly"]:')
@@ -895,7 +952,10 @@ class Director(Brain):
             return self.fits([self.eval(e, frame) for e in node.elts])
         if isinstance(node, ast.Subscript):
             self.tick()
-            return self.item(self.eval(node.value, frame), node.slice, frame)
+            target = self.eval(node.value, frame)
+            if isinstance(target, dict) and not isinstance(node.slice, ast.Slice):
+                return target[self.card_key(target, node.slice, frame, name=getattr(node.value, "id", "card"))]
+            return self.item(target, node.slice, frame)
         if isinstance(node, ast.JoinedStr):
             self.tick()
             parts = []
@@ -911,11 +971,29 @@ class Director(Brain):
             if len(text) > MAX_TEXT:
                 raise BotError("That text got too long.")
             return text
-        if isinstance(node, (ast.Tuple, ast.Set, ast.Dict)):
+        if isinstance(node, ast.Dict):
+            self.tick()
+            card = {}
+            for k, v in zip(node.keys, node.values):
+                if k is None:
+                    raise BotError("** isn't part of Pixel Pals. Write each fact out, like  {\"name\": \"Rex\"}")
+                key = self.eval(k, frame)
+                if isinstance(key, bool) or not isinstance(key, (str, int)):
+                    raise BotError('Each fact on a card needs a name in quotes, then a colon, like  {"food": "bone"}')
+                card[key] = self.eval(v, frame)
+                self.fits(card)
+            return card
+        if isinstance(node, ast.Set) and node.elts and all(isinstance(e, ast.Constant) for e in node.elts):
+            raise BotError('On a card, each fact needs a name, a colon and a value, like  {"food": "bone"}  '
+                           'For a list, use square brackets:  ["red", "blue"]')
+        if isinstance(node, (ast.Tuple, ast.Set)):
             raise BotError('Use a list in square brackets, like  ["red", "blue"]')
         if isinstance(node, (ast.ListComp, ast.DictComp, ast.SetComp, ast.GeneratorExp, ast.Lambda)):
             raise BotError("That shortcut isn't part of Pixel Pals. Use a for loop instead.")
         if isinstance(node, ast.Attribute):
+            held = self.globals.vars.get(node.value.id) if isinstance(node.value, ast.Name) else None
+            if isinstance(frame.vars.get(getattr(node.value, "id", None)), dict) or isinstance(held, dict):
+                raise BotError(f'To read a fact from a card, use square brackets:  {node.value.id}["{node.attr}"]')
             raise BotError("Dots aren't part of Pixel Pals, except  name.upper()  and  name.lower()")
         if isinstance(node, ast.Constant) and isinstance(node.value, float):
             raise BotError("Use whole numbers here, like 3 (not 3.5).")
@@ -934,6 +1012,11 @@ class Director(Brain):
         if isinstance(index, ast.Slice) or not isinstance(target, (list, str)):
             raise BotError('[ ] picks one thing from a list, like  names[0]  (the first one is 0)')
         key = self.eval(index, frame)
+        if isinstance(key, str) and isinstance(target, str):
+            raise BotError(f'That holds words now, not a card, so it has no  "{key}"  fact. '
+                           f'To change one fact on a card, write  card["{key}"] = ...  not  card = ...')
+        if isinstance(key, str):
+            raise BotError(f'A list uses position numbers, like  names[0]  . Only a card in {{ }} has fact names, like  ["{key}"]')
         if isinstance(key, bool) or not isinstance(key, int):
             raise BotError("Use a whole number in the [ ], like  names[0]  (the first one is 0)")
         if -len(target) <= key < len(target):
@@ -943,6 +1026,27 @@ class Director(Brain):
         raise BotError(f"There's nothing at position {key}. It has {len(target)} "
                        f"thing{'s' if len(target) != 1 else ''}, so the positions go from "
                        f"0 to {len(target) - 1}.")
+
+    def card_key(self, card, index, frame, new=False, name="card"):
+        """The fact name in  pet["food"] , checked: it has to be on the card, unless it's being set."""
+        key = self.eval(index, frame)
+        if isinstance(key, bool) or not isinstance(key, (str, int)):
+            raise BotError('Put a fact name in the [ ], in quotes, like  pet["food"]')
+        if new or key in card:
+            return key
+        if isinstance(key, str) and isinstance(index, ast.Constant) and (key in frame.vars or key in self.globals.vars):
+            raise BotError(f'This card has no  "{key}"  . With quotes, "{key}" is just the word {key}. '
+                           f'Take the quotes off to use your variable:  {name}[{key}]')
+        names = [k for k in card if isinstance(k, str)]
+        shown = ", ".join(f'"{k}"' for k in names[:6]) or "nothing yet"
+        if isinstance(key, int) and names:
+            raise BotError(f'A card has no positions, so [{key}] can\'t work. Use a fact name in quotes, like  ["{names[0]}"]  '
+                           f'This card has: {shown}')
+        near = [k for k in names if isinstance(key, str) and k.lower() == key.lower()] or \
+            difflib.get_close_matches(str(key), names, 1, 0.7)
+        if near:
+            raise BotError(f'This card has no  "{key}"  . Did you mean  "{near[0]}"  ? It has to match exactly.')
+        raise BotError(f'This card has no  "{key}"  on it. It has: {shown}.  To add one, write  {name}["{key}"] = ...  on its own line first.')
 
     def number(self, value, what):
         if value is None:
@@ -1013,7 +1117,7 @@ class Director(Brain):
 
     def helper(self, name, args, node, frame):
         if name == "len":
-            if len(args) != 1 or not isinstance(args[0], (list, str)):
+            if len(args) != 1 or not isinstance(args[0], (list, str, dict)):
                 raise BotError('len() counts a list or some words, like  len(names)')
             return len(args[0])
         if name == "str":
@@ -1054,6 +1158,9 @@ class Director(Brain):
         if name == "range":
             raise BotError("range() goes in a for loop, like  for i in range(4):")
         held = frame.vars.get(name, self.globals.vars.get(name)) if name not in self.funcs else None
+        if isinstance(held, dict):
+            first = next((k for k in held if isinstance(k, str)), "name")
+            raise BotError(f'{name} is a card, not a command. To get one fact from it, use square brackets:  {name}["{first}"]')
         if isinstance(held, list):
             raise BotError(f"{name} is a list, not a command. To get one thing from it, use square brackets:  {name}[0]")
         if isinstance(held, (str, int)) and not isinstance(held, bool):
@@ -1082,6 +1189,11 @@ class Director(Brain):
         if isinstance(target, str) and name in ("upper", "lower") and not node.args:
             self.tick()
             return getattr(target, name)()
+        if isinstance(target, dict):
+            first = next((k for k in target if isinstance(k, str)), "name")
+            card = getattr(node.func.value, "id", "card")
+            raise BotError(f'.{name}() isn\'t part of Pixel Pals. On a card, use square brackets, like  {card}["{first}"]  '
+                           f'To go through every fact name, use  for key in {card}:')
         if isinstance(target, list) and name == "append" and len(node.args) == 1:
             target.append(self.eval(node.args[0], frame))
             self.fits(target)
@@ -1116,9 +1228,9 @@ class Director(Brain):
                 seq = self.eval(it, frame)
                 if isinstance(seq, int) and not isinstance(seq, bool):
                     raise BotError(f"To repeat {seq} times write  for i in range({seq}):")
-                if not isinstance(seq, (list, str)):
+                if not isinstance(seq, (list, str, dict)):
                     raise BotError("A for loop goes through a list or range(), like  for i in range(4):")
-                values = list(seq)
+                values = list(seq)       # a card gives its fact names
             for value in values:
                 self.tick()
                 self.assign(node.target.id, value, frame)
@@ -1129,6 +1241,18 @@ class Director(Brain):
             raise BotError("while ... else isn't part of Pixel Pals.")
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             raise BotError("You don't need import here. choice() and randint() are already ready to use.")
+        if isinstance(node, (ast.Assign, ast.AugAssign)) and isinstance(getattr(node, "target", None) or node.targets[0], ast.Subscript) \
+                and (isinstance(node, ast.AugAssign) or len(node.targets) == 1):
+            spot = node.target if isinstance(node, ast.AugAssign) else node.targets[0]
+            self.tick()
+            card = self.eval(spot.value, frame)
+            if isinstance(card, dict) and not isinstance(spot.slice, ast.Slice):
+                key = self.card_key(card, spot.slice, frame, new=isinstance(node, ast.Assign), name=getattr(spot.value, "id", "card"))
+                value = self.eval(node.value, frame)
+                card[key] = self.math(node.op, card[key], value) if isinstance(node, ast.AugAssign) else value
+                self.fits(card)
+                return
+            raise BotError("Changing one thing in a list isn't part of Pixel Pals. Make a new variable instead.")
         if isinstance(node, ast.Assign) and any(isinstance(t, ast.Subscript) for t in node.targets):
             raise BotError("Changing one thing in a list isn't part of Pixel Pals. Make a new variable instead.")
         if isinstance(node, ast.Assign) and any(isinstance(t, (ast.Tuple, ast.List)) for t in node.targets):
@@ -1265,6 +1389,20 @@ class Report:
                 except (ValueError, TypeError, SyntaxError):
                     pass
         self.loops_over = [n.iter.id for n in nodes if isinstance(n, ast.For) and isinstance(n.iter, ast.Name)]
+        # 🗂️ Fact cards: { } cards, facts read with card["name"], set with card["name"] = ..., looked up with card[sky]
+        self.cards = count(ast.Dict)
+        word_key = lambda n: isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str)
+        held_card = lambda n: isinstance(n.value, ast.Name) and isinstance(self.values.get(n.value.id), dict)
+        sets = {id(t) for n in nodes if isinstance(n, (ast.Assign, ast.AugAssign))
+                for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) if isinstance(t, ast.Subscript)}
+        reads = [n for n in nodes if isinstance(n, ast.Subscript) and id(n) not in sets and held_card(n)]
+        self.card_reads = sum(1 for n in reads if word_key(n))
+        self.card_keys_read = {n.slice.value for n in reads if word_key(n)}
+        self.card_lookups = sum(1 for n in reads if isinstance(n.slice, ast.Name))
+        self.card_sets = sum(1 for n in nodes if isinstance(n, ast.Subscript) and id(n) in sets and held_card(n))
+        self.read_in = Counter(n.func.id for n in nodes if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                               and any(isinstance(a, ast.Subscript) and held_card(a) for a in n.args))
+        self.biggest_card = max((len(v) for v in self.values.values() if isinstance(v, dict)), default=0)
         self.lines = len(tree.body) if tree else 0
         self.code_lines = sum(1 for line in code.split("\n")
                               if line.strip() and not line.strip().startswith("#"))
@@ -1402,6 +1540,7 @@ CHAPTERS = [
     {"key": "u", "name": "Make Music", "icon": "🎵"},
     {"key": "p", "name": "Word Play", "icon": "🔤"},
     {"key": "g", "name": "Give It Back", "icon": "📦"},
+    {"key": "f", "name": "Fact Cards", "icon": "🗂️"},
 ]
 
 # The teacher page's "Where the class is" strip has one tile per chapter, so
@@ -1412,7 +1551,7 @@ CHAPTER_SHORT = {
     "t": "Encore!", "l": "Count on Me", "v": "Name Tags", "w": "Smart Pal",
     "r": "Surprise!", "k": "Click Me!", "c": "Keep Going", "j": "My List",
     "s": "Keep Score", "n": "Loop in Loop", "u": "Music", "p": "Word Play",
-    "g": "Give Back",
+    "g": "Give Back", "f": "Fact Cards",
 }
 
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
@@ -2288,6 +2427,68 @@ LEVELS = [
      "hints": ['Under  def mood_for(points):  put  if points > 5:  with  return "happy"  pushed in. Then  return "sad"  back out.',
                'def mood_for(points):\n    if points > 5:\n        return "happy"\n    return "sad"\nfeel(mood_for(8))\nfeel(mood_for(2))'],
      "reference": 'def mood_for(points):\n    if points > 5:\n        return "happy"\n    return "sad"\nfeel(mood_for(8))\nfeel(mood_for(2))'},
+    # Fact Cards: a { } card keeps facts by name. Read one with card["name"], change one with
+    # card["name"] = ..., and look one up with a variable, like moods[sky].
+    {"key": "f1", "chapter": 19, "name": "Pet card", "adds": [], "python": ["card"],
+     "pip": "A card keeps facts. Each fact has a name. Put the name in [ ] to read the fact!",
+     "job": "Make a card for a puppy called Rex. Use the card to bring out the pet and to say its name.",
+     "coach": [
+               ('card = {"kind": "puppy", "name": "Rex"}', "2 facts: kind is puppy, name is Rex."),
+               ('pet(card["kind"])', 'card["kind"] reads the kind fact. Out comes a puppy!'),
+               ('say("Hi, " + card["name"] + "!")', 'card["name"] reads Rex. Your pal says Hi, Rex!'),
+     ],
+     "goals": [("A puppy comes out, and your pal says Hi, Rex!", lambda r: _pets_on(r)[:1] == ["puppy"]
+                and "Hi, Rex!" in r.said and r.card_reads >= 2,
+                lambda r: "Read both facts from the card: pet(card[\"kind\"]) and card[\"name\"] inside say()."
+                if r.card_reads < 2 else f"Your pal said {r.said[:2]}. Say  \"Hi, \" + card[\"name\"] + \"!\""),
+               ("The facts are on a card, in { }", lambda r: r.biggest_card >= 2,
+                'Put both facts in curly brackets:  card = {"kind": "puppy", "name": "Rex"}'),
+               ("You read both facts with card[\"...\"]", lambda r: {"kind", "name"} <= r.card_keys_read,
+                'Use  card["kind"]  inside pet( ), and  card["name"]  inside say( ).')],
+     "hints": ['Facts go in { }, like  "kind": "puppy"  . Read one with  card["kind"]  .',
+               'card = {"kind": "puppy", "name": "Rex"}\npet(card["kind"])\nsay("Hi, " + card["name"] + "!")'],
+     "reference": 'card = {"kind": "puppy", "name": "Rex"}\npet(card["kind"])\nsay("Hi, " + card["name"] + "!")'},
+
+    {"key": "f2", "chapter": 19, "name": "Change the card", "adds": [], "python": ["card", "cardset"],
+     "pip": "You can change one fact on a card, and keep the rest. Then read it again!",
+     "job": "Your pal's card says happy. Feel it. Then change the mood fact to silly, and feel it again.",
+     "coach": [
+               ('card = {"mood": "happy"}', "A card with one fact. mood is happy."),
+               ('feel(card["mood"])', "Read the mood. Happy face!"),
+               ('card["mood"] = "silly"', "Change the mood fact to silly. The card keeps it."),
+               ('feel(card["mood"])', "Read the mood again. Now it's silly!"),
+     ],
+     "goals": [("Your pal feels happy, then silly", lambda r: _feels(r)[:2] == ["happy", "silly"] and r.card_reads >= 2,
+                lambda r: "Both feel( ) lines read the card: feel(card[\"mood\"])." if r.card_reads < 2
+                else f"Your pal felt {_feels(r)[:2]}. Feel the card's mood, change it to silly, then feel it again."),
+               ("You change the fact with card[\"mood\"] = ...", lambda r: r.card_sets >= 1,
+                'Change one fact on its own line:  card["mood"] = "silly"'),
+               ("Both feels read card[\"mood\"]", lambda r: r.read_in["feel"] >= 2,
+                'Put  card["mood"]  inside both feel( ) lines.')],
+     "hints": ['Change a fact like this:  card["mood"] = "silly"  . Then  feel(card["mood"])  again.',
+               'card = {"mood": "happy"}\nfeel(card["mood"])\ncard["mood"] = "silly"\nfeel(card["mood"])'],
+     "reference": 'card = {"mood": "happy"}\nfeel(card["mood"])\ncard["mood"] = "silly"\nfeel(card["mood"])'},
+
+    {"key": "f3", "chapter": 19, "name": "Weather card", "adds": [], "python": ["card", "for", "list"],
+     "pip": "A card can match one thing to another: sun to happy, rain to sad. A loop can look each one up!",
+     "job": "Make a card that matches each sky to a mood. Then loop over sun, rain and snow, and feel each one.",
+     "coach": [
+               ('moods = {"sun": "happy", "rain": "sad", "snow": "surprised"}', "A card with 3 facts. Each sky has a mood."),
+               ('for sky in ["sun", "rain", "snow"]:', "Go through the skies, one at a time."),
+               ('    say(sky)', "Pushed in. Say the sky."),
+               ('    feel(moods[sky])', "Look up this sky on the card. No quotes!"),
+     ],
+     "goals": [("Your pal feels happy, sad, then surprised", lambda r: _feels(r)[:3] == ["happy", "sad", "surprised"]
+                and r.card_lookups >= 1,
+                lambda r: "Look each sky up on the card with  moods[sky]  inside feel( )." if r.card_lookups < 1
+                else f"Your pal felt {_feels(r)[:3]}. Loop over sun, rain, snow, in that order."),
+               ("The card has 3 facts or more", lambda r: r.biggest_card >= 3,
+                'Give the card 3 facts:  {"sun": "happy", "rain": "sad", "snow": "surprised"}'),
+               ("A loop looks up each sky with moods[sky]", lambda r: r.fors >= 1 and r.card_lookups >= 1,
+                'In the loop, use  moods[sky]  with no quotes round sky.')],
+     "hints": ['Loop with  for sky in ["sun", "rain", "snow"]:  and push in  feel(moods[sky])  .',
+               'moods = {"sun": "happy", "rain": "sad", "snow": "surprised"}\nfor sky in ["sun", "rain", "snow"]:\n    say(sky)\n    feel(moods[sky])'],
+     "reference": 'moods = {"sun": "happy", "rain": "sad", "snow": "surprised"}\nfor sky in ["sun", "rain", "snow"]:\n    say(sky)\n    feel(moods[sky])'},
 ]
 
 # "Your turn": after a mission, one change for the student to make with the guide off.
@@ -2403,6 +2604,16 @@ REMIXES = {
            lambda r: [a[0] for n, a in r.log if n == "feel"][:3] == ["happy", "sad", "happy"]
            and r.return_values >= 2 and r.call_in_call["mood_for"] >= 3,
            "Change the  >  in the if to  >=  . Then add  feel(mood_for(5))  at the bottom."),
+    "f1": ('Add a trick to the card, like "trick": "fetch". Then do pet_trick(card["trick"]).',
+           lambda r: r.n("pet_trick") >= 1 and r.read_in["pet_trick"] >= 1 and r.biggest_card >= 3
+           and "Hi, Rex!" in r.said,
+           'Inside the { }, add  , "trick": "fetch"  . Then add  pet_trick(card["trick"])  at the bottom.'),
+    "f2": ("Change the mood one more time, to cool. Then feel it.",
+           lambda r: _feels(r)[:3] == ["happy", "silly", "cool"] and r.card_sets >= 2 and r.read_in["feel"] >= 3,
+           'At the bottom, add  card["mood"] = "cool"  and then  feel(card["mood"])  .'),
+    "f3": ('Add a new sky: "wind" feels silly. Put it on the card and in the list.',
+           lambda r: "silly" in _feels(r) and len(_feels(r)) >= 4 and r.biggest_card >= 4 and r.card_lookups >= 1,
+           'Inside the { }, add  , "wind": "silly"  . Inside the [ ], add  , "wind"  .'),
 }
 # "Guess first": before the first run of the guide's code, one question about what it will do.
 # (question, choices, the right choice). test_pixel_turn.py checks each answer against a real run.
@@ -2455,6 +2666,9 @@ GUESSES = {
     "g1": ("What number will your pal say first?", ["3", "6", "10"], 1),
     "g2": ("How many times will your pal jump?", ["2", "5", "3"], 2),
     "g3": ("How will your pal feel first?", ["Sad", "Silly", "Happy"], 2),
+    "f1": ("What will your pal say?", ["Hi, name!", "Hi, Rex!", "Hi, puppy!"], 1),
+    "f2": ("How will your pal feel the second time?", ["Happy", "Sad", "Silly"], 2),
+    "f3": ("How will your pal feel second?", ["Sad", "Happy", "Surprised"], 0),
 }
 # "Fix it": after a mission, Pip's code for it with one bug in it, to find and fix.
 # (what went wrong, the code with the bug, check that it's fixed, a hint that says where to look).
@@ -2587,6 +2801,15 @@ FIXES = {
     "g3": ("Pip pushed the last return inside the if. So 2 points gets nothing, and the show stops!", 'def mood_for(points):\n    if points > 5:\n        return "happy"\n        return "sad"\nfeel(mood_for(8))\nfeel(mood_for(2))',
            lambda r: [a[0] for n, a in r.log if n == "feel"][:2] == ["happy", "sad"] and r.return_values >= 2,
            'Line 4 is pushed in too far. Move it back out, in line with the if. It should run when the answer is no.'),
+    "f1": ("Pip left the quotes off a fact name, so the show stops!", 'card = {"kind": "puppy", name: "Rex"}\npet(card["kind"])\nsay("Hi, " + card["name"] + "!")',
+           lambda r: _pets_on(r)[:1] == ["puppy"] and "Hi, Rex!" in r.said and r.card_reads >= 2,
+           'Look at line 1. Every fact name needs quotes, like  "kind"  .'),
+    "f2": ("Pip changed the whole card, not one fact, so the show stops!", 'card = {"mood": "happy"}\nfeel(card["mood"])\ncard = "silly"\nfeel(card["mood"])',
+           lambda r: _feels(r)[:2] == ["happy", "silly"] and r.card_sets >= 1,
+           'Look at line 3. To change one fact, write  card["mood"] = "silly"  .'),
+    "f3": ("Pip put quotes round sky, so the card looks for a fact called sky!", 'moods = {"sun": "happy", "rain": "sad", "snow": "surprised"}\nfor sky in ["sun", "rain", "snow"]:\n    say(sky)\n    feel(moods["sky"])',
+           lambda r: _feels(r)[:3] == ["happy", "sad", "surprised"] and r.card_lookups >= 1,
+           "Look at line 4. Take the quotes off sky, so it uses the loop's sky."),
 }
 for _lv in LEVELS:
     _lv["remix"] = REMIXES[_lv["key"]]
@@ -3003,6 +3226,8 @@ GIFTS = {
     "letterspark": {"name": "Letter sparkles", "slot": "sparkle"},
     "boxhat": {"name": "Gift box hat", "slot": "hat"}, "returnhat": {"name": "Boomerang hat", "slot": "hat"},
     "givespark": {"name": "Give-back sparkles", "slot": "sparkle"},
+    "cardhat": {"name": "Card crown", "slot": "hat"}, "filehat": {"name": "Index box hat", "slot": "hat"},
+    "cardspark": {"name": "Card sparkles", "slot": "sparkle"},
     # 👗 Dress Up: three showy things from the new chapter's gift boxes.
     "showhat": {"name": "Show hat", "slot": "hat"}, "diva": {"name": "Diva shades", "slot": "face"},
     "glamspark": {"name": "Glam sparkles", "slot": "sparkle"},

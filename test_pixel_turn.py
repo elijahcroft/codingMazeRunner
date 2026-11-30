@@ -65,6 +65,9 @@ CHANGED = {
     "g1": 'def double(n):\n    return n * 2\nsay(double(3))\nsay(double(5))\nsay(double(2))',
     "g2": 'def jumps_for(word):\n    return len(word)\nfor i in range(jumps_for("Pip")):\n    jump()\nsay(jumps_for("Pip"))',
     "g3": 'def mood_for(points):\n    if points >= 5:\n        return "happy"\n    return "sad"\nfeel(mood_for(8))\nfeel(mood_for(2))\nfeel(mood_for(5))',
+    "f1": 'card = {"kind": "puppy", "name": "Rex", "trick": "fetch"}\npet(card["kind"])\nsay("Hi, " + card["name"] + "!")\npet_trick(card["trick"])',
+    "f2": 'card = {"mood": "happy"}\nfeel(card["mood"])\ncard["mood"] = "silly"\nfeel(card["mood"])\ncard["mood"] = "cool"\nfeel(card["mood"])',
+    "f3": 'moods = {"sun": "happy", "rain": "sad", "snow": "surprised", "wind": "silly"}\nfor sky in ["sun", "rain", "snow", "wind"]:\n    say(sky)\n    feel(moods[sky])',
 }
 
 
@@ -141,6 +144,9 @@ TRUTH = {
     "g1": lambda st: _said(st)[0],
     "g2": lambda st: str(_n(st, "jump")),
     "g3": lambda st: [s["mood"] for s in st if s["do"] == "feel"][0].capitalize(),
+    "f1": lambda st: _said(st)[0],
+    "f2": lambda st: [s["mood"] for s in st if s["do"] == "feel"][1].capitalize(),
+    "f3": lambda st: [s["mood"] for s in st if s["do"] == "feel"][1].capitalize(),
 }
 
 

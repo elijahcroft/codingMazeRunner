@@ -257,6 +257,9 @@ const PalMagic = (() => {
     p: {
       under: (g, c) => letters(g, c, false), over: (g, c) => letters(g, c, true),
     },
+    f: {
+      under: (g, c) => cards(g, c, false), over: (g, c) => cards(g, c, true),
+    },
     g: {
       under(g, c) { glow(g, c.x, c.base - 30, 60, c.big ? "#b98af0" : "#ff8f3f", env(c) * .6); },
       over(g, c) {
@@ -306,6 +309,20 @@ const PalMagic = (() => {
     });
     g.restore();
   }
+  function cards(g, c, front) {        // 🃏 fact cards fly out of a deck and spin round the pal, then fly back
+    const n = c.big ? 8 : 5, k = ease(env2(c, 700)), SUIT = ["#e8294f", "#1b1530", "#e8294f", "#1b1530"];
+    g.save(); g.globalAlpha *= Math.min(1, k * 1.5);
+    for (let i = 0; i < n; i++) {
+      const a = (c.calm ? .35 : 1.1) * c.t / 700 + i * Math.PI * 2 / n, near = Math.sin(a) >= 0;
+      if (near !== front) continue;
+      const wide = (c.big && i % 2 ? 74 : 56) * k, x = c.x + Math.cos(a) * wide, y = c.base - 30 + Math.sin(a) * wide * .3 - (c.calm ? 0 : Math.sin(c.t / 260 + i) * 4);
+      const turn = c.calm ? 1 : Math.abs(Math.cos(c.t / 380 + i)), w = Math.max(1.5, 9 * turn * (near ? 1.15 : .85)), h = 13 * (near ? 1.15 : .85);
+      box(g, x - w - 1, y - h - 1, w * 2 + 2, h * 2 + 2, "#1b1530");
+      box(g, x - w, y - h, w * 2, h * 2, turn > .35 ? "#ffffff" : "#7ab8ff");
+      if (turn > .35) { const ink = c.big ? RAIN[i % 6] : SUIT[i % 4]; star(g, x, y, 2, ink); box(g, x - w + 2, y - h + 2, 2, 2, ink); box(g, x + w - 4, y + h - 4, 2, 2, ink); }
+    }
+    g.restore();
+  }
   function letters(g, c, front) {
     const word = c.big ? "PYTHONRULESFOREVER" : "PYTHON", n = word.length, k = ease(env2(c, 700));
     g.save(); g.font = `900 ${c.big ? 15 : 14}px ui-rounded, Nunito, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
@@ -321,7 +338,7 @@ const PalMagic = (() => {
   }
   const dragon = c => PalItems.ride(c.big ? "gemdragon" : "dragonride", c.calm ? 0 : Math.floor(c.t / 150) % Math.max(1, (PalItems.RIDES[c.big ? "gemdragon" : "dragonride"] || {}).frames || 1));
 
-  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar"};
+  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop"};
   const MOVE = {a: "cheer", v: "cheer", l: "dance", u: "dance", d: "dance", g: "cheer", j: "cheer", m: "cheer"};     // what the pal does as it starts
   /** Draws `pal` (a function that paints it at its spot) with a trick on it. */
   function draw(g, key, c, pal) {

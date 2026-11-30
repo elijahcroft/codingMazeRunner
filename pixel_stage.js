@@ -224,6 +224,8 @@ const PalStage = (() => {
     wordhat: {rows: ["...........", "ppp.bbb.ggg", "ppp.bbb.ggg", "kkkkkkkkkkk", "kwwwwwwwwwk", "kkkkkkkkkkk"], ink: {p: "#ff5fa2", b: "#7ab8ff", g: "#8ee06b", k: "#1b1530", w: "#ffffff"}},
     bookhat: {rows: ["..wwwwwww..", ".wkkkwkkkw.", "wwwwwwwwwww", "kwwwwwwwwwk", "kkkkkkkkkkk"], ink: {w: "#fff2dc", k: "#8f1d3a"}},
     boxhat: {rows: ["..p.....p..", ".ppp...ppp.", "..ppppppp..", "..rrrrrrr..", ".rrryyyrrr.", "..rrrrrrr.."], ink: {p: "#ff5fa2", r: "#e8294f", y: "#ffd93b"}},
+    cardhat: {rows: ["..y.....y..", ".yyy...yyy.", "kkkkkkkkkkk", "kwwkwwkwwwk", "kwrkwbkwgwk", "kkkkkkkkkkk"], ink: {y: "#ffd93b", k: "#1b1530", w: "#ffffff", r: "#e8294f", b: "#7ab8ff", g: "#5bc84b"}},
+    filehat: {rows: ["..wwwwwww..", "..wkkkkkw..", ".ooooooooo.", "oooooyoooo.", "ooooooooooo", "kkkkkkkkkkk"], ink: {w: "#fff2dc", k: "#1b1530", o: "#c98a4a", y: "#ffd93b"}},
     returnhat: {rows: ["oo.......oo", "ooo.....ooo", ".ooo...ooo.", "..ooo.ooo..", "...oyyyo...", "....ooo...."], ink: {o: "#ff9a3c", y: "#ffd93b"}},
     // 👗 Dress Up: showy things from the new chapter's gift boxes.
     showhat: {rows: ["...y....", "..yry...", ".yyyyy..", "yyryyyy.", "yyyyyyy.", "kkkkkkk."],
@@ -263,6 +265,7 @@ const PalStage = (() => {
                        notespark: ["#7a3fe4", "#ff5fa2", "#ffd93b", "#ffffff"],
                        letterspark: ["#ff5fa2", "#7ab8ff", "#ffd93b", "#8ee06b"],
                        givespark: ["#ff9a3c", "#ffd93b", "#7ab8ff", "#ffffff"],
+                       cardspark: ["#ffffff", "#e8294f", "#1b1530", "#ffd93b"],
                        glamspark: ["#ff5fa2", "#ffd93b", "#c5a3ff", "#ffffff"], pawspark: ["#8a5a3c", "#ffb3c8", "#ffffff", "#d9a066"],
                        bonespark: ["#ffffff", "#f3ead2", "#d9a066"]};
   Object.assign(SPARKLE_INK, MORE.SPARKLES || {});

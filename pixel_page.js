@@ -98,6 +98,8 @@ const PYTHON = {
   param: ["def with a number", "def hop(n):\n    ", "Makes a command that takes a number. n is whatever goes in its ( )."],
   nested: ["loop in a loop", "for i in range(3):\n    for j in range(2):\n        ", "A loop pushed in under another loop. The inside loop runs all the way through each time the outside loop goes round."],
   return: ["return", "return n * 2", "Hands a value back out of a def, so say(double(3)) can use it."],
+  card: ["card { }", 'card = {"kind": "puppy", "name": "Rex"}', 'Keeps facts, each with a name. card["name"] reads one fact.'],
+  cardset: ['card["..."] =', 'card["mood"] = "silly"', "Changes one fact on a card, or adds a new one. The other facts stay."],
 };
 const ALL_PYTHON = Object.keys(PYTHON);
 
