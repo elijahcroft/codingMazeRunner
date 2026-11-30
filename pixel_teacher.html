@@ -247,6 +247,7 @@
     <p id="roomBirthday" style="margin:4px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
     <p id="roomSaid" style="margin:4px 0 0;font-size:14px;color:var(--soft)"></p>
     <div id="roomPlaced" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:14px"></div>
+    <div id="propPool" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:14px"></div>
   </div>
 
   <h2 id="t-mural">🖼️ Class mural</h2>
@@ -423,6 +424,8 @@ async function refresh() {
     const [pane, left] = Object.entries(s.shut).sort((a, b) => a[1] - b[1])[0];
     return `${s.name} (${names[pane]} in ${left})`;
   }).join(", ") : "";
+  $("propPool").innerHTML = data.prop_pool ? `<b>Prop Hunt look-alikes made from students' disguises:</b> ${data.prop_pool}
+    <button class="btn" id="propPoolClear">Clear them</button>` : "";
   $("roomHere").textContent = room.open ? (room.here.length ? `Here now: ${room.here.join(", ")}` : "Open, and nobody is here yet. It opens for a student after 3 missions.") : "Closed. Students who open it see a closed sign until you open it again.";
   const allJobs = data.students.filter(s => s.jobs >= 3).length;
   $("roomJobs").textContent = `🎯 Today's jobs: ${room.jobs.join(" · ")}. ${allJobs ? `${allJobs} student${allJobs > 1 ? "s have" : " has"} done all 3.` : "Nobody has done all 3 yet."}`;
@@ -752,6 +755,11 @@ $("roomPlaced").addEventListener("click", async e => {
   const b = e.target.closest("button");
   if (!b) return;
   await call(b.dataset.placedAll ? {action: "placed_clear"} : {action: "placed_clear", name: b.dataset.placed});
+  refresh();
+});
+$("propPool").addEventListener("click", async e => {
+  if (!e.target.closest("#propPoolClear")) return;
+  await call({action: "prop_pool_clear"});
   refresh();
 });
 $("rows").addEventListener("click", async e => {

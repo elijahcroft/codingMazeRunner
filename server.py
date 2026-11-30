@@ -111,6 +111,7 @@ import pixel_magic
 import pixel_grasp
 import pixel_items
 import pixel_power
+import pixel_prop
 import planet
 import planet_farm
 import planet_predict
@@ -5937,6 +5938,7 @@ PIXEL_BADGES = {
     "play_ball": ("⚽", "Ball Player", "Finish a round of Pal ball"),
     "play_fashion": ("👗", "Runway Star", "Finish a round of Fashion show"),
     "play_petrace": ("🐾", "Pet Racer", "Finish a Pet race"),
+    "play_prop": ("🫥", "Master of Disguise", "Finish a round of Prop Hunt"),
     "angler": ("🎣", "Gone Fishing", "Catch every kind of thing in the sea"),
     "all": ("🏆", "Star of the Show", "Get all the stars in the game"),
     "remix": ("🎨", "Remixer", "Do a Your turn: change a mission's code your own way"),
@@ -7935,7 +7937,10 @@ def pixel_state(p):
                      "pet_steps": pixel.PET_LOVE_STEPS, "collars": entry["collars"], "collar_kinds": pixel.PET_COLLARS, "chapter_eggs": pixel.CHAPTER_EGGS, "pet_love_day": pixel.PET_LOVE_DAY, "today": pixel_day_name(), "daily": daily_view(entry), "wish": entry.get("wish"),
                      "shop_nudge": pixel_shop_nudge(entry),
                      "paints": pixel.FURN_PAINTS, "sizes": pixel.FURN_SIZES, "dig": {"finds": pixel.DIG_FINDS, "day": pixel.DIG_DAY}, "secret_max": pixel.SECRET_MAX,
-                     "paintings": paintings_out(p), "paint": paint_kit(entry)}}
+                     "paintings": paintings_out(p), "paint": paint_kit(entry),
+                     "prop_last": bool(entry.get("prop_last")),
+                     "prop_ideas": {place: [{"key": i["key"], "name": i["name"], "pal": pixel_prop.outline(i)} for i in ideas]
+                                    for place, ideas in pixel_prop.IDEAS.items()}}}
 
 
 def pixel_level(entry, key):
@@ -8642,14 +8647,14 @@ GAME_HIDE_SECONDS = 20
 GAME_ROUND_SECONDS = 90
 GAME_SPEED = 85
 GAME_WIDTH = 640                 # Park + Wedding garden, available to every class
-GAME_KINDS = ("hide", "tag", "race", "dance", "code", "draw", "apples", "ball", "fashion", "petrace")
+GAME_KINDS = ("hide", "tag", "race", "dance", "code", "draw", "apples", "ball", "fashion", "petrace", "prop")
 GAME_TITLES = {"hide": "Hide & seek", "tag": "Tag", "race": "Red light, green light", "dance": "Copy the dance", "code": "a Code race",
-               "draw": "Draw & guess", "apples": "Apple grab", "ball": "Pal ball", "fashion": "Fashion show", "petrace": "a Pet race"}
+               "draw": "Draw & guess", "apples": "Apple grab", "ball": "Pal ball", "fashion": "Fashion show", "petrace": "a Pet race", "prop": "Prop Hunt"}
 GAME_RECAP_ICONS = {"hide": "🙈", "tag": "🏃", "race": "🚦", "dance": "💃", "code": "💻",
-                    "draw": "🎨", "apples": "🍎", "ball": "⚽", "fashion": "👗", "petrace": "🐾"}
+                    "draw": "🎨", "apples": "🍎", "ball": "⚽", "fashion": "👗", "petrace": "🐾", "prop": "🫥"}
 GAME_RECAP_NAMES = {"hide": "Hide & seek", "tag": "Tag", "race": "Red light, green light",
                     "dance": "Copy the dance", "code": "Code race", "draw": "Draw & guess",
-                    "apples": "Apple grab", "ball": "Pal ball", "fashion": "Fashion show", "petrace": "Pet race"}
+                    "apples": "Apple grab", "ball": "Pal ball", "fashion": "Fashion show", "petrace": "Pet race", "prop": "Prop Hunt"}
 # 🐾 Pet race: the pets run from the start line to the flag on their own, a little faster or slower
 # each moment, and a 📣 cheer from the owner gives a small push. Cheers are capped, so tapping
 # faster than PETRACE_CHEER_GAP does nothing more. Pals stand behind the start line and watch.
@@ -8950,9 +8955,10 @@ def fashion_tick(game, seats, now):
 
 def game_begin(now):
     game, seats, kind = pixel_room["game"], game_seats(), pixel_room["game"]["kind"]
-    game["it"] = random.choice(game["joined"]) if kind in ("hide", "tag") else None
-    game.update(phase="hiding" if kind == "hide" else "playing",
-                until=now + (GAME_HIDE_SECONDS if kind == "hide" else RACE_SECONDS if kind == "race" else PETRACE_SECONDS if kind == "petrace"
+    game["it"] = random.choice(game["joined"]) if kind in ("hide", "tag", "prop") else None
+    game.update(phase="hiding" if kind == "hide" else "drawing" if kind == "prop" else "playing",
+                until=now + (GAME_HIDE_SECONDS if kind == "hide" else pixel_prop.DRAW_SECONDS if kind == "prop"
+                             else RACE_SECONDS if kind == "race" else PETRACE_SECONDS if kind == "petrace"
                              else APPLE_SECONDS if kind == "apples" else BALL_SECONDS if kind == "ball" else GAME_ROUND_SECONDS),
                 motion={}, hidden={}, found=[], tags={}, grace=now + 3, started=now)
     teams = game_teams(game["joined"]) if kind == "ball" else {}
@@ -9013,6 +9019,8 @@ def game_begin(now):
                     walk_until=0, walk_started=0)
         room_event("game", message=f"👗 Fashion show! Theme: {theme['icon']} {theme['words']}. Tap your things, then Ready!",
                    moment="game", focus=game["host"])
+    elif kind == "prop":
+        prop_begin(game, seats, now)
     else:
         room_event("game", message="🙈 Hide! The seeker is counting..." if kind == "hide" else "Tag! Run!", moment="game", focus=game["host"])
 
@@ -9416,7 +9424,7 @@ def game_tick(now):
             else:
                 game_begin(now)
         return
-    if (len(game["joined"]) < 2 and game["kind"] != "fashion") or (game["kind"] in ("hide", "tag") and game["it"] not in game["joined"]):
+    if (len(game["joined"]) < 2 and game["kind"] != "fashion") or (game["kind"] in ("hide", "tag", "prop") and game["it"] not in game["joined"]):
         game_finish("A player left. Let's start a fresh round!")
         return
     for seat, motion in game["motion"].items():
@@ -9452,6 +9460,8 @@ def game_tick(now):
         return
     if game["kind"] == "petrace":
         petrace_tick(game, seats, now)
+    if game["kind"] == "prop":
+        prop_tick(game, seats, now)
         return
     if game["phase"] == "hiding":
         if now >= game["until"]:
@@ -9527,6 +9537,8 @@ def game_action(p, spot, data):
             game_tick(now)
     elif seat not in game["joined"]:
         return {"error": "Join the next round to play."}
+    elif game["kind"] == "prop" and action in PROP_ACTIONS:
+        return prop_action(p, spot, game, action, data, now)
     elif action == "start" and game["phase"] == "lobby" and seat == game["host"]:
         if len(game["joined"]) < 2:
             return {"error": "Wait for at least one friend to join."}
@@ -9613,6 +9625,242 @@ def game_action(p, spot, data):
     return {"ok": True}
 
 
+# ---- Prop Hunt: hiders draw a disguise and stand still as it, among look-alikes ----------
+# The server keeps which prop is a friend. Browsers only get a shuffled list of props with
+# no seats or names until the round is over, so nobody's screen can give a hider away.
+PROP_ACTIONS = ("draft", "freeze", "unfreeze", "decoy", "check", "squeak")
+
+
+def prop_new_id(game):
+    used = {q["id"] for q in game["props"] + game["caught"]} | set(game["checked"])
+    while True:
+        pid = random.randint(10, 99999)
+        if pid not in used:
+            return pid
+
+
+def prop_begin(game, seats, now):
+    hiders = [s for s in game["joined"] if s != game["it"]]
+    game.update(props=[], caught=[], drafts={}, frozen={}, decoy=None, squeaks={}, squeak_at={},
+                checked=[], check_at=0, seek_at=0, fallback=[], reveal=[])
+    for d in pixel_prop.pick_decoys(pixel_class.get("prop_pool", []), pixel_prop.decoy_count(len(hiders))):
+        game["props"].append(dict(d, id=prop_new_id(game), kind="decoy"))
+    room_event("game", message="Draw your disguise! Then walk to a good spot and press Become it!")
+
+
+def prop_of(game, seat):
+    pid = game.get("frozen", {}).get(seat)
+    return next((q for q in game.get("props", []) if q["id"] == pid), None)
+
+
+def prop_unfreeze(game, seat):
+    pid = game.get("frozen", {}).pop(seat, None)
+    if pid is not None:
+        game["props"] = [q for q in game["props"] if q["id"] != pid]
+
+
+def prop_freeze(game, seat, pal):
+    prop_unfreeze(game, seat)
+    m = game["motion"][seat]
+    m.update(tx=m["x"], ty=m["y"])
+    pid = prop_new_id(game)
+    game["props"].append({"id": pid, "x": round(m["x"]), "y": round(m["y"], 2), "pal": pal, "kind": "hider", "seat": seat, "name": ""})
+    game["frozen"][seat] = pid
+
+
+def prop_seek(game, now):
+    """Drawing time is over: anyone not hidden yet freezes where they are, the seeker's
+    decoy goes out somewhere, and the props are shuffled so their order says nothing."""
+    pool = pixel_class.get("prop_pool", [])
+    for seat in game["joined"]:
+        if seat == game["it"] or seat in game["frozen"]:
+            continue
+        pal = game["drafts"].get(seat)
+        if not pal or pixel_prop.squares(pal) < pixel_prop.MIN_SQUARES:
+            pal = pixel_prop.look_alike(pool, game["motion"][seat]["x"])["pal"]
+            game["fallback"].append(seat)
+        prop_freeze(game, seat, pal)
+    if game["decoy"]:
+        game["props"].append({"id": prop_new_id(game), "x": random.randint(24, GAME_WIDTH - 24), "y": round(random.uniform(.05, .95), 2),
+                              "pal": game["decoy"], "kind": "seeker", "name": ""})
+    random.shuffle(game["props"])
+    for m in game["motion"].values():
+        m.update(tx=m["x"], ty=m["y"])
+    game.update(phase="playing", until=now + pixel_prop.SEEK_SECONDS, seek_at=now)
+    room_event("game", message="Ready or not! The seeker is coming. Which props are really friends?")
+
+
+def prop_tick(game, seats, now):
+    hiders = [s for s in game["joined"] if s != game["it"]]
+    game["props"] = [q for q in game["props"] if q["kind"] != "hider" or q["seat"] in hiders]
+    if game["phase"] == "drawing":
+        if now >= game["until"] or (all(s in game["frozen"] for s in hiders) and game["decoy"] is not None):
+            prop_seek(game, now)
+        return
+    left = [s for s in hiders if s not in game["found"]]
+    if not left:
+        prop_finish(game, seats, "🔎 The seeker found everyone!", [game["it"]])
+    elif now >= game["until"]:
+        prop_finish(game, seats, "Time! " + " and ".join(seats[s][1]["name"] for s in left) + " stayed hidden!", left)
+
+
+def prop_finish(game, seats, message, winners):
+    """The big reveal: every friend's disguise gets their name, their pal steps out next to
+    it, and the disguises go into the look-alike pool for later rounds."""
+    pool = pixel_class.setdefault("prop_pool", [])
+    for q in game["props"] + game["caught"]:
+        if q["kind"] == "decoy":
+            continue
+        seat = q.get("seat", game["it"])
+        pair = seats.get(seat)
+        game["reveal"].append({"id": q["id"], "by": pair[1]["name"] if pair else "A friend", "seeker": q["kind"] == "seeker",
+                               "found": seat in game["found"], "squeaks": game["squeaks"].get(seat, 0), "pal": q["pal"]})
+        if not pair:
+            continue
+        if seat not in game["fallback"]:
+            pixel_prop.pool_add(pool, q["pal"], q["x"])
+            p = players.get(pair[0])
+            if p:
+                pixel_entry(p)["prop_last"] = q["pal"]
+        if q["kind"] == "hider":
+            pair[1].update(x=min(GAME_WIDTH - 8, q["x"] + 22), y=q["y"])
+    game_finish(message, reward=True, winners=winners)
+    game["until"] = time.time() + pixel_prop.RESULTS_SECONDS
+
+
+def prop_action(p, spot, game, action, data, now):
+    seat = spot["seat"]
+    seeker, drawing = seat == game["it"], game["phase"] == "drawing"
+    if game["phase"] not in ("drawing", "playing"):
+        return {"error": "Wait for the round to start."}
+    if action in ("draft", "freeze", "decoy"):
+        if not drawing:
+            return {"error": "Drawing time is over. Now it's time to seek!"}
+        if action == "decoy" and not seeker:
+            return {"error": "Only the seeker puts out a decoy."}
+        if action == "freeze" and seeker:
+            return {"error": "You're the seeker! Draw a decoy instead."}
+        if action == "decoy" and data.get("skip"):
+            game["decoy"] = False
+            room_event("game", message="")
+            game_tick(now)
+            return {"ok": True}
+        pal = pixel_prop.clean(data.get("drawing"))
+        if not pal:
+            return {"error": "That drawing didn't come through. Please try again."}
+        if action == "draft":
+            game["drafts"][seat] = pal
+            return {"ok": True}
+        if pixel_prop.squares(pal) < pixel_prop.MIN_SQUARES:
+            return {"error": f"Draw a little more first: at least {pixel_prop.MIN_SQUARES} squares."}
+        if action == "decoy":
+            game["decoy"] = pal
+            message = "Your decoy is ready! It goes out when the seeking starts."
+        else:
+            game["drafts"][seat] = pal
+            prop_freeze(game, seat, pal)
+            message = "You're a prop! Stay still. If you walk, you turn back into you."
+        room_event("game", message="")      # wakes every screen, says nothing about where
+        game_tick(now)
+        return {"ok": True, "message": message}
+    if action == "unfreeze":
+        if not drawing or seeker:
+            return {"error": "You can't do that right now."}
+        prop_unfreeze(game, seat)
+        room_event("game", message="")
+        return {"ok": True}
+    if action == "check":
+        if not seeker or drawing:
+            return {"error": "Only the seeker checks props, once the seeking starts."}
+        if now < game["check_at"]:
+            return {"error": "Wait a moment, then check another prop."}
+        q = next((q for q in game["props"] if q["id"] == data.get("piece")), None)
+        if not q:
+            return {"error": "That prop isn't there any more."}
+        if game_distance(game["motion"][seat], q) > pixel_prop.CHECK_REACH:
+            return {"error": "Walk closer to that prop first."}
+        if q["kind"] == "hider":
+            game["found"].append(q["seat"])
+            game["frozen"].pop(q["seat"], None)
+            m = game["motion"][q["seat"]]          # step out beside the prop, not onto the seeker
+            m["x"] = m["tx"] = min(GAME_WIDTH - 8, q["x"] + 24)
+            game["props"].remove(q)
+            game["caught"].append(q)
+            name = game_seats()[q["seat"]][1]["name"]
+            room_event("propfound", loc=0, piece=q["id"])
+            room_event("game", message=f"🎉 Found {name}!")
+            game_tick(now)
+            return {"ok": True, "found": True, "message": f"You found {name}!"}
+        game["check_at"] = now + pixel_prop.CHECK_PAUSE
+        if q["id"] not in game["checked"]:
+            game["checked"].append(q["id"])
+        what = "your own decoy" if q["kind"] == "seeker" else "a " + (q.get("name") or "prop")
+        return {"ok": True, "found": False, "message": f"Nope! Just {what}. Try another one."}
+    # squeak
+    q = prop_of(game, seat)
+    if drawing or seeker or not q:
+        return {"error": "You can squeak once you're a hidden prop and the seeking has started."}
+    if now < game["squeak_at"].get(seat, 0):
+        return {"error": "Shh! Wait a moment before you squeak again."}
+    game["squeak_at"][seat] = now + pixel_prop.SQUEAK_GAP
+    n = game["squeaks"][seat] = game["squeaks"].get(seat, 0) + 1
+    steps = pixel_prop.squeak_steps(pixel_entry(p).get("squeak"), q["pal"], pixel_room["words"])
+    room_event("squeak", loc=0, piece=q["id"], steps=steps)
+    coins = pixel_pay(p, 1) if n <= pixel_prop.SQUEAK_PAID else 0
+    pixel_save_soon()
+    return {"ok": True, "coins": coins, "message": f"Squeak! +{coins} 🪙 for being brave!" if coins else "Squeak! So brave!"}
+
+
+def prop_view(game, you):
+    """What one screen may know. The seeker and the class screen see no props while
+    everyone draws, so nobody can watch where a new one pops up."""
+    now, phase = time.time(), game["phase"]
+    seeker = you is not None and you == game.get("it")
+    out = {"mine": game.get("frozen", {}).get(you), "fallback": you in game.get("fallback", []),
+           "frozen_count": len(game.get("frozen", {})), "hiders": len(game["joined"]) - 1,
+           "decoy_done": game.get("decoy") is not None, "squeaks": game.get("squeaks", {}).get(you, 0),
+           "squeak_wait": max(0, game.get("squeak_at", {}).get(you, 0) - now)}
+    if phase == "lobby":
+        return out
+    if phase == "drawing":
+        shown = [] if seeker or you is None else [q for q in game["props"] if q["kind"] == "decoy" or q.get("seat") == you]
+    elif phase == "playing":
+        shown = game["props"]
+    else:
+        shown = game["props"] + game["caught"]
+    out["props"] = [{"id": q["id"], "x": q["x"], "y": q["y"], "pal": q["pal"]} for q in shown]
+    if seeker and phase == "playing":
+        out.update(checked=game["checked"], check_wait=max(0, game["check_at"] - now))
+        left = [q for q in game["props"] if q["kind"] == "hider"]
+        if left and now >= game["seek_at"] + pixel_prop.SEEK_SECONDS / 2:
+            out["heat"] = pixel_prop.heat(min(game_distance(game["motion"][you], q) for q in left))
+    if phase == "results":
+        out["reveal"] = game.get("reveal", [])
+    return out
+
+
+def prop_keep(p):
+    """Saves this student's last disguise (or decoy) to their drawings."""
+    entry = pixel_entry(p)
+    pal = entry.get("prop_last")
+    if not pal:
+        return {"error": "There's no disguise to keep yet. Play a round of Prop Hunt first!"}
+    pal_now = pixel_pal(entry)
+    if pal_now is not pixel.PIP:
+        entry["pal"] = pal_now["key"]       # the newest drawing plays you, so keep today's pal
+    keys = {d["key"] for d in entry["drawings"]}
+    key = next(k for k in (f"prop{n}" for n in range(1, 10000)) if k not in keys)
+    error = pixel.save_drawing(entry["drawings"], {"key": key, "title": "My disguise", "size": pal["size"], "speed": 6,
+                                                   "palette": pal["palette"], "frames": pal["frames"], "names": [""]})
+    if error == "full":
+        return {"error": f"Your drawings are full ({pixel.MAX_DRAWINGS}). Delete one in 🎨 Draw, then press Keep again."}
+    if error:
+        return {"error": "That disguise couldn't be saved."}
+    entry.pop("prop_last", None)
+    pixel_save_soon()
+    return {"ok": True, "key": key}
+
+
 def game_walk(spot, data):
     game, seat = pixel_room["game"], spot["seat"]
     if game["kind"] == "hide" and ((game["phase"] == "hiding" and seat == game["it"]) or (game["phase"] == "playing" and seat != game["it"])):
@@ -9625,6 +9873,12 @@ def game_walk(spot, data):
         return {"error": "Stay here! Draw or guess on the right."}
     if game["kind"] == "fashion":
         return {"error": "Stay for the fashion show! Pick your look on the right."}
+    if game["kind"] == "prop":
+        if seat == game["it"] and game["phase"] == "drawing":
+            return {"error": "Keep drawing your decoy! You can walk when the seeking starts."}
+        if seat != game["it"] and game["phase"] == "playing" and seat not in game["found"]:
+            return {"error": "Stay still! You're a prop now. Feeling brave? Press Squeak!"}
+        prop_unfreeze(game, seat)
     if game["kind"] == "race" and seat in game["done"]:
         return {"error": "You made it! Cheer for your friends."}
     x, y = data.get("x"), data.get("y")
@@ -9679,6 +9933,8 @@ def game_view(you):
                    walked=game.get("walked", []), reactions=game.get("reactions", {}),
                    awards=game.get("awards", {}), dress_ready=game.get("ready", []),
                    dress=game["phase"] == "dressing")
+    if game["kind"] == "prop":
+        out.update(prop_view(game, you))
     return out
 
 
@@ -9694,15 +9950,17 @@ def sync_row(spot, you):
 
 def game_room_row(spot, you):
     row, game = room_row(spot), pixel_room.get("game")
-    active = game and (game["phase"] in ("hiding", "playing")
+    active = game and (game["phase"] in ("hiding", "drawing", "playing")
                        or (game["kind"] == "fashion" and game["phase"] in ("dressing", "runway")))
     if not active or spot["seat"] not in game["joined"]:
         return row
     seat = spot["seat"]
     hidden = game["kind"] == "hide" and seat != you and seat != game["it"] and seat not in game["found"] and (game["phase"] == "hiding" or seat in game["hidden"])
+    # A Prop Hunt hider's pal is nowhere: only its prop is out, and nobody is told which.
+    hidden = hidden or (game["kind"] == "prop" and seat != you and seat != game["it"] and seat not in game["found"])
     motion = game["motion"][seat]
-    row.update(tx=motion["tx"], ty=motion["ty"], concealed=hidden, playing=True,
-               tucked=seat in game["hidden"] and seat not in game["found"],
+    row.update(tx=motion["tx"], ty=motion["ty"], concealed=hidden, playing=True, prop=False,
+               tucked=(seat in game["hidden"] or seat in game.get("frozen", {})) and seat not in game["found"],
                role=("SEEKER" if game["kind"] == "hide" else "IT") if seat == game["it"] else "FOUND" if seat in game["found"] else "")
     if game["kind"] == "ball":
         row["team"] = game.get("teams", {}).get(seat)
@@ -12504,7 +12762,7 @@ def room_do(p, data):
         return room_openhouse(p, spot, data)
     game = room.get("game")
     if game and seat in game["joined"]:
-        playing = game["phase"] in ("hiding", "playing")
+        playing = game["phase"] in ("hiding", "drawing", "playing")
         dressing = game["kind"] == "fashion" and game["phase"] in ("dressing", "runway")
         if playing or dressing:
             if what == "walk":
@@ -12513,7 +12771,7 @@ def room_do(p, data):
             allowed = dressing and what in ("wear", "say", "move", "feel", "fx", "clap", "hidename")
             if what != "leave" and not allowed and not (game["kind"] in STILL_GAMES and what in ("clap", "say")):     # players can cheer each other on
                 return {"error": "You're in a game! Play it, or press Leave game in Games to do this."}
-    if what in ("five", "give", "shake") and game and game["phase"] in ("hiding", "playing") and data.get("seat") in game["joined"]:
+    if what in ("five", "give", "shake") and game and game["phase"] in ("hiding", "drawing", "playing") and data.get("seat") in game["joined"]:
         return {"error": "Your friend is playing a game right now."}
     if what == "leave":
         room_leave(p["id"])
@@ -12729,6 +12987,8 @@ def room_do(p, data):
         room_event("name", seat=seat, name=spot["name"], hid=spot["hid"], title="" if spot["hid"] else spot.get("title", ""))
         pixel_save_soon()
         return {"ok": True, "on": pixel_entry(p)["hide_name"]}
+    elif what == "prop_keep":
+        return prop_keep(p)
     elif what == "prop":
         # Prop hunt: your pal sits still as a plain picture, with no face and no name tag.
         spot["prop"] = bool(data.get("on"))
@@ -13043,7 +13303,7 @@ def pixel_overview():
                                 if place in hang_places()],
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
-            "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "memory": not pixel_class.get("memory_off"),
+            "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "prop_pool": len(pixel_class.get("prop_pool", [])), "memory": not pixel_class.get("memory_off"),
             "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "normal"), "bolt_on": not pixel_class.get("bolt_off"), "magic_on": not pixel_class.get("magic_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
@@ -13236,6 +13496,10 @@ def pixel_teacher(data):
         return {"ok": True, "open": museum_open(), "works": museum_teacher_list(), "paint": paint_kit()}
     if action == "museum_remove":
         return {"ok": True, "removed": museum_remove(data.get("key"))}
+    if action == "prop_pool_clear":     # the look-alikes made from students' disguises
+        pixel_class["prop_pool"] = []
+        pixel_save_soon()
+        return {"ok": True}
     if action == "placed_clear":
         who = data.get("name")
         room_unplace(lambda r: who is None or r["by"] == who)
@@ -14138,6 +14402,7 @@ PAGES = {
     "/pixel/bolt.js": ("pixel_bolt.js", "text/javascript; charset=utf-8"),
     "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
+    "/pixel/prophunt.js": ("pixel_prophunt.js", "text/javascript; charset=utf-8"),
     "/pixel/page.js": ("pixel_page.js", "text/javascript; charset=utf-8"),
     "/leaderboard": ("leaderboard.html", "text/html; charset=utf-8"),
     "/screen": ("screen.html", "text/html; charset=utf-8"),

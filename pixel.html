@@ -878,6 +878,28 @@
   .dance-seq span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #eef3e8; font-size: 24px; }
   .dance-seq .done { background: #bfe7c8; }
   .dance-seq .now { background: #ffd27a; box-shadow: 0 0 0 3px #e0a93f; }
+  /* Prop Hunt: the little disguise editor, the seeker's meter, and the reveal */
+  .ph-editor, .games-pane .ph-note, .ph-heat, .ph-reveals { grid-column: 1 / -1; }
+  .ph-editor { display: flex; flex-direction: column; gap: 7px; }
+  .ph-note { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.35; color: #4d6f68; }
+  #phGrid { flex: none; width: min(100%, 224px); height: auto; aspect-ratio: 1; align-self: center; image-rendering: pixelated; border-radius: 10px; box-shadow: 0 0 0 2px #2c535230; touch-action: none; cursor: crosshair; }
+  .ph-camo { margin: 0; font-size: 13px; font-weight: 800; text-align: center; color: #2c5352; }
+  .ph-camo i { font-style: normal; opacity: .22; }
+  .ph-tools, .ph-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .ph-row small { width: 100%; font-size: 12px; font-weight: 800; color: #4d6f68; }
+  .room-buttons .ph-tools button { min-height: 34px; padding: 4px 8px; font-size: 13px; }
+  .room-buttons .ph-chip { min-height: 0; width: 28px; height: 28px; padding: 0; border-radius: 50%; box-shadow: 0 0 0 1px #2c535250; }
+  .room-buttons .ph-chip[aria-pressed="true"] { box-shadow: 0 0 0 3px #fffdf6, 0 0 0 5px #2c5352; }
+  .room-buttons .ph-idea { min-height: 0; padding: 4px 6px; font-size: 11px; }
+  .ph-idea canvas { width: 32px; height: 32px; image-rendering: pixelated; }
+  .room-buttons .main:not(:disabled) { background: #9fe0b4; box-shadow: 0 3px 0 #5fb57c; }
+  .ph-heat { margin: 0; padding: 8px; border-radius: 14px; background: #e4f0ff; font-size: 26px; font-weight: 900; text-align: center; color: #1f2a6b; }
+  .ph-heat[data-heat="HOT!"] { background: #ffd9cc; color: #b3123c; }
+  .ph-heat[data-heat="Warm"] { background: #fff0c2; color: #7a4a00; }
+  .ph-reveals { display: flex; flex-direction: column; gap: 6px; }
+  .ph-reveal { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; color: #2c5352; }
+  .ph-reveal canvas { flex: none; width: 40px; height: 40px; image-rendering: pixelated; background: #f4f1ea; border-radius: 8px; }
+  .hang-screen .tag.reveal { background: #ffd27a; color: #4a3a10; }
   #clapGo { flex: none; padding: 9px; border: 0; border-radius: 16px; background: #ffd27a; color: #4a3a10; font: inherit; font-size: 18px; font-weight: 900; cursor: pointer; animation: clap-pulse .7s ease-in-out infinite alternate; }
   @keyframes clap-pulse { to { transform: scale(1.04); } }
   #palStrip { flex: none; display: flex; align-items: center; gap: 10px; padding: 5px 8px 5px 5px; background: var(--place); border-radius: 18px; font-size: 16px; font-weight: 700; transition: background-color .9s ease; }
@@ -1743,7 +1765,7 @@
             <button id="planMove" type="button" aria-pressed="false">✋ Move rooms</button><button id="planClose" type="button">✖ Close</button></div>
           <div class="plan-house" id="planHouse"></div>
         </div>
-        <div id="seekerCurtain" hidden><b>You’re the seeker!</b><strong id="seekerCount">20</strong><span>Count while your friends hide…</span></div>
+        <div id="seekerCurtain" hidden><b>You’re the seeker!</b><strong id="seekerCount">20</strong><span id="seekerHow">Count while your friends hide…</span></div>
         <div class="life-empty" id="roomClosed" hidden><p>The Hang out is closed for now.</p></div>
       </div></div>
       <p id="roomTip">Walk to the edge to explore! Gold ring: sit. Pink ring: play. Blue ring: fish. Find the 💎 gems!</p>
@@ -1941,6 +1963,7 @@
 <script src="/pixel/grasp.js"></script>
 <script src="/pixel/bolt.js"></script>
 <script src="/pixel/power.js"></script>
+<script src="/pixel/prophunt.js"></script>
 <script src="/pixel/page.js"></script>
 </body>
 </html>

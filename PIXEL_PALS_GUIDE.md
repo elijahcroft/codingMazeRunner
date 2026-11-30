@@ -954,6 +954,25 @@ later visit.
   is theirs) and add 2 to the class party meter. The bar above the world counts them ("🎯 1
   of 3 jobs"), the projector lists the day's three so you can point at them, and Just now
   cheers anyone who does all three. The jobs are `DAY_JOBS` in `server.py`.
+- **🫥 Prop Hunt:** hiders draw a little 16×16 disguise, walk somewhere and press
+  *Become it!* to stand still as it. The seeker draws a decoy behind a curtain, then
+  walks up to props to check them.
+  - **Squeak:** during a round a hider can press **Squeak**: their prop shakes, pops and
+    says a hiding word, so everyone hears where they are. The first 3 squeaks each round
+    earn a coin. Anyone in the Hang out can play; there's no mission to do first.
+  - **Blending in:** the editor offers the colours around the pal, *Peek* (a faint view
+    of what's behind them, to trace), *Ideas for here* (outlines to colour in) and a
+    🍃 camouflage meter. Look-alike props come from the class's own past disguises, so
+    a hand-drawn prop doesn't stand out for being hand-drawn.
+  - **Timing:** 45 s to draw (it ends early once everyone's ready), then 90 s to seek.
+    A wrong check costs the seeker 2 s. Halfway through, the seeker gets a
+    warmer/colder meter. A hider who runs out of time gets a look-alike, so nobody is
+    knocked out.
+  - **The reveal:** at the end every disguise shows its owner's name, on the projector
+    too. Students can save theirs to their drawings with *Keep my disguise*.
+  - **Privacy:** nobody's screen, not even the projector, is told which prop is a friend
+    until the reveal. On `/pixel/teacher`, *Clear them* empties the look-alikes made
+    from students' disguises.
 
 **💻 Code race: coding together.** Everyone in the race gets the same small job, shown in the
 bar above the world with pictures of the moves ("Jump 2 times. 🦘 🦘"). They build the code by

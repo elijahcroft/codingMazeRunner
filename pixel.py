@@ -3532,6 +3532,7 @@ ROOM_WORDS = {
     "Wedding": ["Here comes the bride!", "Do you promise?", "I do!", "I do too!", "You look beautiful!", "Congratulations!",
                 "Let's eat cake!", "Best wedding ever!", "Catch the flowers!"],
     "Happy": ["Hello!", "Hooray!", "I love you!", "Thank you!", "Ha ha ha!", "Wow!", "Yes!", "You're my best friend!"],
+    "Hiding": ["Find me!", "Squeak!", "Over here!", "You can't see me!", "Peekaboo!", "I'm a rock!"],
     "Story": ["Look over there!", "Come with me!", "Oh no!", "Help!", "I have an idea!", "Follow me!", "What was that?", "We did it!", "Bye bye!"],
 }
 ROOM_SAYS = {word for words in ROOM_WORDS.values() for word in words}

@@ -4,8 +4,8 @@ let gamePendingCover = null, gameBusy = false, gamePaintKey = "", gameRewardSeen
 let gameClock = {server: 0, local: 0};
 const gameNow = () => gameClock.server + (performance.now() - gameClock.local) / 1000;
 const currentGame = () => roomInfo && roomInfo.game;
-const inRound = () => { const g = currentGame(); return g && g.joined.includes(roomInfo.you) && ["hiding", "playing", "dressing", "runway"].includes(g.phase); };
-const GAME_NAMES = {hide: "Hide & seek", tag: "Tag", race: "Red light, green light", dance: "Copy the dance", code: "💻 Code race", draw: "🎨 Draw & guess", apples: "🍎 Apple grab", ball: "⚽ Pal ball", fashion: "👗 Fashion show", petrace: "🐾 Pet race"};
+const inRound = () => { const g = currentGame(); return g && g.joined.includes(roomInfo.you) && ["hiding", "drawing", "playing", "dressing", "runway"].includes(g.phase); };
+const GAME_NAMES = {hide: "Hide & seek", tag: "Tag", race: "Red light, green light", dance: "Copy the dance", code: "💻 Code race", draw: "🎨 Draw & guess", apples: "🍎 Apple grab", ball: "⚽ Pal ball", fashion: "👗 Fashion show", petrace: "🐾 Pet race", prop: "🫥 Prop Hunt"};
 const gameName = g => GAME_NAMES[g.kind];
 const DANCE_ICONS = {wave: ["👋", "Wave"], jump: ["🦘", "Jump"], spin: ["🌀", "Spin"], cheer: ["🎉", "Cheer"]};
 let danceReady = false;
@@ -110,19 +110,22 @@ function buildGamePane(box) {
       <button data-game="create" data-kind="ball"><b>⚽ Pal ball</b><small>Two teams · walk into the ball to kick it into your goal</small></button>
       <button data-game="create" data-kind="fashion"><b>👗 Fashion show</b><small>Pick a theme · dress up · walk the runway and cheer</small></button>
       <button data-game="create" data-kind="petrace"><b>🐾 Pet race</b><small>Your pets race to the flag · tap 📣 Cheer to help yours</small></button>
-      <p class="me-note">Finish a game for 🪙 coins and class-party points. Winners get extra coins. Your first game of each kind gives a 🎁 gift, and so does every third one after that.</p>`;
+      ${propGameButton()}
+      <p class="me-note">Finish a game for 🪙 coins and class-party points. Winners get extra coins. Your first game of each kind gives a 🎁 gift, and so does every third one after that.</p>${propKeepButton()}`;
+    paintPropPictures();
     return;
   }
   const joined = g.joined.includes(you);
   let body = `<h4>${esc(gameName(g))}</h4>`;
   if (g.phase === "lobby") {
     body += `<p class="me-note">${g.joined.length} joined: ${g.joined.map(s => esc(gamePerson(s))).join(", ")}. At least 2 needed. The round starts after the countdown.</p>`;
-    if (!joined) body += `<button data-game="join">Join game</button>`;
+    if (!joined) body += g.kind === "prop" ? propLobbyJoin() : `<button data-game="join">Join game</button>`;
     if (g.host === you) body += `<button data-game="start" ${g.joined.length < 2 ? "disabled" : ""}>Start now</button>`;
   } else if (g.phase === "results") {
     body += `<p class="me-note">${esc(g.message)}</p>`;
     if (g.reward) body += `<p class="me-note">${g.reward.won ? "🏆 You won! " : ""}${g.reward.coins ? `+${g.reward.coins} 🪙 coins! ` : ""}+${g.reward.points} class-party points!${g.reward.gift ? " Your gift: " + esc(S.hang.catalog[g.reward.gift].name) + ". Find it in Me." : ""}</p>`;
     if (g.kind === "fashion") body += fashionAwardsHtml(g);
+    if (g.kind === "prop") body += buildPropResults(g) + propKeepButton();
     body += `<p class="me-note">Another game can start in a moment.</p>`;
   } else if (!joined && g.kind === "fashion") {
     body += `<p class="me-note">A fashion show is on! You can join the next round.</p>`;
@@ -132,6 +135,8 @@ function buildGamePane(box) {
     body += `<p class="me-note">Your friends are drawing and guessing! Join in now and guess the next picture.</p><button class="wide race-run" data-game="join">🎨 Join Draw & guess</button>`;
   } else if (!joined) {
     body += `<p class="me-note">A game is on. You can join the next one, or keep playing here.</p>`;
+  } else if (g.kind === "prop") {
+    body += buildPropPane(g, you);
   } else if (g.kind === "code") {
     body = racePane(g, you);
   } else if (g.kind === "draw") {
@@ -186,6 +191,7 @@ function buildGamePane(box) {
   if (typing && $("raceCode")) { $("raceCode").focus(); $("raceCode").setSelectionRange(...typing); }
   if (g.kind === "fashion") paintFashionTiles(box);
   paintDrawBoard();
+  if (g.kind === "prop") paintPropPictures();
 }
 function paintGameState(data) {
   const g = data.game, status = $("gameStatus"), open = data.open;
@@ -196,7 +202,8 @@ function paintGameState(data) {
                               g?.solved, g?.bonus, g?.pause, g?.reveal, g?.score, g?.job?.job,
                               g?.drawer, g?.guessed, g?.word, g?.choices, g?.apples, g?.scores,
                               g?.teams, g?.team_scores, g?.theme, g?.walker, g?.walk_no, g?.dress_ready,
-                              g?.reactions, g?.awards]);
+                              g?.reactions, g?.awards,
+                              g?.frozen_count, g?.mine, g?.decoy_done, g?.fallback, g?.checked, g?.heat, g?.squeaks, (g?.reveal || []).length]);
   if (key !== gamePaintKey) {
     gamePaintKey = key;
     if (roomPane === "games") buildRoomButtons();
@@ -220,14 +227,17 @@ function paintGameState(data) {
     PalStage.SFX.play(g.reward.won ? "fanfare" : "tada");
     if (g.reward.won) Joy.party(150);
   }
-  const counting = g?.kind === "hide" && g.phase === "hiding" && g.it === data.you;
+  propState(g);
+  const counting = g?.it === data.you && ((g.kind === "hide" && g.phase === "hiding") || (g.kind === "prop" && g.phase === "drawing"));
   $("seekerCurtain").hidden = !counting;
+  $("seekerHow").textContent = g?.kind === "prop" ? "Draw a decoy in the panel while your friends hide →" : "Count while your friends hide…";
   $("myMove").disabled = !!inRound() || performance.now() < moveReadyAt;     // a move or show is still playing
   paintDrawBoard();
   paintGameClock();
 }
 function paintGameClock() {
   if (!roomInfo || $("hangView").hidden) return;
+  propClockTick();
   const g = currentGame(), title = $("gameTitle"), detail = $("gameDetail");
   if (!g) {
     $("gameStatus").classList.remove("invite");
@@ -244,6 +254,7 @@ function paintGameClock() {
     : g.phase === "results" ? `Round over · next game in ${seconds}s`
     : g.kind === "race" ? `${seconds}s left · ${g.light === "red" ? "🔴 Red light: freeze!" : "🟢 Green light: run!"} · ${g.done.length} at the flag`
     : g.kind === "petrace" ? `${seconds}s left · 📣 tap Cheer! · ${g.done.length} at the flag`
+    : g.kind === "prop" ? propClockText(g, seconds)
     : g.kind === "dance" ? `Round ${g.round + 1} of 3 · ${seconds}s left · ${g.step} of ${g.seq.length} moves`
     : g.kind === "apples" ? `${seconds}s left · 🍎 ${(g.apples || []).length} on the ground · You have ${g.score}`
     : g.kind === "ball" ? `${seconds}s left · 🔵 ${(g.team_scores || {}).blue || 0} — ${(g.team_scores || {}).orange || 0} 🟠`
@@ -272,6 +283,7 @@ function chooseGameCover(key) {
   tipFor(`Walking to the ${cover.name.toLowerCase()} to ${action}…`);
 }
 function gameTick(mine) {
+  propTick(mine);
   if (!gamePendingCover || !inRound() || gameBusy) return;
   const {cover, action, id} = gamePendingCover;
   if (currentGame().id !== id) { gamePendingCover = null; return; }
