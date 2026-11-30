@@ -68,7 +68,8 @@ Every reward is for writing code. Nothing is random and nothing is taken away.
   **✨ your own touch**: a decoration nobody asked for, on every cake), and a
   third star for using the new idea well: `print()` each name, a variable,
   `.upper()`, "Ava is 8" (text and a number), a number worked out with `*` or
-  `len()`, `elif`, compact code, or `def` with parameters. Stars add up across
+  `len()`, `elif`, compact code, or `def` with parameters. Only the 😊 goal
+  shows until it's met; then the other two appear. Stars add up across
   bakes. Going back for the missing star *is* the practice.
 - **Unlocks.** Stars unlock new toppings, special frostings, cake stands and
   shop wallpapers (the ★ button shows them). The last few unlock for **the
@@ -76,10 +77,9 @@ Every reward is for writing code. Nothing is random and nothing is taken away.
 - **Badges** for coding habits: first loop, first `if`, first list, first
   f-string, `def`, `print()`, fixing an error, **Never Give Up** (succeed
   after 5 bakes that didn't), Dragon Tamer, chapter masters, shop window ones.
-- **🎨 The Studio**: free baking with every command (including `tier()` for
-  tall cakes), `choice()` and `randint()`, and ready-made ideas to remix.
-  **🪟 The Shop Window**: put your best Studio cake up for the class to ❤️,
-  read its recipe and remix it. Fast finishers live here.
+- **🎨 The Studio** and **🪟 The Shop Window** are hidden from the student
+  page to keep it simple: there are no tabs for them, and the bakery can't be
+  renamed.
 - **Sound** (🔊 mutes it), **calm mode** (no hopping, shaking, confetti or
   flickering candles; already on for computers set to reduce motion) and
   **bigger text**. The last two are ticks on the join screen and in the ★
@@ -121,8 +121,8 @@ hunt**: the starter is a full program with two `<=` mistakes. Max is exactly
 10 and Omar exactly 18. Ask *"which line made Max unhappy?"* and let them
 watch the green line go through the `if`.
 
-**55–60. Show and tell.** Put a shop window cake on the projector, or show
-two different correct programs for the same level.
+**55–60. Show and tell.** Show two different correct programs for the same
+level.
 
 Chapter 5 (`def`, parameters) and the Bake-Off are for a second lesson or
 fast finishers. To start a later lesson at a chapter, use **Open levels for

@@ -72,12 +72,7 @@
   .brand { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 900; font-size: 18px; letter-spacing: -.02em; }
   .brand .logo { font-size: 26px; }
   .brand .shopname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26vw; min-width: 6ch; }
-  .brand button { border: 0; background: none; color: var(--dust); padding: 2px 4px; font-size: 14px; }
-  .brand button:hover { color: var(--pink); }
-  .tabs { display: flex; gap: 4px; padding: 4px; background: var(--blush); border-radius: 14px; margin: 0 auto; }
-  .tabs button { border: 0; background: none; border-radius: 10px; padding: 6px 14px; font-weight: 800; color: var(--mocha); white-space: nowrap; }
-  .tabs button.on { background: #fff; color: var(--pink-deep); box-shadow: 0 2px 6px rgba(200, 80, 120, .18); }
-  .side-tools { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .side-tools { display: flex; align-items: center; gap: 8px; white-space: nowrap; margin-left: auto; }
   .stars-button { display: flex; align-items: center; gap: 6px; border: 0; border-radius: 99px; padding: 6px 13px 6px 10px; background: #fff3cf; color: #9a6a00; font: 900 15px var(--ui); box-shadow: inset 0 0 0 1.5px #f6dd8f; }
   .stars-button:hover { background: #ffeaa8; }
   .stars-button.bump { animation: bump .6s; }
@@ -300,8 +295,6 @@
   .modal p { color: var(--mocha); margin: 0 0 12px; }
   .modal .x { position: absolute; top: 12px; right: 12px; }
   .modal.wide { width: min(880px, 100%); }
-  .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
-  .modal input[type=text] { width: 100%; padding: 12px 14px; font-size: 18px; border-radius: 14px; border: 2px solid var(--rose); }
 
   /* The celebration slides in over the kitchen, so the cake and the happy
      customer stay in view. */
@@ -366,14 +359,13 @@
     .shop { min-height: 560px; }
     .kitchen { padding: 0 14px 16px; overflow: visible; }
     .editor { min-height: 260px; }
-    .tabs button { padding: 6px 9px; }
     .brand .shopname { max-width: 34vw; }
   }
   @media (max-width: 700px) {
     .ticket, .studio-card { width: 42%; top: 26%; }
     .customer { width: 30%; }
     .scene > canvas.cake { left: 14%; width: 72%; }
-    .who b, .tabs .lbl { display: none; }
+    .who b { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .face, .face.happy, .face.sad { animation: none; }
@@ -413,12 +405,7 @@
 
 <div class="app" id="app" hidden>
   <header class="bar">
-    <div class="brand"><span class="logo" aria-hidden="true">🧁</span><span class="shopname" id="shopName">Cake Shop</span><button id="renameButton" title="Rename your bakery" aria-label="Rename your bakery">✎</button></div>
-    <nav class="tabs" aria-label="Pages">
-      <button data-mode="orders" class="on">🧾 <span class="lbl">Orders</span></button>
-      <button data-mode="studio">🎨 <span class="lbl">Studio</span></button>
-      <button data-mode="window">🪟 <span class="lbl">Shop Window</span></button>
-    </nav>
+    <div class="brand"><span class="logo" aria-hidden="true">🧁</span><span class="shopname" id="shopName">Cake Shop</span></div>
     <div class="side-tools">
       <button class="stars-button" id="starsButton" title="Your stars, unlocks and badges">★ <span id="totalStars">0</span></button>
       <button class="soft round" id="muteButton" title="Sound on or off" aria-label="Sound on or off">🔊</button>
@@ -494,15 +481,6 @@
   </section>
 </div>
 
-<div class="overlay" id="shopModal" hidden>
-  <div class="modal">
-    <h2>Name your bakery 🧁</h2>
-    <p>Every great cake shop needs a name. It goes on your sign, in the shop window and on the big screen.</p>
-    <input type="text" id="shopInput" maxlength="30" aria-label="Your bakery's name">
-    <div class="suggest" id="suggest"></div>
-    <button class="go" id="shopSave">Open the doors ▶</button>
-  </div>
-</div>
 
 <div class="overlay celebrate" id="celebrate" hidden>
   <div class="modal">

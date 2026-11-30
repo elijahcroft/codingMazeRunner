@@ -113,8 +113,6 @@ const JOIN_PALETTE = {
   toppings: {strawberry: "🍓", cherry: "🍒", star: "⭐"},
 };
 const STAND_ICONS = {plate: "🍽️", board: "🪵", glass: "🥂", pink: "🌸", gold: "👑"};
-const SHOP_IDEAS = ["The Sugar Plum", "Sprinkle Palace", "Cloud Nine Cakes", "Crumbs & Co",
-  "The Happy Whisk", "Frosted Dreams", "The Little Oven", "Butter & Bloom"];
 
 // "cakeCode2": the levels changed in Oct 2026, so code saved for the old ones isn't loaded.
 function codeKey(key) { return `cakeCode2:${me}:${key}`; }
@@ -262,8 +260,10 @@ function renderLevel() {
   $("studioCard").hidden = true;
   $("ticket").hidden = false;
 }
+// The bonus goals wait until the main one is met, so there is one thing to aim for.
 function renderGoals() {
-  $("goals").innerHTML = view.goals.map((g, i) =>
+  const shown = view.stars[0] ? view.goals : view.goals.slice(0, 1);
+  $("goals").innerHTML = shown.map((g, i) =>
     `<span class="goal${view.stars[i] ? " got" : ""}"><i>★</i>${fmt(g)}</span>`).join("");
 }
 // What to bake, at the top of the kitchen: the level's rules, the same for
@@ -1148,7 +1148,6 @@ async function setMode(next, level = null) {
   saveCode();
   stopQueue(); hideBanner(); closeCelebrate();
   mode = next;
-  [...document.querySelectorAll(".tabs button")].forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
   $("route").hidden = mode !== "orders";
   $("main").hidden = mode === "window";
   $("windowView").hidden = mode !== "window";
@@ -1187,10 +1186,6 @@ async function setMode(next, level = null) {
     await openLevel(level || view.key, true);
   }
 }
-document.querySelector(".tabs").addEventListener("click", e => {
-  const b = e.target.closest("button[data-mode]");
-  if (b && !busy) { SFX.play("click"); setMode(b.dataset.mode); }
-});
 
 // ---- The Shop Window ------------------------------------------------------------------------------------
 async function loadWindow() {
@@ -1301,30 +1296,6 @@ $("pmLook").addEventListener("click", async e => {
 $("starsButton").addEventListener("click", openPantry);
 $("pantryClose").addEventListener("click", () => { $("pantryModal").hidden = true; });
 
-// ---- Naming the bakery -------------------------------------------------------------------------------------
-function openShopName() {
-  const name = state.you.name;
-  $("shopInput").value = state.you.shop || `${name}'s Bakery`;
-  $("suggest").innerHTML = [`${name}'s Bakery`, ...SHOP_IDEAS].map(s => `<button class="soft">${esc(s)}</button>`).join("");
-  $("shopModal").hidden = false;
-  setTimeout(() => $("shopInput").select(), 50);
-}
-async function saveShopName() {
-  const name = $("shopInput").value.trim();
-  if (!name) { $("shopInput").focus(); return; }
-  const data = await post("/cake/shop", {id: me, name});
-  if (data.you) useState(data);
-  $("shopModal").hidden = true;
-  SFX.play("happy");
-}
-$("suggest").addEventListener("click", e => {
-  const b = e.target.closest("button");
-  if (b) { $("shopInput").value = b.textContent; SFX.play("click"); }
-});
-$("shopSave").addEventListener("click", saveShopName);
-$("shopInput").addEventListener("keydown", e => { if (e.key === "Enter") saveShopName(); });
-$("renameButton").addEventListener("click", openShopName);
-
 // ---- The join screen: a birthday cake with flickering candles ---------------------------------------
 let joinArt = null;
 function joinScene() {
@@ -1414,10 +1385,10 @@ document.addEventListener("keydown", e => {
   if (e.key === "F5" && !$("app").hidden) { e.preventDefault(); bake(); }
   if (e.key === "Escape") {
     if (!$("celebrate").hidden) { closeCelebrate(); return; }
-    for (const id of ["cakeModal", "pantryModal", "shopModal"]) if (!$(id).hidden) { $(id).hidden = true; return; }
+    for (const id of ["cakeModal", "pantryModal"]) if (!$(id).hidden) { $(id).hidden = true; return; }
   }
 });
-for (const id of ["cakeModal", "pantryModal", "shopModal", "celebrate"]) {
+for (const id of ["cakeModal", "pantryModal", "celebrate"]) {
   $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).hidden = true; });
 }
 resume();
