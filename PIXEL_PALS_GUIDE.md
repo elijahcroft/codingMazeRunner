@@ -1175,3 +1175,10 @@ their name, so check it before pinning it up.
   the picture changes.
 - **Bead pattern** prints the drawing as a pegboard pattern with bead counts, for
   Perler beads or cross-stitch.
+- **Paper fact cards** (before 🗂️ Fact Cards): each student writes an index card with three
+  facts as `"name": value` lines, like `"pet": "cat"`. Collect them, pick one, and ask
+  `card["pet"]`: the class reads the answer off it. Then ask for a fact that isn't on it,
+  `card["bike"]`, and see what happens: that's the "This card has no ..." message.
+- **Stand up if** (before 🔀 And, Or, Not): "Stand up if you have a pet **and** you're
+  wearing blue." Then the same with **or**, then "Stand up if your shirt **!=** red." The
+  difference between the two shows straight away in who stands.
