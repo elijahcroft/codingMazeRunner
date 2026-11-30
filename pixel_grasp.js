@@ -122,7 +122,7 @@ function graspHolds(e) {
 const PIECE_WORDS = {say: "talk", right: "walk right", left: "walk left", feel: "face", wait: "wait", wear: "put on", pet: "bring a pet",
   pet_trick: "pet does a trick", look: "eyes look", note: "sing", for: "repeat", if: "only if", elif: "or only if", else: "if not", while: "keep going while",
   def: "new command", return: "hand back", range: "count", len: "how many", choice: "surprise pick", randint: "surprise number",
-  clicks: "clicks so far", x: "pal's spot", append: "add to the list", upper: "BIG letters"};
+  clicks: "clicks so far", x: "pal's spot", append: "add to the list", upper: "BIG letters", and: "both", or: "either one"};
 const NUMBER_WORDS = {right: "step", left: "step", range: "time"};        // said with the number: 5 times
 const TEXT_WORDS = {say: "the words", feel: "which face", wear: "which one", pet: "which pet", pet_trick: "which trick", look: "which way", note: "which note"};
 /** A guide line in pieces: [text, what it's for or ""]. Every letter of the line is in one piece. */
@@ -138,6 +138,7 @@ function linePieces(line) {
     else if (/^\d/.test(t)) words = NUMBER_WORDS[call] && (call !== "range" || two) ? `${t} ${NUMBER_WORDS[call]}${t === "1" ? "" : "s"}` : "";
     else if (t === "=") words = "keeps";
     else if (t === "==") words = "same?";
+    else if (t === "!=") words = "not the same?";
     else if (t === "+=") words = "add";
     else words = t in PIECE_WORDS && (t !== "range" || !two) && Object.hasOwn(PIECE_WORDS, t) ? PIECE_WORDS[t] : "";
     if (t.trim()) last = t;
