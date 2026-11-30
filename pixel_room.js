@@ -358,7 +358,7 @@ function paintCoins(data) {
     if (data.coins !== coinsSeen && roomPane === "shop") { S.hang.coins = data.coins; buildRoomButtons(); }
     const wish = S.hang.wish && S.hang.shop[S.hang.wish];
     if (wish && coinsSeen !== null && coinsSeen < wish.price && data.coins >= wish.price) {
-      banner(`⭐ YOU SAVED UP! ⭐<small>You have enough for the ${esc(wish.name)}! Buy it in 🛍️ Shop.</small>`, 6000, true);
+      banner(`⭐ YOU SAVED UP! ⭐<small>Buy the ${esc(wish.name)} in 🛍️ Shop</small>`, 6000, true);
       PalStage.SFX.play("fanfare");
     }
     coinsSeen = S.hang.coins = data.coins;
@@ -703,7 +703,7 @@ function homeLevelLine(home) {
 let homeTab = "";     // 🏠 one list, no tabs: a part of it to jump to once ("things", "rooms", "goals"...)
 function homeGrew(name) {
   if (!name) return;
-  banner(`🏡 YOUR HOME GREW! 🏡<small>It's a ${esc(name)} now! Look in 🏠 Home for your prize.</small>`, 6000, true);
+  banner(`🏡 YOUR HOME GREW! 🏡<small>It's a ${esc(name)} now!</small>`, 6000, true);
   PalStage.SFX.play("fanfare");
   Joy.party(180);
 }
@@ -840,7 +840,7 @@ async function startOpenHouse() {
   houseBusy = false;
   if (!out || !out.ok) { tipFor((out && out.error) || "Couldn't open your home. Try again.", 6000); return; }
   PalStage.SFX.play("fanfare");
-  banner("🎉 YOUR OPEN HOUSE IS ON! 🎉<small>Everyone in the Hang out is invited. Friends can come in for 2 minutes!</small>", 6000, true);
+  banner("🎉 YOUR OPEN HOUSE IS ON! 🎉<small>Friends can visit for 2 minutes</small>", 6000, true);
   tipFor("🎉 Your open house is on! Friends can come in for 2 minutes.", 6000);
   buildRoomButtons();
 }
@@ -1518,9 +1518,18 @@ function banner(html, ms, big = false, now = false) {
   el.innerHTML = html;
   el.className = big ? "big" : "";
   el.hidden = false;
+  el.dataset.held = now ? "1" : "";
+  if (!now) ms = Math.min(ms, big ? 4000 : 3000);     // short: kids got tired of waiting for them to go
+  bannerShownAt = performance.now();
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
+// 👆 A tap on the room puts a banner away (not the teacher's class photo or a birthday).
+let bannerShownAt = 0;
+$("roomHost").addEventListener("pointerdown", () => {
+  const el = $("hangBanner");
+  if (!el.hidden && !el.dataset.held && performance.now() - bannerShownAt > 500) el.hidden = true;
+}, true);
 function showClap(seat, by, ms) {
   clapFor = seat;
   $("clapGo").textContent = `👏 Clap for ${by}!`;

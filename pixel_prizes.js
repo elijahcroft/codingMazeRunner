@@ -134,7 +134,15 @@ const Prizes = (() => {
     else if (typeof showRewards === "function") showRewards({badges: [{icon: "🧢", name: "Put it on in the Hang out: 🧢 Me"}]});
   });
   addEventListener("keydown", e => { if (e.key === "Escape" && sheet.isConnected) sheet.remove(); });
-  setInterval(() => { if (waiting.length && !busy() && !$("app").hidden) open(waiting.shift()); }, 600);
+  setInterval(() => {
+    if (!waiting.length || busy() || $("app").hidden) return;
+    const w = waiting.shift();
+    if ($("hangView").hidden || typeof banner !== "function") { open(w); return; }
+    // 🔓 In the Hang out: a short banner, not a card over the room.
+    if (w.hello) post("/pixel/news", {id: me, prizes: true}).catch(() => {});
+    banner(`🔓 ${w.keys.map(k => esc(item(k).name)).join(", ")}!<small>${wearable(w.keys[0]) ? "Put it on in 🧢 Me" : "Find it in 🏆 Unlock"}</small>`, 3500, true);
+    PalStage.SFX.play("gift");
+  }, 600);
 
   /** 🎁 Once: what their coding had already won them before there were prizes. The best ones, then how many more. */
   function hello(keys) {

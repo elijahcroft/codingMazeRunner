@@ -79,7 +79,15 @@ const Joy = (() => {
     const app = document.getElementById("app");
     return !app || app.hidden;
   }
-  setInterval(() => { if (waitingLevel && lv && lv.spins > 0 && !busy()) openCard(waitingLevel > 0); }, 700);
+  const inHang = () => { const h = document.getElementById("hangView"); return !!h && !h.hidden; };
+  setInterval(() => {
+    if (!waitingLevel || !lv || lv.spins <= 0 || busy()) return;
+    if (!inHang()) { openCard(waitingLevel > 0); return; }
+    // 🎉 In the Hang out the wheel never covers the room: a short banner, and the ⭐ ring waits to be tapped.
+    if (waitingLevel > 0 && typeof banner === "function") banner(`⭐ Level ${lv.level}!<small>Tap ⭐ at the top to spin</small>`, 3000, true);
+    waitingLevel = 0;
+    pop(badge);
+  }, 700);
 
   // ---- 🎉 LEVEL UP! and the 🎡 wheel -----------------------------------------------------
   const card = el("div", "joy-sheet");

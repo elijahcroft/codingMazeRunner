@@ -525,8 +525,8 @@
   .plan-roof { align-self: end; height: 92%; margin: 0 -4%; background: linear-gradient(#f08aa2, #d85f7c); clip-path: polygon(0 100%, 50% 0, 100% 100%); pointer-events: none; }
   @keyframes plan-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.2deg); } 75% { transform: rotate(1.2deg); } }
   body.calm .plan-room.picked { animation: none; }
-  #roomHost:has(> #openHouseBar:not([hidden])) > #hangBanner:not(.big) { top: calc(6% + 40px); }     /* 🏠 below the open house bar, not on it */
-  #hangBanner.big { top: 24%; padding: 14px 34px; text-align: center; font-size: clamp(22px, min(3.4vw, 5vh), 52px); font-weight: 900; color: #d9477e; animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
+  #roomHost:has(> #openHouseBar:not([hidden])) > #hangBanner { top: calc(6% + 40px); }     /* 🏠 below the open house bar, not on it */
+  #hangBanner.big { top: 6%; padding: 8px 24px; text-align: center; font-size: clamp(18px, min(2.4vw, 3.6vh), 34px); font-weight: 900; color: #d9477e; animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
   #hangBanner small { display: block; font-size: max(.42em, 15px); color: #2c5352; font-weight: 800; }
   #hangBanner:not(.big) small { font-size: .75em; }     /* .42em is for the big banners; on a small one it was too tiny to read */
   /* 💒 The wedding card: who to marry, the one-tap invite, and "not now". */
