@@ -4,6 +4,30 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: 🗂️ Fact Cards, the 19th chapter (Nov 30)
+
+The two furthest students had reached mission 38 of 48, so the top of the class would run out
+of missions in a lesson or two. Fact Cards is a new last chapter about Python dictionaries,
+called **cards** on screen:
+
+| Mission | What they write | What it teaches |
+|---|---|---|
+| Pet card | `card = {"kind": "puppy", "name": "Rex"}` then `pet(card["kind"])` and `say("Hi, " + card["name"] + "!")` | A card keeps facts by name; `card["name"]` reads one |
+| Change the card | `card["mood"] = "silly"` between two `feel(card["mood"])` lines | Changing one fact keeps the rest |
+| Weather card | `moods = {"sun": "happy", ...}` and `feel(moods[sky])` in a loop | Looking a fact up with a variable |
+
+Each has 👀 Try it first, 🤔 Guess first, 🎨 Your turn and 🐞 Fix it, like the others. Typing the
+answer by hand (`say("Hi, Rex!")`) earns no stars. Finishing the chapter wins 🃏 **Card trick**
+magic (cards spin round your pal in the Hang out) and the title **Fact Finder**.
+
+Mistakes get their own plain message: a fact that isn't on the card lists what is (and spots
+`"Name"` for `"name"`), quotes round a loop variable (`moods["sky"]`), a missing colon or
+comma between facts, `=` where the `:` goes, curly brackets used to read a fact
+(`card{"kind"]`), and `card = "silly"` writing over the whole card.
+
+Cards also work anywhere else in Pixel Pals (Free stage, Your turn, the Hang out's toy code):
+`len(card)`, `if "food" in card:`, `for key in card:` and `card["score"] += 1`.
+
 ## New: the Hang out opens step by step, and fewer pop-ups (Nov 29)
 
 The class save showed most students stopped coding right after the Hang out opened at 3 missions. So:
@@ -301,7 +325,7 @@ it never pulls a student out of a mission halfway. The 🎉 Hang out tab is alwa
 
 ## The missions
 
-45 missions and 135 stars. The first star opens the next mission, and the other two are
+51 missions and 153 stars. The first star opens the next mission, and the other two are
 for going further.
 
 | Chapter | Missions | What it teaches |
@@ -324,6 +348,7 @@ for going further.
 | 🎵 Make Music | First notes, Twinkle, Make a beat | `note()`: one note, a tune kept in a list, and a beat made with a `def` |
 | 🔤 Word Play | Big name, How long?, First letter | Words: repeating with `*`, counting letters with `len()`, and `word[0]` / a loop over each letter |
 | 📦 Give It Back | Double it, How many jumps?, Pick a mood | `return`: a `def` that hands a value back, used inside `say()` and `range()` |
+| 🗂️ Fact Cards | Pet card, Change the card, Weather card | Dictionaries: `card["name"]` reads a fact, `card["mood"] = ...` changes one, `moods[sky]` looks one up |
 
 The last thirty-six come after My Move on purpose, so a student who has already made their
 move doesn't have it locked behind new missions. They start easy (one new command each)
@@ -383,7 +408,7 @@ says every letter, and ends with a cheer. The first letter L is said twice: once
 own, then again when the loop starts. The guide shows the `"` and `*` keys, and Help
 me says where to put `len()` and which line belongs inside the loop.
 
-**📦 Give It Back is the last chapter.** A `def` can hand a value back with `return`.
+**📦 Give It Back** comes before 🗂️ Fact Cards (see the top of this guide). A `def` can hand a value back with `return`.
 Double it puts `return n * 2` in `double(n)`, so `say(double(3))` says 6 and
 `say(double(5))` says 10. How many jumps? hands back `len(word)` and uses it inside
 `range(jumps_for("Pip"))`, so the pal jumps once for each letter. Pick a mood uses `if`
