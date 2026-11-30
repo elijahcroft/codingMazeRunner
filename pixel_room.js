@@ -1155,7 +1155,7 @@ function cardFacts(facts) {
 }
 function cardHtml() {
   const h = S.hang;
-  if (!h.card_open) return `<h4>🗂️ My card</h4><p class="me-note">🔒 Finish the 🗂️ Pet card mission, then code a card about you. Friends see it when they high-five you.</p>`;
+  if (!h.card_open) return h.card_near ? `<h4>🗂️ My card</h4><p class="me-note">🔒 Finish the 🗂️ Pet card mission, then code a card about you. Friends see it when they high-five you.</p>` : "";      // only once it's a few missions away
   return `<h4>🗂️ My card</h4><div class="card-box"><p class="me-note">Code a card called <code>me</code>. Friends see it when they high-five you.</p>
     <textarea id="cardCode" rows="3" spellcheck="false" autocapitalize="off" aria-label="Your card's code">${esc(h.card_code || "")}</textarea>
     <button class="wide" data-cardsave><span>💾</span>Save my card</button><p id="cardMsg" class="me-note" role="status"></p>

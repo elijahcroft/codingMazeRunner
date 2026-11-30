@@ -243,6 +243,9 @@ class MyCard(RoomBase):
     def test_the_page_gets_the_card_and_a_start(self):
         state = server.pixel_state(self.ana)["hang"]
         self.assertFalse(state["card_open"])
+        self.assertFalse(state["card_near"])          # a beginner doesn't see a lock for something 50 missions away
+        server.pixel_entry(self.ana)["solved"]["g3"] = [True, False, False]
+        self.assertTrue(server.pixel_state(self.ana)["hang"]["card_near"])
         self.assertIn("me = {", state["card_code"])
 
 
