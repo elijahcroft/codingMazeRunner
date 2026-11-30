@@ -139,6 +139,7 @@
   .stop { position: relative; min-width: 0; display: grid; grid-template-rows: auto auto auto; justify-items: center; text-align: center; border-radius: 10px; padding: 2px 0; background: linear-gradient(0deg, #ffe9a8 var(--done, 0%), #f3effb var(--done, 0%)); }
   .stop.full { box-shadow: 0 0 0 2px #f0a800 inset; }
   .stop .ic { font-size: clamp(14px, 1.3vw, 24px); line-height: 1.2; }
+  #trail.narrow .stop small { display: none; }
   .stop small { max-width: 100%; overflow: hidden; height: 2.1em; line-height: 1.05; font-size: clamp(8px, .56vw, 12px); color: #6d6196; display: grid; align-items: center; }
   .stop .heads { display: flex; justify-content: center; align-items: end; height: clamp(18px, 2vw, 40px); }
   .stop .heads canvas { height: 100%; aspect-ratio: 1; margin: 0 -.35vw; image-rendering: pixelated; }
@@ -1193,6 +1194,7 @@ function paintTrail() {
   if (box.was === key) return;
   box.was = key;
   box.innerHTML = "";
+  box.classList.toggle("narrow", box.clientWidth / Math.max(1, board.chapters.length) < 46);      // 23 chapters on a laptop: icons only
   board.chapters.forEach((ch, i) => {
     const at = kids.filter(k => k.at === i), done = kids.filter(k => k.at > i || k.all).length, el = document.createElement("div");
     el.className = "stop" + (kids.length && done === kids.length ? " full" : "");
