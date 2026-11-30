@@ -216,7 +216,6 @@
   .typing h2 small { margin-left: 12px; color: var(--haze); font-size: .5em; font-weight: 600; letter-spacing: 0; }
   .desks { min-height: 0; display: grid; gap: var(--gap); grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
   .desk { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 14px; border-radius: 20px; background: var(--dusk); box-shadow: inset 0 0 0 1px var(--edge); }
-  .desk:nth-child(3):last-child { grid-column: 1 / -1; }   /* three typing: the third fills the bottom row */
   .desk.busy { box-shadow: inset 0 0 0 3px var(--violet); }
   .desk.fresh { animation: flash 1.4s ease-out; }
   .desk-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -228,6 +227,10 @@
   .desk-top .doing { flex: none; color: var(--haze); font-weight: 700; font-size: clamp(14px, 1.1vw, 20px); }
   .desk.busy .doing { color: var(--violet); }
   .desk-body { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34%; gap: 10px; }
+  /* Two or three typing: tall desks side by side, the code above the map. */
+  .desks.tall .desk-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  /* One typing: the map gets more of the width, as it is wider than it is tall. */
+  .desks.one .desk-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
   .desk-body canvas { width: 100%; height: 100%; min-height: 0; border-radius: 12px; background: #0c0a19; }
   .desk pre { margin: 0; min-height: 0; overflow: hidden; padding: 10px 12px; border-radius: 12px; background: #0c0a19; font: var(--desk-code, 20px)/1.45 var(--mono); color: var(--bone); white-space: pre; }
   .desk pre span { display: block; }
@@ -538,8 +541,10 @@ function showTyping(list) {
   lastDesks = sig;
   $("typingNote").textContent = list.length > 1 ? `${list.length} rovers being programmed` : "";
   const desks = $("desks");
-  desks.style.setProperty("--cols", list.length > 1 ? 2 : 1);
-  desks.style.setProperty("--desk-code", list.length > 2 ? "17px" : list.length > 1 ? "20px" : "26px");
+  desks.classList.toggle("one", list.length === 1);
+  desks.classList.toggle("tall", list.length === 2 || list.length === 3);
+  desks.style.setProperty("--cols", list.length === 3 ? 3 : list.length > 1 ? 2 : 1);
+  desks.style.setProperty("--desk-code", list.length > 3 ? "clamp(14px, .9vw, 17px)" : list.length > 1 ? "clamp(15px, 1.05vw, 20px)" : "clamp(20px, 1.4vw, 26px)");
   desks.innerHTML = list.map(s => {
     const code = s.now.code.replace(/\s+$/, ""), changed = deskCode[s.id] != null && deskCode[s.id] !== code;
     const lines = code.split("\n").map((l, i, all) => `<span>${paint(l) || (i < all.length - 1 ? " " : "")}${i === all.length - 1 ? '<b class="caret"></b>' : ""}</span>`);
