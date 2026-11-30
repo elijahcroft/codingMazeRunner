@@ -557,7 +557,7 @@ def glued_words(code):
     return None
 
 
-def card_syntax(line, code_only):
+def card_syntax(line, code_only, code=""):
     """🗂️ A card line that can't be read: card = {"kind": "puppy", "name": "Rex"}  or  card["kind"] ."""
     if line.count('"') % 2 or line.count("'") % 2:
         return None                  # a missing quote: the quote message says it better
@@ -566,16 +566,21 @@ def card_syntax(line, code_only):
         name = re.search(r"([A-Za-z_]\w*)[\[{]", line)
         fact = re.search(r'[A-Za-z_]\w*[\[{]\s*("[^"]*"|\w+)', line)
         card, key = name[1] if name else "card", fact[1] if fact else '"name"'
-        return (f"To read a fact, use square brackets on both sides, like  {card}[{key}]  . "
-                "Curly brackets are for making the card")
+        if re.search(r"=\s*\{[^}]*:", code):           # this program has a card in it
+            return (f"To read a fact, use square brackets on both sides, like  {card}[{key}]  . "
+                    "Curly brackets are for making the card")
+        return f"Use square brackets on both sides, like  {card}[{key}]"
     if not re.match(r"[A-Za-z_]\w*\s*=[^=]", code_only) or ("{" not in code_only and "}" not in code_only):
         return None
     opens, shuts = code_only.count("{"), code_only.count("}")
-    starts, ends = code_only.split("=", 1)[1].strip()[:1], code_only.rstrip()[-1:]
+    rhs = code_only.split("=", 1)[1]
+    starts, ends = rhs.strip()[:1], code_only.rstrip()[-1:]
+    if ":" not in rhs and "=" not in rhs:              # no  "name": value  (or  "name" = value ): they meant a list
+        if "{" in rhs or "}" in rhs:
+            return "A list starts with  [  and ends with  ]  . Make both ends square: the [ and ] keys are next to P"
+        return None
     if (starts, ends) in (("[", "}"), ("{", "]")):
-        if ":" in code_only.split("=", 1)[1]:          # facts with colons: they meant a card
-            return "A card starts with  {  and ends with  }  . Make both ends curly: hold Shift and press the [ or ] key"
-        return "A list starts with  [  and ends with  ]  . Make both ends square: the [ and ] keys are next to P"
+        return "A card starts with  {  and ends with  }  . Make both ends curly: hold Shift and press the [ or ] key"
     if opens > shuts:
         return "This card opens with  {  but never closes it. Add a  }  after the last fact: hold Shift and press the ] key"
     if shuts > opens:
@@ -651,7 +656,7 @@ def plain_syntax(code, e):
         return f"To make a new command in Python, write  def {made[1]}({made[2]}):  and push its lines in under it"
     if line in ("{", "}"):
         return "Python doesn't use  { }  . Delete it: the lines pushed in under the  :  line are the inside"
-    card = card_syntax(line, code_only)
+    card = card_syntax(line, code_only, code)
     if card:
         return card
     declared = re.fullmatch(r"(let|var|const)\s+(\w+\s*=.*)", line)
