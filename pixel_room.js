@@ -410,12 +410,13 @@ function buildShopPane(box) {
     const word = capped(key, item) ? `🔒 ${have} of ${S.hang.copy_max}: ⭐ level up for more` : locked ? `🔒 ${S.hang.rooms[item.needs].name} first` : buyArmed === key ? "Click again to buy!"
       : wish === key && short > 0 ? `⭐ ${short} more` : `🪙 ${item.price}${have ? ` · you have ${have} of ${S.hang.copy_max}` : ""}`;
     const fancy = item.kind === "wear" && item.price >= S.hang.fancy ? "✨ " : "", star = (wish === key ? "⭐ " : "") + (item.set ? S.hang.sets[item.set].icon + " " : "");
-    return `<button data-buy="${key}" ${capped(key, item) ? "disabled" : ""} class="${dear ? "dear" : ""}${locked ? " locked" : ""}${item.kind === "room" ? " room-tile" : ""}" aria-pressed="${buyArmed === key || wish === key}">` +
-      `${picture(key, item)}${star}${fancy}${item.icon && item.kind === "room" ? item.icon + " " : ""}${esc(item.name)}<small>${word}</small></button>`;
+    return `<button data-buy="${key}" ${capped(key, item) ? "disabled" : ""} class="${dear ? "dear" : ""}${locked ? " locked" : ""}${item.kind === "room" ? " room-tile" : ""}${item.legend ? " legend" : ""}" aria-pressed="${buyArmed === key || wish === key}">` +
+      `${picture(key, item)}${star}${item.legend ? "👑 " : fancy}${item.icon && item.kind === "room" ? item.icon + " " : ""}${esc(item.name)}<small>${word}</small></button>`;
   };
   const open = Object.entries(shop).filter(([key, item]) => partOf(item) && !mine(key, item)).sort(([, a], [, b]) => a.price - b.price);
   const dreams = open.filter(([, item]) => item.dream);      // 🌟 big things to save up for, on their own shelf
-  const now = open.filter(([, item]) => !item.dream && coins >= item.price), later = open.filter(([, item]) => !item.dream && coins < item.price);
+  const legends = open.filter(([, item]) => item.legend);    // 👑 the dearest of every kind, on a shelf of their own
+  const now = open.filter(([, item]) => !item.dream && !item.legend && coins >= item.price), later = open.filter(([, item]) => !item.dream && !item.legend && coins < item.price);
   // 🎁 The Mystery box: something to wear from the gift boxes, but which? Only while there's one left to find.
   const mystery = S.hang.mystery_left > 0 ? `<button class="wide mystery-box${coins < S.hang.mystery_price ? " dear" : ""}" data-mystery="1" aria-pressed="${buyArmed === "mystery"}">` +
     `<span>🎁</span>${buyArmed === "mystery" ? "Click again to open it!" : `Mystery box · 🪙 ${S.hang.mystery_price}`}<small>Something new to wear... but what? ${S.hang.mystery_left} to find</small></button>` : "";
@@ -427,7 +428,9 @@ function buildShopPane(box) {
       return list ? `<h4 data-shopsec="${part}">${icon} ${word}</h4>` + list : "";
     }).join("") +
     (later.length ? `<h4 data-shopsec="later">💰 Save up: click one to ⭐ wish for it</h4>` + later.map(tile).join("") : "") +
-    (dreams.length ? `<h4>🌟 Dream buys: big things to save up for!</h4>` + dreams.map(tile).join("") : "");
+    (dreams.length ? `<h4>🌟 Dream buys: big things to save up for!</h4>` + dreams.map(tile).join("") : "") +
+    (legends.length ? `<h4 class="legend-head" data-shopsec="legend">👑 LEGENDARY: the rarest things in Pixel Pals</h4>` +
+      `<p class="me-note">The best of everything. Walls and floors that move! Click one to ⭐ save up for it.</p>` + legends.map(tile).join("") : "");
   paintPanePictures(box);
   paintPetPictures(box);
   if (shopTab) {     // "Build a room" and friends land on their part of the list
@@ -471,7 +474,7 @@ async function buy(key) {
     tipFor(`🔒 The ${item.name} is underground! Build a ${need.icon} ${need.name} first.`, 5000);
     return;
   }
-  if (S.hang.coins < item.price) { wishFor(S.hang.wish === key ? null : key); return; }
+  if (S.hang.coins < item.price) { if (item.legend) tryItOn(key); wishFor(S.hang.wish === key ? null : key); return; }     // 👑 a peek at what you're saving for
   if (buyArmed !== key) { buyArmed = key; tryItOn(key); buildRoomButtons(); return; }
   buyArmed = null;
   const out = await tap("buy", {key});
@@ -479,8 +482,9 @@ async function buy(key) {
   Object.assign(S.hang, {coins: out.coins, gifts: out.gifts, stuff: out.stuff});
   S.hang.shop_nudge = false;     // they have bought something now: the nudge stops for good
   coinsSeen = out.coins;
-  PalStage.SFX.play("gift");
-  Joy.burst(40);                 // 🛍️ it's yours!
+  PalStage.SFX.play(item.legend ? "fanfare" : "gift");
+  Joy.burst(item.legend ? 140 : 40);     // 🛍️ it's yours!
+  if (item.legend) banner(`👑 LEGENDARY! 👑<small>The ${esc(item.name)} is yours! Everyone in the class will hear about it.</small>`, 6000, true);
   if (S.hang.wish === key) S.hang.wish = null;
   const here = myHome() && item.kind === "furniture";
   if (item.kind === "room" && myHome()) planAfterBuy = key;     // the 🏗️ house plan opens to put it where you like

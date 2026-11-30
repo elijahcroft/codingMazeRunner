@@ -708,6 +708,15 @@
   .collar-red { background: #e8294f; } .collar-blue { background: #2f6fe4; } .collar-pink { background: #ff5fa2; }
   .collar-bell { background: radial-gradient(circle at 50% 70%, #ffd93b 3px, transparent 4px), #e8294f; } .collar-gold { background: #ffd93b; }
   .collar-rainbow { background: linear-gradient(90deg, #ff5fa2, #ffd93b, #35d0bd, #7ab8ff, #c5a3ff); }
+  .collar-diamond { background: linear-gradient(90deg, #8ff0ff, #ffffff, #4fd0ea, #ffffff, #8ff0ff); }
+  .collar-galaxy { background: radial-gradient(circle at 30% 50%, #ffd93b 1px, transparent 2px), radial-gradient(circle at 70% 40%, #ffffff 1px, transparent 2px), linear-gradient(90deg, #251a5a, #7a3fe4, #ff8fd6); }
+  /* 👑 Legendary: the dearest of each kind. Still bright when you can't buy it yet, so it's something to want. */
+  .room-buttons h4.legend-head { color: #8a5a00; background: linear-gradient(90deg, #fff3c4, #ffe08a, #fff3c4); border-radius: 8px; padding: 4px 8px; }
+  .room-buttons button.legend { background: linear-gradient(135deg, #fff8dc, #ffe08a 45%, #fff3c4 55%, #ffd36a); border: 2px solid #d99a00; box-shadow: 0 0 0 2px #fff3c4, 0 0 10px #ffc83d99; }
+  .room-buttons button.legend.dear { opacity: .92; }
+  .room-buttons button.legend { background-size: 300% 300%; animation: legend-shine 4s ease-in-out infinite; }
+  body.calm .room-buttons button.legend { animation: none; }
+  @keyframes legend-shine { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
   .pet-book { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
   .room-buttons .pet-slot { min-height: 0; gap: 0; box-shadow: none; padding: 3px 1px; font-size: 10px; border-radius: 10px; background: #f3f0f7; color: #6d6680; }
   .room-buttons .pet-slot.got { background: #e4f6dd; color: #2c5352; }

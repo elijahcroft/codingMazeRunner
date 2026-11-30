@@ -3,7 +3,7 @@ prizes and 🧩 furniture sets. pixel.py adds these to GIFTS, FURNITURE, HOME_WA
 and pixel_items.js draws them.
 
 Each thing is got in one way:
-  "price"      bought in the Shop
+  "price"      bought in the Shop ("legend": on the shop's 👑 Legendary shelf: the dearest of each kind)
   "level"      won by getting to that ⭐ pal level (the Level road)
   "goal"       won by reaching a count, as [what is counted, how many] (server.pixel_progress)
   "set_prize"  won by having every piece of that furniture set
@@ -28,6 +28,9 @@ RIDES = {
     "boltboard": {"name": "Hover plate", "goal": ["bolt", 12]},
     "batride": {"name": "Giant bat", "goal": ["crystals", 3]},
     "robotride": {"name": "Robot walker", "goal": ["mastered", 3]}, "gemdragon": {"name": "Crystal dragon", "goal": ["mastered", 12]},
+    # 👑 Legendary
+    "pegasus": {"name": "Pegasus", "price": 700, "legend": True}, "rainbowphoenix": {"name": "Rainbow phoenix", "price": 1000, "legend": True},
+    "golddragon": {"name": "Golden dragon", "price": 1500, "legend": True},
 }
 # 🪽 Worn on the back.
 BACKS = {
@@ -43,6 +46,9 @@ BACKS = {
     "ladywings": {"name": "Ladybug wings", "goal": ["fixed", 8]}, "paintwings": {"name": "Paint splash wings", "goal": ["remixed", 8]},
     "galaxycape": {"name": "Galaxy cape", "goal": ["memory", 10]}, "robowings": {"name": "Robot wings", "goal": ["lines", 150]},
     "pawcape": {"name": "Paw cape", "goal": ["pets", 5]}, "treasurepack": {"name": "Treasure pack", "goal": ["chests", 10]},
+    # 👑 Legendary
+    "phoenixwings": {"name": "Phoenix wings", "price": 500, "legend": True}, "galaxywings": {"name": "Galaxy wings", "price": 800, "legend": True},
+    "goldwings": {"name": "Golden wings", "price": 1200, "legend": True},
 }
 # More hats, faces and sparkles.
 WEARS = {
@@ -69,6 +75,12 @@ WEARS = {
     "crystalcrown": {"name": "Crystal crown", "slot": "hat", "goal": ["crystals", 1]}, "antennahat": {"name": "Robot antenna", "slot": "hat", "goal": ["bolt", 3]}, "handhat": {"name": "High-five hat", "slot": "hat", "goal": ["shakes", 2]},
     "shakespark": {"name": "Friendship sparkles", "slot": "sparkle", "goal": ["shakes", 5]},
     "masterspark": {"name": "Code master sparkles", "slot": "sparkle", "goal": ["mastered", 9]},
+    # 👑 Legendary
+    "galaxyspecs": {"name": "Galaxy glasses", "slot": "face", "price": 300, "legend": True},
+    "phoenixspark": {"name": "Phoenix sparkles", "slot": "sparkle", "price": 400, "legend": True},
+    "icecrown": {"name": "Ice queen crown", "slot": "hat", "price": 500, "legend": True},
+    "novaspark": {"name": "Supernova sparkles", "slot": "sparkle", "price": 750, "legend": True},
+    "cosmiccrown": {"name": "Cosmic crown", "slot": "hat", "price": 1000, "legend": True},
 }
 GIFTS = dict({key: dict(item, slot="ride") for key, item in RIDES.items()},
              **{key: dict(item, slot="back") for key, item in BACKS.items()}, **WEARS)
@@ -129,14 +141,27 @@ FURNITURE = dict({key: dict(piece, set=name) for name, row in SETS.items() for k
                  rainbowfall={"name": "Rainbow waterfall", "price": 400, "dream": True, "toy": "splash"},
                  ferriswheel={"name": "Ferris wheel", "price": 550, "dream": True, "toy": "wheee"},
                  icecastle={"name": "Ice castle", "price": 650, "dream": True, "toy": "snow"},
-                 blackhole={"name": "Black hole", "price": 800, "dream": True, "toy": "stars"})
+                 blackhole={"name": "Black hole", "price": 800, "dream": True, "toy": "stars"},
+                 # 👑 Legendary: they move too
+                 rocketpad={"name": "Rocket launch pad", "price": 1000, "legend": True, "toy": "rocket"},
+                 dragonhoard={"name": "Dragon on its gold", "price": 1500, "legend": True, "toy": "sparks"},
+                 wishstar={"name": "Wishing star", "price": 2000, "legend": True, "toy": "magic"})
 WALLS = {"w_pixel": {"name": "Pixel blocks", "price": 45}, "w_sunset": {"name": "Sunset walls", "price": 50},
          "w_city": {"name": "City at night", "price": 60}, "w_haunted": {"name": "Haunted walls", "price": 60},
          "w_neon": {"name": "Neon walls", "price": 70}, "w_aurora": {"name": "Northern lights", "price": 90},
-         "w_code": {"name": "Code walls", "price": 0, "level": 16}}
+         "w_code": {"name": "Code walls", "price": 0, "level": 16},
+         # 👑 Legendary: walls that move
+         "w_fireflies": {"name": "Firefly forest", "price": 150, "legend": True}, "w_deepsea": {"name": "Deep sea", "price": 250, "legend": True},
+         "w_fireworks": {"name": "Fireworks show", "price": 400, "legend": True}, "w_rainbowlive": {"name": "Rainbow waves", "price": 600, "legend": True},
+         "w_galaxylive": {"name": "Living galaxy", "price": 1000, "legend": True}}
 FLOORS = {"f_flower": {"name": "Flower floor", "price": 40}, "f_chess": {"name": "Chess floor", "price": 45},
           "f_water": {"name": "Water floor", "price": 60}, "f_neon": {"name": "Neon floor", "price": 65},
-          "f_lava": {"name": "Lava floor", "price": 75}, "f_galaxy": {"name": "Galaxy floor", "price": 0, "level": 24}}
+          "f_lava": {"name": "Lava floor", "price": 75}, "f_galaxy": {"name": "Galaxy floor", "price": 0, "level": 24},
+          # 👑 Legendary: floors that move
+          "f_koi": {"name": "Koi pond floor", "price": 150, "legend": True}, "f_disco": {"name": "Disco floor", "price": 300, "legend": True},
+          "f_cloudlive": {"name": "Floating clouds", "price": 500, "legend": True}, "f_starlive": {"name": "Shooting stars floor", "price": 800, "legend": True}}
+# Every wall and floor that moves (pixel_items.js LIVE), with the 👑 rooms' own walls.
+LIVE_LOOKS = tuple(k for k, item in {**WALLS, **FLOORS}.items() if item.get("legend")) + ("w_throne", "w_lair")
 
 # ⭐ The Level road, in order: [level, key].
 LEVEL_ROAD = sorted([item["level"], key] for key, item in {**GIFTS, **FURNITURE, **WALLS, **FLOORS}.items() if "level" in item)

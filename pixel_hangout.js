@@ -2304,12 +2304,12 @@ const PalHang = (() => {
   Object.assign(FURNITURE_ART, PalItems.FURNITURE(BRUSHES));
   Object.assign(WALLS, PalItems.WALLS);
   Object.assign(FLOORS, PalItems.FLOORS);
-  function homeWall(g, wall) {
+  function homeWall(g, wall, p = 0) {
     const [colour, stripe] = WALLS[wall] || WALLS.w_cream;
     g.fillStyle = colour; g.fillRect(0, 0, W, FLOOR_TOP);
     if (NEW_WALLS[wall]) {
       g.save(); g.beginPath(); g.rect(0, 0, W, FLOOR_TOP); g.clip();
-      NEW_WALLS[wall](g, W, FLOOR_TOP, starX, starY);
+      NEW_WALLS[wall](g, W, FLOOR_TOP, starX, starY, p);
       g.restore();
       return;
     }
@@ -2390,10 +2390,10 @@ const PalHang = (() => {
       if (wall === "w_candy") for (let i = 0; i < 18; i++) oval(g, starX(i), starY(i, 100), 1.4, 1.4, ["#8fd0c8", "#ffd27a", "#b9a4e8"][i % 3]);
     }
   }
-  function homeFloor(g, floor) {
+  function homeFloor(g, floor, p = 0) {
     const plank = colour => { for (let r = 0; r < 5; r++) { line(g, [[0, ROOM_FLOOR + r * 14], [W, ROOM_FLOOR + r * 14]], colour, .8); for (let c = 0; c < 6; c++) line(g, [[c * 60 + r % 2 * 30, ROOM_FLOOR + r * 14], [c * 60 + r % 2 * 30, ROOM_FLOOR + r * 14 + 14]], colour, .8); } };
     g.fillStyle = FLOORS[floor] || FLOORS.f_wood; g.fillRect(0, ROOM_FLOOR, W, H - ROOM_FLOOR);
-    if (NEW_FLOORS[floor]) NEW_FLOORS[floor](g, W, ROOM_FLOOR, H, starX, starY);
+    if (NEW_FLOORS[floor]) NEW_FLOORS[floor](g, W, ROOM_FLOOR, H, starX, starY, p);
     else if (floor === "f_check") { for (let r = 0; r < 5; r++) for (let c = 0; c < 20; c++) if ((r + c) % 2) box(g, c * 16, ROOM_FLOOR + r * 14, 16, 14, 0, "#ffc9dc"); }
     else if (floor === "f_grass") { patches(g, "#b6df9f", ROOM_FLOOR + 6); flowers(g, ROOM_FLOOR + 10, ["#ff9fb5", "#fff0a8", "#c7b4f0"], 10); }
     else if (floor === "f_cloud") { for (let i = 0; i < 12; i++) cloud(g, (i * 67 + 21) % W, ROOM_FLOOR + 10 + (i * 23) % 56, .8, "#ffffff"); }
@@ -2614,6 +2614,17 @@ const PalHang = (() => {
       [[256, 30], [270, 28], [284, 30]].forEach(([x, y]) => shape(g, [[x - 5, y], [x, y - 8], [x + 5, y]], "#ff8fa8"));
       [[150, 102], [176, 96], [202, 104]].forEach(([x, y]) => { oval(g, x, y, 5, 3, "#5fa25a"); [-4, 0, 4].forEach(dx => oval(g, x + dx, y - 4, 1.4, 2, "#5fa25a")); });
     },
+    // 👑 Legendary rooms
+    r_throne(g) {
+      const x = 160, y = FLOOR_TOP;
+      box(g, x - 40, y - 4, 80, 4, 0, "#c2258c");
+      box(g, x - 22, y - 70, 44, 62, 6, "#ffd93b"); box(g, x - 17, y - 64, 34, 44, 4, "#c2258c"); box(g, x - 13, y - 60, 26, 36, 3, "#e0409a");
+      [-22, 22].forEach(dx => { box(g, x + dx - 5, y - 40, 10, 32, 2, "#f2b630"); oval(g, x + dx, y - 42, 5, 4, "#ffe98a"); });
+      box(g, x - 20, y - 22, 40, 10, 3, "#e8294f"); box(g, x - 20, y - 12, 40, 12, 2, "#f2b630");
+      shape(g, [[x - 14, y - 70], [x - 14, y - 82], [x - 7, y - 75], [x, y - 86], [x + 7, y - 75], [x + 14, y - 82], [x + 14, y - 70]], "#ffd93b");
+      [[-9, "#e8294f"], [0, "#4fd0ea"], [9, "#62c97a"]].forEach(([dx, c]) => oval(g, x + dx, y - 74, 2.2, 2.2, c));
+      twinkle(g, x + 16, y - 84, 2.6, "#ffffff");
+    },
     // ⛏️ Underground (pixel.py HOME_ROOMS "deep"). No windows down here.
     r_basement(g) {
       line(g, [[0, 8], [W, 8]], "#6d6878", 4); line(g, [[0, 15], [W, 15]], "#8a6a4a", 3);
@@ -2633,6 +2644,15 @@ const PalHang = (() => {
         shape(g, [[x - 6, y], [x - 6, y - h + 6], [x, y - h], [x + 6, y - h + 6], [x + 6, y]], c); line(g, [[x - 2, y - 3], [x - 2, y - h + 6]], "#ffffffaa", 1); });
       [[110, 96], [124, 100], [210, 98]].forEach(([x, y]) => { line(g, [[x, y + 10], [x, y]], "#d6ecf4", 2); oval(g, x, y, 6, 4, "#62d0b0"); oval(g, x - 2, y - 1, 1.4, 1.4, "#ffffff"); glow(g, x, y, 8, "#62d0b044"); });
       oval(g, 190, 54, 10, 6, "#151b45"); [[186, 52], [194, 52]].forEach(([x, y]) => oval(g, x, y, 1.6, 1.6, "#ffe39a"));     // someone peeking out
+    },
+    r_lair(g) {
+      [[60, 26], [250, 32]].forEach(([x, r]) => {
+        shape(g, [[x - r, FLOOR_TOP], [x - r * .5, FLOOR_TOP - r * .7], [x + r * .4, FLOOR_TOP - r * .8], [x + r, FLOOR_TOP]], "#f2b630");
+        for (let i = 0; i < 9; i++) oval(g, x - r * .7 + (i * 17) % (r * 1.4), FLOOR_TOP - 3 - (i * 7) % (r * .5), 3, 1.6, i % 2 ? "#ffd93b" : "#ffe98a");
+        twinkle(g, x, FLOOR_TOP - r * .6, 2.4, "#ffffff");
+      });
+      oval(g, 160, 34, 22, 12, "#14080a");     // someone big is watching from the dark
+      [150, 170].forEach(x => { glow(g, x, 32, 7, "#ffd93b88"); oval(g, x, 32, 3, 2, "#ffd93b"); box(g, x - .6, 30, 1.2, 4, 0, "#1b1530"); });
     },
     r_lab(g) {
       box(g, 110, 14, 100, 56, 3, "#3d4a5c"); box(g, 116, 20, 88, 44, 2, "#151b45");
@@ -2770,14 +2790,14 @@ const PalHang = (() => {
   }
   const ladderRoom = room => room && (room.kind === "r_tree" || room.kind === "r_treetop");
   /** Room `slot` of a home, with its doorways, its stairs and everything put in it. */
-  function homeRoom(g, home, slot) {
+  function homeRoom(g, home, slot, p = 0) {
     const rooms = homeRooms(home), n = Math.max(0, roomAtSlot(home, slot)), room = rooms[n];
     const [column, floor] = room.at || [0, 0];
     const left = column > 0 ? roomAtSpot(home, column - 1, floor) : -1, right = column + 1 < HOUSE_W ? roomAtSpot(home, column + 1, floor) : -1;
     const above = roomAtSpot(home, column, floor + 1), below = roomAtSpot(home, column, floor - 1);
-    homeFloor(g, room.floor);
+    homeFloor(g, room.floor, p);
     g.save(); g.scale(1, WALL_K);
-    homeWall(g, room.wall);
+    homeWall(g, room.wall, p);
     (ROOM_ART[room.kind] || ROOM_ART.living)(g, room);
     if (left >= 0) (rooms[left].locked ? secretDoor : doorway)(g, 0, 1);
     if (right >= 0) (rooms[right].locked ? secretDoor : doorway)(g, W, -1);
@@ -3599,11 +3619,17 @@ const PalHang = (() => {
   /** Room `slot` of a home, as it looks now. It's painted again only when something in it,
       or a room around it, changes. */
   const homeArt = {};
-  function homeRoomPicture(home, slot) {
+  // 👑 A room whose wall or floor moves (PalItems.LIVE) is a loop of LIVE_FRAMES pictures, each painted the first time it's needed.
+  const LIVE = new Set(PalItems.LIVE);
+  function homeRoomPicture(home, slot, frame = 0) {
     home = home || {};
     const key = JSON.stringify([home.rooms, roomItems(home, slot)]);
-    if (!homeArt[slot] || homeArt[slot].key !== key) homeArt[slot] = {key, art: crisp(W, H, ink => homeRoom(ink, home, slot))};
-    return homeArt[slot].art;
+    if (!homeArt[slot] || homeArt[slot].key !== key) {
+      const room = homeRooms(home)[Math.max(0, roomAtSlot(home, slot))];
+      homeArt[slot] = {key, live: LIVE.has(room.wall) || LIVE.has(room.floor), frames: []};
+    }
+    const art = homeArt[slot], n = art.live ? frame % PalItems.LIVE_FRAMES : 0;
+    return art.frames[n] || (art.frames[n] = crisp(W, H, ink => homeRoom(ink, home, slot, n / PalItems.LIVE_FRAMES)));
   }
   // ---- Keeping one canvas painted --------------------------------------------------------
   /** Paints `canvas` until the function it returns is called. `read()` gives the
@@ -3641,10 +3667,10 @@ const PalHang = (() => {
       muralArt.cv = cv; muralArt.grid = grid; muralArt.colours = colours;
       return muralArt;
     }
-    function artFor(scene, home, n) {
+    function artFor(scene, home, n, frame) {
       if (scene === "home") {     // each room is painted again only when something in it changes
         home = home || {};
-        return homeRoomPicture(home, n);
+        return homeRoomPicture(home, n, frame);
       }
       return null;
     }
@@ -3699,7 +3725,8 @@ const PalHang = (() => {
       };
       if (inside) {
         // 1. A home: each room is one picture, behind everything.
-        for (const i of showing) lo.drawImage(artFor(places[i], state.home, i), i * W - cam, 0);
+        const liveFrame = calm ? 0 : Math.floor(now / PalItems.LIVE_MS);     // 👑 a wall or floor that moves
+        for (const i of showing) lo.drawImage(artFor(places[i], state.home, i, liveFrame), i * W - cam, 0);
         for (const i of showing) if (places[i]) movingPieces(lo, state.home || {}, i, i * W - cam, now, calm);
       } else {
         // 1. Far away, the sky and hills slide past slowly; then the ground, at the pals' own
