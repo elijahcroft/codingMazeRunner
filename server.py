@@ -6069,6 +6069,58 @@ def room_title(p, spot, key):
     return {"ok": True, "title": entry["title"]}
 
 
+# 🗂️ My card: after the Pet card mission, a student codes a card about themselves, like
+#   me = {"food": "pizza", "pet": "cat"}
+# and a friend who high-fives them sees it. Short, filtered facts, like a typed name.
+CARD_FACTS = 5
+CARD_START = 'me = {"food": "pizza", "colour": "blue"}'
+
+
+def card_open(entry):
+    return bool(entry["solved"].get("f1", [False])[0])
+
+
+def card_from_code(code):
+    """The facts on the card  me  in some code: ([[name, value], ...], None) or (None, what's wrong)."""
+    if not isinstance(code, str) or len(code) > 600:
+        return None, "That's too much code for a card."
+    out = pixel.perform(code)
+    if out["error"]:
+        return None, out["error"]
+    me = out["report"].values.get("me")
+    if not isinstance(me, dict):
+        return None, 'Make a card called  me  , like  me = {"food": "pizza"}'
+    if not me:
+        return None, 'Put a fact on your card, like  me = {"food": "pizza"}'
+    if len(me) > CARD_FACTS:
+        return None, f"A card shows {CARD_FACTS} facts at most. Take some off."
+    facts = []
+    for key, value in me.items():
+        name, said = pixel.made_name(str(key)), pixel.made_name(pixel.show_value(value))
+        if not name or not said:
+            return None, f'Use letters and numbers on your card, like  "food": "pizza"'
+        if not pixel.made_name_ok(name) or not pixel.made_name_ok(said):
+            return None, f'Pick other words for "{name}". Your card is for the whole class to see.'
+        facts.append([name, said])
+    return facts, None
+
+
+def room_card(p, spot, code):
+    """🗂️ Save a student's card from their code. Works outside the Hang out too."""
+    entry = pixel_entry(p)
+    if not card_open(entry):
+        return {"error": "Finish the 🗂️ Pet card mission first."}
+    facts, wrong = card_from_code(code)
+    if wrong:
+        return {"error": wrong}
+    entry["card"], entry["card_code"] = facts, code.strip()
+    pixel_save_soon()
+    if spot:
+        spot["card"] = facts
+        room_event("card", seat=spot["seat"], card=facts)
+    return {"ok": True, "card": facts}
+
+
 def park_now():
     """The class's Fun Park: {"bricks", "by": {ride: [who helped, in order]}}. Made the first time it's
     asked for; the place went in before the Snow Village, so drawings left there move along with it."""
@@ -7734,6 +7786,7 @@ def pixel_state(p):
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
                      "wear": entry["wear"], "friends": entry["friends"], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
+                     "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry),
                      "found": entry["found"], "gems": len(pixel.HANG_FINDS), "place_max": pixel.PLACED_EACH, "chests": chests_view(entry),
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
                      "names": pixel.MOVE_NAMES, "coins": entry["coins"], "shop": pixel.SHOP, "stuff": entry["stuff"],
@@ -8301,7 +8354,8 @@ def hang_name(p):
 def room_row(spot):
     return ({k: spot[k] for k in ("seat", "name", "x", "y", "mood", "rest", "pal", "buddies", "wear", "prop")}
             | {"hid": bool(spot.get("hid")), "wear_art": spot.get("wear_art", {}), "crown": bool(spot.get("crown")),
-               "hold": spot.get("hold"), "pet": spot.get("pet"), "lv": spot.get("lv", 1), "sleepy": bool(spot.get("sleepy")), "bolt": spot.get("bolt"), "title": "" if spot.get("hid") else spot.get("title", "")})
+               "hold": spot.get("hold"), "pet": spot.get("pet"), "lv": spot.get("lv", 1), "sleepy": bool(spot.get("sleepy")), "bolt": spot.get("bolt"), "title": "" if spot.get("hid") else spot.get("title", ""),
+               "card": spot.get("card")})
 
 
 def wear_art(entry):
@@ -12265,6 +12319,8 @@ def room_do(p, data):
     if p["id"] not in room["here"] or not room["open"]:      # these work from Code too, even in lesson time or with the Hang out closed
         if data.get("what") == "title":       # 🏷️ put on from the treasure card
             return room_title(p, None, data.get("key"))
+        if data.get("what") == "card":        # 🗂️ saved from the Fact Cards win card
+            return room_card(p, None, data.get("code"))
         if data.get("what") == "pet" and data.get("do") == "feed":     # 🍓
             return pet_feed(p, None, data.get("pet"))
     if not room["open"]:
@@ -12291,7 +12347,8 @@ def room_do(p, data):
                 "mood": None, "rest": None, "seen": time.time(), "pal": room_compact(pixel_pal(entry)), "buddies": room_buddies(entry), "wear": dict(entry["wear"]),
                 "wear_art": wear_art(entry), "hold": hold_art(entry), "loc": 0, "prop": False, "hid": bool(entry.get("hide_name")),
                 "crown": bool(entry.get("birthday_crown_day") == pixel_day_name()), "pet": pet_row(entry),
-                "lv": pixel.pal_level(entry["earned"])[0], "power_at": time.time(), "bolt": bolt_row(entry), "title": title_of(entry)}
+                "lv": pixel.pal_level(entry["earned"])[0], "power_at": time.time(), "bolt": bolt_row(entry), "title": title_of(entry),
+                "card": entry.get("card")}
             power_touch(p)
             room_event("join", loc=0, member=room_row(spot))
         return {"ok": True, "you": spot["seat"]}
@@ -12443,6 +12500,8 @@ def room_do(p, data):
         return room_magic(p, spot, data.get("key"))
     elif what == "title":
         return room_title(p, spot, data.get("key"))
+    elif what == "card":
+        return room_card(p, spot, data.get("code"))
     elif what == "ride":
         return room_ride(p, spot, data.get("key"))
     elif what == "chest":

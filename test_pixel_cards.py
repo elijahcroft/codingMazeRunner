@@ -6,6 +6,7 @@ import pixel
 import pixel_magic
 import server
 from test_pixel import StudioOverHttp, drawing
+from test_pixel_power import Base as RoomBase
 
 
 def run(key, code=None):
@@ -160,6 +161,59 @@ class TheFixIts(unittest.TestCase):
             with self.subTest(level=key):
                 self.assertFalse(run(key, pixel.FIXES[key][1])["fix"])
                 self.assertTrue(run(key)["fix"])
+
+
+class MyCard(RoomBase):
+    """🗂️ After Pet card, a student codes a card about themselves; a friend's high-five shows it."""
+    def solve_f1(self, p):
+        server.pixel_entry(p)["solved"]["f1"] = [True, True, True]
+
+    def test_it_opens_with_the_pet_card_mission(self):
+        self.assertIn("Pet card", self.do("card", code='me = {"food": "pizza"}')["error"])
+        self.assertFalse(server.pixel_entry(self.ana).get("card"))
+        self.solve_f1(self.ana)
+        out = self.do("card", code='me = {"food": "pizza", "age": 9}')
+        self.assertEqual(out["card"], [["food", "pizza"], ["age", "9"]])
+
+    def test_friends_see_it_in_the_room(self):
+        self.solve_f1(self.ana)
+        self.do("card", code='me = {"pet": "cat"}')
+        event = [e for e in server.pixel_room["events"] if e["kind"] == "card"][-1]
+        self.assertEqual(event["card"], [["pet", "cat"]])
+        spot = server.pixel_room["here"][self.ana["id"]]
+        self.assertEqual(server.room_row(spot)["card"], [["pet", "cat"]])
+
+    def test_it_comes_back_next_time(self):
+        self.solve_f1(self.ana)
+        self.do("card", code='me = {"pet": "cat"}')
+        self.do("leave")
+        server.room_do(self.ana, {"what": "join"})
+        self.assertEqual(server.room_row(server.pixel_room["here"][self.ana["id"]])["card"], [["pet", "cat"]])
+
+    def test_it_saves_from_code_outside_the_hang_out(self):
+        self.solve_f1(self.ana)
+        server.pixel_room["open"] = False
+        self.assertTrue(server.room_do(self.ana, {"what": "card", "code": 'me = {"pet": "dog"}'})["ok"])
+
+    def test_what_is_wrong_with_a_card(self):
+        self.solve_f1(self.ana)
+        for code, words in [('say("hi")', "called  me"), ('me = "Ana"', "called  me"), ("me = {}", "Put a fact"),
+                            ('me = {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6}', "5 facts"),
+                            ('me = {"food": pizza}', "quotes"), ('me = {"word": "stupid"}', "other words"),
+                            ('me = {"sh1t": "x"}', "other words"), ('me = {"🍕": "x"}', "letters and numbers"),
+                            ("x" * 700, "too much")]:
+            with self.subTest(code=code[:30]):
+                self.assertIn(words, self.do("card", code=code)["error"])
+
+    def test_long_facts_are_cut_short(self):
+        self.solve_f1(self.ana)
+        out = self.do("card", code='me = {"food": "' + "pizza " * 10 + '"}')
+        self.assertLessEqual(len(out["card"][0][1]), pixel.MADE_NAME_MAX)
+
+    def test_the_page_gets_the_card_and_a_start(self):
+        state = server.pixel_state(self.ana)["hang"]
+        self.assertFalse(state["card_open"])
+        self.assertIn("me = {", state["card_code"])
 
 
 class CardsOverHttp(unittest.TestCase):

@@ -1148,6 +1148,30 @@ function paintWearDot() {
   }
   if (tab) tab.classList.toggle("has-new", roomPane !== "me" && S.hang.gifts.some(key => !seen.includes(key)));
 }
+// 🗂️ My card: code a card about you. A friend who high-fives you sees it.
+function cardFacts(facts) {
+  return facts.map(([k, v]) => `<span class="card-fact"><b>${esc(k)}</b> ${esc(v)}</span>`).join("");
+}
+function cardHtml() {
+  const h = S.hang;
+  if (!h.card_open) return `<h4>🗂️ My card</h4><p class="me-note">🔒 Finish the 🗂️ Pet card mission, then code a card about you. Friends see it when they high-five you.</p>`;
+  return `<h4>🗂️ My card</h4><div class="card-box"><p class="me-note">Code a card called <code>me</code>. Friends see it when they high-five you.</p>
+    <textarea id="cardCode" rows="3" spellcheck="false" autocapitalize="off" aria-label="Your card's code">${esc(h.card_code || "")}</textarea>
+    <button class="wide" data-cardsave><span>💾</span>Save my card</button><p id="cardMsg" class="me-note" role="status"></p>
+    ${h.card ? `<div class="card-show">${cardFacts(h.card)}</div>` : ""}</div>`;
+}
+async function saveCard() {
+  const code = $("cardCode").value, out = await tap("card", {code});
+  if (!out || !out.ok) { $("cardMsg").textContent = out && out.error ? "🐞 " + out.error : "Couldn't save. Try again."; return; }
+  S.hang.card = out.card; S.hang.card_code = code;
+  if (roomPane === "me") buildRoomButtons();
+  PalStage.SFX.play("pop");
+  tipFor("🗂️ Saved! Friends see your card when they high-five you.", 5000);
+}
+function showFriendCard(m) {
+  if (!m || !m.card || !m.card.length) return;
+  banner(`🗂️ <b>${esc(m.hid ? "Secret pal" : m.name)}</b>'s card<div class="card-show">${cardFacts(m.card)}</div>`, 6500, false, true);
+}
 function buildMePane(box) {
   const {gifts, catalog, wear, friends} = S.hang, pics = finishedDrawings(), seen = wearSeen() || gifts;
   try { localStorage.setItem(wearSeenKey(), JSON.stringify(gifts)); } catch (_) {}
@@ -1169,7 +1193,7 @@ function buildMePane(box) {
     `<button data-pal="${esc(d.key)}" aria-pressed="${S.pal === d.key}"><canvas data-palpic="${esc(d.key)}"></canvas>${esc(d.title || "My drawing")}</button>`).join("") : "";
   const book = S.hang.fish_book, fish = S.hang.fish;
   const hide = `<button class="wide" data-hidename aria-pressed="${!!S.hang.hide_name}"><span>🙈</span>${S.hang.hide_name ? "Your name tag is invisible to others. Click to show it." : "Make my name tag disappear"}</button>`;
-  box.innerHTML = hide + Quest.titlesHtml() + who + ownWearHtml(pics) + goals + (gifts.length ? "" : `<p class="me-note">Finish a mission or all 3 of today's 🎯 jobs to get a gift box! Click a 🔒 thing to see how to get it.</p>`) + slots +
+  box.innerHTML = hide + Quest.titlesHtml() + cardHtml() + who + ownWearHtml(pics) + goals + (gifts.length ? "" : `<p class="me-note">Finish a mission or all 3 of today's 🎯 jobs to get a gift box! Click a 🔒 thing to see how to get it.</p>`) + slots +
     `<h4>🙌 Friends you've high-fived: ${friends.length}</h4><p class="me-note">${friends.length ? friends.map(esc).join(", ") : "Click a friend's pal to high-five them."}</p>` +
     `<h4>🎣 Fish book: ${Object.keys(fish).length} of ${Object.keys(book).length}</h4><p class="me-note fish-book">${Object.keys(book).map(k =>
       fish[k] ? `<span title="${esc(book[k][1])}">${book[k][0]}<small>×${fish[k]}</small></span>` : "❔").join(" ")}</p>` +
@@ -2235,6 +2259,7 @@ $("roomButtons").addEventListener("click", e => {
   }
   if (pick("drawthing")) { drawFurniture(); return; }
   if (e.target.closest("[data-hidename]")) { hideMyName(); return; }
+  if (e.target.closest("[data-cardsave]")) { saveCard(); return; }
   if (pick("sew")) { sewPick = pick("sew") === "start" ? "pick" : null; buildRoomButtons(); return; }
   if (pick("sewkey")) { sewPick = pick("sewkey"); buildRoomButtons(); return; }
   if (pick("sewslot")) { sew(pick("sewslot")); return; }
@@ -2426,6 +2451,7 @@ $("roomCanvas").addEventListener("click", async e => {
   if (hit && !hit.me) {
     const out = await tap("five", {seat: hit.seat});
     if (out && out.badges && out.badges.length) showRewards({badges: out.badges});
+    else if (out && out.ok) showFriendCard(hit);
     return;
   }
   if (seat) {     // friends on the same bench sit side by side

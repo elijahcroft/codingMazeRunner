@@ -926,7 +926,7 @@ const PalStage = (() => {
     function makeMember(m, you) {
       return {seat: m.seat, name: m.name, x: m.x, y: m.y, tx: m.x, ty: m.y, flip: false, mood: m.mood, move: null, moveFrom: 0, until: 0,
               talkUntil: 0, me: m.seat === you, rest: m.rest || null, restNext: null, wear: m.wear || {}, wearArt: m.wear_art || {}, holdArt: m.hold || null, size: m.pal.size, queue: null, spotUntil: 0, trail: false, sparked: 0,
-              crown: !!m.crown, lv: m.lv || 1, title: m.title || "", magic: null, sleepy: !!m.sleepy, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
+              crown: !!m.crown, lv: m.lv || 1, title: m.title || "", card: m.card || null, magic: null, sleepy: !!m.sleepy, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
     }
     function roomStart(data, you) {
       roomStop();
@@ -1924,6 +1924,8 @@ const PalStage = (() => {
         m.name = e.name; m.hid = !!e.hid;
         if ("title" in e) m.title = e.title;
         if (m.tag && !m.me) m.tag.style.display = m.hid ? "none" : "";
+      } else if (e.kind === "card" && m) {        // 🗂️
+        m.card = e.card;
       } else if (e.kind === "title" && m) {
         m.title = e.title;
         if (e.title) floatUp(`🏷️ ${e.title}`, m.x, roomBase(m) - 70, "combo");
