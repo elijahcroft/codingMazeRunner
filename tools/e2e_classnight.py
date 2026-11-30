@@ -513,15 +513,12 @@ def run_home(a, p, report):
 
 
 def run_shop(a, report):
-    report.note("shop tabs")
+    report.note("shop list")
     pane(a, "shop")
-    for tab in ("furniture", "room", "look", "wear"):
-        ok = click_css(a, f'#roomButtons [data-shoptab="{tab}"]')
-        ok = ok and a.wait(f"return shopTab === {json.dumps(tab)}", 4, "the " + tab + " tab")
-        tiles = a.js("return document.querySelectorAll('#roomButtons [data-buy]').length")
-        report.check("shop: the " + tab + " tab opens with things in it", ok and tiles > 0, {"tiles": tiles})
-        shot(a, "shop-" + tab, report)
-        audit(a, "shop " + tab, report)
+    tiles = a.js("return document.querySelectorAll('#roomButtons [data-buy]').length")
+    report.check("shop: the list has things in it", tiles > 0, {"tiles": tiles})
+    shot(a, "shop", report)
+    audit(a, "shop", report)
 
 
 def run_teacher(t, report):

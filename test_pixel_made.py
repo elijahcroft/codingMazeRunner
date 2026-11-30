@@ -98,7 +98,7 @@ class Making(Made):
         self.assertEqual(out["coins"], 100 - pixel.MADE_KINDS["snack"]["price"])
         item = out["item"]
         self.assertEqual((item["kind"], item["name"], item["by"]), ("snack", "Cake", "Mia"))
-        self.assertEqual(item["art"], {"size": N, "palette": list(pixel.DRAW_COLOURS), "rows": ["1111", "1111"]})
+        self.assertEqual(item["art"], {"size": N, "palette": list(pixel.PAINT_COLOURS), "rows": ["1111", "1111"]})
         self.assertEqual(server.pixel_state(self.mia)["hang"]["made"], [item])
 
     def test_a_hat_or_face_thing_goes_with_the_things_to_wear(self):
@@ -122,10 +122,19 @@ class Making(Made):
             self.assertTrue(pixel.made_name_ok(fine), fine)
         self.assertEqual(server.pixel_entry(self.mia)["coins"], 100)
 
-    def test_the_grid_is_16_and_a_thing_made_on_the_old_12_grid_still_shows(self):
-        self.assertEqual(N, 16)
-        old = {"size": 12, "palette": list(pixel.DRAW_COLOURS), "rows": ["111", "1.."]}
-        self.assertEqual(server.made_pal(old), {"size": 3, "palette": list(pixel.DRAW_COLOURS), "frames": ["...1111.."]})
+    def test_the_grid_is_32_with_every_easel_colour_and_older_things_still_show(self):
+        """🎨 The bigger canvas: 32 squares across, and all of the Art studio easel's colours."""
+        self.assertEqual(N, 32)
+        every = [pixel.PAINT_INKS + "." * (N - len(pixel.PAINT_INKS))] * 2 + ["." * N] * (N - 2)
+        out = self.make(self.mia, rows=every)
+        self.assertTrue(out.get("ok"), out)
+        self.assertEqual(out["item"]["art"]["rows"], [pixel.PAINT_INKS] * 2)
+        past = chr(ord(pixel.PAINT_INKS[-1]) + 1)       # one ink past the last colour
+        refused = self.make(self.mia, rows=[past * 4 + "." * (N - 4)] * 2 + ["." * N] * (N - 2))
+        self.assertTrue(refused.get("error") and "item" not in refused, refused)
+        for size in (12, 16):       # things made on the old grids keep their own colours
+            old = {"size": size, "palette": list(pixel.DRAW_COLOURS), "rows": ["111", "1.."]}
+            self.assertEqual(server.made_pal(old), {"size": 3, "palette": list(pixel.DRAW_COLOURS), "frames": ["...1111.."]})
 
     def test_a_blank_or_tiny_picture_says_draw_more(self):
         self.assertIn("Draw a bit more", self.make(self.mia, rows=["." * N] * N)["error"])

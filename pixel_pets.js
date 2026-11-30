@@ -204,7 +204,7 @@ $("giftCard").addEventListener("click", e => {
   PalStage.SFX.play("click");
 });
 $("roomButtons").addEventListener("click", async e => {
-  if (roomPane !== "pets" && !(roomPane === "shop" && shopTab === "eggs")) return;
+  if (roomPane !== "pets" && roomPane !== "shop") return;     // 🥚 eggs are in the Shop list too
   const el = e.target.closest("button");
   if (!el || el.disabled) return;
   const d = el.dataset;

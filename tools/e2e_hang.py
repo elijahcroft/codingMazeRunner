@@ -892,7 +892,6 @@ def shop_me_art_home(a, b, c, p, report):
     # C starts with 55 coins: the 100 coin Sun hat is too dear, the 40 coin Rainbow hat is not.
     coins_before = c.js("return S.hang.coins")
     pane(c, "shop")
-    click_js(c, '[data-shoptab="wear"]')
     time.sleep(.3)
     if coins_before >= pixel.GIFTS["sunhat"]["price"]:
         # A 🍀 lucky mission (1 in 5) paid C double in the setup, so the Sun hat isn't too dear.
@@ -986,7 +985,6 @@ def shop_me_art_home(a, b, c, p, report):
     time.sleep(1)
     # A room can be bought, and its doorway walked through.
     pane(a, "shop")
-    click_js(a, '[data-shoptab="room"]')
     time.sleep(.3)
     click_room(a, '[data-buy="r_bed"]')
     click_room(a, '[data-buy="r_bed"]')
@@ -999,8 +997,6 @@ def shop_me_art_home(a, b, c, p, report):
     report.check("the new room joins the home", a.js("return roomInfo.home && roomInfo.home.rooms.length >= 2"),
                  a.js("return roomInfo.home"))
     if a.js("return roomInfo.home && roomInfo.home.rooms.length >= 2"):
-        click_room(a, '[data-hometab="rooms"]')      # your own home keeps its room buttons under 🚪 Rooms
-        time.sleep(.3)
         click_room(a, '[data-goroom="1"]')
         # The new room may be beside the first one or on top of it (the pal climbs up), so ask which room it's in.
         wait(a, "return roomNow() === 1", 12, "the walk into the new room")

@@ -594,7 +594,6 @@ def open_house_overlaps(a, b, c, dee, show, teacher):
     time.sleep(.6)
     # Ana starts from her home pane, through the real button.
     pane(a, "home")
-    click_room(a, '[data-hometab="rooms"]')
     click_room(a, "[data-openhouse]")
     wait(a, "return !!(roomInfo.openhouse && roomInfo.openhouse.mine)", 10, "Ana's open house")
     report.check("Ana's open house starts from her Home pane",

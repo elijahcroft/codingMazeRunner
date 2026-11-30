@@ -196,5 +196,50 @@ class Buying(Market):
         self.assertEqual(out["item"]["kind"], "home")
 
 
+
+class CodedThings(Market):
+    """👀 A coded home thing at a stall says so, and a buyer can click it to try it first."""
+    CODE = 'def on_click():\n    say("Hello!")\n    jump()\n'
+
+    def coded_on_stall(self):
+        key = self.make(self.mia, "home")["item"]["key"]
+        self.assertTrue(server.made_code_save(self.mia, {"key": key, "code": self.CODE})["ok"])
+        self.assertTrue(self.do(self.mia, "sell", item=key, price=5)["ok"])
+        return key
+
+    def try_it(self, sale, clicks=1):
+        return server.pixel_post("/pixel/market/try", {"id": self.ben["id"], "sale": sale, "clicks": clicks})
+
+    def test_the_stall_says_it_has_code(self):
+        self.coded_on_stall()
+        self.selling(self.mia, "snack")
+        things = self.do(self.ben, "list")["stalls"][0]["things"]
+        self.assertEqual(sorted((t["kind"], t["coded"]) for t in things), [("home", True), ("snack", False)])
+
+    def test_trying_it_plays_its_code_and_costs_nothing(self):
+        key = self.coded_on_stall()
+        coins = server.pixel_entry(self.ben)["coins"]
+        out = self.try_it(self.sale_id(self.mia, key))
+        self.assertFalse(out.get("error"), out)
+        self.assertIn({"do": "say", "text": "Hello!"}, [{k: s[k] for k in ("do", "text") if k in s} for s in out["steps"] if s.get("do") == "say"])
+        self.assertEqual(server.pixel_entry(self.ben)["coins"], coins)
+        self.assertEqual(server.made_any(server.pixel_entry(self.mia), key).get("clicks", 0), 0)
+
+    def test_only_a_coded_thing_on_a_stall(self):
+        snack = self.selling(self.mia, "snack")
+        self.assertEqual(self.try_it(self.sale_id(self.mia, snack))["error"], "bad")
+        self.assertEqual(self.try_it("sl:nope")["error"], "bad")
+        key = self.coded_on_stall()
+        for clicks in (None, "1", True):
+            self.assertEqual(self.try_it(self.sale_id(self.mia, key), clicks)["error"], "bad", clicks)
+
+    def test_a_bought_thing_keeps_its_code(self):
+        key = self.coded_on_stall()
+        out = self.do(self.ben, "buy", sale=self.sale_id(self.mia, key))
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(out["item"]["code"], self.CODE)
+        self.assertEqual(server.made_code(server.pixel_entry(self.ben), out["item"]["key"]), self.CODE)
+
+
 if __name__ == "__main__":
     unittest.main()
