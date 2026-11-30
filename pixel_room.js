@@ -1166,6 +1166,7 @@ async function saveCard() {
   if (!out || !out.ok) { $("cardMsg").textContent = out && out.error ? "🐞 " + out.error : "Couldn't save. Try again."; return; }
   S.hang.card = out.card; S.hang.card_code = code;
   if (roomPane === "me") buildRoomButtons();
+  if (out.badges && out.badges.length) showRewards({badges: out.badges});
   PalStage.SFX.play("pop");
   tipFor("🗂️ Saved! Friends see your card when they high-five you.", 5000);
 }

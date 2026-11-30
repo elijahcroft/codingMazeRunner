@@ -176,6 +176,8 @@ class MyCard(RoomBase):
         self.solve_f1(self.ana)
         out = self.do("card", code='me = {"food": "pizza", "age": 9}')
         self.assertEqual(out["card"], [["food", "pizza"], ["age", "9"]])
+        self.assertEqual([b["name"] for b in out["badges"]], ["Card Maker"])      # 🏆 the first card wins a trophy, once
+        self.assertEqual(self.do("card", code='me = {"food": "tacos"}')["badges"], [])
 
     def test_friends_see_it_in_the_room(self):
         self.solve_f1(self.ana)

@@ -5829,6 +5829,7 @@ PIXEL_BADGES = {
     "shiny": ("✨", "Lucky Shine", "Hatch a shiny pet"),
     "petcrown": ("👑", "Best Friends", "Give one pet so much love it wins a tiny crown"),
     "petbook": ("📖", "Pet Collector", "Hatch every kind of pet, the winter ones too"),
+    "cardmaker": ("🗂️", "Card Maker", "Code a card about you in the Hang out: 🧢 Me, then My card"),
 }
 
 
@@ -6115,11 +6116,13 @@ def room_card(p, spot, code):
     if wrong:
         return {"error": wrong}
     entry["card"], entry["card_code"] = facts, code.strip()
+    earned = []
+    pixel_badge(p, "cardmaker", earned)
     pixel_save_soon()
     if spot:
         spot["card"] = facts
         room_event("card", seat=spot["seat"], card=facts)
-    return {"ok": True, "card": facts}
+    return {"ok": True, "card": facts, "badges": earned}
 
 
 def park_now():
