@@ -353,14 +353,15 @@ const PalMagic = (() => {
   }
   // 🧲 stars zoom in from all round to the pal, each on its own loop, and pop as they land
   function magnet(g, c) {
-    const n = c.big ? 26 : 16, life = c.calm ? 2600 : 1300, k = env2(c, 500);
+    const n = c.big ? 34 : 22, life = c.calm ? 2600 : 1300, k = env2(c, 500);
+    glow(g, c.x, c.base - 30, 46, c.big ? "#ff8fc7" : "#ffe14a", k * .45);
     g.save();
     for (let i = 0; i < n; i++) {
       const round = Math.floor((c.t + i * life / n) / life), u = (c.t + i * life / n) % life / life;
       const a = rnd(i * 17 + round * 5 + c.seed) * Math.PI * 2, far = (c.big ? 150 : 110) * (.8 + rnd(i + round * 3) * .4);
       const pull = u * u, x = c.x + Math.cos(a) * far * (1 - pull), y = c.base - 30 + Math.sin(a) * far * .45 * (1 - pull);
       g.globalAlpha = k * Math.min(1, u * 6);
-      star(g, x, y, u > .9 ? 4 : 2, c.big ? RAIN[i % 6] : ["#ffd93b", "#ffffff", "#ff5fa2"][i % 3]);
+      star(g, x, y, u > .85 ? 5 : 3, c.big ? RAIN[i % 6] : ["#ffd93b", "#ffffff", "#ff5fa2"][i % 3]);
     }
     g.restore();
   }
