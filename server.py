@@ -13075,8 +13075,8 @@ def pixel_teacher(data):
                 if kind in pixel.MADE_KINDS and t["name"] not in pixel.MADE_NAMES[kind] and t["name"] != pixel.MADE_KINDS[kind]["name"]:
                     out.append({"id": q["id"], "student": q["name"], "key": t["key"], "name": t["name"], "by": t.get("by", ""),
                                 "icon": pixel.MADE_KINDS[kind]["icon"]})
-        cards = [{"id": q["id"], "student": q["name"], "card": q["pixel"]["card"]} for q in players.values()
-                 if (q.get("pixel") or {}).get("card")]          # 🗂️
+        cards = [{"id": q["id"], "student": q["name"], "card": q["pixel"]["card"], "hid": bool(q["pixel"].get("hide_name"))}
+                 for q in players.values() if (q.get("pixel") or {}).get("card")]          # 🗂️
         return {"ok": True, "things": out[::-1], "cards": cards}
     if action == "card_clear":            # 🗂️ a card that isn't kind: gone, and the student can make a new one
         q = players.get(data.get("id")) if isinstance(data.get("id"), str) else None
@@ -13327,6 +13327,15 @@ def pixel_teacher(data):
         pixel_lesson["n"] += 1
         line = data.get("line") if isinstance(data.get("line"), str) and pixel.made_name_ok(data.get("line")) else ""
         pixel_lesson["lesson"] = {"lesson_id": pixel_lesson["n"], "text": text.strip()[:300], "count": max(0, min(count, 99)), "line": line.strip()[:80]}
+        return {"ok": True}
+    if action in ("card_board", "card_reveal"):      # 🗂️ Whose card? one student's card big on the projector, then whose it is
+        q = players.get(data.get("id")) if isinstance(data.get("id"), str) else None
+        facts = q and (q.get("pixel") or {}).get("card")
+        if not facts:
+            return {"error": "That card isn't there any more."}
+        pixel_lesson["n"] += 1
+        pixel_lesson["lesson"] = {"lesson_id": pixel_lesson["n"], "kind": "card", "card": facts,
+                                  "name": q["name"] if action == "card_reveal" else ""}
         return {"ok": True}
     if action == "end_game":           # no prizes: nobody finished the round
         game_finish("The teacher ended this game.")

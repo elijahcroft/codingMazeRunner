@@ -949,6 +949,7 @@ async function pollBigShow() {
 // The teacher's button posts it, and this is the same event + poll path as 🎬 Big screen.
 // 🧩 Same problem: the teacher's 📺 Show on the board. Code bits in Pip's words sit between two spaces.
 let lessonAfter = -1, lessonTimer = 0;
+const LESSON_FOOT = document.querySelector("#lesson .lesson-foot").textContent;
 function lessonHtml(text) {
   const code = bit => !!bit && bit.length <= 40 && !bit.includes(". ") && /[()"'=:;+<>#\[\]]/.test(bit);
   return text.split(/ {2,}/).map(bit => code(bit.trim()) ? ` <code>${esc(bit.trim())}</code> ` : esc(bit)).join("");
@@ -962,10 +963,20 @@ async function pollLesson() {
   if (!data.lesson_id) { if (lessonAfter < 0 || data.n < lessonAfter) lessonAfter = data.n; return; }   // first ask, or the server restarted
   if (lessonAfter < 0) { lessonAfter = data.lesson_id; return; }      // one from before this page opened: not now
   lessonAfter = data.lesson_id;
-  $("lessonTitle").textContent = data.count > 1 ? `🧩 ${data.count} of us got this one!` : "🧩 A tricky one!";
-  $("lessonText").innerHTML = lessonHtml(data.text);
-  $("lessonLine").hidden = !data.line;
-  $("lessonLine").querySelector("code").textContent = data.line || "";
+  if (data.kind === "card") {        // 🗂️ Whose card? the card as Python, and the name once the teacher reveals it
+    const q = v => /^-?\d+$/.test(v) ? v : `"${v}"`;
+    $("lessonTitle").textContent = data.name ? `🗂️ It's ${data.name}'s card!` : "🗂️ Whose card is this?";
+    const facts = data.card.map(([k, v]) => `${q(k)}: ${q(v)}`);       // one fact a line: still Python, and easy to read from the back
+    $("lessonText").innerHTML = `<code style="display:inline-block">${esc(facts.length > 1 ? `card = {\n    ${facts.join(",\n    ")}\n}` : `card = {${facts[0]}}`)}</code>`;
+    $("lessonLine").hidden = true;
+    $("lesson").querySelector(".lesson-foot").textContent = data.name ? "🙌 Give them a high-five in the Hang out!" : '🤔 Read the facts, like card["food"]. Who could it be?';
+  } else {
+    $("lessonTitle").textContent = data.count > 1 ? `🧩 ${data.count} of us got this one!` : "🧩 A tricky one!";
+    $("lessonText").innerHTML = lessonHtml(data.text);
+    $("lessonLine").hidden = !data.line;
+    $("lessonLine").querySelector("code").textContent = data.line || "";
+    $("lesson").querySelector(".lesson-foot").textContent = LESSON_FOOT;
+  }
   $("lesson").hidden = false;
   clearTimeout(lessonTimer);
   lessonTimer = setTimeout(closeLesson, 90000);

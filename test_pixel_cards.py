@@ -235,12 +235,25 @@ class MyCard(RoomBase):
         self.solve_f1(self.ana)
         self.do("card", code='me = {"pet": "cat"}')
         out = server.pixel_teacher({"key": server.ADMIN_KEY, "action": "made_list"})
-        self.assertEqual(out["cards"], [{"id": self.ana["id"], "student": "Ana", "card": [["pet", "cat"]]}])
+        self.assertEqual(out["cards"], [{"id": self.ana["id"], "student": "Ana", "card": [["pet", "cat"]], "hid": False}])
         self.assertTrue(server.pixel_teacher({"key": server.ADMIN_KEY, "action": "card_clear", "id": self.ana["id"]})["ok"])
         self.assertIsNone(server.room_row(server.pixel_room["here"][self.ana["id"]])["card"])
         self.assertEqual([e["card"] for e in server.pixel_room["events"] if e["kind"] == "card"][-1], None)
         self.assertIn("error", server.pixel_teacher({"key": server.ADMIN_KEY, "action": "card_clear", "id": self.ana["id"]}))
         self.assertIn("me = {", server.pixel_state(self.ana)["hang"]["card_code"])
+
+    def test_whose_card_goes_on_the_board_then_the_name(self):
+        self.solve_f1(self.ana)
+        self.do("card", code='me = {"pet": "cat"}')
+        teach = lambda action: server.pixel_teacher({"key": server.ADMIN_KEY, "action": action, "id": self.ana["id"]})
+        self.assertTrue(teach("card_board")["ok"])
+        lesson = server.pixel_lesson["lesson"]
+        self.assertEqual((lesson["kind"], lesson["card"], lesson["name"]), ("card", [["pet", "cat"]], ""))
+        self.assertTrue(teach("card_reveal")["ok"])
+        self.assertEqual(server.pixel_lesson["lesson"]["name"], "Ana")
+        self.assertGreater(server.pixel_lesson["lesson"]["lesson_id"], lesson["lesson_id"])
+        teach("card_clear")
+        self.assertIn("error", teach("card_board"))
 
     def test_the_page_gets_the_card_and_a_start(self):
         state = server.pixel_state(self.ana)["hang"]

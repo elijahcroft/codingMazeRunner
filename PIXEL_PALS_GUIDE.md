@@ -56,6 +56,10 @@ saying the score instead of the name.
 them. Up to 5 facts, cut to 20 letters each, and the same word filter as typed names. It is coded
 in Python, so a mistake gets the usual plain message.
 
+**🗂️ Whose card? (teacher page, ✏️ Names students typed):** 📺 Whose card? puts one student's card on the
+projector as Python, one fact a line, with no name, for the class to guess. 🙋 Reveal shows whose it is.
+A student who hides their name in the Hang out is marked 🙈 in that list, so you can skip them.
+
 Cards also work anywhere else in Pixel Pals (Free stage, Your turn, the Hang out's toy code):
 `len(card)`, `if "food" in card:`, `for key in card:` and `card["score"] += 1`.
 

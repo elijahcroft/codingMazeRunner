@@ -285,7 +285,7 @@
     <p id="madeNote" aria-live="polite" hidden></p>
     <table class="made-list" id="madeList"></table>
     <h3 style="margin:14px 0 4px;font-size:17px">🗂️ Students' cards</h3>
-    <p style="margin:0;font-size:14px;color:var(--soft)">After the 🗂️ Pet card mission, a student can code a card about themselves (up to 5 short facts). Friends see it when they high-five them. Clear one that isn't kind: they can make a new one.</p>
+    <p style="margin:0;font-size:14px;color:var(--soft)">After the 🗂️ Pet card mission, a student can code a card about themselves (up to 5 short facts). Friends see it when they high-five them. Clear one that isn't kind: they can make a new one. 📺 Whose card? puts one on the projector as Python with no name, for the class to guess; 🙋 Reveal shows whose it is.</p>
     <table class="made-list" id="cardList"></table>
   </div>
 
@@ -566,11 +566,19 @@ async function showMade() {
     <td><input aria-label="New name for ${esc(t.name)}" maxlength="20" value="${esc(t.name)}"> <button class="btn" data-rename="${esc(t.key)}" data-pid="${esc(t.id)}">✏️ Rename</button>
     <button class="btn" data-hide="${esc(t.key)}" data-pid="${esc(t.id)}">🙈 Hide</button></td></tr>`).join("")
     : `<tr><td style="color:var(--soft)">No typed names yet.</td></tr>`;
-  $("cardList").innerHTML = (out.cards || []).length ? out.cards.map(c => `<tr><td>${esc(c.student)}</td><td>${c.card.map(([k, v]) => `<b>${esc(k)}</b> ${esc(v)}`).join(" · ")}</td>
-    <td><button class="btn" data-cardclear="${esc(c.id)}">🗑️ Clear</button></td></tr>`).join("")
+  $("cardList").innerHTML = (out.cards || []).length ? out.cards.map(c => `<tr><td>${esc(c.student)}${c.hid ? `<br><small style="color:var(--soft)">🙈 hides their name in the Hang out</small>` : ""}</td><td>${c.card.map(([k, v]) => `<b>${esc(k)}</b> ${esc(v)}`).join(" · ")}</td>
+    <td><button class="btn" data-cardboard="${esc(c.id)}">📺 Whose card?</button> <button class="btn" data-cardreveal="${esc(c.id)}">🙋 Reveal</button>
+    <button class="btn" data-cardclear="${esc(c.id)}">🗑️ Clear</button></td></tr>`).join("")
     : `<tr><td style="color:var(--soft)">No cards yet.</td></tr>`;
 }
 $("cardList").addEventListener("click", async e => {
+  const show = e.target.closest("[data-cardboard], [data-cardreveal]");
+  if (show) {          // 📺 on the projector: the card with no name, then 🙋 whose it is
+    const out = await call({action: show.dataset.cardboard ? "card_board" : "card_reveal", id: show.dataset.cardboard || show.dataset.cardreveal}).catch(() => null);
+    $("madeNote").hidden = false;
+    $("madeNote").textContent = !out ? "Couldn't reach the server." : out.error || (show.dataset.cardboard ? "📺 On the board: the class guesses whose card it is." : "🙋 The name is on the board.");
+    return;
+  }
   const b = e.target.closest("[data-cardclear]");
   if (!b) return;
   b.disabled = true;
