@@ -23,7 +23,7 @@ says each side of `or` needs a whole question, and shows the fixed line. `n > 3 
 `=!`, `<>`, `&&` and `||` each get their own message too. Finishing it wins ⚡ **Lightning**
 magic (no flashing in 🌿 Calm) and the title **Logic Boss**.
 
-The other two chapters are about Python dictionaries, called **cards** on screen. First 🗂️ Fact Cards:
+The next two chapters are about Python dictionaries, called **cards** on screen. First 🗂️ Fact Cards:
 
 | Mission | What they write | What it teaches |
 |---|---|---|
@@ -67,8 +67,10 @@ Magnet magic and the title Super Sleuth, and now the golden egg.
 
 **🗂️ My card (in the Hang out):** after Pet card, 🧢 Me has a small code box. A student codes
 `me = {"food": "pizza", "pet": "cat"}` and presses Save. Friends see the card when they high-five
-them. Up to 5 facts, cut to 20 letters each, and the same word filter as typed names. It is coded
-in Python, so a mistake gets the usual plain message.
+them, and 👋 Do → 🗂️ Show my card pops it up over their pal. Up to 5 facts, cut to 20 letters each,
+and the same word filter as typed names. It is coded in Python, so a mistake gets the usual plain
+message. The first card wins the 🏆 Card Maker trophy. The teacher page (✏️ Names students typed) lists
+every card with a 🗑️ Clear for one that isn't kind; it goes from every screen at once.
 
 **🗂️ Whose card? (teacher page, ✏️ Names students typed):** 📺 Whose card? puts one student's card on the
 projector as Python, one fact a line, with no name, for the class to guess. 🙋 Reveal shows whose it is.
