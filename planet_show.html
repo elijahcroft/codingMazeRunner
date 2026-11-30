@@ -214,7 +214,10 @@
   .typing { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gap); padding: var(--gap) calc(var(--gap) * 1.2); border-radius: 28px; background: linear-gradient(165deg, #2a2350, #181430); animation: fade .6s; }
   .typing h2 { margin: 0; font-size: clamp(26px, 2.5vw, 46px); font-weight: 850; letter-spacing: -.03em; }
   .typing h2 small { margin-left: 12px; color: var(--haze); font-size: .5em; font-weight: 600; letter-spacing: 0; }
-  .desks { min-height: 0; display: grid; gap: var(--gap); grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+  .desks { min-height: 0; display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .desks.solo { grid-template-columns: minmax(0, 1fr); }
+  /* Squares all one size, two across: a few typing just fill the first places. */
+  .squares { min-height: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--sq-rows, 4), minmax(0, 1fr)); }
   .desk { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 14px; border-radius: 20px; background: var(--dusk); box-shadow: inset 0 0 0 1px var(--edge); }
   .desk.busy { box-shadow: inset 0 0 0 3px var(--violet); }
   .desk.fresh { animation: flash 1.4s ease-out; }
@@ -226,12 +229,21 @@
   .desk-top em { font-style: normal; color: var(--gold); font-family: var(--mono); margin-right: 6px; }
   .desk-top .doing { flex: none; color: var(--haze); font-weight: 700; font-size: clamp(14px, 1.1vw, 20px); }
   .desk.busy .doing { color: var(--violet); }
-  .desk-body { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34%; gap: 10px; }
-  /* Two or three typing: tall desks side by side, the code above the map. */
-  .desks.tall .desk-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
-  /* One typing: the map gets more of the width, as it is wider than it is tall. */
-  .desks.one .desk-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  /* The spotlight: the code above the map, or beside it when nobody else is typing. */
+  .desk-body { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .desks.solo .desk-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); grid-template-rows: minmax(0, 1fr); }
   .desk-body canvas { width: 100%; height: 100%; min-height: 0; border-radius: 12px; background: #0c0a19; }
+  .desk.star pre { --desk-code: clamp(16px, 1.15vw, 22px); }
+  .desks.solo .desk.star pre { --desk-code: clamp(20px, 1.4vw, 26px); }
+  /* A square: name and code, small. */
+  .desk.small { gap: 6px; padding: 10px; border-radius: 14px; }
+  .desk.small .desk-top { gap: 8px; }
+  .desk.small .desk-top canvas { width: 36px; height: 36px; border-radius: 10px; }
+  .desk.small .desk-top b { font-size: clamp(15px, 1vw, 19px); }
+  .desk.small .desk-top div span { font-size: 12px; }
+  .desk.small .doing { font-size: clamp(11px, .7vw, 14px); }
+  .desk.small .desk-body { grid-template-rows: minmax(0, 1fr); }
+  .desk.small pre { --desk-code: clamp(12px, .78vw, 15px); padding: 6px 9px; border-radius: 9px; }
   .desk pre { margin: 0; min-height: 0; overflow: hidden; padding: 10px 12px; border-radius: 12px; background: #0c0a19; font: var(--desk-code, 20px)/1.45 var(--mono); color: var(--bone); white-space: pre; }
   .desk pre span { display: block; }
   .desk pre i { font-style: normal; }
@@ -524,39 +536,44 @@ function drawFarm(now) {
 }
 
 // ---- Between runs: the kids typing right now ---------------------------------------------
-// Up to four who typed in the last minute and a half, each with their code as it
-// grows (the newest lines in view) and their rover on its map.
-const TYPING_S = 90, BUSY_S = 8;
-let lastDesks = "", deskCode = {};
+// One kid big in the spotlight (whoever typed last, held a few seconds so it doesn't
+// flicker), and everyone else typing as squares beside them: as many as fit. Each
+// has their code as it grows, the newest lines in view; the spotlight has the map too.
+const TYPING_S = 90, BUSY_S = 8, STAR_MS = 8000, SQUARE_PX = 150;
+let lastDesks = "", deskCode = {}, star = {id: null, since: 0};
 function typers() {
   const t = Date.now() / 1000;
   return students.filter(s => s.here && s.typed && t - s.typed < TYPING_S && s.now.code.trim())
-    .sort((a, b) => b.typed - a.typed).slice(0, 4).sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => b.typed - a.typed);
+}
+function deskHtml(s, size, busy) {
+  const code = s.now.code.replace(/\s+$/, ""), changed = deskCode[s.id] != null && deskCode[s.id] !== code;
+  const lines = code.split("\n").map((l, i, all) => `<span>${paint(l) || (i < all.length - 1 ? " " : "")}${i === all.length - 1 ? '<b class="caret"></b>' : ""}</span>`);
+  return `<div class="desk ${size}${busy ? " busy" : ""}${changed && !REDUCED ? " fresh" : ""}">
+    <div class="desk-top"><canvas></canvas><div><b>${esc(s.name)}${s.showoff ? ` ${esc(s.showoff)}` : ""}</b><span><em>${esc(tag(s.now.site))}</em>${esc(siteName(s.now.site, s.now.site_name))}</span></div><span class="doing">${busy ? "✎ typing…" : "🤔 thinking"}</span></div>
+    <div class="desk-body"><pre>${lines.join("")}</pre>${size === "star" ? '<canvas class="mini"></canvas>' : ""}</div>
+  </div>`;
 }
 function showTyping(list) {
-  const box = $("typing"), opened = box.hidden, t = Date.now() / 1000, busy = s => t - s.typed < BUSY_S;
+  const box = $("typing"), opened = box.hidden, t = Date.now() / 1000, busy = s => t - s.typed < BUSY_S, now = performance.now();
   box.hidden = false; $("trek").hidden = true;
-  const sig = JSON.stringify([innerWidth, innerHeight, list.map(s => [s.id, s.name, s.look, s.now, busy(s)])]);
+  const desks = $("desks");
+  if (!list.some(s => s.id === star.id) || (now - star.since > STAR_MS && list[0].id !== star.id)) star = {id: list[0].id, since: now};
+  const big = list.find(s => s.id === star.id);
+  // The squares go in two columns, as many rows as fit; the most recent typers, in name order.
+  const rows = Math.max(1, Math.floor(desks.clientHeight / SQUARE_PX)), fit = 2 * rows;
+  const others = list.filter(s => s !== big).slice(0, fit).sort((a, b) => a.name.localeCompare(b.name)), shown = [big, ...others];
+  const sig = JSON.stringify([innerWidth, innerHeight, shown.map(s => [s.id, s.name, s.look, s.now, busy(s)])]);
   if (sig === lastDesks && !opened) return;
   lastDesks = sig;
   $("typingNote").textContent = list.length > 1 ? `${list.length} rovers being programmed` : "";
-  const desks = $("desks");
-  desks.classList.toggle("one", list.length === 1);
-  desks.classList.toggle("tall", list.length === 2 || list.length === 3);
-  desks.style.setProperty("--cols", list.length === 3 ? 3 : list.length > 1 ? 2 : 1);
-  desks.style.setProperty("--desk-code", list.length > 3 ? "clamp(14px, .9vw, 17px)" : list.length > 1 ? "clamp(15px, 1.05vw, 20px)" : "clamp(20px, 1.4vw, 26px)");
-  desks.innerHTML = list.map(s => {
-    const code = s.now.code.replace(/\s+$/, ""), changed = deskCode[s.id] != null && deskCode[s.id] !== code;
-    const lines = code.split("\n").map((l, i, all) => `<span>${paint(l) || (i < all.length - 1 ? " " : "")}${i === all.length - 1 ? '<b class="caret"></b>' : ""}</span>`);
-    return `<div class="desk${busy(s) ? " busy" : ""}${changed && !REDUCED ? " fresh" : ""}">
-      <div class="desk-top"><canvas></canvas><div><b>${esc(s.name)}${s.showoff ? ` ${esc(s.showoff)}` : ""}</b><span><em>${esc(tag(s.now.site))}</em>${esc(siteName(s.now.site, s.now.site_name))}</span></div><span class="doing">${busy(s) ? "✎ typing…" : "🤔 thinking"}</span></div>
-      <div class="desk-body"><pre>${lines.join("")}</pre><canvas class="mini"></canvas></div>
-    </div>`;
-  }).join("");
+  desks.classList.toggle("solo", !others.length);
+  desks.innerHTML = deskHtml(big, "star", busy(big)) + (others.length
+    ? `<div class="squares" style="--sq-rows:${rows}">${others.map(s => deskHtml(s, "small", busy(s))).join("")}</div>` : "");
   desks.querySelectorAll(".desk").forEach((el, i) => {
-    const s = list[i], pre = el.querySelector("pre");
-    replayAvatar(el.querySelector(".desk-top canvas"), s.look, 52);
-    mini(el.querySelector("canvas.mini"), s);
+    const s = shown[i], pre = el.querySelector("pre");
+    replayAvatar(el.querySelector(".desk-top canvas"), s.look, i ? 36 : 52);
+    if (!i) mini(el.querySelector("canvas.mini"), s);
     pre.scrollTop = pre.scrollHeight;   // the newest lines, where they're typing
     deskCode[s.id] = s.now.code.replace(/\s+$/, "");
   });
