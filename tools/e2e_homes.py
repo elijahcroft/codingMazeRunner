@@ -111,8 +111,17 @@ def setup_state(base, tag, report):
             if out.get("error") or not (out.get("stars") or [False])[0]:
                 fails.append((name, key, out.get("error"), out.get("stars")))
     report.check("setup: the two rich students finish 48 missions", not fails, fails[:2])
-    cy = ids[names[2]]
-    out = post(base, "/pixel/run", {"id": cy, "level": "m1", "code": pixel.LEVEL_BY_KEY["m1"]["reference"]})
+    # Cy has to be short of coins for the Save up checks. A 🍀 lucky mission (1 in 5) pays double, enough
+    # for the robot, so a lucky Cy is swapped for a new one. That was the "fails 1 run in 3 or 4" flake.
+    for attempt in range(6):
+        cy = ids[names[2]]
+        out = post(base, "/pixel/run", {"id": cy, "level": "m1", "code": pixel.LEVEL_BY_KEY["m1"]["reference"]})
+        if not (out.get("rewards") or {}).get("lucky"):
+            break
+        names[2] = f"{names[2].rsplit(' ', 1)[0]} {tag}{attempt}"
+        ids[names[2]] = post(base, "/join", {"name": names[2]})["id"]
+        post(base, "/pixel/news", {"id": ids[names[2]]})
+        post(base, "/pixel/save", {"id": ids[names[2]], "drawing": PAL})
     report.check("setup: Cy can finish My Move for coins", not out.get("error"), out.get("error"))
     saved = post(base, "/pixel/thing/save", {"id": cy, "key": "homespal", "code": THING})
     report.check("setup: Cy has a coded drawing to hang up", not saved.get("error"), saved.get("error"))
