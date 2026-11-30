@@ -12,7 +12,7 @@ from test_pixel_more_fun import Room
 class Catalogue(unittest.TestCase):
     def test_everything_is_got_in_exactly_one_way(self):
         for key, item in {**pixel_items.GIFTS, **pixel_items.FURNITURE, **pixel_items.WALLS, **pixel_items.FLOORS}.items():
-            ways = [bool(item.get("price")), "level" in item, "goal" in item, "set_prize" in item]
+            ways = [bool(item.get("price")), "level" in item, "goal" in item, "set_prize" in item, "admin" in item]     # 👑 admin: only the teacher's button
             self.assertEqual(sum(ways), 1, key)
             self.assertEqual(key in pixel.SHOP, bool(item.get("price")), key)
             self.assertNotIn(key, pixel.BOX_GIFTS)

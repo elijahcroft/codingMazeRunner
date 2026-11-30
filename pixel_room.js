@@ -1203,7 +1203,7 @@ function buildMePane(box) {
   const {gifts, catalog, wear, friends} = S.hang, pics = finishedDrawings(), seen = wearSeen() || gifts;
   try { localStorage.setItem(wearSeenKey(), JSON.stringify(gifts)); } catch (_) {}
   const slots = Object.keys(SLOT_NAMES).map(slot => {
-    const all = Object.keys(catalog).filter(key => catalog[key].slot === slot);
+    const all = Object.keys(catalog).filter(key => catalog[key].slot === slot && (!catalog[key].admin || gifts.includes(key)));     // 👑 the teacher's own isn't shown locked
     const mine = all.filter(key => gifts.includes(key)), locked = all.filter(key => !gifts.includes(key));
     return `<h4>${SLOT_NAMES[slot]}: ${mine.length} of ${all.length}</h4>` + mine.map(key =>
       `<button data-wear="${key}" data-slot="${slot}" aria-pressed="${wear[slot] === key}"${seen.includes(key) ? "" : ` class="fresh-wear"`}><canvas data-pic="${key}"></canvas>${esc(catalog[key].name)}</button>`).join("") +

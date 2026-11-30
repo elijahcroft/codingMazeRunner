@@ -31,6 +31,8 @@ RIDES = {
     # 👑 Legendary
     "pegasus": {"name": "Pegasus", "price": 700, "legend": True}, "rainbowphoenix": {"name": "Rainbow phoenix", "price": 1000, "legend": True},
     "golddragon": {"name": "Golden dragon", "price": 1500, "legend": True},
+    # 👑 The teacher's own: only from the Admin button on the teacher's computer, never in the Shop, a box or a wheel.
+    "kingdragon": {"name": "Galaxy king dragon", "admin": True},
 }
 # 🪽 Worn on the back.
 BACKS = {

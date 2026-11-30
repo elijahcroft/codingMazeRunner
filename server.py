@@ -7744,7 +7744,7 @@ def pixel_stars(entry):
 
 
 def pixel_class_stars():
-    return sum(pixel_stars(pixel_entry(q)) for q in players.values() if q.get("pixel"))
+    return sum(pixel_stars(pixel_entry(q)) for q in players.values() if q.get("pixel") and not q["pixel"].get("admin"))     # 👑 ej's aren't the class's
 
 
 def pixel_frontier(entry):
@@ -10532,6 +10532,18 @@ def pixel_ej_powers(p):
     entry["collars"] += [k for k in pixel.PET_COLLARS if k not in entry["collars"]]
     while len(entry["eggs"]) < pixel.EGG_MAX and len(entry["pets"]) + len(entry["eggs"]) < pixel.PET_MAX:
         entry["eggs"].append({"egg": "legend", "warm": 0})
+    # 🔓 every mission done with all 3 stars, its Your turn and its Fix it: that opens every mission,
+    # the Free stage, My card, every 🪄 magic as SUPER and every title, with no coding needed
+    for lv in pixel.LEVELS:
+        entry["solved"][lv["key"]] = [True, True, True]
+    entry["remixed"] += [lv["key"] for lv in pixel.LEVELS if lv["key"] not in entry["remixed"]]
+    entry["fixed"] += [lv["key"] for lv in pixel.LEVELS if lv["fix"] and lv["key"] not in entry["fixed"]]
+    entry["reached"] = pixel.LEVEL_ORDER[-1]
+    entry.update(admin=True, tabs_all=True, hang_let_in=True, title="all", prize_hello=True, magic_hello=True)
+    lesson = pixel_class.get("lesson")
+    if lesson and p["id"] not in lesson["let_go"]:      # a 🔒 lesson lock never holds ej back
+        lesson["let_go"].append(p["id"])
+    entry["wear"]["ride"] = "kingdragon"
     pixel_prizes(p)
     save_state()
     return {"ok": True}

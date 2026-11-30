@@ -204,6 +204,16 @@ const PalItems = (() => {
       p.box(29, 2, 6, 2, "#e8294f"); for (const x of [29, 31, 33]) p.dot(x + .5, 1, "#ffd93b");
       for (const [x, y] of [[13, 17], [19, 15], [25, 16], [31, 12]]) { p.dot(x, y, "#ffffff"); p.dot(x + 1, y + 1, "#fff6c8"); }
     }},
+    kingdragon: {w: 46, h: 32, seat: [19, 17], hover: 14, sit: true, frames: 2, trail: ["#ff8fd6", "#8ff0ff", "#ffffff", "#ffd93b", "#b98af0"], draw: (p, f) => {
+      const d = {...p, poly: (pts, c) => p.poly(pts.map(([x, y]) => [x + 2, y + 3]), c), oval: (x, y, rx, ry, c) => p.oval(x + 2, y + 3, rx, ry, c),
+                 line: (a, b, c2, d2, c, w) => p.line(a + 2, b + 3, c2 + 2, d2 + 3, c, w), dot: (x, y, c) => p.dot(x + 2, y + 3, c), box: (x, y, w, h, c) => p.box(x + 2, y + 3, w, h, c)};
+      dragon(d, f, ["#4a3ab8", "#9a7ff0", "#4f8fe8", "#1b1250", "#ffd93b"]);
+      d.oval(18, 21, 4, 2.2, "#ff8fd6"); d.oval(14, 19, 2, 1.4, "#8ff0ff");                 // a galaxy on its tummy
+      p.poly([[31, 5], [32, 1], [34, 3], [36, 0], [38, 3], [40, 1], [41, 5], [41, 7], [31, 7]], "#ffd93b");    // 👑
+      p.dot(33, 5, "#e8294f"); p.dot(36, 4, "#5ad0f0"); p.dot(39, 5, "#62c97a");
+      for (const [x, y, i] of [[6, 12, 0], [12, 6, 1], [22, 13, 0], [28, 18, 1], [16, 24, 0], [9, 21, 1], [44, 8, 0], [3, 27, 1]])
+        p.dot(x, y, (i + f) % 2 ? "#ffffff" : "#ffd93b");
+    }},
     robotride: {w: 30, h: 34, seat: [14, 10], frames: 2, draw(p, f) {
       legs(p, f, [6, 18], 23, 10, 4, "#8a93b4", "#3a3358"); p.box(3, 10, 24, 14, "#b9c0d8"); p.box(3, 10, 24, 2, "#dfe4f2"); p.box(6, 14, 18, 7, "#1b1530");
       p.box(9, 16, 3, 3, f ? "#3ddc84" : "#8ff0b8"); p.box(18, 16, 3, 3, f ? "#3ddc84" : "#8ff0b8"); p.line(13, 19, 17, 19, "#3ddc84"); p.box(0, 14, 3, 6, "#8a93b4"); p.box(27, 14, 3, 6, "#8a93b4"); p.dot(5, 22, "#e8294f"); p.dot(7, 22, "#ffd93b");
