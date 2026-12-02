@@ -31,7 +31,7 @@ function tapCode(what, name) {
 }
 const PLACE_NAMES = {park: ["🌳", "Park"], wedding: ["💒", "Wedding"], beach: ["🏖️", "Beach"], night: ["🌙", "Night"],
                      snowy: ["⛄", "Snowy hill"], candy: ["🍭", "Candy land"], space: ["🚀", "Space"], sea: ["🌊", "Under the sea"],
-                     petpark: ["🐾", "Pet Park"], market: ["🛒", "Market"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"], funpark: ["🎡", "Fun Park"]};
+                     petpark: ["🐾", "Pet Park"], market: ["🛒", "Market"], street: ["🛍️", "Market Street"], artpark: ["🎨", "Art Park"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"], funpark: ["🎡", "Fun Park"]};
 const SLOT_NAMES = {ride: "🛹 Rides", back: "🪽 Wings and capes", hat: "Hats", face: "Faces", sparkle: "Sparkles"};
 const ROOM_TIP = "👆 Click the ground to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
 const HOME_TIP = "Click the floor to walk. Walk through doorways, and click the stairs to go up or down! 🏗️ My house plan shows every room. The brown door goes outside.";
@@ -70,7 +70,7 @@ function petParkTip() {
   if (!me || atHome() || !places || places[Math.floor(me.x / PalStage.W)] !== "petpark") return "";
   return me.pet ? `🐾 Click the hoop and ${me.pet.name} jumps through! Click the balls to play fetch.` : "🐾 This is the Pet Park! Hatch a pet in 🐾 Pets, then bring it here to play.";
 }
-const roomTipNow = () => (atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || museumTip() || marketTip() || ROOM_TIP);
+const roomTipNow = () => (atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || museumTip() || artParkTip() || marketTip() || ROOM_TIP);
 
 function fitRoomScreen() {
   const host = $("roomHost"), wrap = host.parentElement, main = wrap.parentElement;
@@ -2427,6 +2427,13 @@ $("roomCanvas").addEventListener("click", async e => {
     if (museum.easel) walkTo(museum.x, museum.y);
     if (w) openStudio("museum", w.key);
     else openStudio("paint");
+    return;
+  }
+  const artEasel = !atHome() && !artArmed && PalHang.artEaselAt(roomStage.state.places, x, y), atEasel = artEasel && palAt(x, y);
+  if (artEasel && !(atEasel && !atEasel.me)) {    // 🎨 an easel in Art Park: walk up to it and paint
+    PalStage.SFX.wake();
+    walkTo(artEasel.x, artEasel.y);
+    openStudio("paint");
     return;
   }
   const stall = !atHome() && !artArmed && PalHang.marketAt(roomStage.state.places, x, y), atStall = stall && palAt(x, y);

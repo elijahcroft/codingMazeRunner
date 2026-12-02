@@ -47,7 +47,6 @@ class Painting(Museum):
     def test_a_bad_painting_is_refused(self):
         for art in (ART[:-1], ART + "1", "z" * CELLS, None, list(ART)):
             self.assertEqual(self.paint(self.mia, art=art)["error"], "bad", art)
-        self.assertEqual(self.paint(self.mia, title="Something rude")["error"], "bad")
         for frame in (-1, len(pixel.PAINT_FRAMES), "1", True, 1.0):
             self.assertEqual(self.paint(self.mia, frame=frame)["error"], "bad", frame)
 

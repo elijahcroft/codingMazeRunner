@@ -694,8 +694,11 @@ later visit.
 - **🎨 Paintings and the 🏛️ Museum:** **🖼️ Art → 🎨 Paint a picture** opens the Art studio: a
   32 x 24 canvas with 24 colours, a brush in three sizes, eraser, fill, line and box (both
   click-then-click), a colour picker, 🦋 Mirror, ✍️ Easy pen (click, slide, click to stop),
-  undo and redo. A painting gets a frame (wood, gold, white, black or rainbow) and a name picked
-  from a list, so nothing typed shows. Painting is free; a student keeps up to 8, and the one on
+  undo and redo. A painting gets a frame (wood, gold, white, black or rainbow) and a name the
+  student types (or 🎲 picks an idea); rude words are turned away, like ✏️ Make's names. In
+  **🖼️ My paintings** a painter can **🏷️ Rename** their own painting, and the new name shows at
+  home and in the Museum. The **🎨 Art Park**, a place open from the start next to the Market,
+  has four easels: clicking one walks the pal over and opens 🎨 Paint. Painting is free; a student keeps up to 8, and the one on
   the easel is kept in the browser if they close the studio. **🏠 Hang it in my home** puts it on
   a wall wherever they click (✋ Move moves it). The **🏛️ Museum** is a new place that opens at the
   class party after the 🐾 Pet Park (the meter says "Next: 🏛️ Museum"). There a student puts up to
@@ -707,7 +710,8 @@ later visit.
   clicking one opens it, and the easel there opens 🎨 Paint. On `/pixel/teacher` the 🏛️ Museum card
   lists every painting in it with real names, and **🗑 Take it down** removes it and every copy of
   it from everyone's homes.
-- **🛒 The Market:** a place in the Hang out, open from the start, with four striped stalls. A
+- **🛒 The Market:** a place in the Hang out, open from the start, with four striped stalls,
+  and **🛍️ Market Street** next to it with four more (8 in all). A
   student clicks a thing in **✏️ Make → 🎒 My things** (one they drew, or one they were given or
   bought), then **🛒 Sell it at my stall** and picks a price (5, 10, 15, 20 or 30 coins)
   or types their own, from 1 to 100. Up to 3
@@ -717,9 +721,11 @@ later visit.
   gets the thing itself: it leaves the seller's bag, but the seller keeps the drawing and can
   **✨ Make another** for 5 coins (see ✏️ Make a thing). All the coins go to the
   seller, who gets a banner ("Ben bought your cookie!") even if they were away. Like the Museum,
-  coins only move between students. The four stalls in the world show the sellers who put
+  coins only move between students. The eight stalls in the world show the sellers who put
   something out most recently, with their name over the stall and their things on the counter;
-  clicking one walks the pal there and opens its list.
+  clicking one walks the pal there and opens its list. A student can **🏷️ Rename** anything in
+  🎒 My things or 🖼️ My drawings (the name box under the buttons); the new name shows on the
+  stall too.
 - **💎 Gems:** three in each place. Each student finds their own. All of them earns
   Treasure Hunter.
 - **🧰 Code chests:** one treasure chest in each place, opened only with code. A shut chest

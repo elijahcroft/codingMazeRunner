@@ -764,7 +764,7 @@ const PalStage = (() => {
 
     const BUDDY_SPOTS = [[-34, .12], [34, .12], [-58, -.1]];
     const DUST = {park: "#d9c594", wedding: "#fbd3e0", beach: "#e9d29a", night: "#5d8f88", snowy: "#ffffff", village: "#ffffff", cavern: "#8f7fd0",
-                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", market: "#eadcc0", museum: "#e2d6c0", funpark: "#e9cfa8", home: "#d9b98a"};
+                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", market: "#eadcc0", street: "#eadcc0", artpark: "#9bd085", museum: "#e2d6c0", funpark: "#e9cfa8", home: "#d9b98a"};
     const worldW = () => (state.places || ["park"]).length * W;
     const clampX = x => Math.max(8, Math.min(worldW() - 8, x)), clampY = y => Math.max(0, Math.min(1, y));
     function placedThing(p) {

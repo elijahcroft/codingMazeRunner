@@ -1049,11 +1049,11 @@ class TheHangOut(unittest.TestCase):
         mia = self.student("Mia")
         self.do(mia, "join")
         self.do(mia, "walk", x=5000, y=.5)
-        self.assertEqual(self.news("walk")[-1]["x"], 6 * pixel.PLACE_W - 8)      # the four places, the 🛒 Market and the 🎡 Fun Park
+        self.assertEqual(self.news("walk")[-1]["x"], 8 * pixel.PLACE_W - 8)      # the four places, the 🛒 Market, 🛍️ Market Street, 🎨 Art Park and the 🎡 Fun Park
         with server.lock:
             server.hang_fill(pixel.party_goal(0))
         self.do(mia, "walk", x=5000, y=.5)
-        self.assertEqual(self.news("walk")[-1]["x"], 7 * pixel.PLACE_W - 8)
+        self.assertEqual(self.news("walk")[-1]["x"], 9 * pixel.PLACE_W - 8)
 
     def test_going_somewhere_takes_only_you(self):
         self.setup_room()

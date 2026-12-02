@@ -2,8 +2,8 @@
 // on a wall at home, and (once the class has opened the 🏛️ Museum) puts it in the Museum
 // with a price. Friends buy a copy for their own home, and the coins go to the painter.
 // Like the Draw studio, it's made for touchpads: one click paints a square, Line and Box go
-// click-then-click, and ✍️ Easy pen paints with nothing held down. Titles are picked from a
-// list, so nothing typed shows up for the class.
+// click-then-click, and ✍️ Easy pen paints with nothing held down. A painter types a title
+// (or taps 🎲 for an idea), and the server turns away rude words. They can rename it later.
 "use strict";
 
 const PAINT_TOOLS = [["brush", "✏️", "Brush"], ["eraser", "🧽", "Eraser"], ["fill", "🪣", "Fill"],
@@ -46,7 +46,7 @@ function paintSaveDraft() {
 function paintLoadDraft() {
   try {
     const d = JSON.parse(recall(paintDraftKey()) || "null"), kit = paintKit();
-    if (d && typeof d.art === "string" && paintSizes().some(([w, h]) => w * h === d.art.length) && kit.titles.includes(d.title)) {
+    if (d && typeof d.art === "string" && paintSizes().some(([w, h]) => w * h === d.art.length) && typeof d.title === "string") {
       paintFresh({art: d.art, title: d.title, frame: Math.max(0, Math.min(kit.frames.length - 1, d.frame | 0)), key: d.key && paintingOf(d.key) ? d.key : null});
       return true;
     }
@@ -276,7 +276,6 @@ function studioPaintHtml(kit) {
   const sizes = [1, 2, 3].map(n => `<button data-psize="${n}" aria-pressed="${paintSize === n}" title="${["Small", "Medium", "Big"][n - 1]} brush" aria-label="${["Small", "Medium", "Big"][n - 1]} brush"><i style="width:${n * 5 + 1}px;height:${n * 5 + 1}px"></i></button>`).join("");
   const swatches = kit.colours.map((c, i) => `<button data-pink="${i}" style="--sw:${c}" aria-pressed="${paintTool !== "eraser" && paintInk === i}" aria-label="Colour ${i + 1}"></button>`).join("");
   const frames = kit.frames.map((f, i) => `<button data-pframe="${i}" aria-pressed="${pt.frame === i}"><i class="frame-chip frame-${i}"></i>${esc(f)}</button>`).join("");
-  const titles = kit.titles.map(t => `<option${t === pt.title ? " selected" : ""}>${esc(t)}</option>`).join("");
   return `<div class="easel">
       <div class="paint-frame frame-${pt.frame}"><div class="paint-hold${paintGrid ? " grid" : ""}" style="--pw:${kit.w};--ph:${kit.h}"><canvas id="paintBoard" aria-label="Your painting. Click squares to paint."></canvas></div></div>
       <div class="easel-foot"><p class="paint-tip" id="paintTip" aria-live="polite"></p>
@@ -296,7 +295,7 @@ function studioPaintHtml(kit) {
         <button class="paint-flip" data-peasy="1" aria-pressed="${paintEasy}" title="Click once to start painting, slide, and click again to stop"><span>✍️</span>Easy pen</button>
         <button class="paint-flip" data-pgrid="1" aria-pressed="${paintGrid}" title="Show lines between the squares"><span>#️⃣</span>Lines</button>
       </div>
-      <label class="paint-name"><span>🏷️ Name</span><select id="paintTitle">${titles}</select><button type="button" data-pdice="1" title="Pick a name for me" aria-label="Pick a name for me">🎲</button></label>
+      <label class="paint-name"><span>🏷️ Name</span><input id="paintTitle" maxlength="${S.hang.made_name_max || 20}" value="${esc(pt.title)}" placeholder="Type a name" autocomplete="off"><button type="button" data-pdice="1" title="Pick a name for me" aria-label="Pick a name for me">🎲</button></label>
       <div class="paint-frames" role="group" aria-label="Frame">${frames}</div>
       <p class="paint-count" id="paintCount"></p>
       ${pt.key ? `<button class="studio-soft" data-pnew="1"><span>✨</span>Start a new painting</button>` : ""}
@@ -324,6 +323,7 @@ function studioMineHtml() {
     let acts = "";
     if (!t.copy) {
       acts += `<button data-pedit="${esc(t.key)}"><span>✏️</span>Paint more on it</button>`;
+      acts += `<form class="paint-name" data-prename="${esc(t.key)}"><span>🏷️</span><input id="paintRename" maxlength="${S.hang.made_name_max || 20}" value="${esc(t.title)}" placeholder="Type a new name" aria-label="A new name" autocomplete="off"><button type="submit">Rename</button></form>`;
       if (!museumIsOpen()) acts += `<p class="art-note">🏛️ The Museum opens at the next 🎉 class party. Then you can sell copies of this painting!</p>`;
       else {
         acts += `<p class="art-note">${t.show ? `🏛️ It's in the Museum! Friends can buy a copy for <b>🪙 ${t.price}</b>. You keep this one. Pick a new price any time:`
@@ -386,6 +386,11 @@ function inMuseum() {
   const m = myMember(), places = roomStage && roomStage.state.places;
   return !!(m && !atHome() && places && places[Math.floor(m.x / PalStage.W)] === "museum");
 }
+function inArtPark() {
+  const m = myMember(), places = roomStage && roomStage.state.places;
+  return !!(m && !atHome() && places && places[Math.floor(m.x / PalStage.W)] === "artpark");
+}
+const artParkTip = () => (inArtPark() ? "🎨 Art Park! Click an easel to paint. Give your painting a name, then hang it at home." : "");
 const museumTip = () => (inMuseum() ? "🏛️ The Museum! Click a painting to look closer, and buy a copy for your home. Click the easel to paint." : "");
 
 // ---- Doing things -------------------------------------------------------------------------
@@ -524,8 +529,16 @@ $("artStudio").addEventListener("click", async e => {
     else closeStudio();
   }
 });
-$("artStudio").addEventListener("change", e => {
+$("artStudio").addEventListener("input", e => {
   if (e.target.id === "paintTitle") { pt.title = e.target.value; paintSaveDraft(); }
+});
+$("artStudio").addEventListener("submit", async e => {      // 🏷️ a new name for one of my paintings
+  const form = e.target.closest("[data-prename]");
+  if (!form) return;
+  e.preventDefault();
+  const title = form.querySelector("input").value.trim();
+  if (!title) { paintSay("Type a name first!"); return; }
+  if (await paintAct("rename", {key: form.dataset.prename, title})) { PalStage.SFX.play("ding"); buildStudio(); paintSay("🏷️ Renamed!", true); }
 });
 addEventListener("keydown", e => {
   if (!studioIsOpen()) return;

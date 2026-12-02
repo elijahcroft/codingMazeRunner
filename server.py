@@ -8978,7 +8978,7 @@ def hang_earned():
 
 def hang_places():
     return (list(pixel.HANG_PLACES) + [r["key"] for r in hang_earned() if r["kind"] == "place"]
-            + [pixel.MARKET] + ([pixel.MUSEUM] if museum_open() else []) + [pixel_magic.PARK] + ([pixel.VILLAGE] if winter() else [])
+            + [pixel.MARKET, pixel.STREET, pixel.ART_PARK] + ([pixel.MUSEUM] if museum_open() else []) + [pixel_magic.PARK] + ([pixel.VILLAGE] if winter() else [])
             + ([pixel_bolt.CAVE] if pixel_room.get("cave", {}).get("open") else []))
 
 
@@ -11166,7 +11166,7 @@ def room_find(p, spot, key):
 
 
 PLACE_WORDS = {"park": "Park", "wedding": "Wedding", "beach": "Beach", "night": "Night", "snowy": "Snowy hill", "candy": "Candy land", "space": "Outer space",
-               "sea": "Under the sea", "petpark": "Pet Park", "market": "Market", "museum": "Museum", "village": "Snow Village", "cavern": "Crystal cave", "funpark": "Fun Park"}
+               "sea": "Under the sea", "petpark": "Pet Park", "market": "Market", "street": "Market Street", "artpark": "Art Park", "museum": "Museum", "village": "Snow Village", "cavern": "Crystal cave", "funpark": "Fun Park"}
 
 
 def chests_today(entry):
@@ -11783,6 +11783,39 @@ def room_make(p, data):
     return dict(made_out(entry), ok=True, item=item)
 
 
+def made_set_name(q, t, name):
+    """Gives a made thing (or a kept drawing) a new name, everywhere it shows."""
+    entry, t["name"] = pixel_entry(q), name
+    design = design_of(entry, t.get("draw"))
+    if design:                        # the drawing too, so the next one made from it has the new name
+        design["name"] = name
+    home = home_of(entry)
+    if any(i["key"] == t["key"] for r in home_rooms(home) for i in r["items"]):
+        for r in home_rooms(home):
+            for i in r["items"]:
+                if i["key"] == t["key"]:
+                    i["name"] = name
+        room_event("home", loc=home["id"])
+    if t.get("sale"):
+        market_changed()
+    pixel_save_soon()
+
+
+def room_rename(p, data):
+    """🏷️ A student renames a thing in their bag, one of their drawings to wear, or a kept drawing."""
+    entry = pixel_entry(p)
+    t = made_any(entry, data.get("item")) or design_of(entry, data.get("item"))
+    if not t or (t.get("kind") or t.get("slot")) not in pixel.MADE_KINDS:
+        return {"error": "bad"}
+    name = pixel.made_name(data.get("name"))
+    if not name:
+        return {"error": "Type a name first!"}
+    if not pixel.made_name_ok(name):
+        return {"error": "Please pick a different name. Friends will see it!"}
+    made_set_name(p, t, name)
+    return dict(made_out(entry), ok=True)
+
+
 def room_give(p, spot, data):
     """🎁 Your pal walks over to a friend nearby and hands them something. It's theirs now."""
     room, now, entry = pixel_room, time.time(), pixel_entry(p)
@@ -11941,10 +11974,23 @@ def painting_rehang(p, t):
         room_event("home", loc=home["id"])
 
 
+def paint_title(raw):
+    """(title, error) for a title a painter typed or tapped."""
+    title = pixel.made_name(raw)
+    if not title:
+        return None, "Give your painting a name first! Type one, or tap 🎲."
+    if not pixel.made_name_ok(title):
+        return None, "Please pick a different name. Friends will see it!"
+    return title, None
+
+
 def paint_save(p, data):
-    entry, art, title, frame = pixel_entry(p), data.get("art"), data.get("title"), data.get("frame")
-    if not paint_art_ok(art) or title not in pixel.PAINT_TITLES or type(frame) is not int or not 0 <= frame < len(pixel.PAINT_FRAMES):
+    entry, art, frame = pixel_entry(p), data.get("art"), data.get("frame")
+    if not paint_art_ok(art) or type(frame) is not int or not 0 <= frame < len(pixel.PAINT_FRAMES):
         return {"error": "bad"}
+    title, wrong = paint_title(data.get("title"))
+    if wrong:
+        return {"error": wrong}
     if sum(c != "." for c in art) < pixel.PAINT_MIN:
         return {"error": "Paint a bit more first! Colour in some more squares."}
     key = data.get("key")
@@ -11966,6 +12012,22 @@ def paint_save(p, data):
         pixel_feed_add(f"🎨 {hang_name(p)} painted “{title}”!")
     pixel_save_soon()
     return {"ok": True, "key": t["key"], "paintings": paintings_out(p)}
+
+
+def paint_rename(p, data):
+    """A new name for one of a painter's own paintings, at home and in the Museum too."""
+    t = painting_find(pixel_entry(p), data.get("key"))
+    if not t or t.get("of"):
+        return {"error": "bad"}
+    title, wrong = paint_title(data.get("title"))
+    if wrong:
+        return {"error": wrong}
+    t["title"] = title
+    painting_rehang(p, t)
+    if t.get("show"):
+        museum_changed()
+    pixel_save_soon()
+    return {"ok": True, "paintings": paintings_out(p)}
 
 
 def paint_show(p, data):
@@ -12054,6 +12116,8 @@ def room_paint(p, spot, data):
         return paint_save(p, data)
     if action == "show":
         return paint_show(p, data)
+    if action == "rename":
+        return paint_rename(p, data)
     if action == "unshow":
         return paint_unshow(p, data)
     if action == "bin":
@@ -12132,7 +12196,7 @@ def market_changed():
 
 def in_market(spot):
     places, i = hang_places(), int(spot["x"] // pixel.PLACE_W)
-    return not spot["loc"] and 0 <= i < len(places) and places[i] == pixel.MARKET
+    return not spot["loc"] and 0 <= i < len(places) and places[i] in pixel.MARKET_PLACES
 
 
 def market_sell(p, spot, data):
@@ -13469,6 +13533,8 @@ def room_do(p, data):
         return room_unsew(p, spot, data.get("item"))
     elif what == "make":
         return room_make(p, data)
+    elif what == "rename":
+        return room_rename(p, data)
     elif what == "make_again":
         return room_make_again(p, data.get("design"))
     elif what == "design_forget":
@@ -14039,18 +14105,7 @@ def pixel_teacher(data):
         if not t or kind not in pixel.MADE_KINDS:
             return {"error": "That thing isn't there any more."}
         name = pixel.made_name(data.get("name")) or pixel.MADE_KINDS[kind]["name"]
-        entry, t["name"] = pixel_entry(q), name
-        design = design_of(entry, t.get("draw"))
-        if design:                        # the drawing too, so the next one made from it has the new name
-            design["name"] = name
-        home = home_of(entry)
-        if any(i["key"] == t["key"] for r in home_rooms(home) for i in r["items"]):
-            for r in home_rooms(home):
-                for i in r["items"]:
-                    if i["key"] == t["key"]:
-                        i["name"] = name
-            room_event("home", loc=home["id"])
-        pixel_save_soon()
+        made_set_name(q, t, name)
         return {"ok": True, "name": name}
     if action == "museum_list":
         return {"ok": True, "open": museum_open(), "works": museum_teacher_list(), "paint": paint_kit()}

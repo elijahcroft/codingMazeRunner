@@ -3724,7 +3724,8 @@ SNACK_WORDS = ("Yum!", "So tasty!", "Mmm!", "My favourite!", "Delicious!", "Crun
 # square: "." is the bare canvas, and the rest are places in PAINT_COLOURS. Painting is
 # free. A painter puts up to MUSEUM_EACH of their paintings in the Museum, each with a
 # price; anyone else can buy a copy for their home, once, and the coins go to the painter.
-# The painter keeps the painting. Titles are picked from a list, like ✏️ Make's names.
+# The painter keeps the painting. A painter types a title, or taps an idea from PAINT_TITLES,
+# like ✏️ Make's names (made_name_ok checks it), and can rename it later.
 PAINT_W, PAINT_H = 32, 24
 PAINT_SIZES = ((32, 24), (48, 36), (64, 48))     # a painter picks one; the art's length says which, so old paintings stay 32 x 24
 PAINT_COLOURS = ("#1b1530", "#5a5470", "#a9a3bd", "#ffffff", "#6b3f2a", "#a8693f", "#e0a878", "#ffd9bd",
@@ -3758,7 +3759,10 @@ MARKET = "market"
 MARKET_PRICES = (5, 10, 15, 20, 30)     # quick picks; a student can also type any price in MARKET_MIN..MARKET_MAX
 MARKET_MIN, MARKET_MAX = 1, 100
 MARKET_EACH = 3            # things on a stall at once
-MARKET_STALLS = 4          # stalls standing in the Market in the Hang out: the sellers who put something out last
+MARKET_STALLS = 8          # stalls standing in the Hang out: the sellers who put something out last, 4 in each of MARKET_PLACES
+STREET = "street"          # 🛍️ Market Street, next to the Market, with four more stalls
+MARKET_PLACES = (MARKET, STREET)
+ART_PARK = "artpark"       # 🎨 Art Park: easels to paint at, open from the start and never in HANG_WORLD
 MARKET_NEWS_MAX = 10       # "Ben bought your cookie!" notes kept for a seller who isn't here
 
 

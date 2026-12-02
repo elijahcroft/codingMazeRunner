@@ -70,7 +70,7 @@ function buildMakePane(box) {
   if (mkSel && !madeThing(mkSel)) mkSel = null;
   if (mkGive && !madeThing(mkGive)) mkGive = null;
   mkSheet(mkStep === "draw");
-  const pricing = document.activeElement && document.activeElement.id === "mkPriceBox";
+  const pricing = document.activeElement && document.activeElement.id === "mkPriceBox", naming = document.activeElement && document.activeElement.id === "mkRenameBox";
   if (mkStep === "draw") box.innerHTML = `<p class="me-note">✏️ Drawing... <button class="mk-wipe" data-mk-cancel="1">✖ Stop</button></p>`;
   else if (mkStep === "market") box.innerHTML = mkMarketHtml();
   else if (mkGive) box.innerHTML = mkGiveHtml();
@@ -82,6 +82,8 @@ function buildMakePane(box) {
   mkTryMount(box);
   const priceBox = $("mkPriceBox");
   if (pricing && priceBox) { priceBox.focus(); priceBox.setSelectionRange(priceBox.value.length, priceBox.value.length); }
+  const nameBox = $("mkRenameBox");
+  if (naming && nameBox) { nameBox.focus(); nameBox.setSelectionRange(nameBox.value.length, nameBox.value.length); }
 }
 
 // ---- 👀 What a thing is for, and a little stage to try a coded one -----------------------------
@@ -176,7 +178,7 @@ function mkAgainHtml(key) {
 function mkDrawingCard(d) {
   const k = mkKinds()[d.kind] || {icon: "✏️", name: ""};
   return `<div class="mk-card"><canvas data-mkdraw="${esc(d.key)}" data-big="64"></canvas>
-      <p><b>${esc(d.name)}</b> <small>${k.icon} ${esc(k.name)}<br>🖼️ your drawing</small></p></div>` + mkAgainHtml(d.key) +
+      <p><b>${esc(d.name)}</b> <small>${k.icon} ${esc(k.name)}<br>🖼️ your drawing</small></p></div>` + mkAgainHtml(d.key) + mkRenameHtml(d.key, d.name) +
     `<button data-mk-forget="${esc(d.key)}"><span>🗑</span>${mkBin === d.key ? "Click again to delete this drawing" : "Delete this drawing"}</button>` +
     `<button data-mk-drawing=""><span>✖</span>Close</button>`;
 }
@@ -196,7 +198,7 @@ function mkThingCard(t) {
   return `<div class="mk-card"><canvas data-mkpic="${esc(t.key)}" data-big="64"></canvas>
       <p><b>${esc(t.name)}</b> <small>${mkWho(t)}</small></p></div>` + mkWhatHtml(kind, kind === "home" && !!t.code, `key:${t.key}`) + use + mkAgainHtml(t.draw) +
     `<button data-mk-sellpick="${esc(t.key)}"><span>🛒</span>Sell it at my stall</button>` +
-    `<button data-mk-give="${esc(t.key)}"><span>🎁</span>Give it to a friend</button>` +
+    `<button data-mk-give="${esc(t.key)}"><span>🎁</span>Give it to a friend</button>` + mkRenameHtml(t.key, t.name) +
     `<button data-mk-bin="${esc(t.key)}"><span>🗑</span>${mkBin === t.key ? "Click again to throw it away" : "Throw it away"}</button>` +
     `<button data-mk-sel=""><span>✖</span>Close</button>`;
 }
@@ -263,6 +265,13 @@ function mkGoHtml() {
 const mkPrices = () => S.hang.market_prices || [5, 10, 15, 20, 30];
 // Quick picks, or a price of your own typed in the box (MARKET_MIN to MARKET_MAX, whole coins).
 let mkOwnPrice = "";
+let mkRenameText = null;       // 🏷️ what's typed in the rename box, kept while the pane is built again
+/** 🏷️ A box to give a thing, or a kept drawing, a new name. */
+function mkRenameHtml(key, name) {
+  return `<div class="mk-own-price"><label for="mkRenameBox">🏷️ Give it a new name:</label>` +
+    `<input id="mkRenameBox" maxlength="${S.hang.made_name_max || 20}" autocomplete="off" placeholder="Type a name" value="${esc(mkRenameText !== null ? mkRenameText : name)}">` +
+    `<button data-mk-rename="${esc(key)}">Rename</button></div>`;
+}
 const mkPriceRange = () => [S.hang.market_min || 1, S.hang.market_max || 100];
 function mkPriceChips(key, now) {
   const [lo, hi] = mkPriceRange(), own = now && !mkPrices().includes(now);
@@ -300,7 +309,7 @@ function mkForSale(id) {
 }
 function inMarket() {
   const m = myMember(), places = roomStage && roomStage.state.places;
-  return !!(m && !atHome() && places && places[Math.floor(m.x / PalStage.W)] === "market");
+  return !!(m && !atHome() && places && ["market", "street"].includes(places[Math.floor(m.x / PalStage.W)]));
 }
 const marketTip = () => (inMarket() ? "🛒 The Market! Click a stall to see what's for sale. To sell your own things, click one in ✏️ Make." : "");
 function mkMarketHtml() {
@@ -645,7 +654,7 @@ function mkClick(e) {
   else if (d.mkRedo !== undefined) mkUndoRedo(false);
   else if (d.mkWipe !== undefined) { mkSnap(); mkGrid.fill("."); mkFrom = null; mkPaintBoard(); PalStage.SFX.play("whoosh"); }
   else if (d.mkMake !== undefined) mkMake();
-  else if (d.mkDrawing !== undefined) { mkDrawing = d.mkDrawing && d.mkDrawing !== mkDrawing ? d.mkDrawing : null; mkSel = mkBin = mkSellPick = null; buildRoomButtons(); if (mkDrawing) $("roomButtons").scrollTop = 0; }
+  else if (d.mkDrawing !== undefined) { mkRenameText = null; mkDrawing = d.mkDrawing && d.mkDrawing !== mkDrawing ? d.mkDrawing : null; mkSel = mkBin = mkSellPick = null; buildRoomButtons(); if (mkDrawing) $("roomButtons").scrollTop = 0; }
   else if (d.mkAgain !== undefined) {
     el.disabled = true;          // a double click makes (and pays for) only one
     mkDo("make_again", {design: d.mkAgain}, out => {
@@ -660,7 +669,12 @@ function mkClick(e) {
     mkBin = null;
     mkDo("design_forget", {design: d.mkForget}, () => { mkDrawing = null; PalStage.SFX.play("whoosh"); });
   }
-  else if (d.mkSel !== undefined) { mkDrawing = null; mkSel = d.mkSel && d.mkSel !== mkSel ? d.mkSel : null; mkBin = mkSellPick = null; buildRoomButtons(); if (mkSel) $("roomButtons").scrollTop = 0; }
+  else if (d.mkRename !== undefined) {
+    const name = ($("mkRenameBox") ? $("mkRenameBox").value : "").trim();
+    if (!name) { tipFor("Type a name first!", 3000); return; }
+    mkDo("rename", {item: d.mkRename, name}, () => { mkRenameText = null; PalStage.SFX.play("ding"); tipFor(`🏷️ It's called “${name}” now!`, 3500); });
+  }
+  else if (d.mkSel !== undefined) { mkRenameText = null; mkDrawing = null; mkSel = d.mkSel && d.mkSel !== mkSel ? d.mkSel : null; mkBin = mkSellPick = null; buildRoomButtons(); if (mkSel) $("roomButtons").scrollTop = 0; }
   else if (d.mkGive !== undefined) { mkGive = d.mkGive || null; mkBin = null; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
   else if (d.mkTo !== undefined) mkGiveTo(+d.mkTo);
   else if (d.mkWalk !== undefined) mkWalkTo(+d.mkWalk);
@@ -679,11 +693,14 @@ function mkClick(e) {
   }
 }
 $("roomButtons").addEventListener("click", mkClick);
-$("roomButtons").addEventListener("input", e => { if (e.target.id === "mkPriceBox") mkOwnPrice = e.target.value; });
-$("roomButtons").addEventListener("keydown", e => {     // Enter in the price box sells it
-  if (e.target.id !== "mkPriceBox" || e.key !== "Enter") return;
+$("roomButtons").addEventListener("input", e => {
+  if (e.target.id === "mkPriceBox") mkOwnPrice = e.target.value;
+  if (e.target.id === "mkRenameBox") mkRenameText = e.target.value;
+});
+$("roomButtons").addEventListener("keydown", e => {     // Enter in the price box sells it; in the name box, renames it
+  if (!["mkPriceBox", "mkRenameBox"].includes(e.target.id) || e.key !== "Enter") return;
   e.preventDefault();
-  const b = e.target.parentElement.querySelector("[data-mk-own]");
+  const b = e.target.parentElement.querySelector("[data-mk-own], [data-mk-rename]");
   if (b) b.click();
 });
 $("makeSheet").addEventListener("click", mkClick);
