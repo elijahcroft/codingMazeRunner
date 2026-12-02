@@ -362,6 +362,7 @@ async function refresh() {
     const bits = [];
     if (s.memory) bits.push(`<span title="Guide lines typed from memory">🧠 ${s.memory}</span>`);
     if (s.mastered) bits.push(`<span title="Missions mastered">💎 ${s.mastered}</span>`);
+    if (s.bugs) bits.push(`<span title="Kinds of bug in their Bug jar (a mistake they fixed, or a wild bug they spotted)">🫙 ${s.bugs}</span>`);
     if (s.quiz && s.quiz[1]) bits.push(`<span title="Today's quiz: right of answered">🔮 ${s.quiz[0]}/${s.quiz[1]}</span>`);
     if (s.grasp && s.grasp[1]) bits.push(`<span title="${esc(`Questions about what code means, right the first time.${s.grasp[2].length ? " Worth going over: " + s.grasp[2].join(", ") : ""}`)}">💡 ${s.grasp[0]}/${s.grasp[1]}</span>`);
     return bits.join(" · ");

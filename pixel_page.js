@@ -1451,12 +1451,16 @@ function tabsLine(r) {
   const panes = Object.keys(shut).filter(p => shut[p] === soon);
   return `<p class="guess-said win-tabs">🔓 Code ${missionsWord(soon)} to open ${panes.map(p => TAB_NAMES[p]).join(" and ")} in it too!</p>`;
 }
+// 🫙 A bug fixed on the way to this win: one short line, so the win card doesn't hide it.
+function bugWin(r) {
+  return r.bug ? `<p class="guess-said">${r.bug.emoji} ${r.bug.new ? "NEW for your 🫙 jar: " : "Caught on the way: "}<b>${esc(r.bug.name)}</b>!</p>` : "";
+}
 function celebrate(r) {
   const n = view.best.filter(Boolean).length, lvLine = Joy.levelLine();
   winRow++;
   $("winTitle").textContent = mode === "m1" ? "Your own move!" : r.hang_opened ? "The Hang out is open!" : "You did it!";
   $("winStars").innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? "on" : ""}" style="animation-delay:${i * 180}ms">★</span>`).join("");
-  $("winBody").innerHTML = luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r);
+  $("winBody").innerHTML = luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + bugWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r);
   $("winDo").innerHTML = "";
   $("win").hidden = false;
   confettiBurst();
@@ -1477,7 +1481,7 @@ function celebrate(r) {
   };
   const after = () => { eggNote(); questNote(); cardNote(); return r.move ? showMoveNames(r) : showWinButtons(r); };
   if (!r.gift) { after(); return; }
-  $("winBody").innerHTML = luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
+  $("winBody").innerHTML = luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + bugWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
   $("giftLater").addEventListener("click", after);
   $("giftOpen").addEventListener("click", () => {

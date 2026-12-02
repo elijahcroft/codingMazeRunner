@@ -4,6 +4,30 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: the 🫙 Bug jar, 🎓 Pet school and calmer class tools (Dec 2)
+
+Made for a class where a red message can feel like failing, changes of activity are hard,
+and pets are the favourite thing. Everything new still asks students to read or write code.
+
+| What | Where | How it works |
+|---|---|---|
+| 🫙 **Bug jar** | 💻 Code, by 🐢 Slow | Under every red message the bug gets a name: *"🪲 A Colon Beetle! Fix it to catch it."* Fixing it catches it. 12 kinds: Colon Beetle, Push-in Snail, Quote Caterpillar, Bracket Cricket, Typo Ant, Capital Butterfly, Equals Bee, Join-up Ladybug, Missing Mosquito, Forever Spider, Sneaky Fly (from a 🐞 Fix it, where the code runs but does the wrong thing) and the rare Mystery Germ. The jar is a picture book: each card shows the bug, the fixed line and how to fix it. The jar button appears after the first catch |
+| 🐞 **Wild bugs** | 🎉 Hang out, outside | Each student has 3 wild bugs a day, crawling in the places, each a different kind (ones not in their jar yet come first). Walking onto one opens a pane: tap the line it's hiding on, then pick which of two fixes gets rid of it. No typing, no timer. A wrong tap only shows the hint, and after two the bug sits on its line. The code only uses what that student has met in missions. 5 🪙 each |
+| 🎓 **Pet school** | 🐾 Pets, for the pet that's out | A code box: `pet_trick("hop")` lines, `wait(1)`, loops, up to 8 tricks. ▶ plays it in the Hang out for everyone, and when a friend pats the pet it shows the routine again. Mistakes get the usual plain message (and a bug for the jar). The first routine pays 15 🪙 and wins the 🎓 Pet Teacher trophy |
+| 🫧 **Breather** | 💻 Code, after 4 misses in a row | *"Lots of tries! A short break helps your brain."* Their own pal breathes in (grows) and out (shrinks) 3 times, while `for breath in range(3):` lights up line by line and shows what `breath` holds. About 30 seconds, no sound, Stop any time |
+| 💛 **Check-in** | When a returning student opens Pixel Pals, once a day | *"How are you feeling today?"* Happy, Calm, Silly, Sleepy, Sad, Cross, each with its code: `feel("sad")`. Their pal shows it. Sad or Cross says that's OK and offers a 🫧 breather. Skip is always there. **Only you see the answers**: under 🙋 Needs you, the hard ones first |
+
+**On the teacher page:**
+
+- **🫧 Class breather** (🎉 Hang out box): every student's screen takes the breather at once, within 15 seconds. Good after a loud moment.
+- **🐞 Bug swarm (5 min)** (🎉 Hang out box): about 2 bugs per student (8 to 24) fill the Hang out. Each student gets code at their own level for the same bug. A catch is gone for everyone and pays 3 🪙. When the whole swarm is caught, everyone who caught one gets 10 🪙 and the party meter fills. A bar on the picture (and the projector) counts it. No winners or losers. Press again to send it away.
+- **⏱️ Class timer** (its own box under 📚 Lesson time): 2 to 30 minutes, then 🎉 Hang out time, 💻 Coding time or 🧹 Pack up. Every screen shows a small ring that empties, a short word at 2 minutes and 30 seconds, then a note with one button to go. It moves nobody by force, and it doesn't lock anything (that's still 📚 Lesson time). The projector shows it big in a corner.
+- **🫙 in the student table**: how many kinds of bug each student has caught. 📋 Today's recap counts every catch as a bug squashed.
+
+**Prizes for the jar** unlock by themselves: 🫙 Bug jar hat (4 kinds), Ladybug sparkles (8), Bug Catcher crown (11: every kind but the rare Mystery Germ). Six kinds also win the 🫙 Bug Collector trophy. Catching a bug from your own mistake pays nothing, so there's no reason to make mistakes on purpose (and if someone does, they're practising what each mistake looks like).
+
+**Also:** Hang out banners now wait their turn instead of covering each other (a level-up used to hide *⭐ YOU SAVED UP!*).
+
 ## New: four chapters after Give It Back (Nov 30)
 
 The two furthest students had reached mission 38 of 48, so the top of the class would run out
