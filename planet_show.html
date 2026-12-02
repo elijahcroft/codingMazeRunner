@@ -73,7 +73,8 @@
   .notes { margin-top: 8px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
   .notes span { padding: 4px 12px; border-radius: 99px; background: rgba(255,211,107,.14); color: var(--gold); font-weight: 700; font-size: clamp(14px, 1vw, 18px); }
 
-  .view { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 24vw, 440px); gap: var(--gap); }
+  /* The code column is only as wide as the code (up to a cap): the map gets the rest. */
+  .view { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) fit-content(clamp(260px, 24vw, 440px)); gap: var(--gap); }
   .screen { position: relative; min-height: 0; border-radius: 20px; overflow: hidden; background: #0c0a19; box-shadow: inset 0 0 0 1px var(--edge); }
   .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .screen.shake { animation: shake .45s; }
@@ -84,7 +85,7 @@
   .stamp.win { color: #0f2620; background: var(--mint); box-shadow: 0 0 0 8px rgba(140,242,198,.25), 0 24px 60px rgba(0,0,0,.5); }
   .stamp.miss { color: #2b1500; background: var(--amber); box-shadow: 0 0 0 8px rgba(255,181,71,.25), 0 24px 60px rgba(0,0,0,.5); }
   .stamp small { display: block; margin-top: .3em; font-size: .38em; font-weight: 700; letter-spacing: 0; text-align: center; }
-  .code { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); border-radius: 20px; background: #0c0a19; box-shadow: inset 0 0 0 1px var(--edge); overflow: hidden; }
+  .code { min-height: 0; min-width: 220px; display: grid; grid-template-rows: auto minmax(0, 1fr); border-radius: 20px; background: #0c0a19; box-shadow: inset 0 0 0 1px var(--edge); overflow: hidden; }
   .code-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--edge); color: var(--haze); font: 600 15px var(--mono); }
   .code-head b { color: var(--bone); }
   .code pre { margin: 0; padding: 14px 16px 16px; overflow: hidden; font: var(--code-size, 22px)/1.5 var(--mono); color: var(--bone); white-space: pre; counter-reset: ln;
@@ -215,7 +216,9 @@
   .typing h2 { margin: 0; font-size: clamp(26px, 2.5vw, 46px); font-weight: 850; letter-spacing: -.03em; }
   .typing h2 small { margin-left: 12px; color: var(--haze); font-size: .5em; font-weight: 600; letter-spacing: 0; }
   .desks { min-height: 0; display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
-  .desks.solo { grid-template-columns: minmax(0, 1fr); }
+  .desks.all { grid-template-columns: minmax(0, 1fr); }
+  /* The big ones: one, a row of two or three, two by two, or two stacked beside the squares. */
+  .bigs { min-height: 0; display: grid; gap: var(--gap); grid-template-columns: repeat(var(--big-cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--big-rows, 1), minmax(0, 1fr)); }
   /* Squares all one size, two across: a few typing just fill the first places. */
   .squares { min-height: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--sq-rows, 4), minmax(0, 1fr)); }
   .desk { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 14px; border-radius: 20px; background: var(--dusk); box-shadow: inset 0 0 0 1px var(--edge); }
@@ -229,9 +232,12 @@
   .desk-top em { font-style: normal; color: var(--gold); font-family: var(--mono); margin-right: 6px; }
   .desk-top .doing { flex: none; color: var(--haze); font-weight: 700; font-size: clamp(14px, 1.1vw, 20px); }
   .desk.busy .doing { color: var(--violet); }
-  /* The spotlight: the code above the map, or beside it when nobody else is typing. */
-  .desk-body { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-  .desks.solo .desk-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); grid-template-rows: minmax(0, 1fr); }
+  /* A big one: the code only as big as it is, above the map or beside it; the map gets the rest. */
+  .desk-body { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .desk.star.stack .desk-body { grid-template-rows: fit-content(50%) minmax(0, 1fr); }
+  .desk.star.side .desk-body { grid-template-columns: fit-content(45%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .desk.star pre { min-width: 9em; min-height: calc(3 * 1.45em + 20px); }
+  .desk.star.side pre { align-self: start; max-height: 100%; }
   .desk-body canvas { width: 100%; height: 100%; min-height: 0; border-radius: 12px; background: #0c0a19; }
   .desk.star pre { --desk-code: clamp(16px, 1.15vw, 22px); }
   .desks.solo .desk.star pre { --desk-code: clamp(20px, 1.4vw, 26px); }
@@ -536,11 +542,25 @@ function drawFarm(now) {
 }
 
 // ---- Between runs: the kids typing right now ---------------------------------------------
-// One kid big in the spotlight (whoever typed last, held a few seconds so it doesn't
-// flicker), and everyone else typing as squares beside them: as many as fit. Each
-// has their code as it grows, the newest lines in view; the spotlight has the map too.
+// Up to four kids big (whoever typed last, each held a few seconds so it doesn't
+// flicker), and with five or more, two big and everyone else typing as squares beside
+// them: as many as fit. Each has their code as it grows, the newest lines in view;
+// the big ones have the map too.
 const TYPING_S = 90, BUSY_S = 8, STAR_MS = 8000, SQUARE_PX = 150;
-let lastDesks = "", deskCode = {}, star = {id: null, since: 0};
+let lastDesks = "", deskCode = {}, stars = [];   // the big ones: [{id, since}], in their places
+function pickStars(list, k, now) {
+  const typed = id => list.find(s => s.id === id).typed;
+  stars = stars.filter(b => list.some(s => s.id === b.id)).slice(0, k);
+  for (const s of list) {   // newest typers first
+    if (stars.some(b => b.id === s.id)) continue;
+    if (stars.length < k) { stars.push({id: s.id, since: now}); continue; }
+    // Takes the place of the big one who typed longest ago, once they've had their time.
+    const old = stars.filter(b => now - b.since > STAR_MS).sort((a, b) => typed(a.id) - typed(b.id))[0];
+    if (!old || typed(old.id) >= s.typed) break;
+    stars[stars.indexOf(old)] = {id: s.id, since: now};
+  }
+  return stars.map(b => list.find(s => s.id === b.id));
+}
 function typers() {
   const t = Date.now() / 1000;
   return students.filter(s => s.here && s.typed && t - s.typed < TYPING_S && s.now.code.trim())
@@ -551,29 +571,31 @@ function deskHtml(s, size, busy) {
   const lines = code.split("\n").map((l, i, all) => `<span>${paint(l) || (i < all.length - 1 ? " " : "")}${i === all.length - 1 ? '<b class="caret"></b>' : ""}</span>`);
   return `<div class="desk ${size}${busy ? " busy" : ""}${changed && !REDUCED ? " fresh" : ""}">
     <div class="desk-top"><canvas></canvas><div><b>${esc(s.name)}${s.showoff ? ` ${esc(s.showoff)}` : ""}</b><span><em>${esc(tag(s.now.site))}</em>${esc(siteName(s.now.site, s.now.site_name))}</span></div><span class="doing">${busy ? "✎ typing…" : "🤔 thinking"}</span></div>
-    <div class="desk-body"><pre>${lines.join("")}</pre>${size === "star" ? '<canvas class="mini"></canvas>' : ""}</div>
+    <div class="desk-body"><pre>${lines.join("")}</pre>${size !== "small" ? '<canvas class="mini"></canvas>' : ""}</div>
   </div>`;
 }
 function showTyping(list) {
   const box = $("typing"), opened = box.hidden, t = Date.now() / 1000, busy = s => t - s.typed < BUSY_S, now = performance.now();
   box.hidden = false; $("trek").hidden = true;
-  const desks = $("desks");
-  if (!list.some(s => s.id === star.id) || (now - star.since > STAR_MS && list[0].id !== star.id)) star = {id: list[0].id, since: now};
-  const big = list.find(s => s.id === star.id);
+  const desks = $("desks"), n = list.length;
+  // 1: one wide; 2-3: side by side; 4: two by two; 5+: two stacked, the rest as squares.
+  const k = n <= 4 ? n : 2, [cols, rowsBig] = n === 4 ? [2, 2] : n <= 3 ? [n, 1] : [1, 2];
+  const bigs = pickStars(list, k, now), mode = n === 1 || n >= 4 ? "star side" : "star stack";
   // The squares go in two columns, as many rows as fit; the most recent typers, in name order.
   const rows = Math.max(1, Math.floor(desks.clientHeight / SQUARE_PX)), fit = 2 * rows;
-  const others = list.filter(s => s !== big).slice(0, fit).sort((a, b) => a.name.localeCompare(b.name)), shown = [big, ...others];
+  const others = list.filter(s => !bigs.includes(s)).slice(0, fit).sort((a, b) => a.name.localeCompare(b.name)), shown = [...bigs, ...others];
   const sig = JSON.stringify([innerWidth, innerHeight, shown.map(s => [s.id, s.name, s.look, s.now, busy(s)])]);
   if (sig === lastDesks && !opened) return;
   lastDesks = sig;
-  $("typingNote").textContent = list.length > 1 ? `${list.length} rovers being programmed` : "";
-  desks.classList.toggle("solo", !others.length);
-  desks.innerHTML = deskHtml(big, "star", busy(big)) + (others.length
+  $("typingNote").textContent = n > 1 ? `${n} rovers being programmed` : "";
+  desks.classList.toggle("solo", n === 1);
+  desks.classList.toggle("all", !others.length);
+  desks.innerHTML = `<div class="bigs" style="--big-cols:${cols};--big-rows:${rowsBig}">${bigs.map(s => deskHtml(s, mode, busy(s))).join("")}</div>` + (others.length
     ? `<div class="squares" style="--sq-rows:${rows}">${others.map(s => deskHtml(s, "small", busy(s))).join("")}</div>` : "");
   desks.querySelectorAll(".desk").forEach((el, i) => {
     const s = shown[i], pre = el.querySelector("pre");
-    replayAvatar(el.querySelector(".desk-top canvas"), s.look, i ? 36 : 52);
-    if (!i) mini(el.querySelector("canvas.mini"), s);
+    replayAvatar(el.querySelector(".desk-top canvas"), s.look, i < k ? 52 : 36);
+    if (i < k) mini(el.querySelector("canvas.mini"), s);
     pre.scrollTop = pre.scrollHeight;   // the newest lines, where they're typing
     deskCode[s.id] = s.now.code.replace(/\s+$/, "");
   });
