@@ -1516,11 +1516,25 @@ async function pressPerform() {
 // and big news waits until they open it or leave. The teacher's class photo still shows.
 let bannerHeld = null;
 const chestBusy = () => (roomPane === "chest" && chestNow() && !chestNow().open) || (roomPane === "tinker" && !tinkerDone) || codePaneBusy();
+// One banner at a time: one that comes while another shows waits its turn (a few at most), so
+// "⭐ YOU SAVED UP!" isn't lost under a level-up that came in the same moment.
+let bannerQueue = [];
+function bannerNext() {
+  const el = $("hangBanner");
+  el.hidden = true;
+  const next = bannerQueue.shift();
+  if (next) setTimeout(() => banner(...next), 250);
+}
 function banner(html, ms, big = false, now = false) {
   // 🎂 A teacher-started birthday keeps the big banner on every screen for its 20 seconds.
   if (!now && performance.now() < birthdayBannerUntil && !/Happy birthday|birthday party/i.test(html)) return;
   if (!now && chestBusy()) { if (big) bannerHeld = [html, ms, big]; return; }
   const el = $("hangBanner");
+  if (!now && !el.hidden && el.innerHTML !== html) {
+    if (bannerQueue.length < 3 && !bannerQueue.some(q => q[0] === html)) bannerQueue.push([html, ms, big]);
+    return;
+  }
+  if (now) bannerQueue = [];
   el.innerHTML = html;
   el.className = big ? "big" : "";
   el.hidden = false;
@@ -1528,13 +1542,13 @@ function banner(html, ms, big = false, now = false) {
   if (!now) ms = Math.min(ms, big ? 4000 : 3000);     // short: kids got tired of waiting for them to go
   bannerShownAt = performance.now();
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => { el.hidden = true; }, ms);
+  bannerTimer = setTimeout(bannerNext, ms);
 }
 // 👆 A tap on the room puts a banner away (not the teacher's class photo or a birthday).
 let bannerShownAt = 0;
 $("roomHost").addEventListener("pointerdown", () => {
   const el = $("hangBanner");
-  if (!el.hidden && !el.dataset.held && performance.now() - bannerShownAt > 500) el.hidden = true;
+  if (!el.hidden && !el.dataset.held && performance.now() - bannerShownAt > 500) { clearTimeout(bannerTimer); bannerNext(); }
 }, true);
 function showClap(seat, by, ms) {
   clapFor = seat;
@@ -1708,7 +1722,7 @@ function roomState(data) {
   if (!open) {
     clearWeddingCard(); birthdayPartySeen = 0; birthdayBannerUntil = 0;
     clearTimeout(bannerTimer);
-    $("hangBanner").hidden = true; $("hangBanner").innerHTML = "";
+    $("hangBanner").hidden = true; $("hangBanner").innerHTML = ""; bannerQueue = [];
   }
   restoreWeddingAsk(data);
   // Only who is here (not where they are walking) decides whether a panel's list of
