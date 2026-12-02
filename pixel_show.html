@@ -125,7 +125,13 @@
   .shows-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .shows-bar button { flex: none; font: inherit; font-size: .8em; color: #2b1d52; border: 0; border-radius: 9px; padding: 3px 9px; background: #ffd27a; cursor: pointer; }
   .shows-bar button[aria-pressed="false"] { background: #d9d0f0; }
-  .shows-body { min-height: 0; display: flex; gap: 10px; justify-content: center; }
+  /* One show in the strip; when the shows are big, up to four play at once (side by side, or two by two). */
+  .shows-body { min-height: 0; display: grid; gap: 12px; grid-template-columns: repeat(var(--slot-cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--slot-rows, 1), minmax(0, 1fr)); }
+  .show-slot { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 4px; }
+  .slot-title { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: clamp(13px, 1vw, 20px); }
+  .shows-body.many .slot-title { display: block; }
+  .shows-body.many .shows-stars { padding: 3px; font-size: clamp(12px, .95vw, 20px); }
+  .slot-body { min-width: 0; min-height: 0; display: flex; gap: 10px; justify-content: center; }
   .shows-stage { position: relative; flex: none; overflow: hidden; border-radius: 14px; background: #2a1140; }
   .shows-stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   .shows-stars { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px; text-align: center; font-size: clamp(14px, 1.2em, 34px); font-weight: 900; color: #ffe9a8; background: #2b1d52e8; }
@@ -149,7 +155,7 @@
   .boxes > .feed-card { flex: 1.5 1 0; display: flex; flex-direction: column; }
   #raceCard:not([hidden]) ~ #jobsCard { display: none; }      /* a game on now needs the room */
   .code .room { grid-area: auto; order: -1; }
-  .code .shows-code { font-size: clamp(14px, 1.35vw, 26px); } .code .shows-bar { font-size: clamp(15px, 1.35vw, 26px); }
+  .code .shows-code { font-size: clamp(14px, 1.35vw, 26px); } .code .shows-body.many .shows-code { font-size: clamp(11px, .95vw, 19px); } .code .shows-bar { font-size: clamp(15px, 1.35vw, 26px); }
   .code .world, .code #places, .code #placeTag, .code #followTag, .code #camWord { display: none; }
   @media (max-width: 1250px), (max-height: 640px) {
     .stop small { display: none; }
@@ -275,7 +281,7 @@
   <div class="strip" id="strip">
     <section class="panel shows" id="shows" aria-label="Shows from everyone's missions">
       <div class="shows-bar"><b id="showTitle">🎬 Show time!</b><button id="showCode" aria-pressed="true">💻 Code</button><button id="showNext">Next ⏭</button></div>
-      <div class="shows-body" id="showsBody"><div class="shows-stage" id="showHost"><canvas id="showStage" aria-label="A student's show"></canvas><div class="shows-stars" id="showStars" hidden></div></div><div class="shows-code" id="showLines"></div></div>
+      <div class="shows-body" id="showsBody"></div>
     </section>
     <div class="now">
       <div class="panel" id="trail" aria-label="Where the class is in the missions"></div>
@@ -1273,63 +1279,116 @@ async function pollBoard() {
     for (const look of Object.keys(palLooks)) if (!used.has(look)) { delete palLooks[look]; delete headPics[look]; }
     paintBoard();
     pickBig();
+    layoutSlots();
   }
   setTimeout(pollBoard, 1500);
 }
 
 // ---- 🎬 Show time: the newest show from each student's missions, one after the other ----------
 // New ones go first. When there's nothing new, the ones from this lesson come round again.
-const showStage = PalStage.create($("showStage"), $("showHost"), {quiet: true});
-showStage.fresh();
-showStage.setPal(PIP);
-let showWaiting = [], showPool = [], showSkip = null, showNow = null, showRows = [];
+// In the strip there is one; when the shows are big, up to four play at once, each kid in one place.
+const SLOTS_MAX = 4, slots = [];
+let showWaiting = [], showPool = [];
 function gotShow(s, opening) {
   showPool = showPool.filter(x => x.who !== s.who).concat(s).slice(-16);
   if (!opening && s.what !== "again") showWaiting = showWaiting.filter(x => x.who !== s.who).concat(s).slice(-6);
 }
 const SHOW_WORD = {first: "finished", fix: "fixed the bug in", turn: "changed", again: "played", free: "made a show:"};
-const waitOrSkip = ms => new Promise(done => { const t = setTimeout(done, ms); showSkip = () => { clearTimeout(t); done(); }; });
-function lightShow(n) {
-  showRows.forEach((row, i) => row.classList.toggle("run", i + 1 === n));
-  const row = showRows[n - 1], box = $("showLines");
+const waitOrSkip = (sl, ms) => new Promise(done => { const t = setTimeout(done, ms); sl.skip = () => { clearTimeout(t); done(); }; });
+function makeSlot() {
+  const el = document.createElement("div");
+  el.className = "show-slot";
+  el.innerHTML = `<div class="slot-title"></div><div class="slot-body"><div class="shows-stage"><canvas aria-label="A student's show"></canvas><div class="shows-stars" hidden></div></div><div class="shows-code"></div></div>`;
+  $("showsBody").append(el);
+  const q = sel => el.querySelector(sel);
+  const sl = {el, title: q(".slot-title"), body: q(".slot-body"), host: q(".shows-stage"), stars: q(".shows-stars"), code: q(".shows-code"), now: null, rows: [], skip: null, text: ""};
+  sl.stage = PalStage.create(q("canvas"), sl.host, {quiet: true});
+  sl.stage.fresh();
+  sl.stage.setPal(PIP);
+  return sl;
+}
+const SLOT_STAGE_MIN = 280;      // more shows at once only while each stage is still this wide
+const slotGrid = k => k === 4 ? [2, 2] : [k, 1];
+function slotCount() {
+  if (!$("page").classList.contains("code")) return 1;
+  const box = $("showsBody"), w = box.clientWidth, h = box.clientHeight;
+  let k = Math.max(1, Math.min(SLOTS_MAX, new Set(showPool.map(s => s.who)).size));
+  for (; k > 1; k--) {
+    const [cols, rows] = slotGrid(k), sw = (w - 12 * (cols - 1)) / cols, sh = (h - 12 * (rows - 1)) / rows - 100;      // a title and two lines of code
+    if (Math.min(sw, sh * 16 / 9) >= SLOT_STAGE_MIN) break;
+  }
+  return k;
+}
+function setSlotTitle(sl, html) {
+  sl.text = html;
+  sl.title.innerHTML = html;
+  if (sl === slots[0] && slotCount() === 1) $("showTitle").innerHTML = html;
+}
+function layoutSlots() {
+  const k = slotCount();
+  while (slots.length < k) { const sl = makeSlot(); slots.push(sl); runSlot(sl); }
+  slots.forEach((sl, i) => {
+    const off = i >= k;
+    if (off && !sl.el.hidden && sl.skip) sl.skip();      // put away: its show stops and it waits
+    sl.el.hidden = off;
+  });
+  const body = $("showsBody");
+  body.classList.toggle("many", k > 1);
+  body.style.setProperty("--slot-cols", slotGrid(k)[0]);
+  body.style.setProperty("--slot-rows", slotGrid(k)[1]);
+  $("showTitle").innerHTML = k > 1 ? `🎬 Show time! ${k} shows at once` : slots[0].text || "🎬 Show time!";
+  fitShow();
+}
+function lightShow(sl, n) {
+  sl.rows.forEach((row, i) => row.classList.toggle("run", i + 1 === n));
+  const row = sl.rows[n - 1], box = sl.code;
   if (row && (row.offsetTop < box.scrollTop || row.offsetTop + row.offsetHeight > box.scrollTop + box.clientHeight)) box.scrollTop = Math.max(0, row.offsetTop - box.clientHeight / 3);
 }
-async function playShows() {
+async function runSlot(sl) {
   for (;;) {
-    const s = showWaiting.shift() || showPool.find(x => x !== showNow) || null;
+    const on = !sl.el.hidden, busy = new Set(slots.filter(x => x !== sl && x.now).map(x => x.now.who));
+    let s = null;
+    if (on) {
+      const i = showWaiting.findIndex(x => !busy.has(x.who));
+      s = i >= 0 ? showWaiting.splice(i, 1)[0] : showPool.find(x => x !== sl.now && !busy.has(x.who)) || null;
+    }
     if (!s) {
-      showRows = [];
-      if (!showNow) {
-        $("showLines").textContent = "Press Show time! in a mission, and your show plays here.";
-        $("showTitle").textContent = "💻 Everyone's coding! Press ▶ Show time! and your show plays here.";
+      sl.rows = [];
+      if (!on) sl.now = null;
+      else if (!sl.now) {
+        sl.code.textContent = "Press Show time! in a mission, and your show plays here.";
+        setSlotTitle(sl, "💻 Everyone's coding! Press ▶ Show time! and your show plays here.");
+        fitSlot(sl);
       }
-      await waitOrSkip(1500);
+      await waitOrSkip(sl, 1500);
       if (!showPool.length) continue;
-      showNow = null;
+      sl.now = null;
       continue;
     }
     showPool = showPool.filter(x => x !== s).concat(s);      // to the back of the line
-    showNow = s;
+    sl.now = s;
     const name = (board.kids.find(k => k.who === s.who) || s).name;      // a name they've hidden since stays hidden
-    $("showTitle").innerHTML = `🎬 <span style="color:#ffd27a">${esc(name)}</span> ${SHOW_WORD[s.what]} ${s.icon} ${esc(s.mission)}`;
-    $("showStars").hidden = true;
-    $("showLines").innerHTML = s.code.split("\n").map((text, i) => `<div class="show-line"><span class="ln">${i + 1}</span><span class="tx">${paintShowLine(text)}</span></div>`).join("");
-    $("showLines").scrollTop = 0;
-    showRows = [...$("showLines").children];
-    showStage.fresh();
-    showStage.setPal(s.pal);
-    showStage.state.scene = "stage";
-    const over = waitOrSkip(25000);           // a very long show makes room for the next one
-    await waitFirst([showStage.play(s.steps, {onStep(st) { if (st.line && showNow === s) lightShow(st.line); }}), over]);
-    showStage.stop();
-    lightShow(0);
-    $("showStars").textContent = s.stars ? `${"⭐".repeat(s.stars)} Well done, ${name}!` : `👏 Well done, ${name}!`;
-    $("showStars").hidden = false;
-    await waitOrSkip(3500);
+    setSlotTitle(sl, `🎬 <span style="color:#ffd27a">${esc(name)}</span> ${SHOW_WORD[s.what]} ${s.icon} ${esc(s.mission)}`);
+    sl.stars.hidden = true;
+    sl.code.innerHTML = s.code.split("\n").map((text, i) => `<div class="show-line"><span class="ln">${i + 1}</span><span class="tx">${paintShowLine(text)}</span></div>`).join("");
+    sl.code.scrollTop = 0;
+    sl.rows = [...sl.code.children];
+    fitSlot(sl);
+    sl.stage.fresh();
+    sl.stage.setPal(s.pal);
+    sl.stage.state.scene = "stage";
+    const over = waitOrSkip(sl, 25000);           // a very long show makes room for the next one
+    await waitFirst([sl.stage.play(s.steps, {onStep(st) { if (st.line && sl.now === s) lightShow(sl, st.line); }}), over]);
+    sl.stage.stop();
+    lightShow(sl, 0);
+    if (sl.el.hidden) continue;
+    sl.stars.textContent = s.stars ? `${"⭐".repeat(s.stars)} Well done, ${name}!` : `👏 Well done, ${name}!`;
+    sl.stars.hidden = false;
+    await waitOrSkip(sl, 3500);
   }
 }
 const waitFirst = list => Promise.race(list);
-$("showNext").addEventListener("click", () => { if (showSkip) showSkip(); });
+$("showNext").addEventListener("click", () => { for (const sl of slots) if (sl.skip) sl.skip(); });
 // 💻 Code can be put away, so nobody copies an answer from the board.
 let showCode = true;
 try { showCode = localStorage.getItem("pixelShowCode") !== "0"; } catch (_) {}
@@ -1343,16 +1402,28 @@ $("showCode").addEventListener("click", () => {
   try { localStorage.setItem("pixelShowCode", showCode ? "1" : "0"); } catch (_) {}
   paintShowCode();
 });
-function fitShow() {
-  const box = $("showsBody"), big = $("page").classList.contains("code"), w = box.clientWidth, h = box.clientHeight;
+// Big: the stage on top and the code under it, only as tall as the code (up to 45%); the stage gets the rest.
+function fitSlot(sl) {
+  const box = sl.body, big = $("page").classList.contains("code"), w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return;
   box.style.flexDirection = big ? "column" : "row";
-  box.style.alignItems = big && !showCode ? "center" : "";
-  const wide = big ? Math.min(w, (showCode ? h * .72 : h) * 16 / 9) : Math.min(showCode ? w * .55 : w, h * 16 / 9);
-  $("showHost").style.width = Math.floor(wide) + "px";
-  $("showHost").style.height = Math.floor(wide * 9 / 16) + "px";
-  $("showHost").style.alignSelf = big ? "center" : "flex-start";
+  box.style.alignItems = big ? "center" : "";
+  let codeH = 0;
+  if (big && showCode) {       // as wide as its longest line (wrapping only past the slot's width), then as tall as that
+    Object.assign(sl.code.style, {flex: "none", height: "auto", width: "max-content", maxWidth: "100%"});
+    sl.code.style.width = Math.min(w, Math.ceil(sl.code.offsetWidth) + 2) + "px";
+    codeH = Math.ceil(Math.min(Math.max(sl.code.scrollHeight, 40), h * .45));
+    sl.code.style.height = codeH + "px";
+  } else Object.assign(sl.code.style, {flex: "", height: "", width: "", maxWidth: ""});
+  const wide = big ? Math.min(w, (showCode ? h - codeH - 10 : h) * 16 / 9) : Math.min(showCode ? w * .55 : w, h * 16 / 9);
+  sl.host.style.width = Math.floor(wide) + "px";
+  sl.host.style.height = Math.floor(wide * 9 / 16) + "px";
+  sl.host.style.flex = "none";
+  sl.host.style.alignSelf = big ? "center" : "flex-start";
+  if (big && showCode) sl.code.style.width = Math.max(parseFloat(sl.code.style.width), Math.floor(wide)) + "px";
 }
-new ResizeObserver(fitShow).observe($("showsBody"));
+function fitShow() { slots.forEach(fitSlot); }
+new ResizeObserver(() => { if (slots.length) layoutSlots(); }).observe($("showsBody"));
 
 // ---- What is big: the Hang out, or the shows. Auto picks where most of the class is -----------
 let bigMode = "auto", bigAsk = 0;
@@ -1364,7 +1435,7 @@ function setBig(code) {
   // The two boxes change places in the page itself, so each keeps its canvas.
   if (code) { $("strip").prepend($("roomBox")); page.insertBefore($("shows"), $("strip")); $("shows").style.gridArea = "big"; }
   else { page.insertBefore($("roomBox"), $("strip")); $("strip").prepend($("shows")); $("shows").style.gridArea = ""; }
-  fit(); fitShow();
+  fit(); layoutSlots();
 }
 function bigPick(mode) {
   bigMode = mode;
@@ -1383,10 +1454,10 @@ function pickBig() {
   if (performance.now() - bigAsk > 12000 || !hang) { bigAsk = 0; setBig(want); }     // only once it has been so for a while
 }
 $("views").addEventListener("click", e => { const b = e.target.closest("[data-big]"); if (b) bigPick(b.dataset.big); });
+layoutSlots();
 paintShowCode();
 pickBig();
 pollBoard();
-playShows();
 
 const goalReached = {};
 async function refresh() {
