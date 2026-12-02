@@ -110,6 +110,7 @@ import pixel_bolt
 import pixel_bugs
 import pixel_petschool
 import pixel_magic
+import pixel_island
 import pixel_grasp
 import pixel_items
 import pixel_power
@@ -6002,6 +6003,12 @@ PIXEL_BADGES = {
     "play_petrace": ("🐾", "Pet Racer", "Finish a Pet race"),
     "play_prop": ("🫥", "Master of Disguise", "Finish a round of Prop Hunt"),
     "angler": ("🎣", "Gone Fishing", "Catch every kind of thing in the sea"),
+    "isle_friend": ("🐚", "Shell Opener", "Open a shell on your island and meet a creature"),
+    "isle_gold": ("🌟", "Golden Find", "Find a golden creature on your island"),
+    "isle_page": ("📖", "Page Complete", "Find every creature of one kind of home on your island"),
+    "isle_book": ("🏝️", "Island Explorer", "Find every creature in the island book"),
+    "isle_big": ("🗺️", "Island Builder", "Grow your island as big as it goes"),
+    "isle_loved": ("💖", "Dream Island", "Get 10 hearts on your island"),
     "all": ("🏆", "Star of the Show", "Get all the stars in the game"),
     "remix": ("🎨", "Remixer", "Do a Your turn: change a mission's code your own way"),
     "fix": ("🐞", "Bug Squasher", "Do a Fix it: find and fix the bug in Pip's code"),
@@ -6191,7 +6198,7 @@ def lesson_of(p):
 # bit more coding (first finishes, Your turns, Fix its) opens the next two, so coding
 # is what makes the Hang out grow. Students who were in the Hang out before this came
 # keep everything (entry["tabs_all"]), and the teacher can open it all for everyone.
-HANG_TABS = {"home": 5, "pets": 5, "shop": 7, "art": 7, "make": 9, "party": 9}
+HANG_TABS = {"home": 5, "pets": 5, "shop": 7, "art": 7, "make": 9, "party": 9, "island": 9}
 
 
 def hang_shut(entry):
@@ -7427,6 +7434,8 @@ def room_span(spot):
         home = home_of(pixel_entry(owner))
         first, last = home_run(home, spot["x"], [room_slot(r) for r in secret_shut(home, owner, spot)])
         return first * pixel.PLACE_W + 8, (last + 1) * pixel.PLACE_W - 8
+    if spot["loc"] and island_owner(spot["loc"]):        # 🏝️ an island: past the dock, to the far beach
+        return pixel_island.DOCK_X + 22, room_width(spot) - 8
     return 8, room_width(spot) - 8
 
 
@@ -8094,6 +8103,9 @@ def pixel_state(p):
                      "furniture": pixel.FURNITURE, "walls": pixel.HOME_WALLS, "floors": pixel.HOME_FLOORS,
                      "rooms": dict(pixel.HOME_ROOMS, r_treetop=pixel.TREETOP), "levels": pixel.HOME_LEVELS, "item_max": pixel_cap(entry, "items")[0], "bag_more": pixel_cap(entry, "items")[1], "copy_max": pixel_cap(entry, "copies")[0], "copy_more": pixel_cap(entry, "copies")[1],
                      "fish": entry["fish"], "fish_book": pixel.FISH, "mystery_price": pixel.MYSTERY_PRICE,
+                     "isle": {"parts": pixel_island.PARTS, "sizes": pixel_island.SIZES, "creatures": pixel_island.CREATURES,
+                              "habitats": pixel_island.HABITATS, "levels": pixel_island.LEVELS, "show_max": pixel_island.SHOW_MAX,
+                              "house_x": pixel_island.HOUSE_X, "dock_x": pixel_island.DOCK_X, "shell_x": pixel_island.SHELL_X},
                      "mystery_left": sum(k not in pixel_owned(entry) for k in pixel.BOX_GIFTS), "art_max": pixel_cap(entry, "art")[0],
                      "things": entry["things"], "thing_usage": {c: "pose(2)" if c == "pose" else pixel.USAGE[c] for c in pixel.THING_COMMANDS if c in pixel.USAGE},
                      "thing_start": pixel.THING_START,
@@ -8593,6 +8605,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     if gained:
         day_job(p, "star")
     # 🧱 A brick for the class's Fun Park, and 🪄 what finishing or mastering a whole chapter wins.
+    if first and island_shell(p):
+        rewards["shell"] = True         # 🐚 one more shell on the student's island beach
     bricks = bool(first) + bool(remixed) + bool(fixed)
     if bricks:
         rewards["bricks"], rewards["ride"] = bricks, park_brick(p, bricks)
@@ -8616,7 +8630,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     opened = [pane for pane in shut_before if pane not in shut_now]
     if opened and not pixel_hang_needs(entry):
         rewards["tabs_opened"] = opened
-        names = {"home": "🏠 Home", "pets": "🐾 Pets", "shop": "🛍️ Shop", "art": "🖼️ Art", "make": "✏️ Make", "party": "🎉 Party"}
+        names = {"home": "🏠 Home", "pets": "🐾 Pets", "shop": "🛍️ Shop", "art": "🖼️ Art", "make": "✏️ Make", "party": "🎉 Party", "island": "🏝️ Island"}
         pixel_feed_add(f"🔓 {p['name']} opened {' and '.join(names[k] for k in opened)} by coding!")
     if first or remixed or fixed or mastered or gained:
         rewards["progress"] = pixel_progress(entry)
@@ -10557,8 +10571,12 @@ def room_view(p, after, watch=0):
     owned = home_of(pixel_entry(owner)) if owner else {}
     rooms = home_rooms(owned) if owner else []
     slots = {room_slot(r) for r in rooms}
+    isle_owner = island_owner(loc) if loc and not owner else None       # 🏝️
+    places = (["home" if n in slots else "" for n in range(pixel.HOUSE_SLOTS)] if owner
+              else ["isle"] * island_of(pixel_entry(isle_owner))["size"] if isle_owner else hang_places())
     out = {"open": room["open"], "words": room["words"], "seq": room["seq"], "you": spot["seat"] if spot else None,
-           "meter": hang_view(), "places": ["home" if n in slots else "" for n in range(pixel.HOUSE_SLOTS)] if owner else hang_places(), "game": game_view(spot["seat"] if spot else None),
+           "meter": hang_view(), "places": places, "game": game_view(spot["seat"] if spot else None),
+           "island": island_view(isle_owner, p) if isle_owner else None,
            "wedding": wedding_view() if not loc else None, "birthday": birthday_view(),
            "cover": [] if loc else GAME_COVER, "home": home_view(owner, p) if owner else None, "world": hang_places(),
            "people": [room_person(s) for s in room["here"].values()], "loc": loc,
@@ -10594,7 +10612,7 @@ def room_view(p, after, watch=0):
     if whole:
         out.update(members=[game_room_row(s, out["you"]) for s in here], events=[],
                    placed=[room_placed_row(r, p, room_left(owned, n)) for n, each in enumerate(rooms) for r in each["art"]]
-                   if owner else [room_placed_row(r, p) for r in pixel_class.get("placed", [])],
+                   if owner else [] if loc else [room_placed_row(r, p) for r in pixel_class.get("placed", [])],
                    shower=room["shower"]["stars"] if room["shower"] and not loc else None,
                    tree=tree_rows() if winter() and not loc else [])
         out["mural"] = mural_view(p)
@@ -10650,6 +10668,9 @@ def pixel_play_today(entry):
 def room_width(spot):
     """How wide the place this pal is in is: a home is one screen for each room."""
     owner = home_owner(spot["loc"]) if spot["loc"] else None
+    isle_owner = island_owner(spot["loc"]) if spot["loc"] and not owner else None
+    if isle_owner:
+        return pixel.PLACE_W * island_of(pixel_entry(isle_owner))["size"]
     return pixel.PLACE_W * pixel.HOUSE_SLOTS if owner else pixel.PLACE_W if spot["loc"] else hang_width()
 
 
@@ -10663,7 +10684,7 @@ def home_view(owner, p):
     level = max(home["level"], pixel.home_level(points))     # a level, once reached, is kept
     after = pixel.HOME_LEVELS[level + 1] if level + 1 < len(pixel.HOME_LEVELS) else None
     out = {"name": hang_name(owner), "mine": owner is p,
-           "rooms": [dict({"kind": room_kind(r), "name": room_name(r), "wall": r["wall"], "floor": r["floor"], "at": r["at"]},
+           "rooms": [dict({"kind": room_kind(r), "name": room_name(r), "icon": room_icon(r), "wall": r["wall"], "floor": r["floor"], "at": r["at"]},
                           **({"locked": True} if r in shut else {}), **({"password": r["password"]} if owner is p and r.get("password") else {}))
                      for r in rooms],
            "items": [dict(i, x=i["x"] + room_left(home, n), **({"coded": True} if made_code(entry, i["key"]) else {}))
@@ -10687,6 +10708,11 @@ def home_pets(owner, entry, rooms):
     return [dict(pet_public(pet), room=i % max(1, rooms)) for i, pet in enumerate(pets)]
 
 
+def room_icon(room):
+    """The room's own emoji, for its door signs and the mini map."""
+    return pixel.TREETOP["icon"] if room.get("key") == "r_treetop" else pixel.HOME_ROOMS[room["key"]]["icon"] if "key" in room else "🛋️"
+
+
 def room_name(room):
     return pixel.TREETOP["name"] if room.get("key") == "r_treetop" else pixel.HOME_ROOMS[room["key"]]["name"] if "key" in room else pixel.HOME_FIRST
 
@@ -10706,6 +10732,231 @@ def room_heart(p, spot):
     home_grow(owner)
     pixel_save_soon()
     return {"ok": True}
+
+
+# ---- 🏝️ My island (pixel_island.py) ------------------------------------------------------
+def island_of(entry):
+    """A student's island, made the first time it's needed: a sandbar with their house on it."""
+    isle = entry.setdefault("island", {})
+    if "id" not in isle:            # numbered with the homes, so a place number is never both
+        pixel_class["homes"] = pixel_class.get("homes", 0) + 1
+        isle["id"] = pixel_class["homes"]
+    for key, value in (("size", 1), ("parts", []), ("shells", 0), ("creatures", {}), ("hearts", []), ("show", []), ("level", 0)):
+        isle.setdefault(key, value)
+    return isle
+
+
+def island_owner(number):
+    return next((q for q in players.values() if (q.get("pixel") or {}).get("island", {}).get("id") == number), None)
+
+
+def island_points(isle):
+    found = isle["creatures"].values()
+    return (5 * isle["size"] + 2 * len(isle["parts"]) + len(isle["creatures"]) + 2 * sum(1 for c in found if c[1])
+            + len(isle["hearts"]))
+
+
+def island_habitats(isle):
+    return [pixel_island.PARTS[part["key"]]["habitat"] for part in isle["parts"] if pixel_island.PARTS[part["key"]].get("habitat")]
+
+
+def island_grow(p):
+    """A new island level pays coins and goes in the class feed. Returns its name, or None."""
+    entry = pixel_entry(p)
+    isle = island_of(entry)
+    level = pixel_island.level_of(island_points(isle))
+    if level <= isle["level"]:
+        return None
+    gained, isle["level"] = level - isle["level"], level
+    pixel_pay(p, pixel_island.LEVEL_COINS * gained, play=False)
+    name = pixel_island.LEVELS[level][1]
+    pixel_feed_add(f"🏝️ {hang_name(p)}'s island is now a {name}!")
+    return name
+
+
+def island_badges(p, earned):
+    entry = pixel_entry(p)
+    isle = island_of(entry)
+    have = isle["creatures"]
+    if have:
+        pixel_badge(p, "isle_friend", earned)
+    if any(c[1] for c in have.values()):
+        pixel_badge(p, "isle_gold", earned)
+    pages = {h: [k for k, c in pixel_island.CREATURES.items() if c[2] == h] for h in pixel_island.HABITATS}
+    if any(all(k in have for k in kinds) for kinds in pages.values()):
+        pixel_badge(p, "isle_page", earned)
+    if all(k in have for k in pixel_island.CREATURES):
+        pixel_badge(p, "isle_book", earned)
+    if isle["size"] >= pixel_island.MAX_SIZE:
+        pixel_badge(p, "isle_big", earned)
+    if len(isle["hearts"]) >= 10:
+        pixel_badge(p, "isle_loved", earned)
+
+
+def island_view(owner, p):
+    """An island as its screens draw it, and, for its owner, what to build next."""
+    entry = pixel_entry(owner)
+    isle = island_of(entry)
+    spots = pixel_island.spots(isle["size"])
+    shown = []
+    for part in isle["parts"]:
+        habitat = pixel_island.PARTS[part["key"]].get("habitat")
+        if not habitat:
+            continue
+        here = sorted(((k, c) for k, c in isle["creatures"].items() if pixel_island.CREATURES[k][2] == habitat),
+                      key=lambda kc: (not kc[1][1], pixel_island.CREATURES[kc[0]][3]))     # golden first, then the rarest
+        shown += [{"key": k, "emoji": pixel_island.CREATURES[k][0], "gold": bool(c[1]), "x": spots[part["at"]][0], "habitat": habitat}
+                  for k, c in here[:pixel_island.HABITAT_SHOWN]]
+    points, level = island_points(isle), isle["level"]
+    after = pixel_island.LEVELS[level + 1] if level + 1 < len(pixel_island.LEVELS) else None
+    out = {"name": hang_name(owner), "mine": owner is p, "id": isle["id"], "size": isle["size"],
+           "parts": [{"key": part["key"], "x": spots[part["at"]][0], "at": part["at"]} for part in isle["parts"]],
+           "spots": spots, "shells": isle["shells"], "creatures": shown,
+           "show": [dict(zip(("icon", "name"), PIXEL_BADGES[k][:2]), key=k) for k in isle["show"] if k in PIXEL_BADGES],
+           "level": level, "level_name": pixel_island.LEVELS[level][1], "points": points, "next": after and after[0],
+           "hearts": len(isle["hearts"]), "hearted": bool(p) and p["id"] in isle["hearts"]}
+    if owner is p:
+        out["book"] = {k: c for k, c in isle["creatures"].items()}
+        out["grow"] = pixel_island.SIZES.get(isle["size"] + 1)
+    return out
+
+
+def island_door(p, spot, data):
+    """🏝️ Out the front door of a house onto its island ("island"), or from an island in at
+    its house's door ("house"). Not in a house or on an island, "island" goes to your own."""
+    if data.get("house"):
+        owner = island_owner(spot["loc"]) if spot["loc"] else None
+        if not owner:
+            return {"error": "There's no house here."}
+        home = home_of(pixel_entry(owner))
+        room_go(spot, home["id"], room_left(home, 0) + 70, .5)       # just inside the front door
+        return {"ok": True}
+    owner = home_owner(spot["loc"]) if spot["loc"] else None
+    if data.get("seat") is not None:
+        owner = next((players.get(pid) for pid, s in pixel_room["here"].items() if s["seat"] == data["seat"]), None)
+        if not owner:
+            return {"error": "That friend isn't here right now."}
+    owner = owner or p
+    isle = island_of(pixel_entry(owner))
+    room_go(spot, isle["id"], pixel_island.HOUSE_X + 10 + spot["seat"] * 23 % 40, .45)
+    if owner is not p and not data.get("from_house"):
+        day_job(p, "visit")
+    pixel_save_soon()
+    return {"ok": True}
+
+
+def island_do(p, spot, data):
+    """🏝️ Everything a student does to their island: "do" is buy, grow, move, shell, show or heart."""
+    entry = pixel_entry(p)
+    isle, do = island_of(entry), data.get("do")
+    earned = []
+    if do == "heart":
+        owner = island_owner(spot["loc"]) if spot["loc"] else None
+        if not owner or owner is p:
+            return {"error": "Give a heart to a friend's island when you visit it."}
+        theirs = island_of(pixel_entry(owner))
+        if p["id"] in theirs["hearts"]:
+            return {"error": "You gave this island a heart already."}
+        theirs["hearts"].append(p["id"])
+        pixel_pay(owner, pixel_island.COINS_HEART, play=False)
+        room_event("fx", loc=spot["loc"], seat=spot["seat"], name="hearts", x=spot["x"])
+        island_badges(owner, None)
+        island_grow(owner)
+        room_event("island", loc=theirs["id"])
+        pixel_save_soon()
+        return {"ok": True}
+    if do == "show":           # 🏆 the badges on the trophy pier
+        keys = data.get("keys")
+        if not isinstance(keys, list) or not all(isinstance(k, str) and k in entry["badges"] for k in keys):
+            return {"error": "bad"}
+        isle["show"] = list(dict.fromkeys(keys))[:pixel_island.SHOW_MAX]
+    elif do == "buy":
+        key = data.get("key")
+        part = pixel_island.PARTS.get(key) if isinstance(key, str) else None
+        if not part:
+            return {"error": "bad"}
+        if any(x["key"] == key for x in isle["parts"]):
+            return {"error": f"Your island has a {part['name'].lower()} already!"}
+        if part.get("needs") and not any(x["key"] == part["needs"] for x in isle["parts"]):
+            need = pixel_island.PARTS[part["needs"]]
+            return {"error": f"The {part['name'].lower()} needs a {need['icon']} {need['name'].lower()} first!"}
+        taken = {x["at"] for x in isle["parts"]}
+        free = next((n for n, (_, kind) in enumerate(pixel_island.spots(isle["size"])) if kind == part["spot"] and n not in taken), None)
+        if free is None:
+            return {"error": f"There's no {part['spot']} spot left. 🗺️ Grow your island to make more room!"}
+        if entry["coins"] < part["price"]:
+            return {"error": f"You need {part['price'] - entry['coins']} more coins. A coding mission pays the most!"}
+        entry["coins"] -= part["price"]
+        isle["parts"].append({"key": key, "at": free})
+        if part.get("legend"):
+            legend_feed(p, part["name"])
+        elif part["price"] >= 150:
+            pixel_feed_add(f"🏝️ {hang_name(p)} put a {part['name'].lower()} on their island!")
+    elif do == "grow":
+        price = pixel_island.SIZES.get(isle["size"] + 1)
+        if price is None:
+            return {"error": "Your island is as big as it gets! 🎉"}
+        if entry["coins"] < price:
+            return {"error": f"You need {price - entry['coins']} more coins. A coding mission pays the most!"}
+        entry["coins"] -= price
+        isle["size"] += 1
+        pixel_feed_add(f"🗺️ {hang_name(p)}'s island grew bigger!")
+    elif do == "move":         # ✋ a piece to another spot of its kind; a piece there swaps with it
+        key, at = data.get("key"), data.get("at")
+        spots = pixel_island.spots(isle["size"])
+        part = next((x for x in isle["parts"] if x["key"] == key), None)
+        if not part or type(at) is not int or not 0 <= at < len(spots):
+            return {"error": "bad"}
+        if spots[at][1] != pixel_island.PARTS[key]["spot"]:
+            return {"error": f"That spot is for {spots[at][1]} things. Pick a spot like the one it's on."}
+        other = next((x for x in isle["parts"] if x["at"] == at), None)
+        if other:
+            other["at"] = part["at"]
+        part["at"] = at
+    elif do == "shell":        # 🐚 open a shell on the beach: a creature for one of your homes for them
+        if spot["loc"] != isle["id"]:
+            return {"error": "Go to your island to open your shells."}
+        if isle["shells"] < 1:
+            return {"error": "No shells yet! Each new coding mission you finish washes one up on your beach."}
+        habitats = island_habitats(isle)
+        if not habitats:
+            return {"error": "Build a 🪸 Tide pool, 🌼 Meadow or 🪺 Nest tree first. Then shells open into creatures that live there!"}
+        key, gold = pixel_island.pick_creature(habitats, random.random(), random.random())
+        isle["shells"] -= 1
+        had = isle["creatures"].get(key)
+        count, golds = had or [0, 0]
+        isle["creatures"][key] = [count + 1, golds + (1 if gold else 0)]
+        emoji, name = pixel_island.CREATURES[key][:2]
+        if gold:
+            pixel_feed_add(f"🌟 {hang_name(p)} found a GOLDEN {name.lower()} on their island!")
+        room_event("fx", loc=spot["loc"], seat=spot["seat"], name="stars", x=spot["x"])
+        island_badges(p, earned)
+        grew = island_grow(p)
+        room_event("island", loc=isle["id"])
+        pixel_save_soon()
+        return dict({"ok": True, "creature": {"key": key, "emoji": emoji, "name": name, "gold": gold, "new": not had,
+                                              "habitat": pixel_island.HABITATS[pixel_island.CREATURES[key][2]]["name"]},
+                     "coins": entry["coins"], "badges": earned}, **({"grew": grew} if grew else {}))
+    else:
+        return {"error": "bad"}
+    island_badges(p, earned)
+    grew = island_grow(p)
+    room_event("island", loc=isle["id"])
+    pixel_save_soon()
+    return dict({"ok": True, "coins": entry["coins"], "badges": earned}, **({"grew": grew} if grew else {}))
+
+
+def island_shell(p):
+    """🐚 A first-time mission washes a shell up on the student's island (unless the teacher
+    turned shells off). They wait there, up to SHELLS_MAX."""
+    if pixel_class.get("shells_off"):
+        return False
+    isle = island_of(pixel_entry(p))
+    if isle["shells"] >= pixel_island.SHELLS_MAX:
+        return False
+    isle["shells"] += 1
+    room_event("island", loc=isle["id"])
+    return True
 
 
 def room_go(spot, loc, x, y):
@@ -10729,6 +10980,8 @@ def room_home(p, spot, data):
     if data.get("out"):
         room_go(spot, 0, spot.get("outside", 160), .5)
         return {"ok": True}
+    if data.get("island") or data.get("house"):
+        return island_door(p, spot, data)
     host = p
     if data.get("seat") is not None:
         host = next((players.get(pid) for pid, s in pixel_room["here"].items() if s["seat"] == data["seat"]), None)
@@ -13376,6 +13629,8 @@ def room_do(p, data):
         return room_climb(spot, data)
     elif what == "plan":
         return room_plan(p, spot, data)
+    elif what == "island":
+        return island_do(p, spot, data)
     elif what == "dig":
         return room_dig(p, spot)
     elif what == "secret":
@@ -13930,7 +14185,7 @@ def pixel_overview():
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "prop_pool": len(pixel_class.get("prop_pool", [])), "memory": not pixel_class.get("memory_off"),
             "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
-                           "emoji": pixel_bugs.card(m["kind"])["emoji"]} for m in pixel_class.get("made_bugs", [])], "magic_on": not pixel_class.get("magic_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
+                           "emoji": pixel_bugs.card(m["kind"])["emoji"]} for m in pixel_class.get("made_bugs", [])], "magic_on": not pixel_class.get("magic_off"), "shells_on": not pixel_class.get("shells_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
@@ -14228,6 +14483,9 @@ def pixel_teacher(data):
     if action == "tabs":               # 🔓 the Hang out opens step by step, or all at once for everyone
         pixel_class["tabs_open"] = not data.get("on")
         room_event("tabs", loc=None, open=pixel_class["tabs_open"])
+        return {"ok": True}
+    if action == "shells":             # 🐚 a shell on your island for each new mission, on or off
+        pixel_class["shells_off"] = not data.get("on")
         return {"ok": True}
     if action == "magic":              # 🪄 Magic in the Hang out, on or off
         pixel_class["magic_off"] = not data.get("on")
@@ -15067,6 +15325,7 @@ PAGES = {
     "/pixel/life.js": ("pixel_life.js", "text/javascript; charset=utf-8"),
     "/pixel/hangout.js": ("pixel_hangout.js", "text/javascript; charset=utf-8"),
     "/pixel/room.js": ("pixel_room.js", "text/javascript; charset=utf-8"),
+    "/pixel/island.js": ("pixel_island.js", "text/javascript; charset=utf-8"),
     "/pixel/make.js": ("pixel_make.js", "text/javascript; charset=utf-8"),
     "/pixel/pets.js": ("pixel_pets.js", "text/javascript; charset=utf-8"),
     "/pixel/prizes.js": ("pixel_prizes.js", "text/javascript; charset=utf-8"),

@@ -482,6 +482,35 @@
   .hang-meter .track { height: 14px; background: #e8efe4; border-radius: 8px; overflow: hidden; }
   .hang-meter .track i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #ff9fb5, #ffd27a, #8fd0c8); transition: width .5s ease; }
   #meterNext { color: #7a6a40; font-size: 14px; white-space: nowrap; }
+  /* 🏝️ The Island pane */
+  .room-buttons .isle-card { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(135deg, #d8f1f6, #fff4d6); font-size: 15px; }
+  .room-buttons .isle-card span { font-size: 13px; font-weight: 700; color: #3d4a5c; }
+  .room-buttons .isle-shells { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff6c8; font-weight: 800; animation: drop-in .3s ease-out; }
+  .room-buttons .isle-parts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .room-buttons .isle-part { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; text-align: center; }
+  .room-buttons .isle-part i { font-style: normal; font-size: 24px; line-height: 1.1; }
+  .room-buttons .isle-part b { font-size: 12px; }
+  .room-buttons .isle-part small { font-size: 11px; font-weight: 700; color: #5a6478; }
+  .room-buttons .isle-part.have { background: #e6f6ea; }
+  .room-buttons .isle-page { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 12px; background: #f3f7fb; }
+  .room-buttons .isle-page > b { flex: 1 0 100%; font-size: 13px; }
+  .room-buttons .isle-friend { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #fffdf6; font-size: 22px; }
+  .room-buttons .isle-friend.unseen { opacity: .45; font-size: 16px; }
+  .room-buttons .isle-friend.gold { background: radial-gradient(#fff6c8, #ffd93b); box-shadow: 0 0 0 2px #f2b630; }
+  .room-buttons .isle-friend small { position: absolute; right: 1px; bottom: 0; font-size: 10px; font-weight: 800; }
+  .room-buttons .isle-trophies { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+  .room-buttons .isle-trophies button { font-size: 12px; padding: 4px 8px; }
+  .room-buttons .isle-trophies button[aria-pressed="true"] { background: #fff1b8; box-shadow: 0 0 0 2px #f2b630; }
+  /* 🗺️ The mini map: where you are, in the corner of the stage. Click a room or a place to go there. */
+  #miniMap { position: absolute; left: 1.2%; top: 2%; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 60%; padding: 3px; border-radius: 12px; background: #fffdf6d9; box-shadow: 0 2px 8px #1b153033; font-size: clamp(11px, 1vw, 14px); }
+  #miniMap .mm-row { display: flex; gap: 3px; flex-wrap: wrap; }
+  #miniMap button { min-width: 0; margin: 0; padding: 0; width: 2.1em; height: 1.7em; border: 2px solid #1b153033; border-radius: 6px; background: var(--wall, #f3eadb); box-shadow: none; font-size: 1em; line-height: 1; cursor: pointer; }
+  #miniMap button.gap { visibility: hidden; }
+  #miniMap button.here { border-color: #1b1530; outline: 2px solid #ffd93b; animation: mm-here 1.6s ease-in-out infinite; }
+  #miniMap .mm-toggle { width: auto; padding: 0 .3em; background: none; border: 0; font-weight: 800; color: #1b1530; }
+  #miniMap.shut { background: none; box-shadow: none; }
+  @keyframes mm-here { 50% { outline-color: #ffd93b66; } }
+  body.calm #miniMap button.here { animation: none; }
   .hang-screen { border: 0; border-radius: 20px; box-shadow: 0 0 0 7px #fffdf6, 0 7px 0 7px var(--place-ink); background: #bfe3dc; overflow: hidden; transition: box-shadow .9s ease; }
   .hang-screen canvas { position: absolute; inset: 0; }
   .hang-screen #hangBack { image-rendering: auto; }
@@ -1912,6 +1941,7 @@
       <div class="screen-wrap"><div class="screen hang-screen" id="roomHost"><canvas id="hangBack" aria-hidden="true"></canvas><canvas id="roomCanvas" aria-label="Everyone's pals together"></canvas>
         <div id="openHouseBar" role="status" hidden></div>
         <div id="hangBanner" role="status" hidden></div>
+        <nav id="miniMap" aria-label="Where you are" hidden></nav>
         <button id="palPower" type="button" hidden aria-label="Pal power"></button>
         <button id="tinkerTag" type="button" hidden></button>
         <button id="shakeTag" type="button" hidden></button>
@@ -1941,6 +1971,7 @@
         <button data-pane="art"><span>🖼️</span>Art</button>
         <button data-pane="make"><span>✏️</span>Make</button>
         <button data-pane="pets"><span>🐾</span>Pets</button>
+        <button data-pane="island"><span>🏝️</span>Island</button>
         <button data-pane="unlock"><span>🏆</span>Unlock</button>
       </div>
       <p id="roomTip">Walk to the edge to explore! Gold ring: sit. Pink ring: play. Blue ring: fish. Find the 💎 gems!</p>
@@ -1961,13 +1992,11 @@
     <div id="hangNews" role="dialog" aria-modal="true" aria-labelledby="hangNewsTitle" hidden>
       <div class="news-card">
         <h2 id="hangNewsTitle">✨ New in Pixel Pals!</h2>
-        <p class="news-sub">So many new things to work for! 🎉</p>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🪄</span><b>Magic: finish a chapter to win a trick</b><button data-news-go="magic">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🍓</span><b>Pets grow up! Code for berries to feed them</b><button data-news-go="pets">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🎡</span><b>Fun Park: our class builds it by coding</b><button data-news-go="park">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🛹</span><b>Rides and wings: go round on a dragon!</b><button data-news-go="ride">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🤖</span><b>Bolt the robot is lost! Find it and code it</b><button data-news-go="bolt">Show me</button></div>
-        <div class="news-row"><span class="news-emoji" aria-hidden="true">🤝</span><b>Make a secret handshake with a friend</b><button data-news-go="shake">Show me</button></div>
+        <p class="news-sub">You have your own island now! 🎉</p>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🏝️</span><b>My island: your house is on it. Build it up!</b><button data-news-go="island">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🐚</span><b>Each new mission washes up a shell. Inside: a creature!</b><button data-news-go="island">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🌟</span><b>Some creatures are golden. Can you find one?</b><button data-news-go="island">Show me</button></div>
+        <div class="news-row"><span class="news-emoji" aria-hidden="true">🗺️</span><b>The map in the corner takes you anywhere</b><button data-news-go="map">Show me</button></div>
         <button class="news-got" id="newsGotIt">Got it!</button>
       </div>
     </div>
@@ -2123,6 +2152,7 @@
 <script src="/pixel/gallery.js"></script>
 <script src="/pixel/studio.js"></script>
 <script src="/pixel/life.js"></script>
+<script src="/pixel/island.js"></script>
 <script src="/pixel/hangout.js"></script>
 <script src="/pixel/room.js"></script>
 <script src="/pixel/make.js"></script>
