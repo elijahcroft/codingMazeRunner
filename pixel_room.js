@@ -2529,9 +2529,8 @@ addEventListener("keydown", e => {
   gamePendingCover = null;
   fishing = null;
   const dx = {ArrowLeft: -26, ArrowRight: 26}[e.key] || 0, dy = {ArrowUp: -.25, ArrowDown: .25}[e.key] || 0;
-  // In a round, step from where the pal is, so letting go of the key stops it.
-  const [fromX, fromY] = inRound() ? [mine.x, mine.y] : [mine.tx, mine.ty];
-  walkTo(Math.max(8, Math.min(worldEnd(), fromX + dx)), Math.max(0, Math.min(1, fromY + dy)));
+  // Step from where the pal is, not where it is headed, so letting go of the key stops it.
+  walkTo(Math.max(8, Math.min(worldEnd(), mine.x + dx)), Math.max(0, Math.min(1, mine.y + dy)));
 });
 $("roomType").addEventListener("submit", e => {
   e.preventDefault();
