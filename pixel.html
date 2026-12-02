@@ -1213,6 +1213,16 @@
   .school-open small { display: block; }
   .school-open { background: #fff3c4; }
 
+  /* ---- ⏱️ Class timer ---- */
+  .timer-chip { display: inline-flex; gap: 6px; align-items: center; flex: none; padding: 3px 10px 3px 3px; border: 3px solid var(--ink); border-radius: 99px; background: #fff; font-weight: 900; font-size: 17px; }
+  .timer-chip i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-style: normal; font-size: 16px;
+    background: conic-gradient(#7ab8ff var(--part, 360deg), #e8e4f0 0); }
+  .timer-chip.soon { background: #fff3c4; }
+  .timer-chip.soon i { background: conic-gradient(#ffb03a var(--part, 360deg), #e8e4f0 0); }
+  #timerNote { position: fixed; left: 50%; bottom: 18px; z-index: 55; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center;
+    max-width: calc(100% - 24px); padding: 10px 16px; border: 3px solid var(--ink); border-radius: 18px; background: #fffdf6; box-shadow: 0 5px 0 var(--ink); font-size: 20px; }
+  #timerNote small { font-size: 15px; font-weight: 700; }
+
   /* ---- 🫧 Breather ---- */
   #breather { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: linear-gradient(160deg, #cfe9ff, #e8dcff 60%, #ffe3f1); }
   .br-card { position: relative; width: min(820px, 100%); text-align: center; }
@@ -1652,6 +1662,7 @@
       <button data-view="hang" id="tabHang">🎉 Hang out</button>
     </nav>
     <button id="lvBadge" class="lv-badge" hidden><b>1</b><i aria-hidden="true">🎡</i></button>
+    <span id="timerChip" class="timer-chip" role="timer" hidden><i aria-hidden="true">⏱️</i><b>0:00</b></span>
     <span class="draw-only title-box"><input id="title" maxlength="24" placeholder="Name your drawing" aria-label="Name your drawing" autocomplete="off"></span>
     <button class="btn draw-only" id="undo" title="Undo">↶<span class="w"> Undo</span></button>
     <button class="btn draw-only" id="redo" title="Redo">↷<span class="w"> Redo</span></button>
@@ -2092,6 +2103,7 @@
 <script src="/pixel/prophunt.js"></script>
 <script src="/pixel/bugs.js"></script>
 <script src="/pixel/breather.js"></script>
+<script src="/pixel/timer.js"></script>
 <script src="/pixel/page.js"></script>
 <script>
 // 👑 ej powers: only on the teacher's own computer (the server checks too).

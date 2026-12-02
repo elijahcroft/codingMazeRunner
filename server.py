@@ -6124,6 +6124,18 @@ def pixel_entry(p):
 
 
 pixel_rush = {"until": 0}       # ⚡ the teacher's Double coins, in memory only: a restart ends it
+pixel_timer = {"until": 0, "of": 0, "then": "", "n": 0}     # ⏱️ the teacher's class timer, in memory only
+TIMER_THEN = ("hang", "code", "stop")      # what comes when it ends: 🎉 Hang out, 💻 coding, 🧹 pack up
+TIMER_AFTER = 90                           # seconds pages still show "time's up" after it ends
+
+
+def timer_view():
+    t, now = pixel_timer, time.time()
+    if not t["until"] or now > t["until"] + TIMER_AFTER:
+        return None
+    return {"left": max(0, int(t["until"] - now + .999)), "of": t["of"], "then": t["then"], "n": t["n"]}
+
+
 pixel_breather = {"at": 0}       # 🫧 when the teacher last pressed Class breather, in memory only
 BREATHER_SECONDS = 45            # pages that ask within this long after it join in
 
@@ -13996,6 +14008,15 @@ def pixel_teacher(data):
             return {"ok": True, "on": False}
         sw = swarm_now() or swarm_start()
         return {"ok": True, "on": True, "of": len(sw["bugs"])}
+    if action == "timer":              # ⏱️ a countdown on every screen, then what comes next (or stop it)
+        mins, then = data.get("mins"), data.get("then")
+        if data.get("stop"):
+            pixel_timer.update(until=0)
+            return {"ok": True, "timer": None}
+        if not isinstance(mins, (int, float)) or isinstance(mins, bool) or not 1 <= mins <= 60 or then not in TIMER_THEN:
+            return {"error": "bad"}
+        pixel_timer.update(until=time.time() + mins * 60, of=int(mins * 60), then=then, n=pixel_timer["n"] + 1)
+        return {"ok": True, "timer": timer_view()}
     if action == "breather":           # 🫧 every screen takes a calm breather together, with their own pal
         pixel_breather["at"] = time.time()
         return {"ok": True}
@@ -14127,8 +14148,10 @@ def pixel_get(path, query):
                     out["note"] = note["text"]
                 if breather_now():
                     out["breather"] = breather_now()
+                if timer_view():
+                    out["timer"] = timer_view()
                 return out
-            return {"left": pixel_rush_left()}
+            return {"left": pixel_rush_left(), "timer": timer_view()}
         if path == "/pixel/bigshow":        # the projector asks for the next 🎬 Big screen show
             if query.get("now"):
                 return {"n": pixel_bigshow["n"]}
@@ -14774,6 +14797,7 @@ PAGES = {
     "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
     "/pixel/bugs.js": ("pixel_bugs.js", "text/javascript; charset=utf-8"),
     "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),
+    "/pixel/timer.js": ("pixel_timer.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
     "/pixel/prophunt.js": ("pixel_prophunt.js", "text/javascript; charset=utf-8"),
     "/pixel/page.js": ("pixel_page.js", "text/javascript; charset=utf-8"),

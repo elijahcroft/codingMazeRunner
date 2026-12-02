@@ -123,7 +123,7 @@
     <span class="address" id="address"></span>
   </div>
   <nav class="jump" aria-label="Jump to">
-    <a href="#t-needs">🙋 Needs you</a><a href="#t-lesson">📚 Lesson time</a><a href="#t-note">📣 Note</a><a href="#t-class">📊 Class</a><a href="#t-hang">🎉 Hang out</a><a href="#t-mural">🖼️ Mural</a><a href="#t-students">📝 Students</a>
+    <a href="#t-needs">🙋 Needs you</a><a href="#t-lesson">📚 Lesson time</a><a href="#t-timer">⏱️ Timer</a><a href="#t-note">📣 Note</a><a href="#t-class">📊 Class</a><a href="#t-hang">🎉 Hang out</a><a href="#t-mural">🖼️ Mural</a><a href="#t-students">📝 Students</a>
   </nav>
 
   <h2 id="t-needs">🙋 Needs you now</h2>
@@ -145,6 +145,19 @@
     </div>
     <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">New missions, 🎨 Your turns and 🐞 Fix its all count, from when you press start. It stays on until you stop it.</p>
     <p id="lessonWho" style="margin:8px 0 0;font-size:14px" hidden></p>
+  </div>
+
+  <h2 id="t-timer">⏱️ Class timer</h2>
+  <div class="card">
+    <div class="row">
+      <select id="timerMins" aria-label="How many minutes"><option>2</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select>
+      <span>minutes, then</span>
+      <select id="timerThen" aria-label="What comes next"><option value="hang">🎉 Hang out time</option><option value="code">💻 Coding time</option><option value="stop">🧹 Pack up</option></select>
+      <button class="btn" id="timerOn">⏱️ Start the timer</button>
+      <button class="btn" id="timerOff" hidden>⏹ Stop the timer</button>
+    </div>
+    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">Every student's screen (and the projector) shows a ring that empties. A short word comes at 2 minutes and at 30 seconds, then a note with one button to go. Nothing is closed or moved by force: seeing a change coming makes it easier. It doesn't open or shut anything by itself, so use 📚 Lesson time for that.</p>
+    <p id="timerLeft" style="margin:8px 0 0;font-size:14px" hidden></p>
   </div>
 
   <h2>🔋 Pal power</h2>
@@ -734,6 +747,22 @@ $("rush").addEventListener("click", async () => {
   const out = await call({action: "rush", on: !rushOn}).catch(() => null);
   if (out && out.ok) paintRush(out.left);
 });
+// ⏱️ Class timer: the page asks the server what's left, so a reload shows it right.
+function paintTimer(t) {
+  $("timerOn").hidden = !!(t && t.left);
+  $("timerOff").hidden = !(t && t.left);
+  $("timerLeft").hidden = !t;
+  if (t) $("timerLeft").textContent = t.left ? `⏱️ ${Math.floor(t.left / 60)}:${String(t.left % 60).padStart(2, "0")} left, then ${$("timerThen").querySelector(`[value="${t.then}"]`).textContent}` : "⏱️ Time's up! Every screen shows what comes next.";
+}
+$("timerOn").addEventListener("click", async () => {
+  const out = await call({action: "timer", mins: Number($("timerMins").value), then: $("timerThen").value}).catch(() => null);
+  if (out && out.ok) paintTimer(out.timer);
+});
+$("timerOff").addEventListener("click", async () => {
+  const out = await call({action: "timer", stop: true}).catch(() => null);
+  if (out && out.ok) paintTimer(null);
+});
+setInterval(() => fetch("/pixel/rush").then(r => r.json()).then(o => paintTimer(o.timer || null)).catch(() => {}), 5000);
 $("swarm").addEventListener("click", async () => {
   const on = $("swarm").dataset.on !== "1";
   const out = await call({action: "swarm", on}).catch(() => null);
