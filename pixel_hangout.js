@@ -441,8 +441,11 @@ const PalHang = (() => {
   const PAINT_W = 32, PAINT_H = 24, FRAME_W = 3;
   const PAINT_COLOURS = ["#1b1530", "#5a5470", "#a9a3bd", "#ffffff", "#6b3f2a", "#a8693f", "#e0a878", "#ffd9bd",
                          "#b3123a", "#e8294f", "#ff8f3f", "#ffd23f", "#fff3a8", "#ff8fc7", "#ffc9e0", "#a05ce8",
-                         "#1f8a4c", "#4cc35a", "#b6ec7a", "#1fb5a8", "#2f6fe4", "#7ab8ff", "#c6e6ff", "#2a2f7a"];
-  const PAINT_INKS = "0123456789abcdefghijklmn", PAINT_PAPER = "#fffdf6";
+                         "#1f8a4c", "#4cc35a", "#b6ec7a", "#1fb5a8", "#2f6fe4", "#7ab8ff", "#c6e6ff", "#2a2f7a",
+                         "#fda5a5", "#fdd1a5", "#fdfda5", "#d1fda5", "#a5fda5", "#a5fdd1", "#a5fdfd", "#a5d1fd", "#a5a5fd", "#d1a5fd", "#fda5fd", "#fda5d1",
+                         "#f42525", "#f48c25", "#f4f425", "#8cf425", "#25f425", "#25f48c", "#25f4f4", "#258cf4", "#2525f4", "#8c25f4", "#f425f4", "#f4258c",
+                         "#861313", "#864c13", "#868613", "#4d8613", "#138613", "#13864d", "#138686", "#134c86", "#131386", "#4c1386", "#861386", "#86134d"];
+  const PAINT_INKS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWX", PAINT_PAPER = "#fffdf6";
   // Each frame (pixel.py PAINT_FRAMES) is three rings of squares: its edge, its face and its inner lip.
   const FRAME_INK = [["#3b2212", "#8a5a33", "#c48a55"], ["#6b4a0c", "#e0a62a", "#fff0a0"], ["#a59d8c", "#fffdf6", "#e2dbcb"],
                      ["#000000", "#2a2440", "#5a5474"], ["#2a2440", null, "#fffdf6"]];

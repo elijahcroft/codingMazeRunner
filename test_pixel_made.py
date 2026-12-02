@@ -125,10 +125,11 @@ class Making(Made):
     def test_the_grid_is_32_with_every_easel_colour_and_older_things_still_show(self):
         """🎨 The bigger canvas: 32 squares across, and all of the Art studio easel's colours."""
         self.assertEqual(N, 32)
-        every = [pixel.PAINT_INKS + "." * (N - len(pixel.PAINT_INKS))] * 2 + ["." * N] * (N - 2)
+        inks = pixel.PAINT_INKS + "." * (2 * N - len(pixel.PAINT_INKS))     # every colour, over two rows
+        every = [inks[:N], inks[N:]] + ["." * N] * (N - 2)
         out = self.make(self.mia, rows=every)
         self.assertTrue(out.get("ok"), out)
-        self.assertEqual(out["item"]["art"]["rows"], [pixel.PAINT_INKS] * 2)
+        self.assertEqual("".join(out["item"]["art"]["rows"]).replace(".", ""), pixel.PAINT_INKS)
         past = chr(ord(pixel.PAINT_INKS[-1]) + 1)       # one ink past the last colour
         refused = self.make(self.mia, rows=[past * 4 + "." * (N - 4)] * 2 + ["." * N] * (N - 2))
         self.assertTrue(refused.get("error") and "item" not in refused, refused)
@@ -142,7 +143,7 @@ class Making(Made):
         self.assertEqual(server.pixel_entry(self.mia)["coins"], 100)
 
     def test_a_bad_picture_is_refused(self):
-        for rows in (ROWS[:-1], ["x" * N] * N, [1] * N, "1" * N * N, ["1" * (N + 1)] * N):
+        for rows in (ROWS[:-1], ["~" * N] * N, [1] * N, "1" * N * N, ["1" * (N + 1)] * N):
             self.assertIsNotNone(self.make(self.mia, rows=rows).get("error"), rows)
 
     def test_not_enough_coins(self):

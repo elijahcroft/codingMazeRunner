@@ -2058,7 +2058,7 @@ const PalStage = (() => {
       } else if (e.kind === "eat" && m) {
         m.rest = m.restNext = null;
         m.eat = {img: madeSprite(e.art), from: now, word: e.word, bite: 0, sound,
-                 crumbs: [...new Set(e.art.rows.join("").replace(/\./g, ""))].slice(0, 3).map(ch => e.art.palette["0123456789abcdefghijklmnopqrstuvwxyz".indexOf(ch)])};
+                 crumbs: [...new Set(e.art.rows.join("").replace(/\./g, ""))].slice(0, 3).map(ch => e.art.palette["0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ".indexOf(ch)])};
       } else if (e.kind === "mymove" && m) {
         m.moodBefore = m.mood;
         m.rest = m.restNext = null;
@@ -2629,7 +2629,7 @@ const PalStage = (() => {
     const key = scale + JSON.stringify(art);
     if (!OWN_WEAR.has(key)) {
       const ink = {};
-      art.palette.forEach((c, i) => { ink["0123456789abcdefghijklmnopqrstuvwxyz"[i]] = c; });
+      art.palette.forEach((c, i) => { ink["0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"[i]] = c; });
       if (OWN_WEAR.size > 200) OWN_WEAR.clear();
       OWN_WEAR.set(key, rowsSprite(art.rows, ink, scale));
     }

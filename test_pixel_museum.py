@@ -45,7 +45,7 @@ class Painting(Museum):
         self.assertEqual([self.paint(p)["key"] for p in (self.mia, self.ben, self.mia)], ["pa:1", "pa:2", "pa:3"])
 
     def test_a_bad_painting_is_refused(self):
-        for art in (ART[:-1], ART + "1", "z" * CELLS, None, list(ART)):
+        for art in (ART[:-1], ART + "1", "~" * CELLS, None, list(ART)):
             self.assertEqual(self.paint(self.mia, art=art)["error"], "bad", art)
         for frame in (-1, len(pixel.PAINT_FRAMES), "1", True, 1.0):
             self.assertEqual(self.paint(self.mia, frame=frame)["error"], "bad", frame)

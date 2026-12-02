@@ -228,7 +228,7 @@ function mkDrawHtml() {
   const ink = S.hang.made_colours, n = mkGridSize();
   const tools = MK_TOOLS.map(([key, icon, word]) => `<button data-mk-tool="${key}" aria-pressed="${mkTool === key}"><span>${icon}</span>${word}</button>`).join("");
   const sizes = [1, 2, 3].map(n => `<button data-mk-size="${n}" aria-pressed="${mkSize === n}" title="${["Small", "Medium", "Big"][n - 1]} brush" aria-label="${["Small", "Medium", "Big"][n - 1]} brush"><i style="width:${n * 5 + 1}px;height:${n * 5 + 1}px"></i></button>`).join("");
-  const swatches = ink.map((c, i) => `<button data-mk-ink="${i}" style="--sw:${c}" aria-pressed="${mkTool !== "eraser" && mkInk === i}" aria-label="Colour ${i + 1}"></button>`).join("");
+  const swatches = ink.slice(0, Math.max(0, ink.length - PixelArt.WHEEL)).map((c, i) => `<button data-mk-ink="${i}" style="--sw:${c}" aria-pressed="${mkTool !== "eraser" && mkInk === i}" aria-label="Colour ${i + 1}"></button>`).join("");
   return `<div class="mk-draw">
     <div class="mk-tools">
       <div class="mk-tool-grid">${tools}</div>
@@ -236,6 +236,7 @@ function mkDrawHtml() {
       <div class="mk-tool-row"><span>Grid</span>${(S.hang.made_grids || [n]).map(g => `<button data-mk-grid="${g}" aria-pressed="${g === n}" title="${g} x ${g} squares">${g === (S.hang.made_grids || [n])[0] ? "Small" : "Big"}</button>`).join("")}</div>
       <button class="mk-flip" data-mk-mirror="1" aria-pressed="${mkMirror}" title="Draw both sides at once, like a butterfly"><span>🦋</span>Mirror</button>
       <div class="mk-swatches">${swatches}</div>
+      ${PixelArt.wheelHtml(ink, "mk-ink", mkTool === "eraser" ? -1 : mkInk)}
       <div class="mk-tool-row"><button data-mk-undo="1" id="mkUndo"><span>↶</span>Undo</button><button data-mk-redo="1" id="mkRedo"><span>↷</span>Redo</button></div>
     </div>
     <div class="mk-board-side"><h2>🎨 Draw your ${esc(k.name.toLowerCase())}</h2>

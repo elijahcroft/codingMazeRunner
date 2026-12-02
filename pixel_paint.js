@@ -274,7 +274,7 @@ function studioPaintHtml(kit) {
   const tools = PAINT_TOOLS.map(([key, icon, word]) => `<button data-ptool="${key}" aria-pressed="${paintTool === key}"><span>${icon}</span>${word}</button>`).join("");
   const big = paintSizes().map(([w, h], i) => `<button data-pbig="${i}" aria-pressed="${w === kit.w}" title="${w} x ${h} squares">${["Small", "Big", "Huge"][i] || w}</button>`).join("");
   const sizes = [1, 2, 3].map(n => `<button data-psize="${n}" aria-pressed="${paintSize === n}" title="${["Small", "Medium", "Big"][n - 1]} brush" aria-label="${["Small", "Medium", "Big"][n - 1]} brush"><i style="width:${n * 5 + 1}px;height:${n * 5 + 1}px"></i></button>`).join("");
-  const swatches = kit.colours.map((c, i) => `<button data-pink="${i}" style="--sw:${c}" aria-pressed="${paintTool !== "eraser" && paintInk === i}" aria-label="Colour ${i + 1}"></button>`).join("");
+  const swatches = kit.colours.slice(0, Math.max(0, kit.colours.length - PixelArt.WHEEL)).map((c, i) => `<button data-pink="${i}" style="--sw:${c}" aria-pressed="${paintTool !== "eraser" && paintInk === i}" aria-label="Colour ${i + 1}"></button>`).join("");
   const frames = kit.frames.map((f, i) => `<button data-pframe="${i}" aria-pressed="${pt.frame === i}"><i class="frame-chip frame-${i}"></i>${esc(f)}</button>`).join("");
   return `<div class="easel">
       <div class="paint-frame frame-${pt.frame}"><div class="paint-hold${paintGrid ? " grid" : ""}" style="--pw:${kit.w};--ph:${kit.h}"><canvas id="paintBoard" aria-label="Your painting. Click squares to paint."></canvas></div></div>
@@ -287,6 +287,7 @@ function studioPaintHtml(kit) {
         <button class="paint-flip" data-pmirror="1" aria-pressed="${paintMirror}" title="Paint both sides at once, like a butterfly"><span>🦋</span>Mirror</button></div>
       <div class="paint-row"><span class="paint-label">Canvas</span>${big}</div>
       <div class="paint-swatches">${swatches}</div>
+      ${PixelArt.wheelHtml(kit.colours, "pink", paintTool === "eraser" ? -1 : paintInk)}
       <div class="paint-row">
         <button data-pundo="1" id="paintUndo"><span>↶</span>Undo</button><button data-predo="1" id="paintRedo"><span>↷</span>Redo</button>
         <button data-pclear="1" class="${paintClearArmed ? "armed" : ""}"><span>🗑</span>${paintClearArmed ? "Sure? Click again" : "Start over"}</button>

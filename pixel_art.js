@@ -382,7 +382,25 @@ const PixelArt = (() => {
     return new Uint8Array(out);
   }
 
-  return {PALETTE, STARTERS, STAMPS, STAMP_INK, INK, blank, encode, decode, fromRows,
+  // 🎡 The colour wheel for 🎨 paintings and ✏️ Make: the last WHEEL of their colours
+  // (pixel.py PAINT_COLOURS) are 12 hues round from red at the top, in three rings: light
+  // in the middle, bright, then dark outside. Each colour is a round button; `attr` is the
+  // button's data- name and `chosen` the colour in use (or -1), shown big in the middle.
+  const WHEEL = 36;
+  function wheelHtml(colours, attr, chosen) {
+    const from = colours.length - WHEEL;
+    if (from < 0) return "";
+    let html = "";
+    for (let i = 0; i < WHEEL; i++) {
+      const at = from + i, turn = (i % 12) / 12 * 2 * Math.PI, r = [21, 33, 45][Math.floor(i / 12)];
+      html += `<button data-${attr}="${at}" style="--sw:${colours[at]};left:${(50 + r * Math.sin(turn)).toFixed(1)}%;top:${(50 - r * Math.cos(turn)).toFixed(1)}%"` +
+              ` aria-pressed="${chosen === at}" aria-label="Wheel colour ${i + 1}"></button>`;
+    }
+    const now = chosen >= 0 && colours[chosen] ? colours[chosen] : "transparent";
+    return `<div class="colour-wheel" role="group" aria-label="Colour wheel"><i style="--sw:${now}" title="Your colour now"></i>${html}</div>`;
+  }
+
+  return {PALETTE, STARTERS, STAMPS, STAMP_INK, INK, WHEEL, wheelHtml, blank, encode, decode, fromRows,
           line, box, circle, flood, floodTarget, flip, shift, turn, outline, shade,
           mirrorPoints, sparklePart, gif};
 })();

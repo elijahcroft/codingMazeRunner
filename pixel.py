@@ -3730,8 +3730,12 @@ PAINT_W, PAINT_H = 32, 24
 PAINT_SIZES = ((32, 24), (48, 36), (64, 48))     # a painter picks one; the art's length says which, so old paintings stay 32 x 24
 PAINT_COLOURS = ("#1b1530", "#5a5470", "#a9a3bd", "#ffffff", "#6b3f2a", "#a8693f", "#e0a878", "#ffd9bd",
                  "#b3123a", "#e8294f", "#ff8f3f", "#ffd23f", "#fff3a8", "#ff8fc7", "#ffc9e0", "#a05ce8",
-                 "#1f8a4c", "#4cc35a", "#b6ec7a", "#1fb5a8", "#2f6fe4", "#7ab8ff", "#c6e6ff", "#2a2f7a")
-PAINT_INKS = "0123456789abcdefghijklmn"[:len(PAINT_COLOURS)]
+                 "#1f8a4c", "#4cc35a", "#b6ec7a", "#1fb5a8", "#2f6fe4", "#7ab8ff", "#c6e6ff", "#2a2f7a",
+                 # 🎡 the colour wheel: 12 hues round from red, light then bright then dark (pixel_art.js wheelHtml)
+                 "#fda5a5", "#fdd1a5", "#fdfda5", "#d1fda5", "#a5fda5", "#a5fdd1", "#a5fdfd", "#a5d1fd", "#a5a5fd", "#d1a5fd", "#fda5fd", "#fda5d1",
+                 "#f42525", "#f48c25", "#f4f425", "#8cf425", "#25f425", "#25f48c", "#25f4f4", "#258cf4", "#2525f4", "#8c25f4", "#f425f4", "#f4258c",
+                 "#861313", "#864c13", "#868613", "#4d8613", "#138613", "#13864d", "#138686", "#134c86", "#131386", "#4c1386", "#861386", "#86134d")
+PAINT_INKS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"[:len(PAINT_COLOURS)]
 PAINT_PAPER = "#fffdf6"    # the colour of "." (the bare canvas)
 PAINT_MIN = 12             # squares painted before a painting can be kept
 PAINT_FRAMES = ("Wood", "Gold", "White", "Black", "Rainbow")
