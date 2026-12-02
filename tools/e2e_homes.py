@@ -654,13 +654,13 @@ def front_door(a, report):
         return
     rug = items(a)[-1]
     report.check("a thing put by the door keeps clear of it", rug["x"] >= 80, rug)
-    # With nothing in hand, a click on the door itself still goes outside.
+    # With nothing in hand, a click on the door itself goes out onto the student's 🏝️ island.
     a.js("moving = false; furnArmed = null; buildRoomButtons();")
     tap_at(a, 28, 80)
-    if wait(a, "return !roomInfo.home", 6, "the door to go outside"):
-        report.check("the front door still goes outside", True)
+    if wait(a, "return !roomInfo.home && !!roomInfo.island", 6, "the door to go out onto the island"):
+        report.check("the front door goes out onto the island", True)
     else:
-        report.check("the front door still goes outside", False, [home(a), text_of(a, "#roomTip")])
+        report.check("the front door goes out onto the island", False, [home(a), text_of(a, "#roomTip")])
     go_home(a, "mine")
 
 

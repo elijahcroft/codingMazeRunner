@@ -4,6 +4,30 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: 🏝️ My island, 🐠 island creatures, and homes that are easier to get around (Dec 2)
+
+Made so there's a new long-term thing to work towards and show off, and because walking
+between rooms was confusing and the rooms looked plain. The island grows over weeks, and
+the creatures on it only come from coding.
+
+| What | Where | How it works |
+|---|---|---|
+| 🏝️ **My island** | Out the front door of your 🏠 home, or 🏝️ Island → Go to my island | Every student's house now stands on their own island. It starts as a sandbar and grows to 4 screens wide (🗺️ Grow: 🪙 120, 250, 450). The 🛶 boat at the dock sails back to the Hang out; the house door goes back in. Go to and the map still go anywhere in one click |
+| 🌴 **Island pieces** | 🏝️ Island → Things to build | 17 to build (🪙 30 to 260): palms, flowers, sand castle, campfire, hammock, forest, waterfall, hot-air balloon, windmill, lighthouse (its light sweeps), volcano (it smokes), 🏆 trophy pier and the 👑 Rainbow arch (700). Each stands on a spot of its own size, so the island always looks tidy. When the spots are full, grow the island. ✋ Move things around moves a piece to another spot like it |
+| 🐚 **Shells and creatures** | On the beach of your island | **Each mission finished for the first time washes a shell up on the beach** (6 at most wait there). Click a shell to open it: a creature for one of your creature homes, 🪸 Tide pool, 🌼 Meadow, 🪺 Nest tree or ♨️ Lava spring (needs the volcano). 24 creatures, 6 for each home, some rare. **One in 20 is ⭐ golden**: it glows, and the class feed says so. They walk, swim and fly around their home |
+| 📖 **Creature book** | 🏝️ Island | Every creature, with a ❔ for ones not found yet, ×2 for extras and gold for golden ones |
+| 🏆 **Trophy pier** | 🏝️ Island → Trophy pier | Build it (🪙 40), then pick up to 6 of your trophies to stand on it for visitors to see |
+| ⛵ **Visiting** | 🏝️ Island → Visit a friend's island, or a friend's front door | A visitor can give the island one ❤️ (2 🪙 to the owner). Only the owner builds or opens shells |
+| ⭐ **Island levels** | 🏝️ Island, at the top | Sandbar → Little isle → Cozy isle → Palm isle → Sunny isle → Treasure isle → Dream isle → Paradise. Points come from size, pieces, creatures (golden count more) and hearts. Each new level pays 15 🪙 and goes in the class feed |
+| 🗺️ **Mini map** | Top left of the Hang out picture | Shows where you are: the house as a little dollhouse (rooms in their colours), or the row of places outside. You glow. Click a room or place to go there. 🗺️ ✕ hides it (remembered on that computer) |
+| 🚪 **One room at a time** | 🏠 Homes and outside | The picture now rests on the room or place your pal is in, and slides when they walk through. Each side has a sign saying where it goes (*◀ 🛋️ Living room*, *Kitchen ▶*), and clicking near that edge walks through. The name of where you are fades in at the top as you arrive. Doorways show the next room's colours through them, and rooms have depth: a ceiling trim, shadowy corners, a skirting board and floors that go back in perspective |
+
+**On the teacher page:** **🐚 Shells on islands after missions** (🎉 Hang out box) turns the shells off. Shells already on beaches and creatures found stay.
+
+**Prizes:** six new trophies: 🐚 Shell Opener (first creature), 🌟 Golden Find, 📖 Page Complete (every creature of one home), 🏝️ Island Explorer (all 24), 🗺️ Island Builder (biggest island) and 💖 Dream Island (10 hearts).
+
+**Also:** the 🏝️ Island button opens with ✏️ Make and 🎉 Party (after 9 missions) for students still opening the Hang out step by step. The ✨ New card now shows the island.
+
 ## New: the 🫙 Bug jar, 🎓 Pet school and calmer class tools (Dec 2)
 
 Made for a class where a red message can feel like failing, changes of activity are hard,

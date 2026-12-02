@@ -1938,6 +1938,8 @@ function newsGo(where) {
   artArmed = furnArmed = buyArmed = null;
   moving = false;
   if (where === "pip") { openPipQuest(); return; }
+  if (where === "island") { goIsland({}); return; }
+  if (where === "map") { localStorage.setItem("miniMapShut", "0"); mapKey = ""; miniMapNow(); tipFor("🗺️ The map is in the top corner. Click a place or a room to go there!", 6000); return; }
   if (where === "quiz") { if (S.quiz_left) openQuiz(); else openPipQuest(); return; }
   if (where === "code") { goCode(); return; }
   if (where === "bolt" && !S.hang.bolt) { tipFor("🤖 Bolt is resting today.", 4000); return; }
