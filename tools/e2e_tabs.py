@@ -102,7 +102,7 @@ def main():
         check("the win card says Home and Pets opened", "Home" in line and "Pets" in line, line)
         d.js("document.getElementById('win').hidden = true; document.querySelectorAll('.joy-sheet').forEach(e => e.remove())")
         d.js("document.querySelector('nav [data-view=\"hang\"]').click()")
-        seen, end = "", time.time() + 6          # it shows for 6 s, and another banner (❄️ Snow Village, once) can come after it
+        seen, end = "", time.time() + 12         # banners take turns now: an unlock (🔓 Dragon horns) can come first, then this one
         while time.time() < end and "New in your Hang out" not in seen:
             seen = d.js("var b = document.getElementById('hangBanner'); return b && !b.hidden ? b.innerText : ''") or ""
             time.sleep(.3)
