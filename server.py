@@ -6104,7 +6104,7 @@ def pixel_entry(p):
                        ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                        ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
                        ("pets", []), ("pet_out", -1), ("berries_used", 0), ("pet_ride", False), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
-                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("grasp", {}), ("title", ""), ("bricks", 0), ("power", {}), ("toy_code", {}), ("bolt", {}), ("shakes", {}), ("shake_count", 0), ("crystals", []), ("bell", "")):     # 🐾 everyone starts with one free egg
+                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("book", {}), ("grasp", {}), ("title", ""), ("bricks", 0), ("power", {}), ("toy_code", {}), ("bolt", {}), ("shakes", {}), ("shake_count", 0), ("crystals", []), ("bell", "")):     # 🐾 everyone starts with one free egg
         entry.setdefault(key, value)
     if "designs" not in entry:      # 🖼️ kept drawings came later: start from the things this student drew and still has
         entry["designs"] = []
@@ -8385,19 +8385,26 @@ def pixel_mastered(entry, key):
             and (not lv["fix"] or key in entry["fixed"]))
 
 
-def pixel_ease(entry, key):
-    """🪜 The step each line of this mission's guide starts at: 0 is every key, 3 is from memory."""
+def pixel_ease_raw(entry, key):
+    """pixel.ease_steps for this student: 0 marks a kind of line they haven't typed before."""
     if pixel_class.get("memory_off"):
         return [0] * len(pixel.LEVEL_BY_KEY[key]["coach"])
     finished = [k for k, stars in entry["solved"].items() if (stars or [False])[0]]
     return pixel.ease_steps(key, finished, entry["ease"])
 
 
+def pixel_ease(entry, key):
+    """🪜 The step each line of this mission's guide starts at: 1 is the whole line to look at, 3 is
+    from memory. Nobody types key by key any more: a new kind of line starts at 1, and so does every
+    line when the teacher turns easing off."""
+    return [max(1, s) for s in pixel_ease_raw(entry, key)]
+
+
 def pixel_meaning(entry, key):
     """💡 👀 Try it first and 🤔 Which line?: only on the way to a first finish, and only when the teacher has them on."""
     if pixel_class.get("grasp_off") or (entry["solved"].get(key) or [False])[0]:
         return {}
-    return {"grasp": True, "try_first": pixel_grasp.try_card(key), "pick": pixel_grasp.pick_for(key, pixel_ease(entry, key))}
+    return {"grasp": True, "try_first": pixel_grasp.try_card(key), "pick": pixel_grasp.pick_for(key, pixel_ease_raw(entry, key))}
 
 
 def pixel_grasp_note(entry, key, what, right):
@@ -8546,6 +8553,11 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         pixel_feed_add(f"🐞 {p['name']} fixed the bug in {lv['name']}")
         if not rewards.get("bug") and fix_is_sneaky(key):      # 🪰 a bug with no red message, caught by watching
             bug_catch(p, "sneaky", rewards, earned, count=False)
+    # 📘 The code book keeps the code of a first finish, a Your turn and a Fix it, with the day, for the teacher.
+    for what, now in (("done", first), ("turn", remixed), ("fix", fixed)):
+        if now:
+            entry["book"].setdefault(key, {})[what] = {"at": int(time.time()), "code": code[:pixel.MAX_CODE],
+                                                       **({"typed": eased} if what == "done" else {})}
     right = False
     if lv["guess"] and type(guess) is int and key not in entry["guessed"]:     # only the first guess counts
         entry["guessed"].append(key)
@@ -13764,6 +13776,41 @@ def pixel_look(q, now=None):
             "picture": pixel_picture(entry)}
 
 
+def pixel_book(q):
+    """📘 One student's code book: every mission they've finished, chapter by chapter, with the code
+    they wrote, the day, and how much of it they typed themselves. Missions finished before the book
+    started (Dec 2 2026) have no day, and their code is the last code run there."""
+    entry = pixel_entry(q)
+    book, chapters, days = entry["book"], [], []
+    for ci, ch in enumerate(pixel.CHAPTERS):
+        rows = []
+        for n, lv in enumerate(pixel.LEVELS, 1):
+            key = lv["key"]
+            if lv["chapter"] != ci or not (entry["solved"].get(key) or [False])[0]:
+                continue
+            page = book.get(key, {})
+            done = page.get("done") or {"at": None, "code": entry["code"].get(key, ""), "typed": None}
+            typed = done.get("typed") or []
+            row = {"n": n, "name": lv["name"], "job": lv["job"], "at": done["at"], "code": done["code"],
+                   "lines": pixel.code_lines(done["code"]), "own": bool(done["at"]) and not any(t is not None for t in typed),
+                   "typed": [sum(t == step for t in typed) for step in (1, 2, 3)]}
+            for what, ask in (("turn", lv["remix"][0]), ("fix", lv["fix"][0] if lv["fix"] else "")):
+                if page.get(what):
+                    row[what] = {"at": page[what]["at"], "code": page[what]["code"], "ask": ask}
+                elif key in entry["remixed" if what == "turn" else "fixed"]:
+                    row[what] = {"at": None, "code": "", "ask": ask}
+            days += [x["at"] for x in (row, row.get("turn"), row.get("fix")) if x and x["at"]]
+            rows.append(row)
+        if rows:
+            chapters.append({"name": ch["name"], "icon": ch["icon"], "missions": rows})
+    done = sum(len(c["missions"]) for c in chapters)
+    return {"name": q["name"], "picture": pixel_picture(entry), "done": done, "of": len(pixel.LEVELS),
+            "lines": pixel_lines(entry), "memory": entry.get("memory", 0),
+            "turns": sum(k in pixel.LEVEL_BY_KEY for k in entry["remixed"]),
+            "fixes": sum(k in pixel.LEVEL_BY_KEY for k in entry["fixed"]),
+            "first": min(days, default=None), "last": max(days, default=None), "chapters": chapters}
+
+
 def pixel_overview():
     """The teacher's page and the projector: where everyone is, who's stuck,
     the party meter and the recent moments."""
@@ -14048,6 +14095,11 @@ def pixel_teacher(data):
         if not q:
             return {"error": "No student with that name."}
         return {"ok": True, "look": pixel_look(q)}
+    if action == "book":               # 📘 one student's code book, or the list of names to pick from
+        q = next((q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")), None)
+        if q:
+            return {"ok": True, "book": pixel_book(q)}
+        return {"ok": True, "names": sorted((q["name"] for q in players.values() if q.get("pixel")), key=str.lower)}
     if action == "note_all":           # 📣 a word for everyone on Pixel Pals now: "5 minutes left!" and so on
         text = data.get("text")
         if not isinstance(text, str) or not text.strip():
@@ -14947,6 +14999,7 @@ PAGES = {
     "/cake/page.js": ("cake_page.js", "text/javascript; charset=utf-8"),
     "/pixel": ("pixel.html", "text/html; charset=utf-8"),
     "/pixel/teacher": ("pixel_teacher.html", "text/html; charset=utf-8"),
+    "/pixel/book": ("pixel_book.html", "text/html; charset=utf-8"),
     "/pixel/show": ("pixel_show.html", "text/html; charset=utf-8"),
     "/pixel/art.js": ("pixel_art.js", "text/javascript; charset=utf-8"),
     "/pixel/items.js": ("pixel_items.js", "text/javascript; charset=utf-8"),

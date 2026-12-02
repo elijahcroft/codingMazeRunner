@@ -885,12 +885,12 @@ function coachSpeech() {
 // The guide takes its help away one step at a time (view.ease, from the server, says where each
 // line starts): 🖐 every key, 👀 the whole line to look at, ✏️ gaps, 🧠 from memory. From 👀 on
 // they type the line themselves and press Enter, and the guide checks it. The first miss gets a
-// pointer, and each one after that brings back a step of help, down to the keys, so nobody stays
-// stuck. After a line that went back to the keys, the lines after it start a step easier too.
+// pointer, and each one after that brings back a step of help, down to 👀 the whole line. The keys
+// never come back: there, each miss says what's wrong and lights the first word that isn't right yet.
 const EASE_ICON = ["", "👀 ", "✏️ ", "🧠 "];
 const EASE_IDLE_MS = 20000;
 let memLines = {}, memOops = "", memTries = 0, easeNow = {}, easeDone = {}, easeOff = 0, easeSaid = "", easeTimer = 0;
-let memCombo = 0;          // 🧠 lines typed themselves in a row this visit, across missions; back to the keys starts it again (quietly)
+let memCombo = 0;          // 🧠 lines typed themselves in a row this visit, across missions; needing more help starts it again (quietly)
 function memReset() { memLines = {}; memOops = ""; memTries = 0; easeNow = {}; easeDone = {}; easeOff = 0; easeSaid = ""; }
 function easeAt(i) {
   const start = view.ease ? view.ease[i] || 0 : 0;
@@ -898,17 +898,12 @@ function easeAt(i) {
 }
 /** A step more help on this line. Down at the keys, what's right so far stays. */
 function easeDown(i) {
-  if (i < 0) return;
+  if (i < 0 || easeAt(i) <= 1) return;          // 👀 the whole line is as much help as the guide gives: no keys
   easeNow[i] = easeAt(i) - 1;
   memOops = "";
-  easeSaid = ["🖐 Let's do it together!", "👀 Here is the line.", "✏️ Here is some help."][easeNow[i]];
-  if (easeNow[i] === 0) {
-    easeDone[i] = 0;
-    easeOff = 1;
-    memCombo = 0;
-    memTries = 0;
-    coachPut(goodPrefix());
-  } else paintCoach();
+  memCombo = 0;
+  easeSaid = ["", "👀 Here is the line.", "✏️ Here is some help."][easeNow[i]];
+  paintCoach();
 }
 // Coming back to a half-typed mission: lines already typed from memory still count as typed
 // (but aren't paid again), so the guide carries on from where they were.
@@ -1049,7 +1044,7 @@ function easeLine(line, mine, gaps) {
   return line.replace(/\s+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\d+|[A-Za-z_]\w*|\S/g, t => {
     if (!t.trim()) return t;
     const done = n++ < got;
-    return `<span class="${done ? "got" : ""}">${esc(gaps && !done && memFixed(t) ? t[0] + "_".repeat(t.length - 1) : t)}</span>`;
+    return `<span class="${done ? "got" : n === got + 1 && memOops ? "fix" : ""}">${esc(gaps && !done && memFixed(t) ? t[0] + "_".repeat(t.length - 1) : t)}</span>`;
   });
 }
 function paintMemory(box, names, at) {
@@ -1064,8 +1059,8 @@ function paintMemory(box, names, at) {
     (step < 3 ? `<div class="ease-line">${easeLine(line, mine, step === 2)}</div>`
       : clues.length ? `<p class="coach-clues">Use: ${clues.map(c => `<kbd>${esc(c)}</kbd>`).join(" ")}</p>` : "") +
     (memOops ? `<p class="coach-oops soft" role="status">Almost! ${fmt(memOops)}</p>` : "") +
-    `<div class="coach-row"><button class="btn" id="easeMore" data-coach="more">${step === 1 ? "🖐 Show me each key" : "👀 A bit more help"}</button><span class="mem-pay" id="easePay">${view.best[0] ? "" : `+${step} 🪙 for this line`}</span></div>`;
-  easeTimer = setTimeout(() => {
+    `<div class="coach-row">${step > 1 ? `<button class="btn" id="easeMore" data-coach="more">👀 A bit more help</button>` : ""}<span class="mem-pay" id="easePay">${view.best[0] ? "" : `+${step} 🪙 for this line`}</span></div>`;
+  if (step > 1) easeTimer = setTimeout(() => {
     if (!$("easeMore")) return;
     $("easeMore").classList.add("main");
     $("easePay").textContent = "Not sure? That's OK! Press this for help.";

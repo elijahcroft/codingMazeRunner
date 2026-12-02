@@ -247,7 +247,7 @@
       <button class="btn" id="endGame" hidden>⏹ End this game</button>
       <button class="btn" id="photo">📸 Class photo</button>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="roomTyping"> Let them type their own words</label>
-      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="When on, the guide shows less for a kind of line each time a student types it well: every key, then the whole line, then gaps, then from memory. More help comes back by itself when they miss. When off, every line shows every key."><input type="checkbox" id="memoryOn" checked> 🪜 Ease students into typing lines themselves</label>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="When on, the guide shows less for a kind of line each time a student types it well: the whole line to look at and type, then gaps, then from memory. More help comes back by itself when they miss, but never key by key. When off, every line shows the whole line to look at and type."><input type="checkbox" id="memoryOn" checked> 🪜 Ease students into typing lines themselves</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Before a new idea, students tap one part of some code and watch what changes. Before one line of a kind they know, they pick it by what it does. Labels under the keys say what each piece is for. No marks, no timer, and a Skip on each."><input type="checkbox" id="graspOn" checked> 💡 Help students see what code means</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Bolt hides in the Hang out each day and does what its student codes. After a high-five, two students can each code half of a handshake. At Night, three students light three stones with code to open the Crystal cave. At home, students code a doorbell. When off, these rest. Nothing is lost."><input type="checkbox" id="boltOn" checked> 🤖 Bolt, handshakes, doorbells and the cave</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Once a day, a student coming back taps how they feel (Happy, Calm, Silly, Sleepy, Sad, Cross). Only this page sees it, under 🙋 Needs you. Sad or Cross offers a 🫧 breather."><input type="checkbox" id="checkinOn" checked> 💛 Daily feelings check-in</label>
@@ -555,6 +555,7 @@ async function showLook(name) {
     <div class="label">First hint:</div><p style="margin:2px 0 0">${esc(L.hint)}</p>
     <details><summary>The answer, for you</summary><pre>${esc(L.answer)}</pre></details>
     <p class="row" style="margin:10px 0 0"><button class="btn" data-look-again="${esc(L.name)}">↻ Look again</button>
+      <a class="btn" style="text-decoration:none;color:inherit" target="_blank" href="/pixel/book#key=${encodeURIComponent(key)}&name=${encodeURIComponent(L.name)}" title="Every mission they've finished, with the code they wrote and the day. Prints neatly.">📘 Code book</a>
       <button class="btn" data-note="hint" data-who="${esc(L.name)}">💡 Send them the first hint</button>
       <button class="btn" data-note="coming" data-who="${esc(L.name)}">🙋 Tell them I'm coming</button>
       <button class="btn" data-note="praise" data-who="${esc(L.name)}">🌟 Well done!</button></p>
