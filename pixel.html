@@ -1184,6 +1184,7 @@
   /* ---- 🐞 Wild bugs in the Hang out ---- */
   .room-buttons .wild-code, .room-buttons .wild-fixes, .room-buttons .wild-goal { grid-column: 1 / -1; }
   .room-buttons button.wild-line { display: flex; justify-items: start; min-height: 38px; padding: 4px 8px; border: 2px solid transparent; border-radius: 6px; background: transparent; box-shadow: none; color: #fff; }
+  .room-buttons button.wild-line:disabled { opacity: 1; filter: none; cursor: default; }
   .room-buttons button.wild-line code { padding: 0; background: none; color: #fff; font-size: 15px; }
   .room-buttons button.wild-line.hiding { background: #4b3fa0; }
   .room-buttons button.wild-line.picked { border-color: #ffd93b; background: #6a2c3c; }
