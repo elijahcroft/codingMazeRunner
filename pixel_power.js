@@ -20,8 +20,12 @@ function paintPower(now) {
   if (was && !was.sleepy && power.sleepy) tipFor("😴 Your pal is sleepy. You can still walk and talk. Click 🔋 to wake it up.", 8000);
   if (!power.sleepy) { if (was && was.sleepy) $("powerCard").hidden = true; }
 }
+// A sleepy pal tried something fun: a short line on the picture, not a card over it. Tap 🔋 for the ways to wake it.
 function powerSaw(out) {
-  if (out && out.sleepy) powerCard();
+  if (!out || !out.sleepy) return;
+  banner("😴 Your pal is sleepy<small>Tap 🔋 to wake it up</small>", 2500);
+  const b = $("palPower");
+  b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
 }
 function powerCard() {
   if (roomPane === "tinker" || roomPane === "chest" || codePane()) return;
@@ -35,6 +39,9 @@ function powerCard() {
   el.hidden = false;
 }
 $("palPower").addEventListener("click", () => { if ($("powerCard").hidden) powerCard(); else $("powerCard").hidden = true; });
+$("roomHost").addEventListener("pointerdown", e => {      // a tap on the room outside the card puts it away
+  if (!$("powerCard").hidden && !e.target.closest("#powerCard, #palPower")) $("powerCard").hidden = true;
+}, true);
 $("powerCard").addEventListener("click", async e => {
   const b = e.target.closest("[data-power]");
   if (!b) return;

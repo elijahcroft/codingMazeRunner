@@ -275,7 +275,7 @@ $("roomButtons").addEventListener("click", async e => {
     else if (what === "change") await propDo("unfreeze", {});
     else if (what === "squeak") {
       const out = await propDo("squeak", {});
-      if (out && out.ok) { PH.squeakUntil = performance.now() + 8000; propClockTick(); }
+      if (out && out.ok) { PH.squeakUntil = performance.now() + (out.wait ?? 8) * 1000; propClockTick(); }
     } else if (what === "keep") {
       const out = await tap("prop_keep");
       if (!out) tipFor("Couldn't reach the game. Please try again.");

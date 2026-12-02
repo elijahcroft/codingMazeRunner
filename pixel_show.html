@@ -1253,7 +1253,10 @@ async function playShows() {
     const s = showWaiting.shift() || showPool.find(x => x !== showNow) || null;
     if (!s) {
       showRows = [];
-      if (!showNow) $("showLines").textContent = "Press Show time! in a mission, and your show plays here.";
+      if (!showNow) {
+        $("showLines").textContent = "Press Show time! in a mission, and your show plays here.";
+        $("showTitle").textContent = "💻 Everyone's coding! Press ▶ Show time! and your show plays here.";
+      }
       await waitOrSkip(1500);
       if (!showPool.length) continue;
       showNow = null;
@@ -1327,7 +1330,8 @@ function pickBig() {
   for (const b of document.querySelectorAll("#views [data-big]")) b.setAttribute("aria-pressed", b.dataset.big === bigMode);
   if (bigMode !== "auto") return setBig(bigMode === "code");
   const hang = people.length, coding = board.kids.filter(k => k.view === "stage").length;
-  const want = !(game && game.phase !== "results") && !!showPool.length && coding > hang;
+  // Just coding, nobody in the Hang out: the code goes big straight away, even before the first show.
+  const want = !(game && game.phase !== "results") && coding > hang && (!!showPool.length || !hang);
   if (want === $("page").classList.contains("code")) { bigAsk = 0; return; }
   if (!bigAsk) bigAsk = performance.now();
   if (performance.now() - bigAsk > 12000 || !hang) { bigAsk = 0; setBig(want); }     // only once it has been so for a while

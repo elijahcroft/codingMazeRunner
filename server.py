@@ -6229,7 +6229,7 @@ def room_magic(p, spot, key):
         return {"error": "Finish that chapter first to win its magic."}
     now = time.time()
     left = spot.get("magic_until", 0) - now
-    if left > 0:
+    if left > 0 and not no_wait(p):
         return {"error": f"🪄 Your magic is ready again in {math.ceil(left)} seconds.", "wait": math.ceil(left)}
     if spot.get("prop"):
         return {"error": "Turn off Be a prop first."}
@@ -6238,7 +6238,7 @@ def room_magic(p, spot, key):
     ms = round(pixel_magic.SPELLS[key]["ms"] * (pixel_magic.SUPER_MORE if level == 2 else 1))
     spot["magic_until"] = now + ms / 1000 + pixel_magic.GAP
     room_event("magic", seat=spot["seat"], key=key, big=level == 2, ms=ms, seed=random.randrange(1000))
-    return {"ok": True, "wait": math.ceil(ms / 1000 + pixel_magic.GAP)}
+    return {"ok": True, "wait": 0 if no_wait(p) else math.ceil(ms / 1000 + pixel_magic.GAP)}
 
 
 def room_title(p, spot, key):
@@ -6368,7 +6368,7 @@ def room_ride(p, spot, key):
         return {"error": "Turn off Be a prop first."}
     ride, left, now = pixel_magic.RIDES[key], hang_places().index(pixel_magic.PARK) * pixel.PLACE_W, time.time()
     if key == "fireworks":
-        if now - pixel_room.get("fireworks", 0) < pixel_magic.FIREWORKS_GAP:
+        if now - pixel_room.get("fireworks", 0) < pixel_magic.FIREWORKS_GAP and not no_wait(p):
             return {"error": "🎆 The fireworks are loading. Try again soon!"}
         pixel_room["fireworks"] = now
         room_event("fireworks", loc=0, x=left, by=spot["name"], seed=random.randrange(1000))
@@ -6396,7 +6396,7 @@ POWER_WORDS = "😴 Your pal is sleepy. Code something to wake it up!"
 
 def power_full():
     """How many seconds a full battery lasts, or 0 when the teacher has Pal power off."""
-    return pixel_power.SPEEDS.get(pixel_class.get("power", "normal"), 0)
+    return pixel_power.SPEEDS.get(pixel_class.get("power", "off"), 0)
 
 
 def power_mine(entry):
@@ -6604,7 +6604,7 @@ def room_bolt(p, spot, data):
         found = next(((pid, s) for pid, s in pixel_room["here"].items() if s["seat"] == data.get("seat")), None)
         if not found or not found[1].get("bolt") or found[1]["loc"] != spot["loc"] or found[0] not in players:
             return {"error": "bad"}
-        if now - found[1].get("bolted", 0) < pixel_bolt.POKE_GAP:
+        if now - found[1].get("bolted", 0) < pixel_bolt.POKE_GAP and not no_wait(p):
             return {"error": "wait"}
         found[1]["bolted"] = now
         theirs = bolt_mine(pixel_entry(players[found[0]]))
@@ -6675,7 +6675,7 @@ def cave_view(p=None):
 def cave_wait(p):
     """Why this student has to leave the next stone to a friend, or "". Once everyone here has lit one, anyone can."""
     lit = {row["pid"] for row in pixel_room["cave"]["lit"] if row}
-    if p["id"] in lit and not set(pixel_room["here"]) <= lit:
+    if p["id"] in lit and not no_wait(p) and not set(pixel_room["here"]) <= lit:
         return "You lit a stone! Now ask a friend to light the next one. 🤝"
     return ""
 
@@ -7440,7 +7440,7 @@ def room_secret(p, spot, data):
     if not room or owner is p:
         return {"error": "bad"}
     tries = [t for t in spot.get("secret_tries", []) if t > time.time() - 60]
-    if len(tries) >= pixel.SECRET_TRIES:
+    if len(tries) >= pixel.SECRET_TRIES and not no_wait(p):
         return {"error": "🤫 Too many guesses! Wait a minute, or ask your friend for the password."}
     if room.get("password") and secret_word(word) != room["password"]:
         spot["secret_tries"] = tries + [time.time()]
@@ -7476,9 +7476,10 @@ def room_dig(p, spot):
     if n is None or home_rooms(home)[n].get("key") != "r_basement":
         return {"error": "Dig at the dirt wall in your own ⛏️ Basement."}
     day = dig_today(entry)
-    if day[1] >= pixel.DIG_DAY:
+    if day[1] >= pixel.DIG_DAY and not no_wait(p):
         return {"error": f"Your spade needs a rest! You can dig {pixel.DIG_DAY} times a day. Come back tomorrow. ⛏️"}
-    day[1] += 1
+    if not no_wait(p):
+        day[1] += 1
     entry["digs"] += 1
     keys, odds = list(pixel.DIG_FINDS), [odds for _, odds in pixel.DIG_FINDS.values()]
     find = random.choices(keys, odds)[0]
@@ -7653,7 +7654,7 @@ def room_openhouse_start(p, spot):
     if len(pixel_room.get("openhouses", [])) >= OPENHOUSE_MAX:
         return {"error": "Two open houses are on right now. Try again in a few minutes."}
     cool = entry.get("openhouse_cool", 0)
-    if now < cool:
+    if now < cool and not no_wait(p):
         left = max(1, math.ceil(cool - now))
         wait = f"{math.ceil(left / 60)} min" if left >= 60 else f"{left} second{'s' if left != 1 else ''}"
         return {"error": f"Your last open house just ended. Try again in {wait}."}
@@ -8468,7 +8469,7 @@ def room_mural(p, spot, data):
         return {"error": "bad"}
     now = time.time()
     times = [t for t in spot.get("mural_times", []) if now - t < MURAL_PAINT_GAP]
-    if len(times) >= MURAL_PAINT_MAX:
+    if len(times) >= MURAL_PAINT_MAX and not no_wait(p):
         return {"error": "wait"}
     times.append(now)
     spot["mural_times"] = times
@@ -9832,7 +9833,7 @@ def prop_action(p, spot, game, action, data, now):
     if action == "check":
         if not seeker or drawing:
             return {"error": "Only the seeker checks props, once the seeking starts."}
-        if now < game["check_at"]:
+        if now < game["check_at"] and not no_wait(p):
             return {"error": "Wait a moment, then check another prop."}
         q = next((q for q in game["props"] if q["id"] == data.get("piece")), None)
         if not q:
@@ -9862,13 +9863,14 @@ def prop_action(p, spot, game, action, data, now):
         return {"error": "You can squeak once you're a hidden prop and the seeking has started."}
     if now < game["squeak_at"].get(seat, 0):
         return {"error": "Shh! Wait a moment before you squeak again."}
-    game["squeak_at"][seat] = now + pixel_prop.SQUEAK_GAP
+    game["squeak_at"][seat] = now + (0 if no_wait(p) else pixel_prop.SQUEAK_GAP)
     n = game["squeaks"][seat] = game["squeaks"].get(seat, 0) + 1
     steps = pixel_prop.squeak_steps(pixel_entry(p).get("squeak"), q["pal"], pixel_room["words"])
     room_event("squeak", loc=0, piece=q["id"], steps=steps)
     coins = pixel_pay(p, 1) if n <= pixel_prop.SQUEAK_PAID else 0
     pixel_save_soon()
-    return {"ok": True, "coins": coins, "message": f"Squeak! +{coins} 🪙 for being brave!" if coins else "Squeak! So brave!"}
+    return {"ok": True, "coins": coins, "wait": 0 if no_wait(p) else pixel_prop.SQUEAK_GAP,
+            "message": f"Squeak! +{coins} 🪙 for being brave!" if coins else "Squeak! So brave!"}
 
 
 def prop_view(game, you):
@@ -10312,7 +10314,7 @@ def home_view(owner, p):
            "hearts": len(home["hearts"]), "hearted": bool(p) and p["id"] in home["hearts"],
            "pets": home_pets(owner, entry, len(rooms))}
     if owner is p:
-        out["house_cool"] = max(0, math.ceil(entry.get("openhouse_cool", 0) - time.time()))
+        out["house_cool"] = 0 if no_wait(p) else max(0, math.ceil(entry.get("openhouse_cool", 0) - time.time()))
         out["goals"] = home_goals_view(entry)
         out["digs_left"] = pixel.DIG_DAY - dig_today(entry)[1]
     return out
@@ -10516,6 +10518,11 @@ def room_buy(p, key):
     return dict(out, grew=grew) if grew else out
 
 
+def no_wait(p):
+    """👑 ej's admin account skips every personal wait and cooldown. Kids keep theirs."""
+    return bool(pixel_entry(p).get("admin"))
+
+
 def pixel_ej_powers(p):
     """👑 ej's teacher powers: every thing to wear, every piece of furniture, wall, floor and collar,
     legend eggs, top ⭐ level and lots of coins. Only reachable from the server's own computer."""
@@ -10629,7 +10636,7 @@ def room_my_move(p, spot):
     lo, hi = room_span(spot)
     steps, spot["x"], ms = pixel.stage_move(move["steps"], spot["x"], room["words"], hi, min_x=lo)
     spot["rest"] = None
-    spot["move_until"] = now + max(pixel.MOVE_GAP, ms / 1000)
+    spot["move_until"] = now + (ms / 1000 if no_wait(p) else max(pixel.MOVE_GAP, ms / 1000))
     spot["claps"] = 0
     room_event("mymove", seat=spot["seat"], by=spot["name"], title=move["title"], steps=steps,
                loop=move["loop"], big=move["big"], ms=ms)
@@ -10660,7 +10667,7 @@ def room_perform(p, spot, data):
     if now < spot.get("move_until", 0) or now < entry.get("perform_until", 0):
         return {"error": "One thing at a time! Wait for your pal to finish this one."}
     wait = PERFORM_GAP - (now - entry.get("performed", 0))
-    if wait > 0:
+    if wait > 0 and not no_wait(p):
         return {"error": f"One show at a time! Your next show can start in {math.ceil(wait)} seconds."}
     lv = dict(pixel.FREE, commands=pixel.free_commands(pixel.LEVEL_ORDER[pixel_frontier(entry)]),
               setup=pixel.free_setup(pixel_stars(entry)))
@@ -10733,7 +10740,7 @@ def room_high_five(p, spot, other_seat, again=False):
     found = next(((pid, s) for pid, s in room["here"].items() if s["seat"] == other_seat), None)
     if not found or found[1] is spot or found[1]["loc"] != spot["loc"]:
         return {"error": "bad"}
-    if now - spot.get("fived", 0) < FIVE_GAP and not again:
+    if now - spot.get("fived", 0) < FIVE_GAP and not again and not no_wait(p):
         return {"error": "wait"}
     spot["fived"] = now
     other = found[1]
@@ -10950,7 +10957,7 @@ def room_snowball(p, spot):
     left, now = village_left(), time.time()
     if left is None or spot["loc"] or abs(spot["x"] - left - pixel.SNOWMAN_X) > pixel.SNOWMAN_REACH:
         return {"error": "Walk to the snowman in the Snow Village first!"}
-    if now - spot.get("snowballed", 0) < pixel.SNOWBALL_GAP:
+    if now - spot.get("snowballed", 0) < pixel.SNOWBALL_GAP and not no_wait(p):
         return {"error": "wait"}
     spot["snowballed"] = now
     entry, man = pixel_entry(p), snowman()
@@ -11040,7 +11047,7 @@ def thing_poke(p, spot, data):
     code = owner and pixel_entry(owner)["things"].get(row["key"])
     if not code:
         return {"error": "bad"}
-    if now - spot.get("poked", 0) < pixel.THING_GAP:
+    if now - spot.get("poked", 0) < pixel.THING_GAP and not no_wait(p):
         return {"error": "wait"}
     spot["poked"] = now
     row["clicks"] = row.get("clicks", 0) + 1
@@ -11061,7 +11068,7 @@ def made_poke(p, spot, host, n):
     code = item and made_code(entry, item["key"])
     if not code:
         return {"error": "bad"}
-    if now - spot.get("poked", 0) < pixel.THING_GAP:
+    if now - spot.get("poked", 0) < pixel.THING_GAP and not no_wait(p):
         return {"error": "wait"}
     spot["poked"] = now
     item["clicks"] = item.get("clicks", 0) + 1
@@ -11101,7 +11108,7 @@ def room_place(p, spot, data):
     x, y = room_number(data.get("x"), *room_span(spot)), room_number(data.get("y"), 0, 1)
     if not drawing or x is None or y is None:
         return {"error": "bad"}
-    if now - spot.get("placed", 0) < pixel.PLACE_GAP:
+    if now - spot.get("placed", 0) < pixel.PLACE_GAP and not no_wait(p):
         return {"error": "wait"}
     if not spot["loc"] and hang_places()[int(x // pixel.PLACE_W)] == pixel_bolt.CAVE:
         return {"error": "The cave shuts later, so drawings can't stay here. Try outside!"}
@@ -11433,7 +11440,7 @@ def room_give(p, spot, data):
         return {"error": f"{other['name']} has lots to wear already! Give them something else."}
     if not wearing and len(theirs["made"]) >= pixel_cap(theirs, "bag")[0]:
         return {"error": f"{other['name']}'s bag is full! Give them something else."}
-    if now - spot.get("gave", 0) < pixel.GIVE_GAP:
+    if now - spot.get("gave", 0) < pixel.GIVE_GAP and not no_wait(p):
         return {"error": "wait"}
     spot["gave"] = now
     made_take(p, spot, key)
@@ -12054,7 +12061,7 @@ def room_pet(p, spot, data):
         if not other or not other.get("pet") or other["loc"] != spot["loc"]:
             return {"error": "bad"}
         now = time.time()
-        if now - spot.get("patted", 0) < pixel.PAT_GAP:
+        if now - spot.get("patted", 0) < pixel.PAT_GAP and not no_wait(p):
             return {"error": "wait"}
         spot["patted"] = now
         room_event("patted", loc=spot["loc"], seat=other["seat"], by=seat)
@@ -12107,7 +12114,7 @@ def room_pet(p, spot, data):
         name, now = data.get("name"), time.time()
         if not isinstance(name, str) or name not in pixel.PET_TRICKS or not spot.get("pet"):
             return {"error": "bad"}
-        if now - spot.get("tricked", 0) < pixel.PAT_GAP:
+        if now - spot.get("tricked", 0) < pixel.PAT_GAP and not no_wait(p):
             return {"error": "wait"}
         spot["tricked"] = now
         at = data.get("at")          # 🐾 the Pet Park's hoop: the pet runs over and jumps through it
@@ -12128,7 +12135,7 @@ def room_pet(p, spot, data):
 
 def daily_view(entry):
     day, count = entry["daily"]
-    return {"ready": day != pixel_day_name(), "count": count, "every": pixel.DAILY_EVERY}
+    return {"ready": day != pixel_day_name() or bool(entry.get("admin")), "count": count, "every": pixel.DAILY_EVERY}
 
 
 def room_daily(p):
@@ -13408,7 +13415,7 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "prop_pool": len(pixel_class.get("prop_pool", [])), "memory": not pixel_class.get("memory_off"),
-            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "normal"), "bolt_on": not pixel_class.get("bolt_off"), "magic_on": not pixel_class.get("magic_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
+            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "magic_on": not pixel_class.get("magic_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 

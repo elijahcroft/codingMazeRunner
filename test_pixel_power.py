@@ -14,7 +14,7 @@ class Base(unittest.TestCase):
         self.addCleanup(lambda: [setattr(server, k, v) for k, v in zip(("pixel_room", "players", "pixel_class", "pixel_feed"), saved)])
         server.pixel_room = dict(server.room_empty(), open=True, words=False)
         server.players, server.pixel_feed = {}, []
-        server.pixel_class = {"open": len(pixel.LEVEL_ORDER) - 1}
+        server.pixel_class = {"open": len(pixel.LEVEL_ORDER) - 1, "power": "normal"}     # 🔋 off by default; these tests are about it on
         for name in ("pixel_save_soon", "save_state"):
             p = patch.object(server, name)
             p.start()

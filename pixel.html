@@ -1028,6 +1028,8 @@
   #palPower i { width: 9px; height: 15px; border: 2px solid #2c5352; border-radius: 3px; background: #fff; }
   #palPower i.on { background: #58c27d; }
   #palPower.low i.on { background: #f2b23a; }
+  #palPower.bump { animation: bump .4s ease-out 2; }
+  body.calm #palPower.bump { animation: none; }
   #tinkerTag, #shakeTag { position: absolute; left: 50%; bottom: 10px; z-index: 7; transform: translateX(-50%); padding: 9px 16px; border: 3px solid var(--ink); border-radius: 99px; background: #ffe39a; font: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
   #powerCard { position: absolute; left: 50%; top: 50%; z-index: 12; transform: translate(-50%, -50%); width: min(92%, 430px); padding: 14px 16px; border: 3px solid var(--ink); border-radius: 18px; background: #fffdf6; text-align: center; }
   #powerCard h3 { margin: 0 0 4px; font-size: 21px; }
