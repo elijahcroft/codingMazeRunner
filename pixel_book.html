@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pals · Code book</title>
+<style>
+  :root { --ink: #2b2740; --soft: #6b6680; --line: #ddd8ea; --mint: #1f6b4a; --mint-bg: #e3f4ea; --paper: #fbfaf6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .bar select, .bar input, .bar button { font: inherit; padding: 6px 10px; border: 2px solid var(--line); border-radius: 8px; background: #fff; }
+  .bar button { cursor: pointer; font-weight: 700; }
+  h1 { margin: 0; font-size: 28px; }
+  .sub { color: var(--soft); margin: 2px 0 14px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 22px; }
+  .stat { background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .stat b { display: block; font-size: 26px; }
+  .stat small { color: var(--soft); }
+  h2 { font-size: 20px; margin: 26px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--line); }
+  .mission { background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 10px 0; break-inside: avoid; }
+  .mission h3 { margin: 0; font-size: 17px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .mission h3 small { color: var(--soft); font-weight: 400; }
+  .job { margin: 2px 0 6px; color: var(--soft); }
+  pre { margin: 4px 0; padding: 8px 10px; background: #f4f2fa; border-radius: 8px; font: 14px/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .typed { margin: 4px 0 0; font-size: 14px; }
+  .typed.own { color: var(--mint); font-weight: 700; }
+  .extra { margin-top: 8px; border-left: 4px solid var(--line); padding-left: 10px; }
+  .extra .label { font-size: 14px; font-weight: 700; }
+  .empty { color: var(--soft); }
+  .note { font-size: 13px; color: var(--soft); margin-top: 24px; }
+  @media print {
+    body { background: #fff; }
+    .bar, .no-print { display: none !important; }
+    main { padding: 0; }
+    .mission, .stat { border-color: #ccc; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar no-print">
+    <label>Student <select id="who"></select></label>
+    <button id="print">🖨️ Print or save as PDF</button>
+    <span id="keyBox" hidden><input id="key" type="password" placeholder="Admin key"> <button id="keyGo">Open</button></span>
+    <span id="msg" class="empty"></span>
+  </div>
+  <div id="book"></div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
+const day = at => at ? new Date(at * 1000).toLocaleDateString(undefined, {weekday: "short", day: "numeric", month: "short", year: "numeric"}) : "";
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// The teacher page opens this with #key=...&name=... The key is kept for this tab and taken out of the address.
+const hash = new URLSearchParams(location.hash.slice(1));
+let key = hash.get("key") || "";
+try { if (key) sessionStorage.setItem("pixelKey", key); else key = sessionStorage.getItem("pixelKey") || ""; } catch (_) {}
+let name = hash.get("name") || "";
+history.replaceState(null, "", location.pathname + (name ? "#name=" + encodeURIComponent(name) : ""));
+
+async function call(data) {
+  const r = await fetch("/pixel/teacher", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(Object.assign({key, action: "book"}, data))});
+  return r.json();
+}
+function typedLine(m) {
+  if (!m.at) return "";
+  if (m.own) return `<p class="typed own">✋ Wrote all of it without the guide.</p>`;
+  const [look, gaps, memory] = m.typed, parts = [];
+  if (memory) parts.push(`🧠 ${plural(memory, "line")} from memory`);
+  if (gaps) parts.push(`✏️ ${plural(gaps, "line")} with only first letters shown`);
+  if (look) parts.push(`👀 ${plural(look, "line")} copied by looking`);
+  return parts.length ? `<p class="typed">Typed it themselves: ${parts.join(" · ")}</p>` : "";
+}
+function extra(label, x) {
+  return `<div class="extra"><div class="label">${label}${x.at ? ` · <small>${esc(day(x.at))}</small>` : ""}</div>
+    <div class="job">${esc(x.ask)}</div>${x.code ? `<pre>${esc(x.code.trimEnd())}</pre>` : `<p class="empty">Done before the code book started, so the code wasn't kept.</p>`}</div>`;
+}
+function paint(b) {
+  document.title = `${b.name} · Pixel Pals code book`;
+  const span = !b.first ? "" : day(b.first) === day(b.last) ? day(b.first) : `${day(b.first)} to ${day(b.last)}`;
+  $("book").innerHTML = `
+    <h1>📘 ${esc(b.name)}'s code book</h1>
+    <p class="sub">Pixel Pals: Python, typed by the student. ${span ? esc(span) : ""}</p>
+    <div class="stats">
+      <div class="stat"><b>${b.done} of ${b.of}</b><small>missions finished</small></div>
+      <div class="stat"><b>${b.lines}</b><small>lines of code written</small></div>
+      <div class="stat"><b>${b.memory}</b><small>lines typed from memory</small></div>
+      <div class="stat"><b>${b.turns}</b><small>🎨 Your turns: changed the code their own way</small></div>
+      <div class="stat"><b>${b.fixes}</b><small>🐞 bugs found and fixed</small></div>
+    </div>` +
+    (b.chapters.some(c => c.missions.some(m => !m.at)) ? `<p class="sub">The code book started on Dec 2 2026. For missions finished before then, it shows the last code the student ran on that mission, with no date.</p>` : "") +
+    (b.chapters.length ? b.chapters.map(c => `<h2>${esc(c.icon)} ${esc(c.name)}</h2>` + c.missions.map(m => `
+      <div class="mission">
+        <h3><span>Mission ${m.n}: ${esc(m.name)}</span><small>${m.at ? esc(day(m.at)) : "finished before Dec 2"} · ${plural(m.lines, "line")}</small></h3>
+        <div class="job">${esc(m.job)}</div>
+        ${m.code.trim() ? `<pre>${esc(m.code.trimEnd())}</pre>` : ""}
+        ${typedLine(m)}
+        ${m.turn ? extra("🎨 Your turn", m.turn) : ""}
+        ${m.fix ? extra("🐞 Fix it", m.fix) : ""}
+      </div>`).join("")).join("")
+      : `<p class="empty">No missions finished yet.</p>`) +
+    `<p class="note">"Typed it themselves" counts lines the student typed into the editor and the guide checked. 👀 means the
+      whole line was shown to copy, ✏️ means only the first letter of each command was shown, 🧠 means nothing was shown.
+      ✋ means they turned the guide off and wrote the code on their own.</p>`;
+}
+async function load() {
+  const out = await call({name}).catch(() => null);
+  if (!out) { $("msg").textContent = "Couldn't reach the server."; return; }
+  if (out.error) { $("keyBox").hidden = false; $("msg").textContent = out.error; return; }
+  $("keyBox").hidden = true;
+  $("msg").textContent = "";
+  if (out.names) {
+    $("who").innerHTML = `<option value="">Pick a student</option>` + out.names.map(n => `<option>${esc(n)}</option>`).join("");
+    if (!name) $("book").innerHTML = `<p class="empty">Pick a student to see their code book.</p>`;
+    return;
+  }
+  if (!$("who").options.length) {
+    const list = await call({name: ""}).catch(() => null);
+    if (list && list.names) $("who").innerHTML = list.names.map(n => `<option>${esc(n)}</option>`).join("");
+  }
+  $("who").value = name;
+  paint(out.book);
+}
+$("who").addEventListener("change", () => {
+  name = $("who").value;
+  history.replaceState(null, "", location.pathname + "#name=" + encodeURIComponent(name));
+  load();
+});
+$("print").addEventListener("click", () => print());
+$("keyGo").addEventListener("click", () => {
+  key = $("key").value.trim();
+  try { sessionStorage.setItem("pixelKey", key); } catch (_) {}
+  load();
+});
+load();
+</script>
+</body>
+</html>

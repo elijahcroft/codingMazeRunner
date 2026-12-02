@@ -3,6 +3,7 @@ import random
 import re
 import json
 import subprocess
+import time
 import unittest
 
 import pixel
@@ -141,17 +142,17 @@ class EaseOverHttp(unittest.TestCase):
 
     def test_the_mission_says_which_step_each_line_is_at(self):
         me = self.join()
-        self.assertEqual(self.get(f"/pixel/level?id={me}&level=a2")["ease"], [0, 1, 1])
-        self.run_a2(me, [None, 1, 1])
-        self.assertEqual(self.get(f"/pixel/level?id={me}&level=a3")["ease"], [0, 2, 0])
+        self.assertEqual(self.get(f"/pixel/level?id={me}&level=a2")["ease"], [1, 1, 1])     # never key by key: a new line is 👀
+        self.run_a2(me, [1, 1, 1])
+        self.assertEqual(self.get(f"/pixel/level?id={me}&level=a3")["ease"], [1, 2, 1])
 
     def test_the_teacher_can_turn_it_off_and_on(self):
         me = self.join()
         self.assertTrue(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "memory", "on": False})["ok"])
         try:
-            self.assertEqual(self.get(f"/pixel/level?id={me}&level=a2")["ease"], [0, 0, 0])
+            self.assertEqual(self.get(f"/pixel/level?id={me}&level=a2")["ease"], [1, 1, 1])     # off is 👀 every line, not the keys
             self.assertIs(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "overview"})["memory"], False)
-            self.assertNotIn("typed", self.run_a2(me, [None, 1, 1])["rewards"])
+            self.assertEqual(self.run_a2(me, [1, 1, 1])["rewards"]["typed"], 3)
         finally:
             self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "memory", "on": True})
         self.assertIs(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "overview"})["memory"], True)
@@ -180,6 +181,50 @@ class EaseOverHttp(unittest.TestCase):
     def test_an_old_page_that_sends_nothing_still_works(self):
         me = self.join()
         self.assertTrue(self.post("/pixel/run", {"id": me, "level": "a2", "code": pixel.LEVEL_BY_KEY["a2"]["reference"], "memory": 1})["rewards"]["first"])
+
+
+class CodeBook(unittest.TestCase):
+    setUp, tearDown, post, get = StudioOverHttp.setUp, StudioOverHttp.tearDown, StudioOverHttp.post, StudioOverHttp.get
+    join, run_a2 = EaseOverHttp.join, EaseOverHttp.run_a2
+
+    def book(self, name="Mia"):
+        return self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "book", "name": name})
+
+    def test_a_first_finish_goes_in_the_book_with_the_day_and_how_it_was_typed(self):
+        me = self.join()
+        code = pixel.LEVEL_BY_KEY["a2"]["reference"]
+        self.run_a2(me, [1, 1, 1], code=code)
+        self.run_a2(me, [1, 1, 1], code=code + "\n# again")          # a second finish doesn't change the page
+        b = self.book()["book"]
+        self.assertEqual((b["name"], b["done"]), ("Mia", 2))
+        m = next(m for c in b["chapters"] for m in c["missions"] if m["name"] == pixel.LEVEL_BY_KEY["a2"]["name"])
+        self.assertEqual((m["code"], m["typed"], m["own"]), (code, [3, 0, 0], False))     # 3 lines at 👀
+        self.assertAlmostEqual(m["at"], time.time(), delta=60)
+
+    def test_a_finish_without_the_guide_says_they_wrote_it_on_their_own(self):
+        me = self.join()
+        self.run_a2(me, [None, None, None])
+        m = self.book()["book"]["chapters"][0]["missions"][1]
+        self.assertTrue(m["own"])
+
+    def test_a_finish_from_before_the_book_shows_the_last_code_with_no_day(self):
+        me = self.join()
+        server.pixel_entry(server.players[me])["book"].clear()
+        m = self.book()["book"]["chapters"][0]["missions"][0]
+        self.assertEqual((m["at"], m["code"], m["own"]), (None, pixel.LEVEL_BY_KEY["a1"]["reference"], False))
+
+    def test_your_turn_goes_in_the_book(self):
+        me = self.join()
+        entry = server.pixel_entry(server.players[me])
+        server.pixel_record(server.players[me], "a1", "jump()", {"stars": [True] * 3, "error": "", "remix": True})
+        self.assertIn("a1", entry["remixed"])
+        turn = self.book()["book"]["chapters"][0]["missions"][0]["turn"]
+        self.assertEqual((turn["code"], turn["ask"]), ("jump()", pixel.LEVEL_BY_KEY["a1"]["remix"][0]))
+
+    def test_no_name_gives_the_list_and_a_wrong_key_gives_nothing(self):
+        self.join()
+        self.assertEqual(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "book"})["names"], ["Mia"])
+        self.assertIn("error", self.post("/pixel/teacher", {"key": "nope", "action": "book", "name": "Mia"}))
 
 
 class PlayMore(Room):
@@ -565,7 +610,7 @@ class ThePage(unittest.TestCase):
         # 1024x600 the answer buttons end up scrolled out of the box.
         self.assertGreater(js.index("lineAskFor(out.steps)"), js.index("guessLine(out.rewards.guess))"))
 
-    def test_going_back_to_the_keys_starts_the_combo_again(self):
+    def test_needing_more_help_starts_the_combo_again(self):
         with open("pixel_page.js", encoding="utf-8") as f:
             js = f.read()
         self.assertIn("memCombo = 0;", js[js.index("function easeDown"):js.index("function memRestore")])
