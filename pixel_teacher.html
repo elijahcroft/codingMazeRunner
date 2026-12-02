@@ -485,10 +485,12 @@ async function showMuseum() {
     : `<p style="color:var(--soft)">No paintings in the Museum yet.</p>`;
   $("museumList").querySelectorAll("canvas[data-art]").forEach(cv => {
     const g = cv.getContext("2d"), art = cv.dataset.art;
+    const [w, h] = (kit.sizes || []).find(([sw, sh]) => sw * sh === art.length) || [kit.w, kit.h];
+    cv.width = w; cv.height = h;
     for (let i = 0; i < art.length; i++) {
       const at = kit.inks.indexOf(art[i]);
       g.fillStyle = at >= 0 ? kit.colours[at] : kit.paper;
-      g.fillRect(i % kit.w, Math.floor(i / kit.w), 1, 1);
+      g.fillRect(i % w, Math.floor(i / w), 1, 1);
     }
   });
 }

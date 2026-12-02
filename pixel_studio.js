@@ -15,7 +15,7 @@ function esc(value) {
   return String(value).replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
 }
 
-const SIZES = [{size: 16, name: "Small"}, {size: 24, name: "Medium"}, {size: 32, name: "Big"}, {size: 48, name: "Huge"}];
+const SIZES = [{size: 16, name: "Small"}, {size: 24, name: "Medium"}, {size: 32, name: "Big"}, {size: 48, name: "Huge"}, {size: 64, name: "Giant"}];
 const SPEEDS = [{fps: 3, name: "Slow"}, {fps: 6, name: "Medium"}, {fps: 10, name: "Fast"}];
 const MAX_COLOURS = 62, UNDO_STEPS = 60;
 
@@ -1442,11 +1442,13 @@ $("openShelf").addEventListener("click", openShelf);
 $("closeShelf").addEventListener("click", closeShelf);
 $("codeFirst").addEventListener("click", () => { closeShelf(); showView("stage"); });
 // Typing a name again finds that student's work, so nothing is lost by this.
-$("notMe").addEventListener("click", async () => {
+async function logOut() {
   await saveNow();
   store("mazeId", "");
   location.reload();
-});
+}
+$("notMe").addEventListener("click", logOut);
+$("logOut").addEventListener("click", logOut);
 $("frameName").addEventListener("change", e => nameFrame(e.target.value));
 $("mix").addEventListener("change", e => addColour(e.target.value));
 $("title").addEventListener("input", e => { art.title = e.target.value; changed(); });

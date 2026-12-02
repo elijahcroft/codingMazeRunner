@@ -452,7 +452,9 @@ const PalHang = (() => {
   function paintingPicture(pic, cell = 1) {
     const art = (pic && pic.art) || "", frame = (pic && pic.frame) || 0, key = cell + ":" + frame + ":" + art;
     if (paintPics.has(key)) return paintPics.get(key);
-    const w = PAINT_W + FRAME_W * 2, h = PAINT_H + FRAME_W * 2, cv = document.createElement("canvas");
+    // a bigger painting (48 x 36 or 64 x 48) says so by its length; the frame stays 3 squares wide
+    const big = {[48 * 36]: [48, 36], [64 * 48]: [64, 48]}[art.length] || [PAINT_W, PAINT_H], PW = big[0], PH = big[1];
+    const w = PW + FRAME_W * 2, h = PH + FRAME_W * 2, cv = document.createElement("canvas");
     cv.width = w * cell; cv.height = h * cell;
     const g = cv.getContext("2d"), dot = (x, y, c) => { g.fillStyle = c; g.fillRect(x * cell, y * cell, cell, cell); };
     const [edge, face, lip] = FRAME_INK[frame] || FRAME_INK[0];
@@ -466,9 +468,9 @@ const PalHang = (() => {
           : frame === 1 && corner ? "#fff6c8" : frame === 0 && (x * 7 + y * 3) % 11 === 0 ? "#74472a" : face);
       } else if (ring === 2) dot(x, y, y === 2 || x === 2 ? lip : edge + "");
     }
-    for (let i = 0; i < PAINT_W * PAINT_H; i++) {
+    for (let i = 0; i < PW * PH; i++) {
       const ink = art[i], at = ink ? PAINT_INKS.indexOf(ink) : -1;
-      dot(FRAME_W + i % PAINT_W, FRAME_W + Math.floor(i / PAINT_W), at >= 0 ? PAINT_COLOURS[at] || PAINT_PAPER : PAINT_PAPER);
+      dot(FRAME_W + i % PW, FRAME_W + Math.floor(i / PW), at >= 0 ? PAINT_COLOURS[at] || PAINT_PAPER : PAINT_PAPER);
     }
     if (paintPics.size > 300) paintPics.clear();
     paintPics.set(key, cv);
@@ -1681,7 +1683,7 @@ const PalHang = (() => {
     MUSEUM_SPOTS.forEach((x, i) => {
       const w = (wall || [])[i], left = x - 19, top = MUSEUM_FRAME_TOP;
       g.fillStyle = "#5a463040"; g.fillRect(left + 1, top + 2, 38, 30);      // its shadow on the wall
-      if (w) { g.drawImage(paintingPicture(w, 1), left, top); return; }
+      if (w) { g.imageSmoothingEnabled = false; g.drawImage(paintingPicture(w, 1), left, top, 38, 30); return; }
       // an empty frame, waiting for a painting
       g.fillStyle = "#c9b48e"; g.fillRect(left, top, 38, 30);
       g.fillStyle = "#f3ead8"; g.fillRect(left + 2, top + 2, 34, 26);
@@ -2817,7 +2819,7 @@ const PalHang = (() => {
     for (const item of roomItems(home, slot)) if (item.pic) {
       const top = Math.round(wallTop(item.y)), left = Math.round(item.x - 19);
       g.fillStyle = "#3b2a1a33"; g.fillRect(left + 1, top + 2, 38, 30);
-      g.drawImage(paintingPicture(item.pic, 1), left, top);
+      g.drawImage(paintingPicture(item.pic, 1), left, top, 38, 30);
     }
     // 🧱 Furniture and drawn things can hang on the wall too: shrunk to fit, at how far down the wall they are.
     for (const item of roomItems(home, slot)) if (item.onwall && !item.coded) hungPiece(g, item);

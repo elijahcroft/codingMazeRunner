@@ -19,7 +19,10 @@ let paintClearArmed = false, paintBinArmed = null, paintBusy = false;
 let mySel = null, musSel = null, musList = null, musSort = "new", musJustBought = null;
 let paintHangPending = null, paintNewsBusy = false, paintNewsShown = "";
 
-const paintKit = () => S.hang.paint;
+// A painting's size comes from how long its art is (32 x 24, 48 x 36 or 64 x 48).
+const paintSizes = () => S.hang.paint.sizes || [[S.hang.paint.w, S.hang.paint.h]];
+const paintDims = len => paintSizes().find(([w, h]) => w * h === len) || paintSizes()[0];
+const paintKit = () => { const [w, h] = paintDims(pt ? pt.art.length : 0); return {...S.hang.paint, w, h}; };
 const myPaintings = () => S.hang.paintings || [];
 const paintingOf = key => myPaintings().find(t => t.key === key) || null;
 const isPaintingKey = key => typeof key === "string" && key.startsWith("pa:");
@@ -31,7 +34,7 @@ const quote = t => `“${esc(t)}”`;
 function paintFresh(from = null) {
   const kit = paintKit(), titles = kit.titles;
   pt = from ? {art: from.art.split(""), title: from.title, frame: from.frame, key: from.key}
-    : {art: Array(kit.w * kit.h).fill("."), title: titles[Math.floor(Math.random() * titles.length)], frame: 0, key: null};
+    : {art: Array(paintSizes()[0][0] * paintSizes()[0][1]).fill("."), title: titles[Math.floor(Math.random() * titles.length)], frame: 0, key: null};
   pt.undo = []; pt.redo = [];
   paintFrom = null; paintEasyOn = false; paintClearArmed = false;
 }
@@ -43,7 +46,7 @@ function paintSaveDraft() {
 function paintLoadDraft() {
   try {
     const d = JSON.parse(recall(paintDraftKey()) || "null"), kit = paintKit();
-    if (d && typeof d.art === "string" && d.art.length === kit.w * kit.h && kit.titles.includes(d.title)) {
+    if (d && typeof d.art === "string" && paintSizes().some(([w, h]) => w * h === d.art.length) && kit.titles.includes(d.title)) {
       paintFresh({art: d.art, title: d.title, frame: Math.max(0, Math.min(kit.frames.length - 1, d.frame | 0)), key: d.key && paintingOf(d.key) ? d.key : null});
       return true;
     }
@@ -119,6 +122,7 @@ function paintRender() {
   const cv = $("paintBoard");
   if (!cv || !pt) return;
   const {w, h, colours, inks, paper} = paintKit(), g = cv.getContext("2d");
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv.parentNode.style.setProperty("--pw", w); cv.parentNode.style.setProperty("--ph", h); }
   const img = g.createImageData(w, h), d = img.data, ghost = new Set();
   const add = (x, y) => { if (x >= 0 && y >= 0 && x < w && y < h) { ghost.add(y * w + x); if (paintMirror) ghost.add(y * w + (w - 1 - x)); } };
   // What a click would do: the shape from its first corner, or the brush under the pointer.
@@ -153,8 +157,8 @@ function paintToolTip() {
 }
 function paintPaintTip() { const el = $("paintTip"); if (el) el.textContent = paintToolTip(); }
 function paintChanged() { paintRender(); paintSaveDraft(); paintPaintTip(); }
-function paintUndo() { if (!pt.undo.length) return; pt.redo.push(pt.art.join("")); pt.art = pt.undo.pop().split(""); paintFrom = null; PalStage.SFX.play("pop"); paintChanged(); }
-function paintRedo() { if (!pt.redo.length) return; pt.undo.push(pt.art.join("")); pt.art = pt.redo.pop().split(""); paintFrom = null; PalStage.SFX.play("pop"); paintChanged(); }
+function paintUndo() { if (!pt.undo.length) return; pt.redo.push(pt.art.join("")); const was = pt.art.length; pt.art = pt.undo.pop().split(""); paintFrom = null; PalStage.SFX.play("pop"); paintChanged(); if (pt.art.length !== was) buildStudio(); }
+function paintRedo() { if (!pt.redo.length) return; pt.undo.push(pt.art.join("")); const was = pt.art.length; pt.art = pt.redo.pop().split(""); paintFrom = null; PalStage.SFX.play("pop"); paintChanged(); if (pt.art.length !== was) buildStudio(); }
 
 function paintBoardDown(e) {
   if (e.button > 0) return;
@@ -268,6 +272,7 @@ function buildStudio() {
 }
 function studioPaintHtml(kit) {
   const tools = PAINT_TOOLS.map(([key, icon, word]) => `<button data-ptool="${key}" aria-pressed="${paintTool === key}"><span>${icon}</span>${word}</button>`).join("");
+  const big = paintSizes().map(([w, h], i) => `<button data-pbig="${i}" aria-pressed="${w === kit.w}" title="${w} x ${h} squares">${["Small", "Big", "Huge"][i] || w}</button>`).join("");
   const sizes = [1, 2, 3].map(n => `<button data-psize="${n}" aria-pressed="${paintSize === n}" title="${["Small", "Medium", "Big"][n - 1]} brush" aria-label="${["Small", "Medium", "Big"][n - 1]} brush"><i style="width:${n * 5 + 1}px;height:${n * 5 + 1}px"></i></button>`).join("");
   const swatches = kit.colours.map((c, i) => `<button data-pink="${i}" style="--sw:${c}" aria-pressed="${paintTool !== "eraser" && paintInk === i}" aria-label="Colour ${i + 1}"></button>`).join("");
   const frames = kit.frames.map((f, i) => `<button data-pframe="${i}" aria-pressed="${pt.frame === i}"><i class="frame-chip frame-${i}"></i>${esc(f)}</button>`).join("");
@@ -281,6 +286,7 @@ function studioPaintHtml(kit) {
       <div class="paint-tools">${tools}</div>
       <div class="paint-row"><span class="paint-label">Size</span>${sizes}
         <button class="paint-flip" data-pmirror="1" aria-pressed="${paintMirror}" title="Paint both sides at once, like a butterfly"><span>🦋</span>Mirror</button></div>
+      <div class="paint-row"><span class="paint-label">Canvas</span>${big}</div>
       <div class="paint-swatches">${swatches}</div>
       <div class="paint-row">
         <button data-pundo="1" id="paintUndo"><span>↶</span>Undo</button><button data-predo="1" id="paintRedo"><span>↷</span>Redo</button>
@@ -465,6 +471,13 @@ $("artStudio").addEventListener("click", async e => {
   if (pick("pmirror")) { paintMirror = !paintMirror; PalStage.SFX.play("whoosh"); buildStudio(); return; }
   if (pick("peasy")) { paintEasy = !paintEasy; paintEasyOn = false; store("pixelEasyPen", paintEasy ? "1" : "0"); PalStage.SFX.play("click"); buildStudio(); return; }
   if (pick("pgrid")) { paintGrid = !paintGrid; buildStudio(); return; }
+  if (pick("pbig") !== null) {     // a bigger or smaller canvas: what's painted stays put in the top-left corner
+    const [nw, nh] = paintSizes()[+pick("pbig")], {w, h} = paintKit();
+    if (nw === w) return;
+    paintSnap();
+    pt.art = Array.from({length: nw * nh}, (_, i) => { const x = i % nw, y = Math.floor(i / nw); return x < w && y < h ? pt.art[y * w + x] : "."; });
+    paintFrom = null; PalStage.SFX.play("whoosh"); paintSaveDraft(); buildStudio(); return;
+  }
   if (pick("pundo")) { paintUndo(); return; }
   if (pick("predo")) { paintRedo(); return; }
   if (pick("pclear")) {

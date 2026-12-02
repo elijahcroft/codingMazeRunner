@@ -22,7 +22,7 @@ from collections import Counter
 from cycles import Brain, BotError, _Break, _Continue, _Frame, _TooLong, syntax_message
 import pixel_items
 
-SIZES = (16, 24, 32, 48)
+SIZES = (16, 24, 32, 48, 64)
 SPEEDS = (3, 6, 10)         # frames a second: slow, medium, fast
 MAX_DRAWINGS = 12
 MAX_FRAMES = 12
@@ -3687,6 +3687,7 @@ MADE_NAMES = {"snack": ("Cake", "Cookie", "Pizza", "Donut", "Ice cream", "Sandwi
 MADE_COPY_PRICE = 5        # another one of something a student drew: drawing it is only paid for once
 DESIGNS_MAX = 40           # drawings kept for making another; the oldest goes first
 MADE_MAX = 12              # snacks, toys and home things in a bag
+MADE_GRIDS = (32, 48)      # ✏️ Make's grid sizes a student can pick from
 MADE_GRID = 32             # the drawing grid, with the 🎨 easel's colours (PAINT_COLOURS); things made on the old 12 and 16 grids still work
 MADE_NAME_MAX = 20         # letters in a name a student types
 # Words a typed name can't have. Most only count as a whole word ("hell" but not "hello");
@@ -3725,6 +3726,7 @@ SNACK_WORDS = ("Yum!", "So tasty!", "Mmm!", "My favourite!", "Delicious!", "Crun
 # price; anyone else can buy a copy for their home, once, and the coins go to the painter.
 # The painter keeps the painting. Titles are picked from a list, like ✏️ Make's names.
 PAINT_W, PAINT_H = 32, 24
+PAINT_SIZES = ((32, 24), (48, 36), (64, 48))     # a painter picks one; the art's length says which, so old paintings stay 32 x 24
 PAINT_COLOURS = ("#1b1530", "#5a5470", "#a9a3bd", "#ffffff", "#6b3f2a", "#a8693f", "#e0a878", "#ffd9bd",
                  "#b3123a", "#e8294f", "#ff8f3f", "#ffd23f", "#fff3a8", "#ff8fc7", "#ffc9e0", "#a05ce8",
                  "#1f8a4c", "#4cc35a", "#b6ec7a", "#1fb5a8", "#2f6fe4", "#7ab8ff", "#c6e6ff", "#2a2f7a")

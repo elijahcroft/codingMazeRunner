@@ -8099,7 +8099,7 @@ def pixel_state(p):
                      "thing_start": pixel.THING_START,
                      "mywear": entry["mywear"], "my_wear_price": pixel.MY_WEAR_PRICE, "my_wear_max": pixel.MY_WEAR_MAX,
                      "made": entry["made"], "holding": entry["holding"], "made_kinds": pixel.MADE_KINDS, "made_names": pixel.MADE_NAMES,
-                     "made_max": pixel_cap(entry, "bag")[0], "made_grid": pixel.MADE_GRID, "made_name_max": pixel.MADE_NAME_MAX, "made_colours": pixel.PAINT_COLOURS, "made_inks": pixel.PAINT_INKS, "give_near": pixel.GIVE_NEAR,
+                     "made_max": pixel_cap(entry, "bag")[0], "made_grid": pixel.MADE_GRID, "made_grids": list(pixel.MADE_GRIDS), "made_name_max": pixel.MADE_NAME_MAX, "made_colours": pixel.PAINT_COLOURS, "made_inks": pixel.PAINT_INKS, "give_near": pixel.GIVE_NEAR,
                      "designs": entry["designs"], "copy_price": pixel.MADE_COPY_PRICE,
                      "market_prices": pixel.MARKET_PRICES, "market_each": pixel.MARKET_EACH,
                      "market_min": pixel.MARKET_MIN, "market_max": pixel.MARKET_MAX,
@@ -11597,8 +11597,9 @@ def hold_show(spot, entry):
 
 def made_art(rows):
     """A picture from the ✏️ Make grid, cut down to the squares that are drawn, or None."""
-    n, inks = pixel.MADE_GRID, pixel.PAINT_INKS + "."
-    if not isinstance(rows, list) or len(rows) != n or not all(isinstance(r, str) and len(r) == n and set(r) <= set(inks) for r in rows):
+    inks = pixel.PAINT_INKS + "."
+    n = len(rows) if isinstance(rows, list) else 0
+    if n not in pixel.MADE_GRIDS or not all(isinstance(r, str) and len(r) == n and set(r) <= set(inks) for r in rows):
         return None
     return pixel.wear_cut({"size": n, "palette": list(pixel.PAINT_COLOURS), "frames": ["".join(rows)]})
 
@@ -11843,14 +11844,14 @@ def room_hold(p, spot, key):
 # the painter, who keeps the painting. A copy remembers which painting it came from ("of"),
 # so the teacher can take a painting down everywhere at once.
 def paint_kit(entry=None):
-    return {"w": pixel.PAINT_W, "h": pixel.PAINT_H, "colours": list(pixel.PAINT_COLOURS), "inks": pixel.PAINT_INKS,
+    return {"w": pixel.PAINT_W, "h": pixel.PAINT_H, "sizes": [list(s) for s in pixel.PAINT_SIZES], "colours": list(pixel.PAINT_COLOURS), "inks": pixel.PAINT_INKS,
             "paper": pixel.PAINT_PAPER, "frames": list(pixel.PAINT_FRAMES), "titles": list(pixel.PAINT_TITLES),
             "prices": list(pixel.PAINT_PRICES), "price": pixel.PAINT_PRICE, "max": pixel.PAINT_MAX,
             "bought_max": pixel_cap(entry, "bought")[0] if entry else pixel.PAINT_BOUGHT_MAX, "each": pixel.MUSEUM_EACH, "min": pixel.PAINT_MIN}
 
 
 def paint_art_ok(art):
-    return (isinstance(art, str) and len(art) == pixel.PAINT_W * pixel.PAINT_H
+    return (isinstance(art, str) and len(art) in {w * h for w, h in pixel.PAINT_SIZES}
             and set(art) <= set(pixel.PAINT_INKS + "."))
 
 

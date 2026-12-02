@@ -23,7 +23,8 @@ let mkBuy = null;             // 🛒 the sale id of the thing picked at someone
 let mkStallFocus = null;      // 🛒 a stall clicked in the world, to scroll to: one of its sale ids
 let mkNewsShown = "", mkNewsBusy = false;
 
-const mkGridSize = () => S.hang.made_grid || 12;
+// The grid is 32 or 48 squares a side (S.hang.made_grids): its size comes from the drawing on it.
+const mkGridSize = () => (mkGrid ? Math.round(Math.sqrt(mkGrid.length)) : S.hang.made_grid || 12);
 const mkKinds = () => S.hang.made_kinds || {};
 const mkAll = () => [...(S.hang.made || []), ...(S.hang.mywear || [])];
 const mkKindOf = thing => thing.kind || thing.slot;
@@ -33,7 +34,7 @@ function madeThing(key) {
   return mkAll().find(t => t.key === key) || ((roomInfo && roomInfo.home && roomInfo.home.items) || []).find(i => i.key === key) || null;
 }
 function mkFresh() {
-  const n = mkGridSize();
+  const n = S.hang.made_grid || 12;
   mkGrid = Array(n * n).fill(".");
   mkUndo = []; mkRedo = []; mkFrom = null;
 }
@@ -230,6 +231,7 @@ function mkDrawHtml() {
     <div class="mk-tools">
       <div class="mk-tool-grid">${tools}</div>
       <div class="mk-tool-row"><span>Size</span>${sizes}</div>
+      <div class="mk-tool-row"><span>Grid</span>${(S.hang.made_grids || [n]).map(g => `<button data-mk-grid="${g}" aria-pressed="${g === n}" title="${g} x ${g} squares">${g === (S.hang.made_grids || [n])[0] ? "Small" : "Big"}</button>`).join("")}</div>
       <button class="mk-flip" data-mk-mirror="1" aria-pressed="${mkMirror}" title="Draw both sides at once, like a butterfly"><span>🦋</span>Mirror</button>
       <div class="mk-swatches">${swatches}</div>
       <div class="mk-tool-row"><button data-mk-undo="1" id="mkUndo"><span>↶</span>Undo</button><button data-mk-redo="1" id="mkRedo"><span>↷</span>Redo</button></div>
@@ -493,9 +495,10 @@ function mkBoardMove(e) {
 function mkUndoRedo(back) {
   const from = back ? mkUndo : mkRedo, to = back ? mkRedo : mkUndo;
   if (!from.length) return;
+  const was = mkGrid.length;
   to.push(mkGrid.join("")); mkGrid = from.pop().split(""); mkFrom = null;
   PalStage.SFX.play("pop");
-  mkPaintBoard();
+  if (mkGrid.length !== was) mkSheet(true); else mkPaintBoard();
 }
 $("makeSheet").addEventListener("pointerdown", e => { if (e.target.id === "makeBoard") mkBoardDown(e); });
 $("makeSheet").addEventListener("pointermove", e => { if (e.target.id === "makeBoard") mkBoardMove(e); });
@@ -629,6 +632,14 @@ function mkClick(e) {
   else if (d.mkInk !== undefined) { mkInk = +d.mkInk; if (!["brush", "fill", "line", "box"].includes(mkTool)) mkTool = "brush"; PalStage.SFX.play("click"); mkSheet(true); }
   else if (d.mkTool !== undefined) { mkTool = d.mkTool; mkFrom = null; PalStage.SFX.play("click"); mkSheet(true); }
   else if (d.mkSize !== undefined) { mkSize = +d.mkSize; if (!["brush", "eraser", "line"].includes(mkTool)) mkTool = "brush"; PalStage.SFX.play("click"); mkSheet(true); }
+  else if (d.mkGrid !== undefined) {     // a bigger or smaller grid: what's drawn stays put in the top-left corner
+    const g = +d.mkGrid, n = mkGridSize();
+    if (g !== n) {
+      mkSnap(); const was = mkGrid;
+      mkGrid = Array.from({length: g * g}, (_, i) => { const x = i % g, y = Math.floor(i / g); return x < n && y < n ? was[y * n + x] : "."; });
+      mkFrom = null; PalStage.SFX.play("whoosh"); mkSheet(true);
+    }
+  }
   else if (d.mkMirror !== undefined) { mkMirror = !mkMirror; PalStage.SFX.play("whoosh"); mkSheet(true); }
   else if (d.mkUndo !== undefined) mkUndoRedo(true);
   else if (d.mkRedo !== undefined) mkUndoRedo(false);
