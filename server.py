@@ -107,6 +107,7 @@ import cake
 import cycles
 import pixel
 import pixel_bolt
+import pixel_bugs
 import pixel_magic
 import pixel_grasp
 import pixel_items
@@ -6003,6 +6004,7 @@ PIXEL_BADGES = {
     "all": ("🏆", "Star of the Show", "Get all the stars in the game"),
     "remix": ("🎨", "Remixer", "Do a Your turn: change a mission's code your own way"),
     "fix": ("🐞", "Bug Squasher", "Do a Fix it: find and fix the bug in Pip's code"),
+    "bugjar": ("🫙", "Bug Collector", f"Catch {pixel_bugs.BADGE_KINDS} kinds of bug in your 🫙 Bug jar: make a mistake, then fix it"),
     "coder": ("💻", "Real Coder", f"Write {pixel.LINES_BADGE} lines of code in missions"),
     "master": ("💎", "Code Master", f"Master {pixel.MASTER_BADGE} missions: 3 stars, Your turn and Fix it"),
     "show": ("🎬", "Show Maker", "Make a show of your own on the Free stage, 5 steps or more"),
@@ -7973,6 +7975,7 @@ def pixel_state(p):
             "kit": {"scenes": list(pixel.SCENES), "sounds": list(pixel.SOUNDS),
                     "friends": list(pixel.FRIENDS), "props": list(pixel.PROPS)},
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
+            "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(),
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
                      "wear": entry["wear"], "friends": entry["friends"], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
@@ -8025,6 +8028,31 @@ def pixel_level(entry, key):
                     "coins": pixel.FIX_COINS},
             "guess": None if not lv["guess"] or key in entry["guessed"] else
                      {"ask": lv["guess"][0], "choices": lv["guess"][1], "coins": pixel.GUESS_COINS}}
+
+
+def bug_catch(p, kind, rewards, earned):
+    """🫙 Put a caught bug in the student's jar, and say so on the win line. A first of its kind tells the projector."""
+    if not kind:
+        return
+    caught = pixel_bugs.catch(pixel_entry(p), kind)
+    rewards["bug"] = caught
+    if caught["new"] and pixel_bugs.FEED_NEW:
+        pixel_feed_add(f"{caught['emoji']} {p['name']} caught a {caught['name']}!")
+    if caught["kinds"] >= pixel_bugs.BADGE_KINDS:
+        pixel_badge(p, "bugjar", earned)
+
+
+def bug_named(out):
+    """The bug a red message is, so the page can name it under the message."""
+    kind = pixel_bugs.kind(out.get("error"))
+    return pixel_bugs.card(kind) if kind else None
+
+
+@functools.lru_cache(None)
+def fix_is_sneaky(key):
+    """A Fix it whose code runs with no red message: the bug only shows in what the pal does."""
+    lv = pixel.LEVEL_BY_KEY[key]
+    return bool(lv["fix"]) and not pixel.run_level(lv, lv["fix"][1], pixel.PIP)["error"]
 
 
 def pixel_lines(entry):
@@ -8101,14 +8129,16 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     shut_before = hang_shut(entry)
     entry["solved"][key] = [a or b for a, b in zip(old, out["stars"])]
     entry["code"][key] = code
+    rewards = {}
     if entry["last_error"] and not out["error"]:      # 🐞 an error, then code that runs: a bug squashed, for the recap
         day["squashed"] = day.get("squashed", 0) + 1
         kid["squashed"] = kid.get("squashed", 0) + 1
+        bug_catch(p, pixel_bugs.kind(entry["last_error"]), rewards, earned)
     entry["last_error"] = out["error"] or ""
     entry["last_key"] = key                         # which mission that last problem was on, for 👀 Look
     entry["last_line"] = (code.split("\n")[out["line"] - 1].strip()[:80] if out["error"] and isinstance(out.get("line"), int) and 0 < out["line"] <= code.count("\n") + 1 else "")
     first = out["stars"][0] and not old[0]
-    rewards = {"first": bool(first)}
+    rewards["first"] = bool(first)
     if not out["stars"][0]:
         entry["misses"][key] = entry["misses"].get(key, 0) + 1
     else:
@@ -8199,6 +8229,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         kid["fixes"] += 1
         pixel_badge(p, "fix", earned)
         pixel_feed_add(f"🐞 {p['name']} fixed the bug in {lv['name']}")
+        if not rewards.get("bug") and fix_is_sneaky(key):      # 🪰 a bug with no red message, caught by watching
+            bug_catch(p, "sneaky", rewards, earned)
     right = False
     if lv["guess"] and type(guess) is int and key not in entry["guessed"]:     # only the first guess counts
         entry["guessed"].append(key)
@@ -14103,7 +14135,10 @@ def pixel_post(path, data):
                 entry["free_code"] = code[:pixel.MAX_CODE]
                 entry["free_runs"] += 1
                 entry["active"] = int(time.time())
-                earned = []
+                earned, caught = [], {}
+                if entry.get("free_error") and not out["error"]:      # 🫙 bugs get caught on the Free stage too
+                    bug_catch(p, pixel_bugs.kind(entry["free_error"]), caught, earned)
+                entry["free_error"] = out["error"] or ""
                 if not out["error"] and len(out["steps"]) >= FREE_FEED_STEPS:
                     pixel_badge(p, "show", earned)
                 # A real show tells the class, now and then, on the projector's list of moments.
@@ -14113,7 +14148,7 @@ def pixel_post(path, data):
                     pixel_feed_add(f"🎬 {p['name']} made a show on the Free stage")
                 pixel_show_add(p, "free", code, out, {})
                 pixel_save_soon()
-                return dict(out, rewards={"badges": earned} if earned else {}, state=pixel_state(p))
+                return dict(out, rewards=dict(caught, badges=earned) if earned or caught else {}, state=pixel_state(p), bug=bug_named(out))
         lv = pixel.LEVEL_BY_KEY[key]
         out = pixel.run_level(lv, code, pal, surprise=random.randrange(1000, 10 ** 6))
         with lock:
@@ -14121,7 +14156,7 @@ def pixel_post(path, data):
                                    data.get("eased"))
             pixel_show_add(p, key, code, out, rewards)
             pixel_save_soon()
-            return dict(out, rewards=rewards, state=pixel_state(p))
+            return dict(out, rewards=rewards, state=pixel_state(p), bug=bug_named(out))
     return {"error": "not found"}
 
 
@@ -14521,6 +14556,7 @@ PAGES = {
     "/pixel/park.js": ("pixel_park.js", "text/javascript; charset=utf-8"),
     "/pixel/bolt.js": ("pixel_bolt.js", "text/javascript; charset=utf-8"),
     "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
+    "/pixel/bugs.js": ("pixel_bugs.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
     "/pixel/prophunt.js": ("pixel_prophunt.js", "text/javascript; charset=utf-8"),
     "/pixel/page.js": ("pixel_page.js", "text/javascript; charset=utf-8"),

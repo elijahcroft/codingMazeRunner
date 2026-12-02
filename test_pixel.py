@@ -114,7 +114,7 @@ class StudioOverHttp(unittest.TestCase):
         self.assertEqual(self.get(f"/pixel/state?id={me}")["drawings"], [])
         self.assertTrue(self.post("/pixel/save", {"id": me, "drawing": drawing()})["ok"])
         state = self.get(f"/pixel/state?id={me}")
-        self.assertEqual(state["you"], {"name": "Mia"})
+        self.assertEqual(state["you"], {"name": "Mia", "admin": False})
         self.assertEqual(state["drawings"], [dict(drawing(), names=[""], marks="", guide="")])
         self.post("/pixel/delete", {"id": me, "key": "abc"})
         self.assertEqual(self.get(f"/pixel/state?id={me}")["drawings"], [])

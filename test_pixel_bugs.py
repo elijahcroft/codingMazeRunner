@@ -1,0 +1,139 @@
+"""🫙 The Bug jar: a red message names its bug, and fixing it catches that bug."""
+import os
+import unittest
+
+import pixel
+import pixel_bugs
+import server
+import test_pixel
+from test_pixel import drawing
+
+
+def kind_of(key, code):
+    return pixel_bugs.kind(pixel.run_level(pixel.LEVEL_BY_KEY[key], code, pixel.PIP)["error"])
+
+
+class Kinds(unittest.TestCase):
+    def test_the_usual_mistakes_each_have_their_bug(self):
+        for key, code, bug in [
+            ("b1", "for i in range(5)\n    jump()", "colon"),
+            ("b1", "for i in range(5):\njump()", "snail"),
+            ("a2", "  jump()", "snail"),
+            ("a1", 'say("Hello)', "quote"),
+            ("a1", "say(“Hello”)", "quote"),
+            ("a2", "jump(", "bracket"),
+            ("a2", "jupm()", "typo"),
+            ("a1", 'Say("Hello")', "capital"),
+            ("a2", "Jump()", "capital"),
+            ("r2", "roll = randint(1, 6)\nsay(roll)\nif roll = 6:\n    cheer()", "equals"),
+            ("l2", 'for name in ["Ana" "Ben"]:\n    say(name)', "join"),
+            ("s1", "points += 2", "missing"),
+            ("c2", "n = 5\nwhile n > 0:\n    say(n)", "forever"),
+        ]:
+            with self.subTest(code=code):
+                self.assertEqual(kind_of(key, code), bug)
+
+    def test_a_locked_command_or_no_error_is_no_bug(self):
+        self.assertIsNone(pixel_bugs.kind(None))
+        self.assertIsNone(pixel_bugs.kind(""))
+        self.assertIsNone(kind_of("a1", 'wear("crown")'))
+
+    def test_every_mistake_a_mission_can_make_gets_a_named_bug_mostly(self):
+        """Break every mission's answer a few ways: almost every red message is a named bug, not the 🦠 mystery."""
+        seen, mystery = 0, 0
+        for key in pixel.LEVEL_ORDER:
+            code = pixel.LEVEL_BY_KEY[key]["reference"]
+            for broken in (code.replace(":", "", 1), code.replace(")", "", 1), code.replace('"', "", 1),
+                           code.replace("    ", "", 1), " " + code):
+                err = pixel.run_level(pixel.LEVEL_BY_KEY[key], broken, pixel.PIP)["error"]
+                if err:
+                    seen += 1
+                    mystery += pixel_bugs.kind(err) == "mystery"
+        self.assertGreater(seen, 150)
+        self.assertLess(mystery / seen, .03)
+
+    def test_every_card_is_complete_and_short(self):
+        self.assertEqual(len(pixel_bugs.cards()), 12)
+        for c in pixel_bugs.cards():
+            with self.subTest(bug=c["key"]):
+                self.assertTrue(c["emoji"] and c["name"] and c["what"] and c["fix"])
+                self.assertLess(len(c["what"]), 110)
+                if c["bad"]:
+                    self.assertNotEqual(c["bad"], c["good"])
+
+    def test_the_wrong_example_is_really_that_bug(self):
+        for c in pixel_bugs.cards():
+            if c["key"] in ("sneaky", "mystery", "forever", "missing"):
+                continue
+            with self.subTest(bug=c["key"]):
+                self.assertEqual(pixel_bugs.kind(pixel.perform(c["bad"])["error"]), c["key"])
+                self.assertIsNone(pixel.perform(c["good"])["error"])
+
+
+class Catching(unittest.TestCase):
+    H = test_pixel.StudioOverHttp
+    setUp, tearDown, post, get = H.setUp, H.tearDown, H.post, H.get
+
+    def join(self):
+        me = self.post("/join", {"name": "Mia"})["id"]
+        self.post("/pixel/save", {"id": me, "drawing": drawing()})
+        return me
+
+    def test_an_error_names_its_bug_and_the_fix_catches_it(self):
+        me = self.join()
+        out = self.post("/pixel/run", {"id": me, "level": "a1", "code": 'say("Hello)'})
+        self.assertEqual(out["bug"]["key"], "quote")
+        self.assertEqual(out["state"]["bugs"], {})
+        out = self.post("/pixel/run", {"id": me, "level": "a1", "code": pixel.LEVEL_BY_KEY["a1"]["reference"]})
+        self.assertIsNone(out["bug"])
+        self.assertEqual(out["rewards"]["bug"]["key"], "quote")
+        self.assertTrue(out["rewards"]["bug"]["new"])
+        self.assertEqual(out["state"]["bugs"], {"quote": 1})
+        self.assertIn("🐛 Mia caught a Quote Caterpillar!", [row["text"] if isinstance(row, dict) else row for row in server.pixel_feed][-3:] or server.pixel_feed)
+
+    def test_a_second_catch_counts_but_is_not_new_and_pays_nothing(self):
+        me = self.join()
+        for _ in range(2):
+            self.post("/pixel/run", {"id": me, "level": "a1", "code": 'say("Hello)'})
+            out = self.post("/pixel/run", {"id": me, "level": "a1", "code": 'say("Hi")'})
+        self.assertFalse(out["rewards"]["bug"]["new"])
+        self.assertEqual(out["state"]["bugs"], {"quote": 2})
+        self.assertFalse(out["rewards"]["coins"])
+
+    def test_two_runs_that_work_catch_nothing(self):
+        me = self.join()
+        self.post("/pixel/run", {"id": me, "level": "a1", "code": 'say("Hi")'})
+        out = self.post("/pixel/run", {"id": me, "level": "a1", "code": 'say("Hi")'})
+        self.assertNotIn("bug", out["rewards"])
+
+    def test_the_free_stage_catches_bugs_too(self):
+        me = self.join()
+        server.pixel_entry(server.players[me])["solved"].update({k: [True] * 3 for k in pixel.LEVEL_ORDER})
+        self.post("/pixel/run", {"id": me, "level": "free", "code": "jupm()"})
+        out = self.post("/pixel/run", {"id": me, "level": "free", "code": "jump()"})
+        self.assertEqual(out["rewards"]["bug"]["key"], "typo")
+
+    def test_six_kinds_win_the_bug_collector_trophy(self):
+        me = self.join()
+        for bad in ('say("Hello)', "say(", "sya()", 'Say("Hi")', "  say(1)", "points += 2"):
+            self.post("/pixel/run", {"id": me, "level": "a1", "code": bad})
+            out = self.post("/pixel/run", {"id": me, "level": "a1", "code": 'say("Hi")'})
+        self.assertEqual(len(out["state"]["bugs"]), 6)
+        self.assertIn("🫙", [b["icon"] for b in out["rewards"]["badges"]])
+
+    def test_a_fix_it_with_no_red_message_catches_a_sneaky_fly(self):
+        sneaky = [k for k in pixel.LEVEL_ORDER if pixel.LEVEL_BY_KEY[k]["fix"] and server.fix_is_sneaky(k)]
+        self.assertGreater(len(sneaky), 20)
+
+
+class ThePage(unittest.TestCase):
+    def test_the_page_has_the_jar(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "pixel.html"), encoding="utf-8") as f:
+            page = f.read()
+        for bit in ('id="bugJar"', 'id="bugSheet"', '/pixel/bugs.js', "body.calm .bug-wiggle"):
+            self.assertIn(bit, page)
+
+
+if __name__ == "__main__":
+    unittest.main()

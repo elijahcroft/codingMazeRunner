@@ -148,6 +148,7 @@ function showStars() {
   Joy.sync(S.lv);                // ⭐ the level ring, and 🪙 coins flying in for anything new
   Joy.coinsNow(S.hang.coins);
   paintLesson();
+  Bugs.paint();
 }
 
 // ---- 📚 Lesson time: until the missions the teacher asked for are done, only Code opens ----------
@@ -1134,7 +1135,7 @@ async function runShow() {
   if (out.error && !out.steps) {
     finishRun();
     missed();
-    verdict(`<p>${fmt(out.error)}</p>${stuckOffer()}`, "bad");
+    verdict(`<p>${fmt(out.error)}</p>${Bugs.seen(out)}${stuckOffer()}`, "bad");
     return;
   }
   resetStage();
@@ -1149,7 +1150,7 @@ async function runShow() {
     $("caption").textContent = out.line ? `The show stopped on line ${out.line}.` : "The show stopped.";
     missed();
     const help = stuckOffer(), turn = help && (remixOn || fixOn);       // the help says what to do, and it has to fit
-    verdict(`<p>${fmt(out.error)}</p>${turn ? "" : "<p>Fix that line, then press Show time! again.</p>"}${help}`, "bad");
+    verdict(`<p>${fmt(out.error)}</p>${Bugs.seen(out)}${turn ? "" : "<p>Fix that line, then press Show time! again.</p>"}${help}`, "bad");
     return;
   }
   if (view.free) {
@@ -1157,6 +1158,7 @@ async function runShow() {
     $("caption").textContent = "What a show!";
     verdict(`<p><b>🎬 What a show!</b> Change anything you like, then press Show time! again. Your code is saved.</p>`, "good");
     showRewards(out.rewards || {});
+    if (out.rewards && out.rewards.bug) $("verdict").insertAdjacentHTML("afterbegin", Bugs.caught(out.rewards.bug));
     paintSteps("stage");
     listenForPokes(out);
     return;
@@ -1184,6 +1186,7 @@ async function runShow() {
   paintYourTurn();
   paintCoach();
   if (out.rewards.guess) $("verdict").insertAdjacentHTML("afterbegin", guessLine(out.rewards.guess));
+  if (out.rewards.bug) $("verdict").insertAdjacentHTML("afterbegin", Bugs.caught(out.rewards.bug));
   // 👆 last, once everything else is in the box, so its "does it fit?" check sees the whole box
   if (out.stars[0] && out.rewards.first && !out.rewards.fixed && !out.rewards.remixed && !fixOn) lineAskFor(out.steps);
   guessPick = null;
@@ -1589,7 +1592,7 @@ function paintSlow(on) {
 $("slow").addEventListener("click", () => paintSlow($("slow").getAttribute("aria-pressed") !== "true"));
 try { paintSlow(localStorage.getItem("pixelSlow") === "1"); } catch (_) {}
 // Esc, or a click on the dark part around a sheet, closes it.
-const SHEETS = {missions: "closeMissions", bookSheet: "closeBook", artSheet: "closeArt", thingSheet: "closeThing", beads: "closeBeads", win: "winClose"};
+const SHEETS = {bugSheet: "closeBugs", missions: "closeMissions", bookSheet: "closeBook", artSheet: "closeArt", thingSheet: "closeThing", beads: "closeBeads", win: "winClose"};
 function closeTopSheet() {
   for (const [sheet, button] of Object.entries(SHEETS)) if (!$(sheet).hidden) $(button).click();
 }
