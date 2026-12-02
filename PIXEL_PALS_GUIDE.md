@@ -229,6 +229,10 @@ order every time. No marks, no timer, no coins to lose, and a Skip on each card.
 
 **Dec 2: no more key by key.** The guide never lights up keys one at a time now. A new kind of line shows the whole line,
 and the student types it themselves.
+The guide says one thing at a time: "Copy this line into the box below", "Fill in each _", or "Write this line
+yourself". The line to copy sits in a dashed purple card, so it doesn't look like a place to type. While they type,
+▶ Show time! is dimmed and the stage says "Type your code first". For a `say(...)` line from memory, the clue reads
+"your own words inside \" \"" instead of words to copy.
 
 The guide used to light up every key, then show nothing at all the next time. Now its help comes off one step at a time,
 for each kind of line (each student climbs at their own speed):

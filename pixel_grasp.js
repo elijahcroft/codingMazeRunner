@@ -30,7 +30,7 @@ function paintTry(box) {
     return out || " ";
   };
   box.innerHTML = stepList(["👀 Try it", "Type it", "▶ Show time!"], 0) +
-    `<p class="coach-say">${tryWatched ? `💡 ${fmt(t.found)}` : tryTapped.size ? "👆 Now tap another one." : "👆 Tap one. 👀 Watch."} <button class="hear" data-coach="hear" title="Read this to me" aria-label="Read this to me">🔈</button></p>
+    `<p class="coach-say">${tryWatched ? `💡 ${fmt(t.found)}` : tryTapped.size ? "👆 Now tap another one." : "👆 Tap a choice. 👀 Watch what your pal does."} <button class="hear" data-coach="hear" title="Read this to me" aria-label="Read this to me">🔈</button></p>
      <div class="try-row">${t.choices.map((c, i) => `<button class="btn${i === tryOn ? " on" : ""}" data-coach="try" data-n="${i}" aria-pressed="${i === tryOn}">${tryTapped.has(i) ? "✓ " : ""}${esc(c.label)}</button>`).join("")}</div>` +
     `<div class="try-code">${code.map((l, i) => `<div data-try-line="${i + 1}">${paintLine(l)}</div>`).join("")}</div>` +
     (tryOops ? `<p class="coach-oops soft" role="status">${fmt(tryOops)}</p>` : "") +
