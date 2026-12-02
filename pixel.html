@@ -482,6 +482,16 @@
   .hang-meter .track { height: 14px; background: #e8efe4; border-radius: 8px; overflow: hidden; }
   .hang-meter .track i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #ff9fb5, #ffd27a, #8fd0c8); transition: width .5s ease; }
   #meterNext { color: #7a6a40; font-size: 14px; white-space: nowrap; }
+  /* 🗺️ The mini map: where you are, in the corner of the stage. Click a room or a place to go there. */
+  #miniMap { position: absolute; left: 1.2%; top: 2%; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 60%; padding: 3px; border-radius: 12px; background: #fffdf6d9; box-shadow: 0 2px 8px #1b153033; font-size: clamp(11px, 1vw, 14px); }
+  #miniMap .mm-row { display: flex; gap: 3px; flex-wrap: wrap; }
+  #miniMap button { min-width: 0; margin: 0; padding: 0; width: 2.1em; height: 1.7em; border: 2px solid #1b153033; border-radius: 6px; background: var(--wall, #f3eadb); box-shadow: none; font-size: 1em; line-height: 1; cursor: pointer; }
+  #miniMap button.gap { visibility: hidden; }
+  #miniMap button.here { border-color: #1b1530; outline: 2px solid #ffd93b; animation: mm-here 1.6s ease-in-out infinite; }
+  #miniMap .mm-toggle { width: auto; padding: 0 .3em; background: none; border: 0; font-weight: 800; color: #1b1530; }
+  #miniMap.shut { background: none; box-shadow: none; }
+  @keyframes mm-here { 50% { outline-color: #ffd93b66; } }
+  body.calm #miniMap button.here { animation: none; }
   .hang-screen { border: 0; border-radius: 20px; box-shadow: 0 0 0 7px #fffdf6, 0 7px 0 7px var(--place-ink); background: #bfe3dc; overflow: hidden; transition: box-shadow .9s ease; }
   .hang-screen canvas { position: absolute; inset: 0; }
   .hang-screen #hangBack { image-rendering: auto; }
@@ -1902,6 +1912,7 @@
       <div class="screen-wrap"><div class="screen hang-screen" id="roomHost"><canvas id="hangBack" aria-hidden="true"></canvas><canvas id="roomCanvas" aria-label="Everyone's pals together"></canvas>
         <div id="openHouseBar" role="status" hidden></div>
         <div id="hangBanner" role="status" hidden></div>
+        <nav id="miniMap" aria-label="Where you are" hidden></nav>
         <button id="palPower" type="button" hidden aria-label="Pal power"></button>
         <button id="tinkerTag" type="button" hidden></button>
         <button id="shakeTag" type="button" hidden></button>

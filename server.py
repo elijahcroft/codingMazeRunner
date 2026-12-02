@@ -10651,7 +10651,7 @@ def home_view(owner, p):
     level = max(home["level"], pixel.home_level(points))     # a level, once reached, is kept
     after = pixel.HOME_LEVELS[level + 1] if level + 1 < len(pixel.HOME_LEVELS) else None
     out = {"name": hang_name(owner), "mine": owner is p,
-           "rooms": [dict({"kind": room_kind(r), "name": room_name(r), "wall": r["wall"], "floor": r["floor"], "at": r["at"]},
+           "rooms": [dict({"kind": room_kind(r), "name": room_name(r), "icon": room_icon(r), "wall": r["wall"], "floor": r["floor"], "at": r["at"]},
                           **({"locked": True} if r in shut else {}), **({"password": r["password"]} if owner is p and r.get("password") else {}))
                      for r in rooms],
            "items": [dict(i, x=i["x"] + room_left(home, n), **({"coded": True} if made_code(entry, i["key"]) else {}))
@@ -10673,6 +10673,11 @@ def home_pets(owner, entry, rooms):
     out = entry["pet_out"] if owner["id"] in pixel_room["here"] else -1
     pets = [pet for i, pet in enumerate(entry["pets"]) if i != out][:pixel.HOME_PETS]
     return [dict(pet_public(pet), room=i % max(1, rooms)) for i, pet in enumerate(pets)]
+
+
+def room_icon(room):
+    """The room's own emoji, for its door signs and the mini map."""
+    return pixel.TREETOP["icon"] if room.get("key") == "r_treetop" else pixel.HOME_ROOMS[room["key"]]["icon"] if "key" in room else "🛋️"
 
 
 def room_name(room):

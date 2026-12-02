@@ -1144,7 +1144,10 @@ const PalStage = (() => {
       const span = !state.camera && mine && hooks.span && hooks.span(mine);
       // 🐾 In a Pet race, your camera runs with your pet.
       const racing = mine && mine.pet && state.game && state.game.kind === "petrace" && state.game.phase === "playing" && state.game.joined.includes(mine.seat);
-      const aim = Math.max(span ? span[0] : 0, Math.min((span ? span[1] : worldW()) - W, state.camera ? state.camera() : racing ? mine.pet.x - W / 3 : mine ? riding(mine) ? parkLeft() : mine.x - W / 2 : state.camX));
+      // 🚪 A page can ask for one room or place at a time: the camera rests on the screen your pal is in,
+      // and slides over to the next one when your pal walks through.
+      const snap = !racing && mine && hooks.snap && hooks.snap(mine);
+      const aim = Math.max(span ? span[0] : 0, Math.min((span ? span[1] : worldW()) - W, state.camera ? state.camera() : racing ? mine.pet.x - W / 3 : mine ? riding(mine) ? parkLeft() : snap ? Math.floor(Math.max(0, mine.x) / W) * W : mine.x - W / 2 : state.camX));
       state.camX = Math.abs(aim - state.camX) > W * 1.5 || state.camSnap ? aim : state.camX + (aim - state.camX) * Math.min(1, dt * .006);
       state.camSnap = false;
       if (mine && !mine.playing && hooks.caught) for (const star of stars) {

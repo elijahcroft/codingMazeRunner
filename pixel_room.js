@@ -1846,6 +1846,7 @@ function openRoom() {
         const [first, last] = homeRunAt(m.x);
         return [first * PalStage.W, (last + 1) * PalStage.W];
       },
+      snap: () => !(roomStage.state.game && roomStage.state.game.phase === "playing"),     // 🚪 one room or place at a time, except in a game
       moveEnded: m => { if (m.me && m.claps) tipFor(`👏 ${m.claps} clap${m.claps === 1 ? "" : "s"} for your ${m.perform ? "show" : "move"}!`); },
     });
   }
@@ -2025,6 +2026,20 @@ function walkSpan(x) {
   const [first, last] = homeRunAt(x);
   return [first * PalStage.W + 8, (last + 1) * PalStage.W - 8];
 }
+/** 🚪 A click near the left or right edge of the screen walks through to the room or place on that
+    side, if there is one (its sign is drawn there: PalHang edgeSign). Where to walk to, or 0. */
+const EDGE_CLICK = 44;
+function edgeWalk(x) {
+  const st = roomStage.state, W = PalStage.W, here = Math.round(st.camX / W), at = x - here * W;
+  if (st.game && st.game.phase === "playing" || Math.abs(st.camX - here * W) > 3) return 0;
+  const way = at < EDGE_CLICK ? -1 : at > W - EDGE_CLICK ? 1 : 0, next = here + way;
+  if (!way) return 0;
+  if (atHome()) {
+    const [first, last] = roomInfo.home ? homeRunAt(here * W + W / 2) : [here, here];
+    return next >= first && next <= last ? next * W + W / 2 : 0;
+  }
+  return st.places && st.places[next] ? next * W + W / 2 : 0;
+}
 /** Up or down the stairs ({way: "up"} or "down"), or straight to a room of this home ({room: n}). */
 async function climb(how) {
   const out = await tap("climb", how);
@@ -2043,6 +2058,49 @@ function goToRoom(n) {
   if (slot >= first && slot <= last) walkTo(slot * PalStage.W + PalStage.W / 2, .5);
   else climb({room: n});
 }
+
+// ---- 🗺️ The mini map: always in the corner of the stage, so you know where you are ------------
+// At home it's the house, floor by floor, top floor first; outside it's the row of places. You are
+// the glowing one. Click one to go there. 🗺️ hides it (remembered on this computer).
+let mapKey = "";
+function miniMapNow() {
+  const box = $("miniMap"), st = roomStage && roomStage.state, me = myMember();
+  if (!box || !st || !me || $("hangView").hidden) return;
+  const shut = localStorage.getItem("miniMapShut") === "1", W = PalStage.W, here = Math.floor(Math.max(0, me.x) / W);
+  const home = atHome() && roomInfo.home, places = st.places || [];
+  const key = [shut, home ? JSON.stringify(home.rooms) : places.join(), here].join("|");
+  if (key === mapKey) return;
+  mapKey = key;
+  box.hidden = false;
+  box.classList.toggle("shut", shut);
+  const toggle = `<button type="button" class="mm-toggle" data-mm-toggle="1" aria-label="${shut ? "Show" : "Hide"} the map">🗺️${shut ? "" : " ✕"}</button>`;
+  if (shut) { box.innerHTML = toggle; return; }
+  if (home) {
+    const rooms = home.rooms, cols = rooms.map(r => r.at[0]), floors = rooms.map(r => r.at[1]);
+    const c0 = Math.min(...cols), c1 = Math.max(...cols), rows = [];
+    for (let f = Math.max(...floors); f >= Math.min(...floors); f--) {
+      let row = "";
+      for (let c = c0; c <= c1; c++) {
+        const n = PalHang.roomAtSpot(home, c, f), r = rooms[n];
+        row += !r ? `<button type="button" class="gap" tabindex="-1" aria-hidden="true"></button>`
+          : `<button type="button" data-mm-room="${n}" class="${PalHang.slotOf(r) === here ? "here" : ""}" style="--wall:${PalHang.lookColour(r.wall) || "#f3eadb"}" title="${esc(r.name)}" aria-label="${esc(r.name)}">${r.locked ? "🔒" : esc(r.icon || "🚪")}</button>`;
+      }
+      rows.push(row);
+    }
+    box.innerHTML = rows.map((row, i) => `<div class="mm-row">${row}${i === rows.length - 1 ? toggle : ""}</div>`).join("");
+  } else {
+    box.innerHTML = `<div class="mm-row">` + places.map((n, i) => `<button type="button" data-mm-place="${n}" class="${i === here ? "here" : ""}" title="${esc((PLACE_NAMES[n] || ["", n])[1])}" aria-label="${esc((PLACE_NAMES[n] || ["", n])[1])}">${(PLACE_NAMES[n] || ["📍"])[0]}</button>`).join("") + toggle + `</div>`;
+  }
+}
+$("miniMap").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  PalStage.SFX.wake();
+  if (b.dataset.mmToggle) { localStorage.setItem("miniMapShut", localStorage.getItem("miniMapShut") === "1" ? "0" : "1"); mapKey = ""; miniMapNow(); return; }
+  if (b.dataset.mmRoom) { goToRoom(+b.dataset.mmRoom); return; }
+  if (b.dataset.mmPlace) tap("go", {name: b.dataset.mmPlace}).then(out => { if (out && out.error && out.error.length > 3) tipFor(out.error, 4500); });
+});
+setInterval(miniMapNow, 400);
 
 // ---- 🏗️ The house plan: the whole home at once, like a dollhouse with the front off -----------
 // Click a room to go there. In your own home, ✋ Move rooms picks one up and puts it in another
@@ -2519,6 +2577,8 @@ $("roomCanvas").addEventListener("click", async e => {
   }
   if (toy && (toy.fx === "hoop" || toy.fx === "fetch")) { petParkToy(toy, mine); return; }     // 🐾 Pet Park: your pet plays
   if (toy) { playToyHere(toy); return; }
+  const through = !hit && edgeWalk(x);
+  if (through) { walkTo(through, y < PalStage.GROUND_TOP - 8 ? mine.ty : PalStage.depthAt(y)); return; }
   walkTo(Math.max(8, Math.min(worldEnd(), x)), y < PalStage.GROUND_TOP - 8 ? mine.ty : PalStage.depthAt(y));
 });
 addEventListener("keydown", e => {

@@ -1604,6 +1604,7 @@ const PalHang = (() => {
   const ORNAMENT_SLOTS = [[52, [-5, 5]], [64, [-10, 0, 10]], [76, [-15, -5, 5, 15]], [88, [-20, -10, 0, 10, 20]],
                           [100, [-20, -12, -4, 4, 12, 20]], [112, [-28, -20, -12, -4, 4, 12, 20, 28]]].flatMap(([y, xs]) => xs.map(dx => [dx, y]));
   const ORNAMENT_ORDER = ORNAMENT_SLOTS.map((_, i) => i * 11 % ORNAMENT_SLOTS.length);
+  const PLACE_ICON = {home: "🏠", park: "🌳", wedding: "💒", beach: "🏖️", night: "🌙", snowy: "⛄", candy: "🍭", space: "🚀", sea: "🌊", petpark: "🐾", market: "🛒", museum: "🏛️", village: "❄️", funpark: "🎡", cavern: "💎"};
   const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market", museum: "Museum", village: "Snow Village", funpark: "Fun Park", cavern: "Crystal cave"};
   const seatFeet = deep => PalStage.groundOf({y: deep});
   const placeAt = (places, x) => { const i = Math.floor(x / W); return places[i] ? {scene: places[i], left: i * W} : null; };
@@ -2395,15 +2396,36 @@ const PalHang = (() => {
       if (wall === "w_candy") for (let i = 0; i < 18; i++) oval(g, starX(i), starY(i, 100), 1.4, 1.4, ["#8fd0c8", "#ffd27a", "#b9a4e8"][i % 3]);
     }
   }
+  // Floors are drawn in perspective: lines across get further apart towards the front, and lines
+  // going back all point at one spot far behind the wall, so a room has depth.
+  const FLOOR_ROWS = [0, .1, .23, .39, .58, .8, 1.06], VANISH_Y = -150;
+  const floorY = k => ROOM_FLOOR + (H - ROOM_FLOOR) * k;
+  const floorX = (x, y) => W / 2 + (x - W / 2) * (y - ROOM_FLOOR - VANISH_Y) / -VANISH_Y;      // x at the back, moved out to row y
+  function perspGrid(g, across, fill, colour) {
+    for (let r = 0; r + 1 < FLOOR_ROWS.length; r++) {
+      const y0 = floorY(FLOOR_ROWS[r]), y1 = floorY(FLOOR_ROWS[r + 1]);
+      for (let c = -across; c < across * 2; c++) {
+        const a = c * W / across, b = (c + 1) * W / across, tile = fill && fill(r, c);
+        if (tile) shape(g, [[floorX(a, y0), y0], [floorX(b, y0), y0], [floorX(b, y1), y1], [floorX(a, y1), y1]], tile);
+      }
+      if (colour) line(g, [[0, y0], [W, y0]], colour, .8);
+    }
+    if (colour) for (let c = -across; c <= across * 2; c++) { const a = c * W / across; line(g, [[floorX(a, ROOM_FLOOR), ROOM_FLOOR], [floorX(a, H + 10), H + 10]], colour, .8); }
+  }
   function homeFloor(g, floor, p = 0) {
-    const plank = colour => { for (let r = 0; r < 5; r++) { line(g, [[0, ROOM_FLOOR + r * 14], [W, ROOM_FLOOR + r * 14]], colour, .8); for (let c = 0; c < 6; c++) line(g, [[c * 60 + r % 2 * 30, ROOM_FLOOR + r * 14], [c * 60 + r % 2 * 30, ROOM_FLOOR + r * 14 + 14]], colour, .8); } };
+    const plank = colour => {      // long boards going back, with their ends staggered
+      for (let c = -8; c <= 16; c++) { const a = c * 24; line(g, [[floorX(a, ROOM_FLOOR), ROOM_FLOOR], [floorX(a, H + 10), H + 10]], colour, .8); }
+      for (let r = 1; r + 1 < FLOOR_ROWS.length; r++) for (let c = -8; c <= 16; c++) if ((c + r * 3) % 5 === 0) {
+        const y = floorY(FLOOR_ROWS[r]); line(g, [[floorX(c * 24, y), y], [floorX((c + 1) * 24, y), y]], colour, .8);
+      }
+    };
     g.fillStyle = FLOORS[floor] || FLOORS.f_wood; g.fillRect(0, ROOM_FLOOR, W, H - ROOM_FLOOR);
     if (NEW_FLOORS[floor]) NEW_FLOORS[floor](g, W, ROOM_FLOOR, H, starX, starY, p);
-    else if (floor === "f_check") { for (let r = 0; r < 5; r++) for (let c = 0; c < 20; c++) if ((r + c) % 2) box(g, c * 16, ROOM_FLOOR + r * 14, 16, 14, 0, "#ffc9dc"); }
+    else if (floor === "f_check") perspGrid(g, 12, (r, c) => (r + c) % 2 ? "#ffc9dc" : null);
     else if (floor === "f_grass") { patches(g, "#b6df9f", ROOM_FLOOR + 6); flowers(g, ROOM_FLOOR + 10, ["#ff9fb5", "#fff0a8", "#c7b4f0"], 10); }
     else if (floor === "f_cloud") { for (let i = 0; i < 12; i++) cloud(g, (i * 67 + 21) % W, ROOM_FLOOR + 10 + (i * 23) % 56, .8, "#ffffff"); }
     else if (floor === "f_carpet") { for (let r = 0; r < 6; r++) for (let c = 0; c < 16; c++) oval(g, c * 20 + r % 2 * 10 + 5, ROOM_FLOOR + 6 + r * 11, 1.6, 1.2, "#cdbcf2"); }
-    else if (floor === "f_tile") { for (let r = 0; r < 6; r++) line(g, [[0, ROOM_FLOOR + r * 12], [W, ROOM_FLOOR + r * 12]], "#fffdf6", 1); for (let c = 0; c < 20; c++) line(g, [[c * 16, ROOM_FLOOR], [c * 16, H]], "#fffdf6", 1); }
+    else if (floor === "f_tile") perspGrid(g, 14, null, "#fffdf6");
     else if (floor === "f_sand") { for (let i = 0; i < 60; i++) oval(g, starX(i), ROOM_FLOOR + 4 + starY(i, 62), .8, .8, i % 2 ? "#e2c27e" : "#fff4d4"); }
     else if (floor === "f_rainbow") { ["#ff9fb5", "#ffc59a", "#ffe9a0", "#b6e3a8", "#a9d4f5", "#cdbcf2"].forEach((c, i) => box(g, 0, ROOM_FLOOR + i * 12, W, 12, 0, c)); }
     else if (floor === "f_gold") { plank("#d9a93a"); for (let i = 0; i < 16; i++) twinkle(g, starX(i), ROOM_FLOOR + 6 + starY(i, 58), 1.6, "#fff6c8"); }
@@ -2681,11 +2703,20 @@ const PalHang = (() => {
   };
   // Half of an open doorway at the left (way 1) or right (way -1) edge of a room. The two
   // halves meet at the join, so a pal walks straight through.
-  function doorway(g, x, way) {
-    const left = way > 0 ? x : x - 20;
-    box(g, left, 36, 20, FLOOR_TOP - 34, 0, "#fffdf6");
-    box(g, way > 0 ? x : x - 16, 40, 16, FLOOR_TOP - 38, 0, "#1b153033");
-    box(g, way > 0 ? x : x - 16, FLOOR_TOP - 2, 16, 3, 0, "#c2915a");
+  // Through it you can see a bit of the next room: its wall, and its floor at the bottom.
+  function doorway(g, x, way, next) {
+    const wide = 24, left = way > 0 ? x : x - wide, top = 30;
+    const wall = (WALLS[next && next.wall] || WALLS.w_cream)[0], floor = FLOORS[next && next.floor] || FLOORS.f_wood;
+    box(g, left - (way > 0 ? 0 : 4), top - 4, wide + 4, FLOOR_TOP - top + 4, 0, "#a9744f");      // the wooden frame
+    g.save(); g.beginPath(); g.rect(way > 0 ? left : left + 3, top, wide - 3, FLOOR_TOP - top); g.clip();
+    box(g, left, top, wide, FLOOR_TOP - top, 0, wall);
+    box(g, left, FLOOR_TOP - 12, wide, 12, 0, floor);
+    const shade = g.createLinearGradient(way > 0 ? left + wide : left, 0, way > 0 ? left : left + wide, 0);
+    shade.addColorStop(0, "#1b153055"); shade.addColorStop(1, "#1b153000");
+    g.fillStyle = shade; g.fillRect(left, top, wide, FLOOR_TOP - top);
+    g.restore();
+    box(g, way > 0 ? left + wide - 4 : left - 1, top - 4, 5, FLOOR_TOP - top + 4, 0, "#c98a55");     // the frame's edge, in front
+    box(g, left - (way > 0 ? 0 : 4), top - 7, wide + 4, 4, 1, "#c98a55");
   }
   // A piece's colour (pixel.py FURN_PAINTS: 0 is how it came) and size (FURN_SIZES).
   const PAINTS = ["none", "hue-rotate(60deg)", "hue-rotate(120deg)", "hue-rotate(180deg)", "hue-rotate(240deg)", "hue-rotate(300deg)",
@@ -2804,8 +2835,9 @@ const PalHang = (() => {
     g.save(); g.scale(1, WALL_K);
     homeWall(g, room.wall, p);
     (ROOM_ART[room.kind] || ROOM_ART.living)(g, room);
-    if (left >= 0) (rooms[left].locked ? secretDoor : doorway)(g, 0, 1);
-    if (right >= 0) (rooms[right].locked ? secretDoor : doorway)(g, W, -1);
+    roomDepth(g);
+    if (left >= 0) (rooms[left].locked ? secretDoor : doorway)(g, 0, 1, rooms[left]);
+    if (right >= 0) (rooms[right].locked ? secretDoor : doorway)(g, W, -1, rooms[right]);
     if (above >= 0) stairsUp(g, stairsX(floor), ladderRoom(room) && ladderRoom(rooms[above]));
     if (n === 0) {     // the door back outside, on top, so a thing by it can never hide it
       box(g, 12, 40, 40, 70, 3, "#8a5f3c"); box(g, 16, 44, 32, 66, 2, "#c08a56");
@@ -2821,11 +2853,32 @@ const PalHang = (() => {
     }
     // 🧱 Furniture and drawn things can hang on the wall too: shrunk to fit, at how far down the wall they are.
     for (const item of roomItems(home, slot)) if (item.onwall && !item.coded) hungPiece(g, item);
-    box(g, 0, ROOM_FLOOR - 4, W, 5, 0, "#fffdf6");
+    skirting(g);
     if (below >= 0) stairsDown(g, stairsX(floor - 1), ladderRoom(room) && ladderRoom(rooms[below]));
     // Normal size sits beside a pal, and like a pal it's smaller at the back.
     // A ✏️ home thing with 💻 code isn't painted in: it stands in the room on its own, to move when it's clicked.
     for (const item of roomItems(home, slot).sort((a, b) => a.y - b.y)) if (!item.coded && !item.onwall && !moves(item)) drawPiece(g, item, item.x, seatFeet(item.y), PalStage.scaleAt(item.y));
+  }
+  // A room looks like a room, not a flat picture: a trim along the ceiling, the corners a little
+  // darker, and soft light from the middle. Drawn in the wall's own size (see WALL_K).
+  function roomDepth(g) {
+    box(g, 0, 0, W, 5, 0, "#fffdf6aa"); box(g, 0, 5, W, 1.4, 0, "#1b15301f");
+    for (const way of [1, -1]) {
+      const edge = way > 0 ? 0 : W, fill = g.createLinearGradient(edge, 0, edge + way * 46, 0);
+      fill.addColorStop(0, "#1b153030"); fill.addColorStop(1, "#1b153000");
+      g.fillStyle = fill; g.fillRect(way > 0 ? 0 : W - 46, 0, 46, FLOOR_TOP);
+    }
+    const top = g.createLinearGradient(0, 0, 0, 30);
+    top.addColorStop(0, "#1b15301c"); top.addColorStop(1, "#1b153000");
+    g.fillStyle = top; g.fillRect(0, 0, W, 30);
+  }
+  // The skirting board, with its shadow on the floor, and the floor darker at the back.
+  function skirting(g) {
+    const back = g.createLinearGradient(0, ROOM_FLOOR, 0, ROOM_FLOOR + 34);
+    back.addColorStop(0, "#1b15302e"); back.addColorStop(1, "#1b153000");
+    g.fillStyle = back; g.fillRect(0, ROOM_FLOOR, W, 34);
+    box(g, 0, ROOM_FLOOR - 5, W, 6, 0, "#fffdf6"); box(g, 0, ROOM_FLOOR - 5, W, 1.2, 0, "#e6dcc6");
+    box(g, 0, ROOM_FLOOR + 1, W, 1.6, 0, "#1b153026");
   }
   const HUNG = 34;     // the most a thing on the wall is across or tall
   function hungPiece(g, item) {
@@ -2859,8 +2912,9 @@ const PalHang = (() => {
       ink.save(); ink.scale(1, WALL_K);
       homeWall(ink, wall);
       if (ROOM_ART[kind]) ROOM_ART[kind](ink, {wall, floor});
+      roomDepth(ink);
       ink.restore();
-      box(ink, 0, ROOM_FLOOR - 4, W, 5, 0, "#fffdf6");
+      skirting(ink);
     }));
   }
   // Just the part of a picture that has something in it.
@@ -3283,6 +3337,45 @@ const PalHang = (() => {
     g.fillRect(left + 1, top + 1, wide - 2, tall - 2);
     g.fillStyle = "#1b1530";
     g.fillText(label, left + wide / 2, top + tall / 2 + .5);
+  }
+
+  // 🚪 A sign at the left (way -1) or right (way 1) edge of the screen, halfway up the doorway,
+  // saying where walking off that side goes. Clicking near that edge goes there (pixel_room.js).
+  const EDGE_TOP = 52, EDGE_TALL = 15;
+  function edgeSign(g, way, label) {
+    g.font = "800 7px ui-rounded, Nunito, system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    const text = way < 0 ? "◀ " + label : label + " ▶", wide = Math.ceil(g.measureText(text).width) + 12;
+    const left = way < 0 ? 3 : W - 3 - wide;
+    g.fillStyle = "#1b1530";
+    g.beginPath(); g.roundRect(left + 1, EDGE_TOP + 1.5, wide, EDGE_TALL, 7); g.fill();
+    g.fillStyle = "#fff6d6";
+    g.beginPath(); g.roundRect(left, EDGE_TOP, wide, EDGE_TALL, 7); g.fill();
+    g.strokeStyle = "#1b1530"; g.lineWidth = 1; g.stroke();
+    g.fillStyle = "#1b1530";
+    g.fillText(text, left + wide / 2, EDGE_TOP + EDGE_TALL / 2 + .5);
+  }
+  // The name of the room or place you just walked into, big at the top, then it fades away.
+  const ARRIVE_STAY = 1400, ARRIVE_FADE = 700;
+  let arrived = {key: "", at: 0};
+  function arriving(g, now, key, label, playing) {
+    if (key !== arrived.key) arrived = {key, at: now};
+    const age = now - arrived.at;
+    if (playing || age > ARRIVE_STAY + ARRIVE_FADE) return;
+    g.save();
+    g.globalAlpha = age < ARRIVE_STAY ? 1 : 1 - (age - ARRIVE_STAY) / ARRIVE_FADE;
+    g.font = "900 11px ui-rounded, Nunito, system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    const wide = Math.ceil(g.measureText(label).width) + 20, left = (W - wide) / 2, top = 8 - Math.max(0, 6 - age / 40);
+    g.fillStyle = "#1b153055";
+    g.beginPath(); g.roundRect(left + 1, top + 2, wide, 20, 10); g.fill();
+    g.fillStyle = "#fffdf6";
+    g.beginPath(); g.roundRect(left, top, wide, 20, 10); g.fill();
+    g.fillStyle = "#1b1530";
+    g.fillText(label, W / 2, top + 10.5);
+    g.restore();
   }
 
   // ---- What moves: only a little, and none of it in calm mode -------------------------------
@@ -3885,20 +3978,32 @@ const PalHang = (() => {
       g.drawImage(small, 0, 0, w, h);
       g.scale(w / W, h / H);
       const rooms = inside && state.home && state.home.rooms;
+      // 🚪 When the camera rests on one room or place, the way out at each side has a sign saying
+      // where it goes, and the name of where you are fades in at the top as you arrive.
+      const here = Math.round(cam / W), settled = Math.abs(cam - here * W) < 3;
       if (rooms) {
-        // At home: the names over each doorway, and signs on the stairs saying where they go.
+        // At home: signs on the stairs saying where they go.
         const home = state.home, at = slot => rooms[roomAtSlot(home, slot)];
+        if (settled && at(here)) {
+          const room = at(here), column = here % HOUSE_W, toLeft = column > 0 && at(here - 1), toRight = column + 1 < HOUSE_W && at(here + 1);
+          const named = r => r.locked ? `🔒 ${r.name}` : `${r.icon || "🚪"} ${r.name}`;
+          if (toLeft) edgeSign(g, -1, named(toLeft));
+          if (toRight) edgeSign(g, 1, named(toRight));
+          arriving(g, now, "home" + (home.name || "") + here, `${room.icon || "🏠"} ${home.mine ? room.name : `${home.name}'s ${room.name.toLowerCase()}`}`, playing);
+        }
         for (const i of [first, first + 1]) {
           const room = at(i), x = i * W - cam;
           if (!room) continue;
-          const shut = at(i - 1) && (room.locked ? room : at(i - 1).locked ? at(i - 1) : null);
-          if (i % HOUSE_W && at(i - 1) && Math.abs(x - W / 2) < W / 2 + 40) sign(g, shut ? x + (shut === room ? -70 : 70) : x, shut ? `🔒 ${shut.name}: click the door!` : `${at(i - 1).name} ← → ${room.name}`, 18);
           const [column, floor] = room.at || [0, 0], up = rooms[roomAtSpot(home, column, floor + 1)], down = rooms[roomAtSpot(home, column, floor - 1)];
           const ux = x + stairsX(floor), dx = x + stairsX(floor - 1);
           if (up && ux > 20 && ux < W - 20) sign(g, ux, `⬆️ ${up.name}`, 30, 6);
           if (down && dx > 20 && dx < W - 20) sign(g, dx, `⬇️ ${down.name}`, ROOM_FLOOR - 26, 6);
           if (room.kind === "r_basement" && x + DIG_X > 20 && x + DIG_X < W - 20) sign(g, x + DIG_X, "⛏️ Click to dig!", 22, 6);
         }
+      } else if (settled && !playing && places[here]) {
+        if (places[here - 1]) edgeSign(g, -1, `${PLACE_ICON[places[here - 1]] || ""} ${PLACE_LABEL[places[here - 1]]}`);
+        if (places[here + 1]) edgeSign(g, 1, `${PLACE_ICON[places[here + 1]] || ""} ${PLACE_LABEL[places[here + 1]]}`);
+        arriving(g, now, "out" + places[here], `${PLACE_ICON[places[here]] || ""} ${PLACE_LABEL[places[here]]}`, playing);
       } else for (let i = 1; i < places.length; i++) if (Math.abs(i * W - cam - W / 2) < W / 2 + 40) postSign(g, i * W - cam, PLACE_LABEL[places[i - 1]], PLACE_LABEL[places[i]]);
       if (locked) sign(g, places.length * W - cam - 52, "🔒 Fill the party meter!");
       const v = places.indexOf("village");
