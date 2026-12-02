@@ -1181,6 +1181,24 @@
   @keyframes bump { 40% { transform: scale(1.4); } }
   body.calm .gift-box, body.calm #clapGo, body.calm #hangBanner, body.calm .win-card, body.calm .gift-open, body.calm .win-stars .on, body.calm #starCount.bump { animation: none; }
 
+  /* ---- 🫧 Breather ---- */
+  #breather { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: linear-gradient(160deg, #cfe9ff, #e8dcff 60%, #ffe3f1); }
+  .br-card { position: relative; width: min(820px, 100%); text-align: center; }
+  .br-card h2 { margin: 0 0 8px; font-size: 30px; font-weight: 900; color: #2c3f6b; }
+  .br-x { position: absolute; top: 0; right: 0; }
+  .br-body { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: center; }
+  .br-code { padding: 12px 14px; border-radius: 14px; background: #1b1530; color: #fff; text-align: left; font: 600 19px/1.6 ui-monospace, Menlo, Consolas, monospace; }
+  .br-code div { padding: 0 6px; border-radius: 6px; white-space: pre; transition: background .4s; }
+  .br-code div.on { background: #4b3fa0; box-shadow: inset 4px 0 0 #ffd93b; }
+  .br-var { margin: 8px 0 0; font-size: 20px; color: #2c3f6b; }
+  .br-var b { padding: 0 8px; border-radius: 6px; background: #fff; }
+  .br-ring { width: 160px; height: 160px; margin: 30px auto; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, #ffffffcc, #ffffff00 70%); transform: scale(.85); transition: transform 4s ease-in-out; }
+  .br-ring.in { transform: scale(1.45); }
+  .br-pal { width: 128px; height: 128px; image-rendering: pixelated; }
+  .br-say { min-height: 1.6em; margin: 10px 0; font-size: 26px; font-weight: 800; color: #2c3f6b; }
+  .br-offer { margin-top: 6px; }
+  @media (max-width: 640px) { .br-body { grid-template-columns: 1fr; } .br-ring { margin: 10px auto; } }
+
   /* ---- 🫙 The Bug jar ---- */
   #bugJar { padding: 4px 10px; font-size: 17px; }
   #bugJar.bump { animation: bump .4s ease-out; }
@@ -2041,6 +2059,7 @@
 <script src="/pixel/power.js"></script>
 <script src="/pixel/prophunt.js"></script>
 <script src="/pixel/bugs.js"></script>
+<script src="/pixel/breather.js"></script>
 <script src="/pixel/page.js"></script>
 <script>
 // 👑 ej powers: only on the teacher's own computer (the server checks too).

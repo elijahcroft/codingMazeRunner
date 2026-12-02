@@ -6122,6 +6122,13 @@ def pixel_entry(p):
 
 
 pixel_rush = {"until": 0}       # ⚡ the teacher's Double coins, in memory only: a restart ends it
+pixel_breather = {"at": 0}       # 🫧 when the teacher last pressed Class breather, in memory only
+BREATHER_SECONDS = 45            # pages that ask within this long after it join in
+
+
+def breather_now():
+    at = pixel_breather["at"]
+    return int(at) if at and time.time() - at < BREATHER_SECONDS else 0
 
 
 def pixel_rush_left():
@@ -13786,6 +13793,9 @@ def pixel_teacher(data):
     if action == "party":
         room_event("party", reward=None, meter=hang_view())
         return {"ok": True}
+    if action == "breather":           # 🫧 every screen takes a calm breather together, with their own pal
+        pixel_breather["at"] = time.time()
+        return {"ok": True}
     if action == "rush":               # ⚡ Double coins for every mission, for a few minutes
         on = bool(data.get("on"))
         pixel_rush["until"] = time.time() + pixel.RUSH_SECONDS if on else 0
@@ -13909,9 +13919,12 @@ def pixel_get(path, query):
                 pixel_online_touch(p, query.get("v", [""])[0], query.get("m", [""])[0],
                                    lines=min(int(lines), pixel.LINES_MAX) if lines.isascii() and lines.isdigit() else 0)
                 note = pixel_notes.pop(p["id"], None)
+                out = {"left": pixel_rush_left(), "lesson": lesson_of(p)}
                 if note and time.time() - note["at"] <= NOTE_KEEP:
-                    return {"left": pixel_rush_left(), "lesson": lesson_of(p), "note": note["text"]}
-                return {"left": pixel_rush_left(), "lesson": lesson_of(p)}
+                    out["note"] = note["text"]
+                if breather_now():
+                    out["breather"] = breather_now()
+                return out
             return {"left": pixel_rush_left()}
         if path == "/pixel/bigshow":        # the projector asks for the next 🎬 Big screen show
             if query.get("now"):
@@ -14557,6 +14570,7 @@ PAGES = {
     "/pixel/bolt.js": ("pixel_bolt.js", "text/javascript; charset=utf-8"),
     "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
     "/pixel/bugs.js": ("pixel_bugs.js", "text/javascript; charset=utf-8"),
+    "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
     "/pixel/prophunt.js": ("pixel_prophunt.js", "text/javascript; charset=utf-8"),
     "/pixel/page.js": ("pixel_page.js", "text/javascript; charset=utf-8"),

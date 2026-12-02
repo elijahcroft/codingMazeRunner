@@ -1259,6 +1259,9 @@ function missed() {
   paintYourTurn();
 }
 function stuckOffer() {
+  return stuckHelp() + (missStreak >= 4 ? `<p class="next br-offer">${Breather.button()} Lots of tries! A short break helps your brain.</p>` : "");
+}
+function stuckHelp() {
   if (remixOn || fixOn) {
     if (missStreak < 3) return "";
     const where = fixOn && view.fix.where;

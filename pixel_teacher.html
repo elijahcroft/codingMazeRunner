@@ -227,6 +227,7 @@
       <button class="btn" id="eggs" title="Every student gets an egg to hatch in 🐾 Pets (they get it next time they come if they're away)">🥚 An egg for everyone</button>
       <button class="btn" id="shower">🌠 Star shower now</button>
       <button class="btn" id="rush" title="For 5 minutes every coding mission pays double coins. Every screen shows a countdown.">⚡ Double coins (5 min)</button>
+      <button class="btn" id="classBreather" title="Every student's screen shows their own pal breathing slowly 3 times (about 30 seconds), next to a for loop that lights up line by line. Good after a loud moment. Students can stop it.">🫧 Class breather</button>
       <button class="btn" id="codeRace">💻 Code race for everyone</button>
       <button class="btn" id="endGame" hidden>⏹ End this game</button>
       <button class="btn" id="photo">📸 Class photo</button>
@@ -731,6 +732,11 @@ function paintRush(left) {
 $("rush").addEventListener("click", async () => {
   const out = await call({action: "rush", on: !rushOn}).catch(() => null);
   if (out && out.ok) paintRush(out.left);
+});
+$("classBreather").addEventListener("click", async () => {
+  const out = await call({action: "breather"}).catch(() => null);
+  $("classBreather").textContent = out && out.ok ? "🫧 On every screen within 15 seconds" : "🫧 Couldn't reach the server";
+  setTimeout(() => { $("classBreather").textContent = "🫧 Class breather"; }, 5000);
 });
 $("codeRace").addEventListener("click", async () => {
   const out = await call({action: "code_race"}).catch(() => null);

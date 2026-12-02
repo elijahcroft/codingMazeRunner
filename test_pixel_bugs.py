@@ -126,6 +126,30 @@ class Catching(unittest.TestCase):
         self.assertGreater(len(sneaky), 20)
 
 
+class ClassBreather(unittest.TestCase):
+    H = test_pixel.StudioOverHttp
+    setUp, tearDown, post, get = H.setUp, H.tearDown, H.post, H.get
+
+    def test_the_teacher_starts_it_and_every_page_hears_for_a_while(self):
+        me = self.post("/join", {"name": "Mia"})["id"]
+        self.post("/pixel/save", {"id": me, "drawing": drawing()})
+        self.assertNotIn("breather", self.get(f"/pixel/rush?id={me}"))
+        self.assertTrue(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "breather"})["ok"])
+        at = self.get(f"/pixel/rush?id={me}")["breather"]
+        self.assertGreater(at, 0)
+        server.pixel_breather["at"] -= server.BREATHER_SECONDS + 1
+        self.assertNotIn("breather", self.get(f"/pixel/rush?id={me}"))
+
+    def test_the_page_offers_it_after_many_misses_and_the_teacher_has_the_button(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "pixel_page.js"), encoding="utf-8") as f:
+            self.assertIn("missStreak >= 4 ? `<p class=\"next br-offer\">${Breather.button()}", f.read())
+        with open(os.path.join(here, "pixel_teacher.html"), encoding="utf-8") as f:
+            self.assertIn('id="classBreather"', f.read())
+        with open(os.path.join(here, "pixel.html"), encoding="utf-8") as f:
+            self.assertIn("/pixel/breather.js", f.read())
+
+
 class ThePage(unittest.TestCase):
     def test_the_page_has_the_jar(self):
         here = os.path.dirname(os.path.abspath(__file__))
