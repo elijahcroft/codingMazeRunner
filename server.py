@@ -6858,6 +6858,43 @@ def shake_of(a, b):
     return shake_steps(a, b["id"]), shake_steps(b, a["id"])
 
 
+# ---- 🚂 The Code train: friends hop on, and each one gets a car of their own behind the engine ----
+TRAIN_RIDE = "codetrain"
+TRAIN_CARS = 4          # the most friends one train pulls
+
+
+def train_riders(spot):
+    """The pals riding in the cars behind this pal's train."""
+    rest = f"train:{spot['seat']}"
+    return [s for s in pixel_room["here"].values() if s["rest"] == rest]
+
+
+def train_drop(spot):
+    """The train stops being a train (its driver left, went home or put on another ride): everyone gets off."""
+    for s in train_riders(spot):
+        s["rest"] = None
+        room_event("walk", seat=s["seat"], x=s["x"], y=s["y"])
+
+
+def room_hop(spot, data):
+    """🚂 Hops into a new car at the back of a friend's Code train."""
+    driver = next((s for s in pixel_room["here"].values() if s["seat"] == data.get("seat") and s is not spot), None)
+    if not driver or driver["loc"] != spot["loc"]:
+        return {"error": "Your friend isn't here right now."}
+    if (driver["wear"] or {}).get("ride") != TRAIN_RIDE or driver["rest"] or driver.get("prop"):
+        return {"error": f"{driver['name']} isn't driving the Code train right now."}
+    if spot.get("prop"):
+        return {"error": "Turn off Be a prop first."}
+    rest = f"train:{driver['seat']}"
+    if spot["rest"] != rest and len(train_riders(driver)) >= TRAIN_CARS:
+        return {"error": f"{driver['name']}'s train is full. Wait for a friend to get off!"}
+    train_drop(spot)       # your own train's riders get off first
+    spot.update(x=driver["x"], y=driver["y"], rest=rest)
+    spot.pop("bite", None)
+    room_event("rest", seat=spot["seat"], name=rest, x=spot["x"], y=spot["y"])
+    return {"ok": True}
+
+
 def room_shake(p, spot, data):
     """Opens your half of the secret handshake with a friend, or saves a new one."""
     code, now = data.get("code"), time.time()
@@ -10967,6 +11004,7 @@ def room_go(spot, loc, x, y):
     game = pixel_room.get("game")
     if game and game["phase"] == "lobby" and spot["seat"] in game["joined"]:
         game["joined"].remove(spot["seat"])
+    train_drop(spot)
     room_event("leave", loc=spot["loc"], seat=spot["seat"])
     if not spot["loc"]:
         spot["outside"] = spot["x"]
@@ -11789,6 +11827,8 @@ def room_wear(p, spot, slot, item):
         entry["wear"].pop(slot, None)
     else:
         entry["wear"][slot] = item
+    if spot and slot == "ride" and item != TRAIN_RIDE:
+        train_drop(spot)
     wear_show(spot, entry)
     pixel_save_soon()
     return {"ok": True}
@@ -13525,6 +13565,7 @@ def room_free_spot(lo, hi, me=None):
 
 def room_leave(pid):
     spot = pixel_room["here"][pid]
+    train_drop(spot)
     wedding_leave(spot["seat"])
     birthday_leave(spot["seat"])
     pixel_room["here"].pop(pid)
@@ -13606,7 +13647,7 @@ def room_do(p, data):
             allowed = dressing and what in ("wear", "say", "move", "feel", "fx", "clap", "hidename")
             if what != "leave" and not allowed and not (game["kind"] in STILL_GAMES and what in ("clap", "say")):     # players can cheer each other on
                 return {"error": "You're in a game! Play it, or press Leave game in Games to do this."}
-    if what in ("five", "give", "shake") and game and game["phase"] in ("hiding", "drawing", "playing") and data.get("seat") in game["joined"]:
+    if what in ("five", "give", "shake", "hop") and game and game["phase"] in ("hiding", "drawing", "playing") and data.get("seat") in game["joined"]:
         return {"error": "Your friend is playing a game right now."}
     if what == "leave":
         room_leave(p["id"])
@@ -13643,6 +13684,8 @@ def room_do(p, data):
             return {"error": "bad"}
         spot["x"], spot["y"], spot["rest"] = round(x), round(y, 2), None
         spot.pop("bite", None)
+        for s in train_riders(spot):       # 🚂 the cars come along
+            s["x"], s["y"] = spot["x"], spot["y"]
         room_event("walk", seat=seat, x=spot["x"], y=spot["y"])
     elif what == "rest" and data.get("name") in pixel.ROOM_RESTS:
         if "x" in data or "y" in data:
@@ -13713,6 +13756,8 @@ def room_do(p, data):
         return room_bolt(p, spot, data)
     elif what == "shake":
         return room_shake(p, spot, data)
+    elif what == "hop":
+        return room_hop(spot, data)
     elif what == "cave":
         return room_cave(p, spot, data)
     elif what == "bell":

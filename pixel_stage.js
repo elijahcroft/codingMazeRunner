@@ -1049,8 +1049,29 @@ const PalStage = (() => {
       const at = PalPark.seat(riding(m), n);
       return Object.assign(at, {n, x: at.x + parkLeft()});
     }
+    // 🚂 A friend's Code train: each pal who hopped on gets a car behind the engine, linked one after another.
+    const trainName = m => { const r = m.rest || m.restNext; return r && r.startsWith("train:") ? r : null; };
+    function trainDriver(m) {
+      const r = trainName(m), d = r && state.room.find(p => p.seat === +r.slice(6));
+      return d && d !== m && d.wear && d.wear.ride === "codetrain" && !d.rest && !d.playing && !d.prop ? d : null;
+    }
+    function trainSpot(m, d) {
+      const n = state.room.filter(p => trainName(p) === trainName(m)).sort((a, b) => a.seat - b.seat).indexOf(m);
+      return {x: d.x - (d.flip ? -1 : 1) * rideZoom(d) * (27 + n * 25), y: d.y};      // the engine's back is 14 squares behind its seat, a car is 24 and a hitch 1
+    }
+    function trainStep(m, now) {
+      const d = trainDriver(m);
+      if (!d) { if (trainName(m)) m.rest = m.restNext = null; return; }       // the train went away: off you get
+      const at = trainSpot(m, d);
+      m.tx = at.x; m.ty = at.y;
+      if (m.rest || Math.hypot(at.x - m.x, (at.y - m.y) * GROUND_DEEP) < 30) { m.x = at.x; m.y = at.y; }      // in the car, it goes where the train goes
+      if (!m.rest) return;
+      m.flip = d.flip;
+      if (d.move === "walk" && (!m.move || m.move === "walk")) { if (m.move !== "walk") m.moveFrom = now; m.move = "walk"; m.until = now + 200; }
+    }
     function roomStep(dt, now) {
       for (const m of state.room) {
+        if (trainName(m)) trainStep(m, now);
         const gx = m.tx - m.x, gy = m.ty - m.y, far = Math.hypot(gx, gy * GROUND_DEEP);
         if (far > 1) {
           const go = Math.min(1, dt * (rideOf(m) && !m.queue ? .14 : .085) / far);     // 🛹 a ride is faster
@@ -1365,13 +1386,14 @@ const PalStage = (() => {
     // 🐾 A grown-up pet can be ridden. It goes under its pal, so it isn't drawn walking behind as well.
     const PET_RIDES = [{}, {}].map((_, i) => ({pet: true, sit: true, w: 14, h: 16, seat: [7, 6], hover: i ? 6 : 0, trail: i ? PET_GLOW : null}));
     const rideOf = m => {
+      if (m.rest && !m.playing && trainDriver(m)) return MORE.RIDES.traincar;
       if (m.pet && m.pet.ride && !m.playing && !m.rest && !m.prop && m.move !== "nap") return PET_RIDES[m.pet.stage >= LEGEND ? 1 : 0];
       const key = (m.tryOn && performance.now() < m.tryOn.until && m.tryOn.slot === "ride" ? m.tryOn.key : m.wear && m.wear.ride);
       return key && MORE.RIDES[key] && !m.playing && !m.rest && !m.prop && m.move !== "nap" ? MORE.RIDES[key] : null;
     };
-    const rideKey = m => m.tryOn && performance.now() < m.tryOn.until && m.tryOn.slot === "ride" ? m.tryOn.key : m.wear.ride;
+    const rideKey = m => m.rest && trainDriver(m) ? "traincar" : m.tryOn && performance.now() < m.tryOn.until && m.tryOn.slot === "ride" ? m.tryOn.key : m.wear.ride;
     // How big a square of a ride is: a bit finer than a hat's.
-    const rideZoom = m => m.pet && rideOf(m) && rideOf(m).pet ? petZoom(m.pet) : Math.max(1, Math.round(m.pup.scale * m.size / 16)) > 2 ? 2 : 1.5;
+    const rideZoom = m => m.rest && trainDriver(m) ? rideZoom(trainDriver(m)) : m.pet && rideOf(m) && rideOf(m).pet ? petZoom(m.pet) : Math.max(1, Math.round(m.pup.scale * m.size / 16)) > 2 ? 2 : 1.5;
     /** How high a ride lifts its pal's feet off the ground. */
     function rideLift(m, r, now) {
       const going = m.move === "walk", z = rideZoom(m);

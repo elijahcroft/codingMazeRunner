@@ -166,6 +166,12 @@ const PalItems = (() => {
       p.box(24, 10, 15, 9, "#35d0bd"); p.box(31, 2, 5, 8, "#3a3358"); p.box(30, 1, 7, 2, "#ffd93b"); p.box(39, 13, 2, 4, "#ffd93b"); p.poly([[39, 18], [44, 22], [38, 22]], "#e8294f"); p.box(1, 19, 41, 2, "#3a3358");
       for (const x of [6, 14, 22, 30, 37]) { p.oval(x, 21, 2.6, 2.6, "#e8294f"); p.dot(x - .5 + (f ? 1 : -1), 20, "#ffd93b"); }
     }},
+    // 🚂 Not for sale: the car a friend sits in behind a Code train. The hitch on its front links it to the one ahead.
+    traincar: {w: 24, h: 16, seat: [11, 3], sit: true, frames: 2, draw(p, f) {
+      p.box(22, 7, 2, 2, "#3a3358"); p.box(1, 2, 20, 9, "#ffb03a"); p.box(1, 2, 20, 2, "#ffd93b"); p.box(4, 6, 14, 3, "#1b1530"); p.rows(5, 7, ["g.gg.ggg.g", "gg.g.gg.gg"], {g: "#3ddc84"});
+      p.box(0, 11, 23, 2, "#3a3358");
+      for (const x of [5, 16]) { p.oval(x, 13, 2.6, 2.6, "#e8294f"); p.dot(x - .5 + (f ? 1 : -1), 12, "#ffd93b"); }
+    }},
     shootingstar: {w: 42, h: 24, seat: [28, 9], hover: 10, under: true, frames: 2, trail: ["#ffd93b", "#ffffff", "#ffc9e3"], draw(p, f) {
       [["#ff8fc7", 8], ["#ffd93b", 12], ["#7ab8ff", 16]].forEach(([c, y], i) => p.line((i + f) % 2 * 4, y + 1, 22, 10 + i * 2, c, 2.6));
       const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 5.4 : 12; pts.push([29 + Math.cos(a) * r, 13 + Math.sin(a) * r]); }
