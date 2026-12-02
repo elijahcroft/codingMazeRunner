@@ -63,6 +63,16 @@ class CheckIn(unittest.TestCase):
         server.players[me]["pixel"]["checkin"]["day"] = "2020-01-01"      # yesterday's doesn't count today
         self.assertIsNone(self.get(f"/pixel/state?id={me}")["checkin"])
 
+    def test_the_teacher_can_turn_it_off(self):
+        me = self.post("/join", {"name": "Mia"})["id"]
+        self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "checkin", "on": False})
+        try:
+            self.assertTrue(self.get(f"/pixel/state?id={me}")["checkin_off"])
+            self.assertFalse(self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "overview"})["checkin_on"])
+        finally:
+            self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "checkin", "on": True})
+        self.assertFalse(self.get(f"/pixel/state?id={me}")["checkin_off"])
+
     def test_every_check_in_feeling_is_a_real_feel(self):
         import pixel
         for f in pixel.CHECKIN_FEELS:

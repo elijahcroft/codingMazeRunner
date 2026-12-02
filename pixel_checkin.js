@@ -22,7 +22,8 @@ const CheckIn = (() => {
     card.hidden = false;
   }
   function maybe() {
-    if (!S || S.you.admin || S.checkin || card.dataset.asked) return;
+    // Not for the admin, not when the teacher has it off, and not under the browser tests (a card over the page on every reload).
+    if (!S || S.you.admin || S.checkin || S.checkin_off || navigator.webdriver || card.dataset.asked) return;
     card.dataset.asked = "1";
     setTimeout(ask, 700);
   }

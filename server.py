@@ -7997,7 +7997,7 @@ def pixel_state(p):
             "kit": {"scenes": list(pixel.SCENES), "sounds": list(pixel.SOUNDS),
                     "friends": list(pixel.FRIENDS), "props": list(pixel.PROPS)},
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
-            "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry),
+            "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")),
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
                      "wear": entry["wear"], "friends": entry["friends"], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
@@ -13671,7 +13671,7 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "prop_pool": len(pixel_class.get("prop_pool", [])), "memory": not pixel_class.get("memory_off"),
-            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "magic_on": not pixel_class.get("magic_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
+            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "magic_on": not pixel_class.get("magic_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
@@ -13955,6 +13955,10 @@ def pixel_teacher(data):
         for pid in list(pixel_room["here"]):
             if pid in players:
                 power_touch(players[pid])
+        return {"ok": True}
+    if action == "checkin":            # 💛 the daily check-in, on or off
+        pixel_class["checkin_off"] = not data.get("on")
+        pixel_save_soon()
         return {"ok": True}
     if action == "bolt":               # 🤖 Bolt and new handshakes, on or off
         pixel_class["bolt_off"] = not data.get("on")
