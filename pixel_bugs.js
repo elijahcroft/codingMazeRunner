@@ -58,10 +58,55 @@ const Bugs = (() => {
         <p class="bug-fix">🔧 ${esc(c.fix)}</p>
       </div>`;
     }).join("");
+    $("bugMake").innerHTML = makeHtml();
     $("bugSheet").hidden = false;
     const f = $("bugBook").querySelector(".focus");
     if (f) f.scrollIntoView({block: "center"});
   }
+  // 🛠️ Make a bug for the class: lines that work, then break one. The server checks both.
+  let makeBad = -1, makeMsg = "";
+  function makeHtml() {
+    const need = S.make_after || 3;
+    if (kinds() < need) return `<h3>🛠️ Make a bug for the class</h3><p class="bug-intro">Catch ${need} kinds of bug first. Then you can make one for your friends to catch!</p>`;
+    const m = S.made_bug, ex = ['say("Hi!")', "jump()", "", ""];
+    return `<h3>🛠️ Make a bug for the class</h3>
+      ${m ? `<p class="bug-mine">${m.emoji} Your ${esc(m.name)} is out there! Caught by classmates <b>${m.caught}</b> time${m.caught === 1 ? "" : "s"}. Making a new one swaps it.</p>` : ""}
+      <p class="bug-intro"><b>1.</b> Write code that works. <b>2.</b> Tap 🔨 by one line and break it, so the computer would stop with a red message. Your friends find it in the Hang out.</p>
+      <div class="bug-make">${[0, 1, 2, 3].map(i => `<div class="bm-row"><input class="bm-line" data-bm="${i}" maxlength="40" spellcheck="false" autocapitalize="off" placeholder="${i < 2 ? esc(ex[i]) : ""}" aria-label="Line ${i + 1}">
+        <button class="btn bm-pick" data-bm-pick="${i}" aria-pressed="${makeBad === i}" title="Break this line">🔨</button></div>`).join("")}</div>
+      <div id="bmBroken" ${makeBad < 0 ? "hidden" : ""}><p class="bug-intro">🔨 Line ${makeBad + 1} with a bug in it:</p><input class="bm-line" id="bmBrokenLine" maxlength="40" spellcheck="false" autocapitalize="off" aria-label="The broken line"></div>
+      <p><button class="btn main" data-bm-send="1">🐛 Send my bug to the class</button></p>
+      <p class="bug-intro" id="bmMsg" role="status">${makeMsg}</p>`;
+  }
+  document.addEventListener("keydown", e => {         // Tab pushes a line in, like the code box
+    if (e.key !== "Tab" || !e.target.classList || !e.target.classList.contains("bm-line") || e.shiftKey) return;
+    e.preventDefault();
+    e.target.setRangeText("    ", e.target.selectionStart, e.target.selectionEnd, "end");
+  });
+  const bmLines = () => [...document.querySelectorAll("[data-bm]")].map(i => i.value);
+  document.addEventListener("click", async e => {
+    const pick = e.target.closest("[data-bm-pick]");
+    if (pick) {
+      const lines = bmLines(), i = +pick.dataset.bmPick;
+      if (!lines[i].trim()) { $("bmMsg").textContent = "Write that line first, then break it."; return; }
+      makeBad = i;
+      document.querySelectorAll("[data-bm-pick]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.bmPick === i));
+      $("bmBroken").hidden = false;
+      $("bmBroken").querySelector("p").textContent = `🔨 Line ${i + 1} with a bug in it:`;
+      $("bmBrokenLine").value = lines[i];
+      $("bmBrokenLine").focus();
+      return;
+    }
+    if (e.target.closest("[data-bm-send]")) {
+      const out = await post("/pixel/bugmake", {id: me, lines: bmLines(), bad: makeBad, broken: $("bmBrokenLine").value}).catch(() => null);
+      if (!out || out.error) { $("bmMsg").textContent = "🐞 " + (out && out.error || "Couldn't reach the game. Try again."); return; }
+      S.made_bug = out.made;
+      makeBad = -1;
+      makeMsg = `🎉 Your ${esc(out.made.name)} is out there! Classmates will find it in the Hang out.`;
+      $("bugMake").innerHTML = makeHtml();
+      if (StageSFX.plink) StageSFX.plink(9);
+    }
+  });
   $("bugJar").addEventListener("click", () => open());
   $("closeBugs").addEventListener("click", () => { $("bugSheet").hidden = true; });
   document.addEventListener("click", e => {
@@ -128,7 +173,7 @@ const Wild = (() => {
     const lines = swarm ? puzzle && puzzle.lines : b.lines, goal = swarm ? puzzle && puzzle.goal : b.goal;
     const left = swarm ? swarmBugs().length : list().filter(x => !x.caught).length;
     let html = `<div class="chest-head"><span class="chest-icon bug-wiggle" aria-hidden="true">${b.emoji}</span>
-      <div><h4>${caught ? "You caught it!" : `${swarm ? "A swarm" : "A wild"} ${esc(b.name)}!`}</h4><small>${caught ? `${left} ${swarm ? "more in the swarm" : `wild bug${left === 1 ? "" : "s"} left today`}` : "It's hiding in this code"}</small></div>
+      <div><h4>${caught ? "You caught it!" : `${swarm ? "A swarm" : "A wild"} ${esc(b.name)}!`}</h4><small>${caught ? `${left} ${swarm ? "more in the swarm" : `wild bug${left === 1 ? "" : "s"} left today`}` : b.by ? `🛠️ Made by ${esc(b.by)}!` : "It's hiding in this code"}</small></div>
       <button data-wild-leave="1">← Leave</button></div>`;
     if (caught) {
       html += `<p class="race-msg good said">${msg || "🫙 It's in your jar!"}</p>` +

@@ -7997,7 +7997,7 @@ def pixel_state(p):
             "kit": {"scenes": list(pixel.SCENES), "sounds": list(pixel.SOUNDS),
                     "friends": list(pixel.FRIENDS), "props": list(pixel.PROPS)},
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
-            "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")),
+            "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")), "made_bug": made_view(p), "make_after": pixel_bugs.MAKE_AFTER,
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
                      "wear": entry["wear"], "friends": entry["friends"], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
@@ -8083,15 +8083,63 @@ def wild_today(p):
         known = max((pixel.LEVEL_BY_KEY[k]["chapter"] for k, stars in entry["solved"].items()
                      if k in pixel.LEVEL_BY_KEY and (stars or [False])[0]), default=-1)
         bugs = pixel_bugs.wild_on(today, p["id"], known, hang_places(), entry.get("bugs", {})) if known >= 0 else []
+        made = [m for m in pixel_class.get("made_bugs", []) if m["pid"] != p["id"] and m["needs"] <= known]
+        if bugs and made:           # 🛠️ and one a classmate made, at their level
+            rng = random.Random(f"made {today} {p['id']}")
+            m, spot = rng.choice(made), rng.choice(bugs)
+            bugs.append({"place": spot["place"], "x": (spot["x"] + 120) % 260 + 30, "deep": round(rng.uniform(.4, .92), 2),
+                         "kind": m["kind"], "n": None, "made": m["id"]})
         entry["wild"] = w = {"day": today, "bugs": bugs, "caught": [], "misses": {}}
     return w
 
 
+def made_bug(key):
+    return next((m for m in pixel_class.get("made_bugs", []) if m["id"] == key), None)
+
+
+def wild_puzzle(bug):
+    """(needs, lines, bad, fix, wrong, goal, maker's name or None) for one of a student's wild bugs, or None if it's gone."""
+    if bug.get("made") is not None:
+        m = made_bug(bug["made"])
+        return m and (m["needs"], m["lines"], m["bad"], m["fix"], m["wrong"], None, m["by"])
+    return (*pixel_bugs.PUZZLES[bug["kind"]][bug["n"]], None)
+
+
+def bug_make(p, data):
+    """🛠️ A student's own bug for the class, checked and kept (one each: a new one takes the old one's place)."""
+    entry = pixel_entry(p)
+    if len(entry.get("bugs", {})) < pixel_bugs.MAKE_AFTER:
+        return {"error": f"Catch {pixel_bugs.MAKE_AFTER} kinds of bug first, then you can make one."}
+    made, why = pixel_bugs.make_check(data.get("lines"), data.get("bad"), data.get("broken"),
+                                      lambda code: pixel.perform(code), pixel.made_name_ok)
+    if why:
+        return {"error": why}
+    bugs = [m for m in pixel_class.get("made_bugs", []) if m["pid"] != p["id"]]
+    n = pixel_class.get("made_n", 0) + 1
+    pixel_class["made_n"] = n
+    mine = dict(made, id=n, pid=p["id"], by=hang_name(p), at=int(time.time()), caught=0)
+    pixel_class["made_bugs"] = (bugs + [mine])[-pixel_bugs.MADE_MAX:]
+    card = pixel_bugs.card(made["kind"])
+    pixel_feed_add(f"🛠️ {hang_name(p)} made a {card['name']} for the class to catch!")
+    pixel_save_soon()
+    return {"ok": True, "made": made_view(p)}
+
+
+def made_view(p):
+    m = next((m for m in pixel_class.get("made_bugs", []) if m["pid"] == p["id"]), None)
+    return m and dict({k: m[k] for k in ("lines", "bad", "fix", "kind", "caught")}, **{k: pixel_bugs.card(m["kind"])[k] for k in ("emoji", "name")})
+
+
 def wild_view(p):
     w = wild_today(p)
-    return [dict(b, **{k: pixel_bugs.card(b["kind"])[k] for k in ("emoji", "name", "what")},
-                 **pixel_bugs.puzzle_public(b["kind"], b["n"]), i=i, caught=i in w["caught"])
-            for i, b in enumerate(w["bugs"]) if b["place"] in hang_places()]
+    out = []
+    for i, b in enumerate(w["bugs"]):
+        pz = wild_puzzle(b)
+        if b["place"] not in hang_places() or not pz:
+            continue
+        out.append(dict(b, **{k: pixel_bugs.card(b["kind"])[k] for k in ("emoji", "name", "what")},
+                        lines=pz[1], goal=pz[5], by=pz[6], i=i, caught=i in w["caught"]))
+    return out
 
 
 def room_bugwild(p, spot, data):
@@ -8106,7 +8154,10 @@ def room_bugwild(p, spot, data):
         return {"error": "Walk to the bug first!"}
     if i in w["caught"]:
         return {"ok": True, "caught": True}
-    needs, lines, bad, fix, wrong, goal = pixel_bugs.PUZZLES[bug["kind"]][bug["n"]]
+    pz = wild_puzzle(bug)
+    if not pz:
+        return {"error": "That bug flew away!"}
+    needs, lines, bad, fix, wrong, goal, by = pz
     card, line = pixel_bugs.card(bug["kind"]), data.get("line")
     if line != bad:
         w["misses"][str(i)] = w["misses"].get(str(i), 0) + 1
@@ -8121,6 +8172,12 @@ def room_bugwild(p, spot, data):
     reply, earned = {}, []
     bug_catch(p, bug["kind"], reply, earned)
     reply["paid"] = pixel_pay(p, pixel_bugs.WILD_COINS, play=False)
+    m = made_bug(bug["made"]) if bug.get("made") is not None else None
+    if m:                       # 🛠️ its maker hears about it, and gets a little something
+        m["caught"] += 1
+        if m["pid"] in players:
+            pixel_pay(players[m["pid"]], pixel_bugs.MADE_CAUGHT_COINS, play=False)
+        pixel_feed_add(f"🛠️ {hang_name(p)} caught {m['by']}'s bug!")
     power_charge(p, "tinker")
     room_event("fx", loc=0, seat=spot["seat"], name="stars", x=spot["x"])
     if len(w["caught"]) == len(w["bugs"]):
@@ -13671,7 +13728,8 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "prop_pool": len(pixel_class.get("prop_pool", [])), "memory": not pixel_class.get("memory_off"),
-            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "magic_on": not pixel_class.get("magic_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
+            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
+                           "emoji": pixel_bugs.card(m["kind"])["emoji"]} for m in pixel_class.get("made_bugs", [])], "magic_on": not pixel_class.get("magic_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
@@ -13956,6 +14014,10 @@ def pixel_teacher(data):
             if pid in players:
                 power_touch(players[pid])
         return {"ok": True}
+    if action == "bugmade_del":        # 🛠️ take away a bug a student made (it flies off every screen at the next look)
+        pixel_class["made_bugs"] = [m for m in pixel_class.get("made_bugs", []) if m["id"] != data.get("bug")]
+        pixel_save_soon()
+        return {"ok": True}
     if action == "checkin":            # 💛 the daily check-in, on or off
         pixel_class["checkin_off"] = not data.get("on")
         pixel_save_soon()
@@ -14221,6 +14283,8 @@ def pixel_post(path, data):
         if not p:
             return {"error": "join"}
         entry = pixel_entry(p)
+        if path == "/pixel/bugmake":       # 🛠️ a bug of their own for the class to catch
+            return bug_make(p, data)
         if path == "/pixel/checkin":       # 💛 how a student feels today, for the teacher's eyes only
             feel = data.get("feel")
             if feel not in pixel.CHECKIN_FEELS:

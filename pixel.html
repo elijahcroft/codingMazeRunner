@@ -1279,6 +1279,13 @@
   .bug-pair small { font-weight: 800; }
   .bug-pair pre { margin: 2px 0 0; padding: 4px 6px; border-radius: 6px; background: #1b1530; color: #fff; font-size: 12.5px; white-space: pre-wrap; }
   .bug-fix { font-weight: 800; }
+  #bugMake h3 { margin: 16px 0 4px; }
+  .bug-mine { margin: 4px 0; padding: 6px 10px; border-radius: 10px; background: #eafbe6; font-weight: 700; }
+  .bug-make { display: grid; gap: 4px; max-width: 460px; }
+  .bm-row { display: flex; gap: 6px; }
+  .bm-line { flex: 1; min-width: 0; padding: 6px 8px; border: 2px solid #1b1530; border-radius: 8px; font: 600 16px ui-monospace, Menlo, Consolas, monospace; }
+  #bmBroken .bm-line { width: min(460px, 100%); border-color: #e8294f; background: #fff3f3; }
+  .bm-pick[aria-pressed="true"] { background: #ffd93b; }
   body.calm .bug-wiggle, body.calm #bugJar.bump { animation: none; }
 
   /* ---- The step-by-step guide on the Code tab ---- */
@@ -1975,6 +1982,7 @@
     <div class="shelf-head"><h2 style="margin:0;font-size:24px;font-weight:900">🫙 My Bug jar <small id="bugCount"></small></h2><button class="btn" id="closeBugs">Close</button></div>
     <p class="bug-intro">Every coder makes bugs. When a red message comes up and you fix it, you catch that bug here. Each card shows the bug and the fix.</p>
     <div class="bug-book" id="bugBook"></div>
+    <div id="bugMake"></div>
   </div>
 </section>
 

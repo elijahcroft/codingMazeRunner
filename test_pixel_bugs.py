@@ -308,3 +308,65 @@ class Swarm(RoomBase):
         self.sw["until"] = 0
         self.assertIsNone(server.swarm_view())
         self.assertIn("error", self.do("swarm", bug=0))
+
+
+class MakeABug(RoomBase):
+    def setUp(self):
+        super().setUp()
+        server.pixel_class["made_bugs"] = []
+        self.ben = self.kid("Ben")
+        for p in (self.ana, self.ben):
+            server.pixel_entry(p)["solved"].update({k: [True] * 3 for k in pixel.LEVEL_ORDER[:12]})
+        server.pixel_entry(self.ana)["bugs"] = {"colon": 1, "quote": 1, "typo": 1}
+
+    def make(self, p=None, **data):
+        return server.bug_make(p or self.ana, dict({"lines": ["for i in range(3):", "    jump()"], "bad": 0, "broken": "for i in range(3)"}, **data))
+
+    def test_it_needs_three_kinds_first(self):
+        self.assertIn("Catch 3", self.make(self.ben)["error"])
+
+    def test_a_good_one_is_kept_and_named(self):
+        out = self.make()
+        self.assertEqual(out["made"]["kind"], "colon")
+        self.assertEqual(len(server.pixel_class["made_bugs"]), 1)
+        self.assertEqual(self.make(lines=['say("Hi")', "jump()"], bad=1, broken="jmup()")["made"]["kind"], "typo")
+        self.assertEqual(len(server.pixel_class["made_bugs"]), 1)        # one each: the new one takes the old one's place
+
+    def test_mistakes_get_plain_reasons(self):
+        self.assertIn("work", self.make(lines=["jump("], bad=0, broken="jump(")["error"])
+        self.assertIn("change", self.make(broken="for i in range(3):")["error"])
+        self.assertIn("still works", self.make(lines=['say("Hi")'], broken='say("Bye")')["error"])
+        self.assertIn("kinder", self.make(lines=['say("you are dumb")'], broken='say("you are dumb)')["error"])
+        self.assertIn("short", self.make(lines=['say("' + "a" * 50 + '")'], broken="x")["error"])
+
+    def test_a_classmate_gets_it_as_a_wild_bug_and_the_maker_hears(self):
+        self.make()
+        wild = server.wild_today(self.ben)
+        made = [i for i, b in enumerate(wild["bugs"]) if b.get("made")]
+        self.assertEqual(len(made), 1)
+        self.assertFalse([b for b in server.wild_today(self.ana)["bugs"] if b.get("made")])     # never your own
+        i = made[0]
+        view = next(v for v in server.wild_view(self.ben) if v["i"] == i)
+        self.assertEqual((view["by"], view["lines"]), ("Ana", ["for i in range(3)", "    jump()"]))
+        b = wild["bugs"][i]
+        server.pixel_room["here"][self.ben["id"]]["x"] = server.hang_places().index(b["place"]) * pixel.PLACE_W + b["x"]
+        coins = server.pixel_entry(self.ana)["coins"]
+        self.do("bugwild", p=self.ben, i=i, line=0)
+        out = self.do("bugwild", p=self.ben, i=i, line=0, fix="for i in range(3):")
+        self.assertTrue(out["caught"])
+        self.assertEqual(server.pixel_entry(self.ana)["coins"], coins + pixel_bugs.MADE_CAUGHT_COINS)
+        self.assertEqual(server.pixel_class["made_bugs"][0]["caught"], 1)
+
+    def test_a_beginner_does_not_get_one_they_cannot_read(self):
+        self.make()
+        cy = self.kid("Cy")
+        server.pixel_entry(cy)["solved"]["a1"] = [True] * 3
+        self.assertFalse([b for b in server.wild_today(cy)["bugs"] if b.get("made")])
+
+    def test_the_teacher_can_take_one_away_and_it_leaves_the_world(self):
+        self.make()
+        server.wild_today(self.ben)
+        made_id = server.pixel_class["made_bugs"][0]["id"]
+        self.assertTrue(server.pixel_post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "bugmade_del", "bug": made_id})["ok"])
+        self.assertEqual(server.pixel_class["made_bugs"], [])
+        self.assertFalse([v for v in server.wild_view(self.ben) if v.get("by")])

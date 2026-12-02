@@ -305,6 +305,9 @@
     <h3 style="margin:14px 0 4px;font-size:17px">🗂️ Students' cards</h3>
     <p style="margin:0;font-size:14px;color:var(--soft)">After the 🗂️ Pet card mission, a student can code a card about themselves (up to 5 short facts). Friends see it when they high-five them. Clear one that isn't kind: they can make a new one. 📺 Whose card? puts one on the projector as Python with no name, for the class to guess; 🙋 Reveal shows whose it is.</p>
     <table class="made-list" id="cardList"></table>
+    <h3 style="margin:14px 0 4px;font-size:17px">🛠️ Bugs students made</h3>
+    <p style="margin:0;font-size:14px;color:var(--soft)">After 3 kinds in their 🫙 Bug jar, a student can write a few lines that work, then break one. Each classmate gets one made bug a day as an extra wild bug in the Hang out, at their level. Rude words are turned away; 🗑️ takes one away.</p>
+    <table class="made-list" id="bugList"></table>
   </div>
 
   <h2 id="t-students">📝 Today, student by student</h2>
@@ -384,6 +387,9 @@ async function refresh() {
   // 💛 Today's check-ins: the hard feelings first, with names; only this page sees them.
   const FEEL_ICON = {sad: "😢", angry: "😠", sleepy: "😴", calm: "😌", silly: "🤪", happy: "😀"};
   const felt = Object.keys(FEEL_ICON).map(f => [f, data.students.filter(s => s.feel === f)]).filter(([, who]) => who.length);
+  $("bugList").innerHTML = (data.made_bugs || []).length ? data.made_bugs.slice().reverse().map(m => `<tr><td>${esc(m.by)}</td>
+    <td><code>${m.lines.map((l, i) => i === m.bad ? `<b style="color:var(--warn)">${esc(l)}</b>` : esc(l)).join("<br>")}</code><br><small>${m.emoji} fix: <code>${esc(m.fix)}</code> · caught ${m.caught} time${m.caught === 1 ? "" : "s"}</small></td>
+    <td><button class="btn" data-bugdel="${m.id}">🗑️</button></td></tr>`).join("") : `<tr><td style="color:var(--soft)">None yet.</td></tr>`;
   $("feels").hidden = !felt.length;
   $("feels").innerHTML = felt.length ? "💛 <b>How they feel today:</b> " + felt.map(([f, who]) => `<span class="feel-${f}">${FEEL_ICON[f]} ${who.map(s =>
     `<button class="look-name" data-find="${esc(s.name)}">${esc(s.name)}</button>`).join(", ")}</span>`).join(" · ") : "";
@@ -599,6 +605,10 @@ async function showMade() {
     <button class="btn" data-cardclear="${esc(c.id)}">🗑️ Clear</button></td></tr>`).join("")
     : `<tr><td style="color:var(--soft)">No cards yet.</td></tr>`;
 }
+$("bugList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-bugdel]");
+  if (b) { await call({action: "bugmade_del", bug: Number(b.dataset.bugdel)}).catch(() => null); refresh(); }
+});
 $("cardList").addEventListener("click", async e => {
   const show = e.target.closest("[data-cardboard], [data-cardreveal]");
   if (show) {          // 📺 on the projector: the card with no name, then 🙋 whose it is

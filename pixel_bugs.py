@@ -189,3 +189,69 @@ def swarm_puzzle(kind, known, seed):
     ok = [n for n, pz in enumerate(PUZZLES[kind]) if pz[0] <= max(0, known)]
     top = max(PUZZLES[kind][n][0] for n in ok)
     return random.Random(seed).choice([n for n in ok if PUZZLES[kind][n][0] == top])
+
+
+# ---- 🛠️ Make a bug for the class: a student writes code that works, then breaks one line ---------------
+MAKE_AFTER = 3            # kinds in the jar before a student can make one
+MAKE_LINES = 4
+MAKE_WIDE = 40
+MADE_MAX = 80             # bugs kept for the class (one each; the oldest go first)
+MADE_CAUGHT_COINS = 2     # for the maker, each time a classmate catches theirs
+# The chapter (pixel.CHAPTERS) whose mission first uses each idea: a made bug only goes to students who've met it.
+NEEDS_WORDS = (("for ", 2), ("def ", 9), ("if ", 9), ("elif", 14), ("else", 11), ("while ", 12), ("randint", 10), ("choice", 10),
+               ("[", 7), (" = ", 8), ("+=", 14), ("append", 13), ("{", 20), (" and ", 19), (" or ", 19), ("!=", 19),
+               ("return", 18), ("note(", 16), ("wear(", 4), ("pet(", 5), ("pet_trick", 5), ("grow(", 6), ("shrink(", 6),
+               ("look(", 6), ("len(", 17), ("upper", 8))
+
+
+def made_needs(code):
+    return max([ch for word, ch in NEEDS_WORDS if word in code], default=0)
+
+
+def _wrong_fix(lines, bad, broken, perform):
+    """A second fix to pick from that is also wrong: the good line with one more mistake of another kind."""
+    good, out = lines[bad], []
+    for i, ch in enumerate(good):
+        if ch in ':()"[],+=':
+            out.append(good[:i] + good[i + 1:])
+    out += [good + ")", good.replace('"', "'", 1) + '"', good.capitalize()]
+    for cand in out:
+        if cand in (good, broken) or not cand.strip():
+            continue
+        code = "\n".join(lines[:bad] + [cand] + lines[bad + 1:])
+        if perform(code)["error"]:
+            return cand
+    return None
+
+
+def make_check(lines, bad, broken, perform, word_ok):
+    """A student's bug, checked: (puzzle dict, None) or (None, why not, in plain words)."""
+    if not isinstance(lines, list) or not all(isinstance(l, str) for l in lines) or not isinstance(broken, str):
+        return None, "bad"
+    lines = [l.rstrip() for l in lines][:MAKE_LINES]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    if not lines:
+        return None, "Write some code first."
+    if any(len(l) > MAKE_WIDE for l in lines) or len(broken) > MAKE_WIDE:
+        return None, f"Keep each line short: {MAKE_WIDE} letters at most."
+    if not all(word_ok(l) for l in lines + [broken]):
+        return None, "Pick kinder words for your code."
+    if not isinstance(bad, int) or isinstance(bad, bool) or not 0 <= bad < len(lines) or not lines[bad].strip():
+        return None, "Tap the line you want to break."
+    out = perform("\n".join(lines))
+    if out["error"]:
+        return None, "First make your code work. " + out["error"]
+    if not out["steps"]:
+        return None, "Your code should make your pal do something, like  jump()"
+    if broken.rstrip() == lines[bad]:
+        return None, "Now change that line to put a bug in it."
+    broke = perform("\n".join(lines[:bad] + [broken.rstrip()] + lines[bad + 1:]))
+    k = kind(broke["error"])
+    if not k or k == "mystery":
+        return None, "That line still works! Make a mistake a computer would stop at, like taking away a  )  or a  :"
+    wrong = _wrong_fix(lines, bad, broken.rstrip(), perform)
+    if not wrong:
+        return None, "Try breaking a different line."
+    shown = lines[:bad] + [broken.rstrip()] + lines[bad + 1:]
+    return {"lines": shown, "bad": bad, "fix": lines[bad], "wrong": wrong, "kind": k, "needs": made_needs("\n".join(lines))}, None
