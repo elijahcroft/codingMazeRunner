@@ -8039,10 +8039,15 @@ def pixel_level(entry, key):
                      {"ask": lv["guess"][0], "choices": lv["guess"][1], "coins": pixel.GUESS_COINS}}
 
 
-def bug_catch(p, kind, rewards, earned):
-    """🫙 Put a caught bug in the student's jar, and say so on the win line. A first of its kind tells the projector."""
+def bug_catch(p, kind, rewards, earned, count=True):
+    """🫙 Put a caught bug in the student's jar, and say so on the win line. A first of its kind tells the projector.
+    Away from missions (which count their own), it's a bug squashed for 📋 Today's recap too."""
     if not kind:
         return
+    if count:
+        day, kid = pixel_day(), pixel_day_kid(p)
+        day["squashed"] = day.get("squashed", 0) + 1
+        kid["squashed"] = kid.get("squashed", 0) + 1
     caught = pixel_bugs.catch(pixel_entry(p), kind)
     rewards["bug"] = caught
     if caught["new"] and pixel_bugs.FEED_NEW:
@@ -8196,7 +8201,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     if entry["last_error"] and not out["error"]:      # 🐞 an error, then code that runs: a bug squashed, for the recap
         day["squashed"] = day.get("squashed", 0) + 1
         kid["squashed"] = kid.get("squashed", 0) + 1
-        bug_catch(p, pixel_bugs.kind(entry["last_error"]), rewards, earned)
+        bug_catch(p, pixel_bugs.kind(entry["last_error"]), rewards, earned, count=False)
     entry["last_error"] = out["error"] or ""
     entry["last_key"] = key                         # which mission that last problem was on, for 👀 Look
     entry["last_line"] = (code.split("\n")[out["line"] - 1].strip()[:80] if out["error"] and isinstance(out.get("line"), int) and 0 < out["line"] <= code.count("\n") + 1 else "")
@@ -8293,7 +8298,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         pixel_badge(p, "fix", earned)
         pixel_feed_add(f"🐞 {p['name']} fixed the bug in {lv['name']}")
         if not rewards.get("bug") and fix_is_sneaky(key):      # 🪰 a bug with no red message, caught by watching
-            bug_catch(p, "sneaky", rewards, earned)
+            bug_catch(p, "sneaky", rewards, earned, count=False)
     right = False
     if lv["guess"] and type(guess) is int and key not in entry["guessed"]:     # only the first guess counts
         entry["guessed"].append(key)
