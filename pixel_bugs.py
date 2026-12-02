@@ -88,3 +88,77 @@ def catch(entry, key):
     new = key not in jar
     jar[key] = jar.get(key, 0) + 1
     return dict(card(key), new=new, kinds=len(jar), count=jar[key])
+
+
+# ---- 🐞 Wild bugs in the Hang out -------------------------------------------------------------------
+# A few bugs crawl round the Hang out each day, different for each student. Standing on one opens
+# a short bit of code it's hiding in: tap the line with the bug, then pick the fix. No typing, no
+# timer, and a wrong tap only gives a hint. Each puzzle only uses what the student has met in
+# missions: `needs` is the chapter (pixel.CHAPTERS) a finished mission must reach.
+# A puzzle: (needs, lines, bad line, fix, wrong fix, goal or None). A fix with a new line keeps both.
+PUZZLES = {
+    "colon": [(2, ["for i in range(3)", "    jump()", 'say("Done!")'], 0, "for i in range(3):", "for i in range(3);", None),
+              (9, ["def boogie()", "    jump()", "boogie()"], 0, "def boogie():", "def boogie:", None),
+              (9, ["for i in range(1, 6):", "    if i == 3", "        jump()"], 1, "    if i == 3:", "    if i == 3.", None)],
+    "snail": [(2, ["for i in range(2):", "jump()", 'say("Done!")'], 1, "    jump()", "jump();", None),
+              (0, ['say("Hi")', "   jump()", 'say("Bye")'], 1, "jump()", "      jump()", None)],
+    "quote": [(0, ['say("Hello)', "jump()"], 0, 'say("Hello")', "say(Hello)", None),
+              (1, ['feel(happy")', "wave()"], 0, 'feel("happy")', "feel(happy)", None),
+              (7, ['for name in ["Ana", "Ben]:', '    say("Hi " + name)'], 0, 'for name in ["Ana", "Ben"]:', 'for name in [Ana, Ben]:', None)],
+    "bracket": [(0, ["jump()", 'say("Wow!"', "jump()"], 1, 'say("Wow!")', 'say("Wow!"(', None),
+                (2, ["for i in range(3:", "    jump()"], 0, "for i in range(3):", "for i in range(3)):", None),
+                (1, ["wave()", "cheer(", 'say("Yay!")'], 1, "cheer()", "cheer(()", None)],
+    "typo": [(0, ["jupm()", 'say("Yay!")'], 0, "jump()", "jumpp()", None),
+             (1, ['say("Hi")', "wvae()"], 1, "wave()", "wav()", None),
+             (2, ["for i in rnage(2):", "    jump()"], 0, "for i in range(2):", "for i in rang(2):", None)],
+    "capital": [(0, ['Say("Hello")', "jump()"], 0, 'say("Hello")', 'SAY("Hello")', None),
+                (2, ["For i in range(2):", "    jump()"], 0, "for i in range(2):", "FOR i in range(2):", None),
+                (8, ['name = "Luna"', "say(Name)"], 1, "say(name)", 'say("Name")', None)],
+    "equals": [(9, ["for i in range(1, 4):", "    if i = 3:", "        jump()"], 1, "    if i == 3:", "    if i === 3:", None),
+               (10, ["roll = randint(1, 6)", "if roll = 6:", "    cheer()"], 1, "if roll == 6:", "if roll =: 6:", None)],
+    "join": [(7, ['for name in ["Ana" "Ben"]:', '    say("Hi " + name)'], 0, 'for name in ["Ana", "Ben"]:', 'for name in ["Ana" + "Ben"]:', None),
+             (8, ['name = "Luna"', 'say("I am " name)'], 1, 'say("I am " + name)', 'say("I am " - name)', None)],
+    "missing": [(8, ["say(n)", "n = 5"], 0, "n = 5\nsay(n)", 'say("n")', "Say what n holds"),
+                (8, ["total = total + 2", "say(total)"], 0, "total = 2", "total + 2 = total", None)],
+    "forever": [(12, ["n = 3", "while n > 0:", "    say(n)"], 2, "    say(n)\n    n = n - 1", "    say(n + 1)", "Count down 3, 2, 1, then stop")],
+    "sneaky": [(2, ["for i in range(2):", "    jump()"], 0, "for i in range(3):", "for i in range(2, 3):", "Jump 3 times"),
+               (0, ['say("Hi Ben")'], 0, 'say("Hi Ana")', 'say("Hi Ben!")', "Say hi to Ana"),
+               (1, ['feel("sad")', 'say("I am happy")'], 0, 'feel("happy")', 'feel("sad!")', "Look happy, then say so")],
+}
+WILD_EACH_DAY = 3
+WILD_COINS = 5
+WILD_SHOW_AFTER = 2       # wrong taps before the bug sits on its line
+WILD_PLACES = ("park", "wedding", "beach", "night", "snowy", "candy", "space", "sea", "petpark")
+
+
+def puzzles_for(known):
+    """(kind, index) for every puzzle a student who has reached chapter `known` can read."""
+    return [(k, i) for k in ORDER for i, pz in enumerate(PUZZLES.get(k, [])) if pz[0] <= known]
+
+
+def wild_on(day, pid, known, places, have=()):
+    """Today's wild bugs for one student: where each sits and which puzzle it hides in.
+    Kinds not in their jar yet come first, and each bug is a different kind."""
+    import random
+    rng = random.Random(f"bugs {day} {pid}")
+    pool, here = puzzles_for(known), [p for p in WILD_PLACES if p in places]
+    if not pool or not here:
+        return []
+    rng.shuffle(pool)
+    pool.sort(key=lambda kp: kp[0] in have)
+    picked, used = [], set()
+    for k, i in pool:
+        if k not in used:
+            picked.append((k, i))
+            used.add(k)
+        if len(picked) == WILD_EACH_DAY:
+            break
+    spots = rng.sample(here, min(len(here), len(picked)))
+    return [{"place": place, "x": rng.randint(30, 290), "deep": round(rng.uniform(.4, .92), 2), "kind": k, "n": i}
+            for (k, i), place in zip(picked, spots)]
+
+
+def puzzle_public(kind, n):
+    """What the page shows before the right line is found: the lines and the goal, not the answer."""
+    needs, lines, bad, fix, wrong, goal = PUZZLES[kind][n]
+    return {"lines": lines, "goal": goal}

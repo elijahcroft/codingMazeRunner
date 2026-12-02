@@ -1633,6 +1633,11 @@ const PalHang = (() => {
     const at = placeAt(places, x);
     return at ? (presents || []).findIndex(p => p.place === at.scene && !p.found && Math.abs(x - at.left - p.x) < 16 && Math.abs(deep - p.deep) < .16) : -1;
   }
+  /** 🐞 The index (in the list) of an uncaught wild bug this pal is standing by, or -1. */
+  function wildAt(places, x, deep, wild) {
+    const at = placeAt(places, x);
+    return at ? (wild || []).findIndex(b => b.place === at.scene && !b.caught && Math.abs(x - at.left - b.x) < 20 && Math.abs(deep - b.deep) < .18) : -1;
+  }
   /** "tree" or "snowman", for a click or a pal near one of them in the Snow Village. */
   function villageAt(places, x, y) {
     const at = placeAt(places, x);
@@ -3770,6 +3775,17 @@ const PalHang = (() => {
             gem(ink, x, seatFeet(deep) - 6 + (calm ? 0 : Math.sin(now / 300 + n) * 1.5), calm ? 0 : Math.abs(Math.sin(now / 700 + n * 2)));
           });
           for (const c of state.chests || []) if (c.place === places[i]) chest(ink, c.x, seatFeet(c.deep), c.open, calm ? 0 : Math.abs(Math.sin(now / 600 + c.x)));
+          (state.wild || []).forEach((b, n) => {        // 🐞 today's wild bugs: each student sees their own
+            if (b.place !== places[i] || b.caught) return;
+            const bx = b.x + (calm ? 0 : Math.sin(now / 900 + n * 2) * 6), by = seatFeet(b.deep) - 4 + (calm ? 0 : Math.abs(Math.sin(now / 160 + n)) * -1.5);
+            oval(ink, bx, seatFeet(b.deep) + 1, 6, 1.6, "#1b15302e");
+            ink.save();
+            ink.font = "13px serif"; ink.textAlign = "center"; ink.textBaseline = "bottom";
+            ink.translate(bx, by);
+            if (!calm) ink.rotate(Math.sin(now / 200 + n) * .15);
+            ink.fillText(b.emoji, 0, 0);
+            ink.restore();
+          });
           (state.presents || []).forEach((p, n) => {
             if (p.place === places[i] && !p.found) present(ink, p.x, seatFeet(p.deep) + (calm ? 0 : Math.sin(now / 400 + n) * .8), n, calm ? 0 : Math.abs(Math.sin(now / 650 + n * 3)));
           });
@@ -3948,5 +3964,5 @@ const PalHang = (() => {
   /** Hides the part of a pal (already drawn on the stage, at world x) that stands behind a
       piece of scenery. */
   const cutScenery = (g, piece) => g.drawImage(piece.mask, piece.x, piece.top);
-  return {start, cutScenery, placePicture, seatAt, toyAt, toysOf, gemAt, chestAt, presentAt, villageAt, caveAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, digAt, secretAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, marketAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
+  return {start, cutScenery, placePicture, seatAt, toyAt, toysOf, gemAt, chestAt, presentAt, wildAt, villageAt, caveAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, digAt, secretAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, marketAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
 })();

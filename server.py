@@ -8004,7 +8004,7 @@ def pixel_state(p):
                      "market_prices": pixel.MARKET_PRICES, "market_each": pixel.MARKET_EACH,
                      "market_min": pixel.MARKET_MIN, "market_max": pixel.MARKET_MAX,
                      "road": pixel_items.LEVEL_ROAD, "sets": {key: dict(row, pieces=list(row["pieces"])) for key, row in pixel_items.SETS.items()}, "code_goals": pixel_items.CODE_GOALS,
-                     "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry),
+                     "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry), "wild": wild_view(p),
                      "pets": entry["pets"], "pet_out": entry["pet_out"], "eggs": entry["eggs"], "berries": pet_berries(entry), "riding": entry["pet_ride"], "grow": pixel_magic.PET_GROW, "pet_kinds": pixel.PETS,
                      "egg_kinds": pixel.EGGS, "pet_names": pixel.PET_NAMES, "pet_warm": pixel.PET_WARM,
                      "pet_steps": pixel.PET_LOVE_STEPS, "collars": entry["collars"], "collar_kinds": pixel.PET_COLLARS, "chapter_eggs": pixel.CHAPTER_EGGS, "pet_love_day": pixel.PET_LOVE_DAY, "today": pixel_day_name(), "daily": daily_view(entry), "wish": entry.get("wish"),
@@ -8049,6 +8049,60 @@ def bug_catch(p, kind, rewards, earned):
         pixel_feed_add(f"{caught['emoji']} {p['name']} caught a {caught['name']}!")
     if caught["kinds"] >= pixel_bugs.BADGE_KINDS:
         pixel_badge(p, "bugjar", earned)
+
+
+def wild_today(p):
+    """🐞 This student's wild bugs for today, made once a day so they stay put."""
+    entry, today = pixel_entry(p), pixel_day_name()
+    w = entry.get("wild")
+    if not w or w.get("day") != today or not w["bugs"]:          # none yet: a first mission today brings some
+        known = max((pixel.LEVEL_BY_KEY[k]["chapter"] for k, stars in entry["solved"].items()
+                     if k in pixel.LEVEL_BY_KEY and (stars or [False])[0]), default=-1)
+        bugs = pixel_bugs.wild_on(today, p["id"], known, hang_places(), entry.get("bugs", {})) if known >= 0 else []
+        entry["wild"] = w = {"day": today, "bugs": bugs, "caught": [], "misses": {}}
+    return w
+
+
+def wild_view(p):
+    w = wild_today(p)
+    return [dict(b, **{k: pixel_bugs.card(b["kind"])[k] for k in ("emoji", "name", "what")},
+                 **pixel_bugs.puzzle_public(b["kind"], b["n"]), i=i, caught=i in w["caught"])
+            for i, b in enumerate(w["bugs"]) if b["place"] in hang_places()]
+
+
+def room_bugwild(p, spot, data):
+    """🐞 Tap the line a wild bug is hiding on, then pick the fix, and it goes in the jar."""
+    w, i = wild_today(p), data.get("i")
+    if spot["loc"] or not isinstance(i, int) or isinstance(i, bool) or not 0 <= i < len(w["bugs"]):
+        return {"error": "bad"}
+    bug = w["bugs"][i]
+    if bug["place"] not in hang_places():
+        return {"error": "bad"}
+    if abs(spot["x"] - (hang_places().index(bug["place"]) * pixel.PLACE_W + bug["x"])) > 60:
+        return {"error": "Walk to the bug first!"}
+    if i in w["caught"]:
+        return {"ok": True, "caught": True}
+    needs, lines, bad, fix, wrong, goal = pixel_bugs.PUZZLES[bug["kind"]][bug["n"]]
+    card, line = pixel_bugs.card(bug["kind"]), data.get("line")
+    if line != bad:
+        w["misses"][str(i)] = w["misses"].get(str(i), 0) + 1
+        more = {"where": bad} if w["misses"][str(i)] >= pixel_bugs.WILD_SHOW_AFTER else {}
+        return dict(more, ok=True, right=False, hint=f"Not that line. {card['what']}")
+    fixes = [fix, wrong] if random.Random(f"{w['day']} {p['id']} {i}").random() < .5 else [wrong, fix]
+    if data.get("fix") is None:
+        return {"ok": True, "right": True, "fixes": fixes}
+    if data.get("fix") != fix:
+        return {"ok": True, "right": True, "fixes": fixes, "wrong_fix": True, "hint": f"Not that fix. {card['fix']}"}
+    w["caught"].append(i)
+    reply, earned = {}, []
+    bug_catch(p, bug["kind"], reply, earned)
+    reply["paid"] = pixel_pay(p, pixel_bugs.WILD_COINS, play=False)
+    power_charge(p, "tinker")
+    room_event("fx", loc=0, seat=spot["seat"], name="stars", x=spot["x"])
+    if len(w["caught"]) == len(w["bugs"]):
+        pixel_feed_add(f"🫙 {hang_name(p)} caught every wild bug today!")
+    pixel_save_soon()
+    return dict(reply, ok=True, right=True, caught=True, badges=earned, left=len(w["bugs"]) - len(w["caught"]))
 
 
 def bug_named(out):
@@ -13104,6 +13158,8 @@ def room_do(p, data):
         return room_chest(p, spot, data)
     elif what == "present":
         return room_present(p, spot, data.get("i"))
+    elif what == "bugwild":
+        return room_bugwild(p, spot, data)
     elif what == "snowball":
         return room_snowball(p, spot)
     elif what == "ornament":

@@ -1181,6 +1181,27 @@
   @keyframes bump { 40% { transform: scale(1.4); } }
   body.calm .gift-box, body.calm #clapGo, body.calm #hangBanner, body.calm .win-card, body.calm .gift-open, body.calm .win-stars .on, body.calm #starCount.bump { animation: none; }
 
+  /* ---- 🐞 Wild bugs in the Hang out ---- */
+  .room-buttons .wild-code, .room-buttons .wild-fixes, .room-buttons .wild-goal { grid-column: 1 / -1; }
+  .room-buttons button.wild-line { display: flex; justify-items: start; min-height: 38px; padding: 4px 8px; border: 2px solid transparent; border-radius: 6px; background: transparent; box-shadow: none; color: #fff; }
+  .room-buttons button.wild-line code { padding: 0; background: none; color: #fff; font-size: 15px; }
+  .room-buttons button.wild-line.hiding { background: #4b3fa0; }
+  .room-buttons button.wild-line.picked { border-color: #ffd93b; background: #6a2c3c; }
+  .room-buttons button.wild-fix { display: block; min-height: 40px; padding: 6px 10px; border: 3px solid #1b1530; background: #eafbe6; box-shadow: 0 3px 0 #b5d8ad; color: #1b1530; text-align: left; }
+  .wild-goal { margin: 4px 0; padding: 6px 8px; border-radius: 8px; background: #fff3c4; font-size: 14px; }
+  .wild-code { display: grid; gap: 3px; padding: 6px; border-radius: 10px; background: #1b1530; }
+  .wild-line { display: flex; gap: 8px; align-items: center; min-height: 36px; padding: 4px 8px; border: 2px solid transparent; border-radius: 6px; background: transparent; color: #fff; text-align: left; cursor: pointer; }
+  .wild-line:hover:not(:disabled), .wild-line:focus-visible { border-color: #ffd93b; }
+  .wild-line i { width: 16px; font-style: normal; color: #9a96a8; font-size: 12px; }
+  .wild-line code { flex: 1; font: 600 15px ui-monospace, Menlo, Consolas, monospace; white-space: pre; color: #fff; }
+  .wild-line.hiding { background: #4b3fa0; }
+  .wild-line.picked { border-color: #ffd93b; background: #6a2c3c; }
+  .wild-line:disabled { cursor: default; opacity: 1; }
+  .wild-line b { font-size: 20px; }
+  .wild-fixes { display: grid; gap: 6px; margin-top: 6px; }
+  .wild-fix { padding: 4px 8px; border: 3px solid var(--ink); border-radius: 10px; background: #eafbe6; text-align: left; cursor: pointer; }
+  .wild-fix pre { margin: 0; font: 600 15px ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+
   /* ---- 🎓 Pet school ---- */
   .school-box textarea { font-size: 16px; }
   .school-head { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; font-size: 17px; }

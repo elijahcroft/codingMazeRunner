@@ -268,7 +268,7 @@ function buildRoomButtons() {
   const box = $("roomButtons"), keepScroll = box.scrollTop;
   box.classList.remove("games-pane");
   box.classList.toggle("words", roomPane === "say");
-  $("hangView").classList.toggle("chesting", roomPane === "chest" || roomPane === "tinker" || codePane());
+  $("hangView").classList.toggle("chesting", roomPane === "chest" || roomPane === "tinker" || roomPane === "bugwild" || codePane());
   $("hangView").classList.toggle("decorating", ["shop", "home", "unlock"].includes(roomPane));     // fewer cards above the buttons
   box.classList.toggle("me-pane", ["me", "art", "shop", "home", "mural", "pets", "unlock"].includes(roomPane));
   const big = ([icon, word, what, name]) => {
@@ -282,6 +282,8 @@ function buildRoomButtons() {
     buildGamePane(box);
   } else if (roomPane === "chest") {
     buildChestPane(box);
+  } else if (roomPane === "bugwild") {
+    Wild.pane(box);
   } else if (roomPane === "tinker") {
     buildTinkerPane(box);
   } else if (codePane()) {
@@ -1798,6 +1800,7 @@ function lookForGem(mine) {
   roomStage.state.chests = S.hang.chests;
   lookForChest(mine);
   lookForWinter(mine);
+  Wild.look(mine);
   const st = roomStage.state, key = PalHang.gemAt(st.places || ["park"], mine.x, mine.y, st.found);
   if (!key) return;
   st.found.add(key);

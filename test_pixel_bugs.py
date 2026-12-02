@@ -7,6 +7,7 @@ import pixel_bugs
 import server
 import test_pixel
 from test_pixel import drawing
+from test_pixel_power import Base as RoomBase
 
 
 def kind_of(key, code):
@@ -161,3 +162,93 @@ class ThePage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WildPuzzles(unittest.TestCase):
+    def fixed(self, lines, bad, fix):
+        return "\n".join(lines[:bad] + fix.split("\n") + lines[bad + 1:])
+
+    def test_each_puzzle_is_its_bug_and_its_fix_works(self):
+        for kind, puzzles in pixel_bugs.PUZZLES.items():
+            for n, (needs, lines, bad, fix, wrong, goal) in enumerate(puzzles):
+                with self.subTest(kind=kind, n=n):
+                    out = pixel.perform("\n".join(lines))
+                    if kind == "sneaky":
+                        self.assertIsNone(out["error"])
+                        self.assertTrue(goal)
+                    else:
+                        self.assertEqual(pixel_bugs.kind(out["error"]), kind, out["error"])
+                    self.assertIsNone(pixel.perform(self.fixed(lines, bad, fix))["error"])
+                    self.assertNotEqual(fix, wrong)
+
+    def test_puzzles_only_use_what_the_chapter_has_met(self):
+        """needs is the chapter whose mission first uses the hardest idea in it."""
+        firsts = {"for ": 2, "def ": 9, "if ": 9, "while ": 12, "randint": 10, " = ": 8, "[": 7}
+        for kind, puzzles in pixel_bugs.PUZZLES.items():
+            for n, (needs, lines, bad, fix, wrong, goal) in enumerate(puzzles):
+                code = "\n".join(lines) + "\n" + fix
+                for word, chapter in firsts.items():
+                    if word in code:
+                        with self.subTest(kind=kind, n=n, word=word):
+                            self.assertGreaterEqual(needs, chapter)
+
+    def test_a_beginner_gets_beginner_bugs_and_the_day_stays_the_same(self):
+        places = list(pixel_bugs.WILD_PLACES)
+        first = pixel_bugs.wild_on("2026-12-02", "p1", 0, places)
+        self.assertEqual(len(first), 3)
+        self.assertEqual(len({b["kind"] for b in first}), 3)
+        self.assertTrue(all(pixel_bugs.PUZZLES[b["kind"]][b["n"]][0] == 0 for b in first))
+        self.assertEqual(first, pixel_bugs.wild_on("2026-12-02", "p1", 0, places))
+        self.assertNotEqual(first, pixel_bugs.wild_on("2026-12-02", "p2", 0, places))
+        caught = {b["kind"] for b in pixel_bugs.wild_on("2026-12-02", "p1", 22, places, have={"colon": 1, "snail": 1, "quote": 1})}
+        self.assertFalse(caught & {"colon", "snail", "quote"})
+
+
+class WildInTheHangOut(RoomBase):
+    def setUp(self):
+        super().setUp()
+        entry = server.pixel_entry(self.ana)
+        entry["solved"]["a1"] = [True] * 3
+        self.wild = server.wild_today(self.ana)
+        self.spot = server.pixel_room["here"][self.ana["id"]]
+
+    def go(self, i):
+        b = self.wild["bugs"][i]
+        self.spot["x"] = server.hang_places().index(b["place"]) * pixel.PLACE_W + b["x"]
+        return b
+
+    def test_a_student_with_a_mission_done_has_three(self):
+        self.assertEqual(len(self.wild["bugs"]), 3)
+        view = server.wild_view(self.ana)
+        self.assertEqual(len(view), 3)
+        self.assertNotIn("bad", view[0])       # the answer stays on the server
+
+    def test_line_then_fix_catches_it_wrong_ones_only_hint(self):
+        b = self.go(0)
+        needs, lines, bad, fix, wrong, goal = pixel_bugs.PUZZLES[b["kind"]][b["n"]]
+        other = 1 - bad if len(lines) > 1 else None
+        if other is not None:
+            out = self.do("bugwild", i=0, line=other)
+            self.assertFalse(out["right"])
+            self.assertNotIn("where", out)
+            self.assertIn("where", self.do("bugwild", i=0, line=other))
+        out = self.do("bugwild", i=0, line=bad)
+        self.assertEqual(sorted(out["fixes"]), sorted([fix, wrong]))
+        self.assertTrue(self.do("bugwild", i=0, line=bad, fix=wrong)["wrong_fix"])
+        out = self.do("bugwild", i=0, line=bad, fix=fix)
+        self.assertTrue(out["caught"])
+        self.assertEqual(out["bug"]["key"], b["kind"])
+        self.assertEqual(out["paid"], pixel_bugs.WILD_COINS)
+        self.assertEqual(server.pixel_entry(self.ana)["bugs"], {b["kind"]: 1})
+        self.assertNotIn("paid", self.do("bugwild", i=0, line=bad, fix=fix))      # once only
+
+    def test_it_has_to_be_walked_to(self):
+        self.go(0)
+        self.spot["x"] += 200
+        self.assertIn("Walk", self.do("bugwild", i=0, line=0)["error"])
+
+    def test_nobody_has_bugs_before_a_first_mission_but_gets_them_after(self):
+        ben = self.kid("Ben")
+        self.assertEqual(server.wild_today(ben)["bugs"], [])
+        server.pixel_entry(ben)["solved"]["a1"] = [True] * 3
+        self.assertEqual(len(server.wild_today(ben)["bugs"]), 3)
