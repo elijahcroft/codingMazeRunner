@@ -7997,7 +7997,7 @@ def pixel_state(p):
             "kit": {"scenes": list(pixel.SCENES), "sounds": list(pixel.SOUNDS),
                     "friends": list(pixel.FRIENDS), "props": list(pixel.PROPS)},
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
-            "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(),
+            "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry),
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
                      "wear": entry["wear"], "friends": entry["friends"], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
@@ -8050,6 +8050,12 @@ def pixel_level(entry, key):
                     "coins": pixel.FIX_COINS},
             "guess": None if not lv["guess"] or key in entry["guessed"] else
                      {"ask": lv["guess"][0], "choices": lv["guess"][1], "coins": pixel.GUESS_COINS}}
+
+
+def checkin_today(entry):
+    """💛 The feeling this student tapped today, or None."""
+    c = entry.get("checkin") or {}
+    return c.get("feel") if c.get("day") == pixel_day_name() else None
 
 
 def bug_catch(p, kind, rewards, earned, count=True):
@@ -13646,6 +13652,7 @@ def pixel_overview():
         rows[-1]["away"] = int(gone // 60) or 1 if ONLINE_GONE < gone <= AWAY_SHOWN else None
         rows[-1]["need"] = pixel_need(q, rows[-1])
         rows[-1]["lesson"] = lesson_of(q)
+        rows[-1]["feel"] = checkin_today(entry)
         rows[-1]["shut"] = hang_shut(entry)          # 🔓 Hang out buttons this student hasn't opened yet
         mine = power_touch(q)
         rows[-1]["power"] = {"bars": power_bars(mine), "sleepy": not mine["left"], "coded": mine["coded"], "in": q["id"] in pixel_room["here"]}
@@ -14209,6 +14216,13 @@ def pixel_post(path, data):
         if not p:
             return {"error": "join"}
         entry = pixel_entry(p)
+        if path == "/pixel/checkin":       # 💛 how a student feels today, for the teacher's eyes only
+            feel = data.get("feel")
+            if feel not in pixel.CHECKIN_FEELS:
+                return {"error": "bad"}
+            entry["checkin"] = {"day": pixel_day_name(), "feel": feel, "at": int(time.time())}
+            pixel_save_soon()
+            return {"ok": True}
         if path == "/pixel/news" and data.get("prizes"):     # 🎁 the card of what they'd already won is seen
             entry["prize_hello"] = True
             save_state()
@@ -14799,6 +14813,7 @@ PAGES = {
     "/pixel/bugs.js": ("pixel_bugs.js", "text/javascript; charset=utf-8"),
     "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),
     "/pixel/timer.js": ("pixel_timer.js", "text/javascript; charset=utf-8"),
+    "/pixel/checkin.js": ("pixel_checkin.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
     "/pixel/prophunt.js": ("pixel_prophunt.js", "text/javascript; charset=utf-8"),
     "/pixel/page.js": ("pixel_page.js", "text/javascript; charset=utf-8"),

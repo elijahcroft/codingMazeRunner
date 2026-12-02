@@ -47,5 +47,27 @@ class Timer(unittest.TestCase):
                 self.assertIn(bit, text, name)
 
 
+class CheckIn(unittest.TestCase):
+    H = test_pixel.StudioOverHttp
+    setUp, tearDown, post, get = H.setUp, H.tearDown, H.post, H.get
+
+    def test_a_feeling_is_kept_for_today_and_only_the_teacher_sees_who(self):
+        me = self.post("/join", {"name": "Mia"})["id"]
+        self.post("/pixel/save", {"id": me, "drawing": drawing()})
+        self.assertIsNone(self.get(f"/pixel/state?id={me}")["checkin"])
+        self.assertIn("error", self.post("/pixel/checkin", {"id": me, "feel": "furious"}))
+        self.assertTrue(self.post("/pixel/checkin", {"id": me, "feel": "sad"})["ok"])
+        self.assertEqual(self.get(f"/pixel/state?id={me}")["checkin"], "sad")
+        rows = self.post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "overview"})["students"]
+        self.assertEqual([r["feel"] for r in rows if r["name"] == "Mia"], ["sad"])
+        server.players[me]["pixel"]["checkin"]["day"] = "2020-01-01"      # yesterday's doesn't count today
+        self.assertIsNone(self.get(f"/pixel/state?id={me}")["checkin"])
+
+    def test_every_check_in_feeling_is_a_real_feel(self):
+        import pixel
+        for f in pixel.CHECKIN_FEELS:
+            self.assertIsNone(pixel.perform(f'feel("{f}")')["error"], f)
+
+
 if __name__ == "__main__":
     unittest.main()

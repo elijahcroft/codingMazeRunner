@@ -1213,6 +1213,18 @@
   .school-open small { display: block; }
   .school-open { background: #fff3c4; }
 
+  /* ---- 💛 Check-in ---- */
+  .ci-card { width: min(640px, 100%); text-align: center; }
+  .ci-card h2 { margin: 4px 0; font-size: 26px; font-weight: 900; }
+  .ci-note { margin: 6px 0; font-size: 15px; color: var(--ink-soft); }
+  .ci-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+  .ci-feel { display: grid; gap: 2px; justify-items: center; padding: 10px 6px; border: 3px solid var(--ink); border-radius: 16px; background: #fffdf6; box-shadow: 0 4px 0 var(--ink); cursor: pointer; font: inherit; }
+  .ci-feel:hover, .ci-feel:focus-visible { background: #fff3c4; }
+  .ci-feel i { font-style: normal; font-size: 44px; line-height: 1.1; }
+  .ci-feel b { font-size: 18px; }
+  .ci-feel code { font-size: 12px; color: #4b3fa0; }
+  @media (max-width: 520px) { .ci-grid { grid-template-columns: repeat(2, 1fr); } }
+
   /* ---- ⏱️ Class timer ---- */
   .timer-chip { display: inline-flex; gap: 6px; align-items: center; flex: none; padding: 3px 10px 3px 3px; border: 3px solid var(--ink); border-radius: 99px; background: #fff; font-weight: 900; font-size: 17px; }
   .timer-chip i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-style: normal; font-size: 16px;
@@ -2104,6 +2116,7 @@
 <script src="/pixel/bugs.js"></script>
 <script src="/pixel/breather.js"></script>
 <script src="/pixel/timer.js"></script>
+<script src="/pixel/checkin.js"></script>
 <script src="/pixel/page.js"></script>
 <script>
 // 👑 ej powers: only on the teacher's own computer (the server checks too).

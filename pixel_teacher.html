@@ -130,6 +130,7 @@
   <div class="card">
     <div id="needs" class="needs" aria-live="polite"></div>
     <div id="same" class="same"></div>
+    <p id="feels" style="margin:8px 0 0;font-size:15px" hidden></p>
     <p id="away" style="margin:8px 0 0;font-size:14px" hidden></p>
     <p id="needsHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Students on Pixel Pals right now who haven't run any code in 6 minutes, haven't finished a mission in 10, or got 3 tries in a row wrong. Tap a name to see their mission and code. 🧩 is a problem 2 or more students got in the last 10 minutes.
   </div>
@@ -378,6 +379,12 @@ async function refresh() {
   $("needs").innerHTML = needs.length ? needs.map(s => `<button type="button" class="need ${esc(s.need.why)}" data-find="${esc(s.name)}">
       <canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas><span><b>${esc(s.name)}</b><small>${esc(s.need.text)}</small></span></button>`).join("")
     : `<span style="color:var(--soft)">${online ? `Nobody looks stuck. ${online} on Pixel Pals right now 👍` : "Nobody is on Pixel Pals right now."}</span>`;
+  // 💛 Today's check-ins: the hard feelings first, with names; only this page sees them.
+  const FEEL_ICON = {sad: "😢", angry: "😠", sleepy: "😴", calm: "😌", silly: "🤪", happy: "😀"};
+  const felt = Object.keys(FEEL_ICON).map(f => [f, data.students.filter(s => s.feel === f)]).filter(([, who]) => who.length);
+  $("feels").hidden = !felt.length;
+  $("feels").innerHTML = felt.length ? "💛 <b>How they feel today:</b> " + felt.map(([f, who]) => `<span class="feel-${f}">${FEEL_ICON[f]} ${who.map(s =>
+    `<button class="look-name" data-find="${esc(s.name)}">${esc(s.name)}</button>`).join(", ")}</span>`).join(" · ") : "";
   $("same").innerHTML = (data.same || []).map(g => `<p>🧩 <b>Same problem for ${g.names.length}:</b> ${esc(g.names.join(", "))}<br><small>“${esc(g.text)}”${g.line ? `<br>The board shows this line too, with no name: <code>${esc(g.line)}</code>` : ""}</small>
     <button class="btn" data-lesson="${esc(g.text)}" data-count="${g.names.length}" data-line="${esc(g.line || "")}" title="A big card on the projector, with no names">📺 Show on the board</button></p>`).join("");
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));

@@ -137,6 +137,7 @@ PROPS = ("star", "gem", "cake", "ball")
 EVENTS = ("click", "feed", "play", "sleep", "key")
 KEYS = ("left", "right", "up", "down", "space")
 FEELINGS = ("happy", "sad", "surprised", "angry", "sleepy", "silly", "cool", "calm")
+CHECKIN_FEELS = ("happy", "calm", "silly", "sleepy", "sad", "angry")      # 💛 the daily check-in (pixel_checkin.js)
 LOOKS = ("left", "right", "up", "down", "front")
 EVERYONE = ("dance", "wave", "cheer", "jump")
 MAX_CREW = 3

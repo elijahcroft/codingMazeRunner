@@ -128,6 +128,7 @@ function pageEnter(data) {
   // for someone who only drew last time). Draw is one tab away. Someone brand new starts in Draw.
   if (S.you.admin) showView("hang");       // 👑 ej has nothing to code: straight to the Hang out
   else if (drewSomething()) showView("stage").then(() => flashToast(S.stars ? "👋 Welcome back! Here's your next mission." : "👋 Welcome back! Let's make your pal talk."));
+  if (drewSomething()) CheckIn.maybe();      // 💛 a returning student says how they feel today (once a day)
 }
 function paintCalm() {
   $("calm").setAttribute("aria-pressed", PalStage.calm);
