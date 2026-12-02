@@ -873,7 +873,12 @@ function paintCoach() {
   $("code").placeholder = way === "type" ? (memAt() >= 0 && !tryShowing() && !pickShowing() ? "Type the line here" : "") : "Type your code here";
   if (way === "build") paintBuild(box);
   else if (way === "type") paintType(box);
+  const typing = way === "type" && !running && $("code").value !== coachTarget();
+  $("runButton").classList.toggle("wait", typing);
+  if (typing && $("caption").textContent === CAPTION_START) $("caption").textContent = CAPTION_TYPING;
+  else if (!typing && $("caption").textContent === CAPTION_TYPING) $("caption").textContent = CAPTION_START;
 }
+const CAPTION_START = "Press Show time! to see your code run.", CAPTION_TYPING = "👈 Type your code first.";
 function coachSpeech() {
   const code = $("code").value;
   if (tryShowing() || pickShowing()) return [...$("coach").querySelectorAll(".coach-say, .coach-mem, .coach-oops")].map(p => p.textContent).join(" ");
@@ -1019,10 +1024,11 @@ function memPop(text, r) {
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 1300);
 }
+const SAY_CLUE = "\u0000say";      // the words in say(...) can be anything: shown as words, never as a thing to type
 function memClues(line) {
   const seen = new Set(), clues = [];
   for (const t of memTokens(line.trim())) {
-    const c = t.kind === "text" ? (t.inSay ? '"any words you like"' : t.text.replace(/'/g, '"'))
+    const c = t.kind === "text" ? (t.inSay ? SAY_CLUE : t.text.replace(/'/g, '"'))
       : t.kind === "num" ? t.text
       : t.kind === "name" && !KNOWN.has(t.text) && !KEYWORDS.has(t.text) && !MEM_PYTHON.has(t.text) ? t.text : "";
     if (c && !seen.has(c)) { seen.add(c); clues.push(c); }
@@ -1053,11 +1059,11 @@ function paintMemory(box, names, at) {
   box.innerHTML = stepList(names, at) +
     `<p class="coach-say">${esc(view.coach[at][1])} <button class="hear" data-coach="hear" title="Read this to me" aria-label="Read this to me">🔈</button></p>
      <p class="coach-mem">${easeSaid ? `${fmt(easeSaid)} Then press <b>${enter}</b>`
-       : step === 1 ? `👀 <b>Look and type.</b> Then press <b>${enter}</b>`
-       : step === 2 ? `✏️ <b>_</b> is a missing letter. Type the line. Then press <b>${enter}</b>`
-       : `🧠 <b>From memory!</b> Then press <b>${enter}</b>`}</p>` +
+       : step === 1 ? `👀 <b>Copy this line</b> into the box below 👇 Then press <b>${enter}</b>`
+       : step === 2 ? `✏️ <b>Copy this line</b> into the box below 👇 Fill in each <b>_</b>. Then press <b>${enter}</b>`
+       : `🧠 <b>Write this line yourself</b> in the box below 👇 Then press <b>${enter}</b>`}</p>` +
     (step < 3 ? `<div class="ease-line">${easeLine(line, mine, step === 2)}</div>`
-      : clues.length ? `<p class="coach-clues">Use: ${clues.map(c => `<kbd>${esc(c)}</kbd>`).join(" ")}</p>` : "") +
+      : clues.length ? `<p class="coach-clues">Use: ${clues.map(c => c === SAY_CLUE ? `your own words inside <kbd>" "</kbd>` : `<kbd>${esc(c)}</kbd>`).join(" · ")}</p>` : "") +
     (memOops ? `<p class="coach-oops soft" role="status">Almost! ${fmt(memOops)}</p>` : "") +
     `<div class="coach-row">${step > 1 ? `<button class="btn" id="easeMore" data-coach="more">👀 A bit more help</button>` : ""}<span class="mem-pay" id="easePay">${view.best[0] ? "" : `+${step} 🪙 for this line`}</span></div>`;
   if (step > 1) easeTimer = setTimeout(() => {
