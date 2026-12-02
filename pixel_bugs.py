@@ -162,3 +162,30 @@ def puzzle_public(kind, n):
     """What the page shows before the right line is found: the lines and the goal, not the answer."""
     needs, lines, bad, fix, wrong, goal = PUZZLES[kind][n]
     return {"lines": lines, "goal": goal}
+
+
+# ---- 🐞 Bug swarm: the whole class catches a swarm together (the teacher starts it) ------------------
+# Every kind in a swarm has a puzzle for a beginner, and a student who knows more gets a harder
+# puzzle of the same kind. No winners or losers: everyone fills the same jar.
+SWARM_KINDS = tuple(k for k in ORDER if any(pz[0] == 0 for pz in PUZZLES.get(k, [])))
+SWARM_SECONDS = 5 * 60
+SWARM_MIN, SWARM_MAX, SWARM_EACH = 8, 24, 2      # bugs: two for each student here, within these
+SWARM_COINS = 3            # each catch
+SWARM_BONUS = 10           # everyone who caught one, when the swarm is all caught
+
+
+def swarm_make(seed, places, students):
+    import random
+    rng = random.Random(seed)
+    here = [p for p in WILD_PLACES if p in places] or list(places[:1])
+    n = max(SWARM_MIN, min(SWARM_MAX, SWARM_EACH * students))
+    return [{"id": j, "place": here[j % len(here)], "x": rng.randint(30, 290), "deep": round(rng.uniform(.4, .92), 2),
+             "kind": rng.choice(SWARM_KINDS)} for j in range(n)]
+
+
+def swarm_puzzle(kind, known, seed):
+    """The puzzle one student gets for one swarm bug: the hardest of its kind they can read, or a beginner one."""
+    import random
+    ok = [n for n, pz in enumerate(PUZZLES[kind]) if pz[0] <= max(0, known)]
+    top = max(PUZZLES[kind][n][0] for n in ok)
+    return random.Random(seed).choice([n for n in ok if PUZZLES[kind][n][0] == top])

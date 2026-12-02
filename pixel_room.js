@@ -1566,6 +1566,7 @@ function roomEvent(e, you) {
   if (e.kind === "lesson") Joy.askRush();     // 📚 the teacher switched Lesson time on or off
   if (e.kind === "rush") Joy.askRush();       // ⚡ the teacher's Double coins (asked fresh, so an old event can't start it again)
   if (e.kind === "market") mkMarketChanged();
+  if (e.kind === "swarm") Wild.swarmEvent(e, you);
   if (e.kind === "game" && e.message) {
     // "The seeker is counting!" is said to everyone, but the seeker is the one who
     // has to count, so their tip comes from the game itself ("You're counting...").
@@ -1683,6 +1684,7 @@ function roomState(data) {
   paintBolt(data.bolt);
   S.hang.bell = data.bell;
   if (roomStage) roomStage.state.cave = data.cave || null;
+  Wild.swarm(data.swarm);
   Quest.park(data.park);
   if (roomStage) {
     roomStage.state.tinkers = data.tinkers || [];

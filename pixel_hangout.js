@@ -3775,17 +3775,6 @@ const PalHang = (() => {
             gem(ink, x, seatFeet(deep) - 6 + (calm ? 0 : Math.sin(now / 300 + n) * 1.5), calm ? 0 : Math.abs(Math.sin(now / 700 + n * 2)));
           });
           for (const c of state.chests || []) if (c.place === places[i]) chest(ink, c.x, seatFeet(c.deep), c.open, calm ? 0 : Math.abs(Math.sin(now / 600 + c.x)));
-          (state.wild || []).forEach((b, n) => {        // 🐞 today's wild bugs: each student sees their own
-            if (b.place !== places[i] || b.caught) return;
-            const bx = b.x + (calm ? 0 : Math.sin(now / 900 + n * 2) * 6), by = seatFeet(b.deep) - 4 + (calm ? 0 : Math.abs(Math.sin(now / 160 + n)) * -1.5);
-            oval(ink, bx, seatFeet(b.deep) + 1, 6, 1.6, "#1b15302e");
-            ink.save();
-            ink.font = "13px serif"; ink.textAlign = "center"; ink.textBaseline = "bottom";
-            ink.translate(bx, by);
-            if (!calm) ink.rotate(Math.sin(now / 200 + n) * .15);
-            ink.fillText(b.emoji, 0, 0);
-            ink.restore();
-          });
           (state.presents || []).forEach((p, n) => {
             if (p.place === places[i] && !p.found) present(ink, p.x, seatFeet(p.deep) + (calm ? 0 : Math.sin(now / 400 + n) * .8), n, calm ? 0 : Math.abs(Math.sin(now / 650 + n * 3)));
           });
@@ -3928,6 +3917,24 @@ const PalHang = (() => {
       // 🎡 The Fun Park's rides, and how many bricks the next one still needs.
       const fair = places.indexOf("funpark");
       if (!inside && !playing && fair >= 0 && state.park && Math.abs(fair * W - cam) < W) for (const [x, words, top] of PalPark.signs(state.park)) if (onScreen(fair * W - cam + x)) sign(g, fair * W - cam + x, words, top, 6);
+      // 🐞 Wild bugs (each student their own) and a class swarm. On top, in full colour: the layers under it keep to the palette.
+      if (!inside && !playing) [...(state.wild || []), ...(state.swarm && state.swarm.bugs || [])].forEach((b, n) => {
+        const at = places.indexOf(b.place);
+        if (at < 0 || b.caught) return;
+        const bx = at * W - cam + b.x + (calm ? 0 : Math.sin(now / 900 + n * 2) * 6), foot = seatFeet(b.deep);
+        if (!onScreen(bx)) return;
+        const by = foot - 2 - (calm ? 0 : Math.abs(Math.sin(now / 160 + n)) * 1.5);
+        g.save();
+        g.globalAlpha = calm ? .5 : .35 + Math.abs(Math.sin(now / 500 + n)) * .3;      // a soft glow, so it's easy to spot
+        g.beginPath(); g.arc(bx, by - 8, 11, 0, Math.PI * 2); g.fillStyle = "#fff6a8"; g.fill();
+        g.globalAlpha = 1;
+        oval(g, bx, foot + 1, 8, 2, "#1b153033");
+        g.font = "16px serif"; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000";      // an emoji takes the fill's see-through
+        g.translate(bx, by);
+        if (!calm) g.rotate(Math.sin(now / 200 + n) * .15);
+        g.fillText(b.emoji, 0, 0);
+        g.restore();
+      });
       if (edge !== null && !race) sign(g, edge - 48, "Play area ends here", 104);     // under the sign for the next place
       if (race) {
         sign(g, W / 2, race.kind === "petrace" ? "🐾 PET RACE: CHEER! 📣" : race.light === "red" ? "🔴 RED LIGHT: FREEZE!" : "🟢 GREEN LIGHT: RUN!", 8, 11);

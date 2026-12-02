@@ -90,7 +90,7 @@ class Catching(unittest.TestCase):
         self.assertEqual(out["rewards"]["bug"]["key"], "quote")
         self.assertTrue(out["rewards"]["bug"]["new"])
         self.assertEqual(out["state"]["bugs"], {"quote": 1})
-        self.assertIn("🐛 Mia caught a Quote Caterpillar!", [row["text"] if isinstance(row, dict) else row for row in server.pixel_feed][-3:] or server.pixel_feed)
+        self.assertIn("🐛 Mia caught a Quote Caterpillar!", [row["text"] if isinstance(row, dict) else row for row in server.pixel_feed])
 
     def test_a_second_catch_counts_but_is_not_new_and_pays_nothing(self):
         me = self.join()
@@ -252,3 +252,59 @@ class WildInTheHangOut(RoomBase):
         self.assertEqual(server.wild_today(ben)["bugs"], [])
         server.pixel_entry(ben)["solved"]["a1"] = [True] * 3
         self.assertEqual(len(server.wild_today(ben)["bugs"]), 3)
+
+
+class Swarm(RoomBase):
+    def setUp(self):
+        super().setUp()
+        self.ben = self.kid("Ben")
+        server.pixel_entry(self.ben)["solved"].update({k: [True] * 3 for k in pixel.LEVEL_ORDER})
+        self.sw = server.swarm_start()
+
+    def go(self, p, bug):
+        server.pixel_room["here"][p["id"]]["x"] = server.hang_places().index(bug["place"]) * pixel.PLACE_W + bug["x"]
+
+    def solve(self, p, bug):
+        self.go(p, bug)
+        lines = self.do("swarm", p=p, bug=bug["id"])["lines"]
+        pz = next(pz for pz in pixel_bugs.PUZZLES[bug["kind"]] if pz[1] == lines)
+        self.do("swarm", p=p, bug=bug["id"], line=pz[2])
+        return self.do("swarm", p=p, bug=bug["id"], line=pz[2], fix=pz[3])
+
+    def test_it_has_enough_bugs_of_beginner_kinds_and_the_room_sees_it(self):
+        self.assertEqual(len(self.sw["bugs"]), pixel_bugs.SWARM_MIN)
+        self.assertTrue(all(b["kind"] in pixel_bugs.SWARM_KINDS for b in self.sw["bugs"]))
+        view = server.room_view(self.ana, -1)["swarm"]
+        self.assertEqual((view["of"], view["caught"]), (pixel_bugs.SWARM_MIN, 0))
+
+    def test_each_student_gets_code_at_their_level(self):
+        bug = next(b for b in self.sw["bugs"] if len(pixel_bugs.PUZZLES[b["kind"]]) > 1 and max(pz[0] for pz in pixel_bugs.PUZZLES[b["kind"]]) > 0)
+        self.go(self.ana, bug)
+        self.go(self.ben, bug)
+        mine = self.do("swarm", bug=bug["id"])["lines"]
+        theirs = self.do("swarm", p=self.ben, bug=bug["id"])["lines"]
+        self.assertEqual(next(pz[0] for pz in pixel_bugs.PUZZLES[bug["kind"]] if pz[1] == mine), 0)
+        self.assertGreater(next(pz[0] for pz in pixel_bugs.PUZZLES[bug["kind"]] if pz[1] == theirs), 0)
+
+    def test_a_catch_is_for_everyone_and_a_second_try_hears_who(self):
+        bug = self.sw["bugs"][0]
+        out = self.solve(self.ana, bug)
+        self.assertTrue(out["caught"])
+        self.assertEqual(out["paid"], pixel_bugs.SWARM_COINS)
+        self.assertEqual(server.swarm_view()["caught"], 1)
+        self.assertNotIn(bug["id"], [b["id"] for b in server.swarm_view()["bugs"]])
+        self.go(self.ben, bug)
+        self.assertEqual(self.do("swarm", p=self.ben, bug=bug["id"])["taken"], "Ana")
+
+    def test_catching_them_all_pays_every_catcher_a_bonus(self):
+        coins = server.pixel_entry(self.ben)["coins"]
+        for n, bug in enumerate(self.sw["bugs"]):
+            out = self.solve(self.ana if n else self.ben, bug)
+        self.assertTrue(out["done"])
+        self.assertTrue(server.swarm_view()["done"])
+        self.assertEqual(server.pixel_entry(self.ben)["coins"], coins + pixel_bugs.SWARM_COINS + pixel_bugs.SWARM_BONUS)
+
+    def test_it_flies_away_when_time_is_up(self):
+        self.sw["until"] = 0
+        self.assertIsNone(server.swarm_view())
+        self.assertIn("error", self.do("swarm", bug=0))

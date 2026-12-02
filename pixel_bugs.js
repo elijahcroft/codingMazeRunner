@@ -75,9 +75,28 @@ const Bugs = (() => {
 // Tap the line it's hiding on, then pick the fix. Wrong taps only get a hint, and after two the bug
 // sits on its line. Walking away puts the usual buttons back.
 const Wild = (() => {
-  let open = -1, fixes = null, msg = "", where = -1, good = false;
+  let src = "wild", open = -1, fixes = null, msg = "", where = -1, good = false, puzzle = null, done = false;
   const list = () => S && S.hang && S.hang.wild || [];
+  const swarmBugs = () => roomStage && roomStage.state.swarm && roomStage.state.swarm.bugs || [];
+  // The bug the pane is about: one of today's wild bugs, or one in the swarm (gone from the list once caught).
+  const bugNow = () => src === "wild" ? list()[open] : (swarmBugs().find(b => b.id === open) || (done && puzzle && puzzle.bug));
   let hello = false;
+  function start(kind, id) {
+    src = kind; open = id; fixes = null; msg = ""; where = -1; good = false; done = false; puzzle = null;
+    roomPane = "bugwild"; artArmed = furnArmed = buyArmed = null;
+    PalStage.SFX.play("ding");
+    if (kind === "swarm") {            // a swarm bug's code depends on who catches it, so ask for it
+      const b = swarmBugs().find(x => x.id === id);
+      tap("swarm", {bug: id}).then(out => {
+        if (src !== "swarm" || open !== id) return;
+        if (out && out.lines) puzzle = Object.assign(out, {bug: b});
+        else if (out && out.taken) msg = `${esc(out.taken)} caught that one first! Find another.`;
+        else if (out && out.error) msg = esc(out.error);
+        buildRoomButtons();
+      });
+    }
+    buildRoomButtons();
+  }
   function look(mine) {
     if (typeof atHome === "function" && atHome()) return;
     const st = roomStage.state, places = st.places || ["park"];
@@ -87,55 +106,59 @@ const Wild = (() => {
       const key = `pixelWildHello:${me}:${new Date().toDateString()}`;
       try { if (!localStorage.getItem(key)) { localStorage.setItem(key, "1"); setTimeout(() => banner(`🐞 ${list().length} wild bugs are hiding today!<small>Walk onto one to catch it for your 🫙 jar</small>`, 4000), 6000); } } catch (_) {}
     }
+    const free = roomPane !== "chest" && !inRound();
     const i = PalHang.wildAt(places, mine.x, mine.y, st.wild);
-    if (i >= 0 && i !== open && roomPane !== "chest" && !inRound()) {
-      open = i; fixes = null; msg = ""; where = -1; good = false;
-      roomPane = "bugwild"; artArmed = furnArmed = buyArmed = null;
-      buildRoomButtons();
-      PalStage.SFX.play("ding");
-      return;
-    }
+    if (i >= 0 && !(src === "wild" && i === open) && free) return start("wild", i);
+    const k = PalHang.wildAt(places, mine.x, mine.y, swarmBugs());
+    if (k >= 0 && !(src === "swarm" && swarmBugs()[k].id === open) && free && (roomPane !== "bugwild" || good || done)) return start("swarm", swarmBugs()[k].id);
     if (roomPane === "bugwild" && open >= 0) {
-      const b = list()[open], at = b ? places.indexOf(b.place) : -1;
+      const b = bugNow(), at = b ? places.indexOf(b.place) : -1;
       if (!b || at < 0 || Math.abs(mine.x - (at * PalStage.W + b.x)) > 50 || Math.abs(mine.y - b.deep) > .3) leave();
-    } else if (i < 0) open = -1;
+    } else if (i < 0 && k < 0) open = -1;
   }
   function leave() {
     open = -1;
     if (roomPane === "bugwild") { roomPane = "do"; buildRoomButtons(); }
   }
   function pane(box) {
-    const b = list()[open];
+    const b = bugNow();
     box.classList.add("games-pane");
-    if (!b) { box.innerHTML = ""; return; }
-    const left = list().filter(x => !x.caught).length;
+    if (!b) { box.innerHTML = msg ? `<p class="race-msg">${msg}</p><button class="wide" data-wild-leave="1">← Back</button>` : ""; return; }
+    const swarm = src === "swarm", caught = swarm ? done : b.caught;
+    const lines = swarm ? puzzle && puzzle.lines : b.lines, goal = swarm ? puzzle && puzzle.goal : b.goal;
+    const left = swarm ? swarmBugs().length : list().filter(x => !x.caught).length;
     let html = `<div class="chest-head"><span class="chest-icon bug-wiggle" aria-hidden="true">${b.emoji}</span>
-      <div><h4>${b.caught ? `You caught it!` : `A wild ${esc(b.name)}!`}</h4><small>${b.caught ? `${left} wild bug${left === 1 ? "" : "s"} left today` : `It's hiding in this code`}</small></div>
+      <div><h4>${caught ? "You caught it!" : `${swarm ? "A swarm" : "A wild"} ${esc(b.name)}!`}</h4><small>${caught ? `${left} ${swarm ? "more in the swarm" : `wild bug${left === 1 ? "" : "s"} left today`}` : "It's hiding in this code"}</small></div>
       <button data-wild-leave="1">← Leave</button></div>`;
-    if (b.caught) {
+    if (caught) {
       html += `<p class="race-msg good said">${msg || "🫙 It's in your jar!"}</p>` +
+        (swarm && left ? `<p class="me-note">🐞 Walk onto another bug to catch it!</p>` : "") +
         `<button class="wide" data-bug-jar="${esc(b.kind)}"><span>🫙</span>See it in my Bug jar</button>`;
+    } else if (!lines) {
+      html += `<p class="me-note">${msg || "👀 Looking..."}</p>`;
     } else {
-      if (b.goal) html += `<p class="wild-goal">🎯 The code should: <b>${esc(b.goal)}</b></p>`;
+      if (goal) html += `<p class="wild-goal">🎯 The code should: <b>${esc(goal)}</b></p>`;
       html += `<p class="me-note"><b>${fixes ? "2. Which fix gets rid of it?" : "1. Tap the line with the bug."}</b></p>`;
-      html += `<div class="wild-code">${b.lines.map((l, n) => `<button class="wild-line${n === where ? " hiding" : ""}${fixes && n === where ? " picked" : ""}" data-wild-line="${n}"${fixes ? " disabled" : ""}><i>${n + 1}</i><code>${esc(l)}</code>${n === where && !fixes ? `<b class="bug-wiggle">${b.emoji}</b>` : ""}</button>`).join("")}</div>`;
+      html += `<div class="wild-code">${lines.map((l, n) => `<button class="wild-line${n === where ? " hiding" : ""}${fixes && n === where ? " picked" : ""}" data-wild-line="${n}"${fixes ? " disabled" : ""}><i>${n + 1}</i><code>${esc(l)}</code>${n === where && !fixes ? `<b class="bug-wiggle">${b.emoji}</b>` : ""}</button>`).join("")}</div>`;
       if (fixes) html += `<div class="wild-fixes">${fixes.map(f => `<button class="wild-fix" data-wild-fix="${esc(f)}"><pre>${esc(f)}</pre></button>`).join("")}</div>`;
       if (msg) html += `<p class="race-msg${good ? " good" : ""}">${msg}</p>`;
-      if (!msg) html += `<p class="me-note">💡 ${esc(b.what)}</p>`;
+      else html += `<p class="me-note">💡 ${esc(b.what)}</p>`;
     }
     box.innerHTML = html;
   }
   async function send(more) {
-    const b = list()[open];
+    const b = bugNow();
     if (!b) return;
-    const out = await tap("bugwild", Object.assign({i: b.i}, more));
+    const out = src === "swarm" ? await tap("swarm", Object.assign({bug: b.id}, more)) : await tap("bugwild", Object.assign({i: b.i}, more));
     if (!out || out.error) { msg = esc(out && out.error || "Couldn't reach the Hang out. Try again."); good = false; buildRoomButtons(); return; }
+    if (out.taken) { msg = `${esc(out.taken)} caught that one first! Find another.`; good = false; done = false; buildRoomButtons(); return; }
     if (!out.right) {
       msg = esc(out.hint); good = false;
       if (out.where !== undefined) { where = out.where; msg += " 🔦 Look where the bug is sitting!"; }
       PalStage.SFX.play("boing");
     } else if (out.caught) {
-      b.caught = true;
+      if (src === "wild") b.caught = true;
+      else { done = true; if (puzzle) puzzle.bug = b; }
       if (out.bug) { S.bugs = S.bugs || {}; S.bugs[out.bug.key] = out.bug.count; Bugs.paint(); }
       msg = `${b.emoji} ${out.bug && out.bug.new ? "<b>NEW!</b> " : ""}Caught! ${out.paid ? `+${out.paid} 🪙` : ""}`;
       good = true;
@@ -149,6 +172,28 @@ const Wild = (() => {
     }
     buildRoomButtons();
   }
+  // 🐞 The swarm: its bar on the picture, kept up from each poll and each event.
+  function swarm(sw) {
+    if (!roomStage) return;
+    roomStage.state.swarm = sw || null;
+    let bar = document.getElementById("swarmBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "swarmBar";
+      $("roomHost").appendChild(bar);
+    }
+    bar.hidden = !sw || (typeof atHome === "function" && atHome());
+    if (sw) bar.innerHTML = sw.done ? `🫙 Swarm caught! <b>${sw.of} / ${sw.of}</b>` : `🐞 Bug swarm: <b>${sw.caught} / ${sw.of}</b> caught · ${Math.floor(sw.left / 60)}:${String(sw.left % 60).padStart(2, "0")}`;
+    if (src === "swarm" && roomPane === "bugwild" && !done && open >= 0 && !swarmBugs().some(b => b.id === open)) {
+      msg = "Someone caught that one first! Find another."; puzzle = null; buildRoomButtons();
+    }
+  }
+  function swarmEvent(e, you) {
+    swarm(e.swarm);
+    if (e.started) banner(`🐞 BUG SWARM!<small>Walk onto a bug to catch it. Catch them all together!</small>`, 5000, true);
+    else if (e.done) { banner(`🫙 The class caught the whole swarm!<small>Everyone who caught one gets a bonus 🪙</small>`, 5000, true); Joy.party(160); PalStage.SFX.play("fanfare"); }
+    else if (e.gone) banner(`🐞 The swarm flew away!<small>The class caught ${e.caught || 0}</small>`, 3500);
+  }
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-wild-line], [data-wild-fix], [data-wild-leave]");
     if (!b || b.disabled) return;
@@ -156,5 +201,5 @@ const Wild = (() => {
     else if (b.dataset.wildLine !== undefined) send({line: +b.dataset.wildLine});
     else send({line: where, fix: b.dataset.wildFix});
   });
-  return {look, pane, leave};
+  return {look, pane, leave, swarm, swarmEvent};
 })();

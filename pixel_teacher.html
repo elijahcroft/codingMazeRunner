@@ -227,6 +227,7 @@
       <button class="btn" id="eggs" title="Every student gets an egg to hatch in 🐾 Pets (they get it next time they come if they're away)">🥚 An egg for everyone</button>
       <button class="btn" id="shower">🌠 Star shower now</button>
       <button class="btn" id="rush" title="For 5 minutes every coding mission pays double coins. Every screen shows a countdown.">⚡ Double coins (5 min)</button>
+      <button class="btn" id="swarm" title="About 2 bugs for each student, spread over the Hang out for 5 minutes. Walking onto one shows a few lines of code: tap the line with the bug, then pick the fix. Each student gets code at their level. Everyone fills one class jar; when it's full, everyone who caught one gets a bonus. Press again to send it away.">🐞 Bug swarm (5 min)</button>
       <button class="btn" id="classBreather" title="Every student's screen shows their own pal breathing slowly 3 times (about 30 seconds), next to a for loop that lights up line by line. Good after a loud moment. Students can stop it.">🫧 Class breather</button>
       <button class="btn" id="codeRace">💻 Code race for everyone</button>
       <button class="btn" id="endGame" hidden>⏹ End this game</button>
@@ -732,6 +733,14 @@ function paintRush(left) {
 $("rush").addEventListener("click", async () => {
   const out = await call({action: "rush", on: !rushOn}).catch(() => null);
   if (out && out.ok) paintRush(out.left);
+});
+$("swarm").addEventListener("click", async () => {
+  const on = $("swarm").dataset.on !== "1";
+  const out = await call({action: "swarm", on}).catch(() => null);
+  if (!out || !out.ok) { $("swarm").textContent = "🐞 Couldn't reach the server"; return; }
+  $("swarm").dataset.on = out.on ? "1" : "";
+  $("swarm").textContent = out.on ? `🐞 Swarm of ${out.of} is out! (press to send it away)` : "🐞 Bug swarm (5 min)";
+  if (out.on) setTimeout(() => { $("swarm").dataset.on = ""; $("swarm").textContent = "🐞 Bug swarm (5 min)"; }, 5 * 60 * 1000);
 });
 $("classBreather").addEventListener("click", async () => {
   const out = await call({action: "breather"}).catch(() => null);

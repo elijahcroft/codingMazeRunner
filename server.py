@@ -8110,6 +8110,90 @@ def room_bugwild(p, spot, data):
     return dict(reply, ok=True, right=True, caught=True, badges=earned, left=len(w["bugs"]) - len(w["caught"]))
 
 
+# ---- 🐞 Bug swarm: the teacher sets one loose, and the class catches it together ----------------------
+def swarm_now():
+    """The swarm in the Hang out now, or None. One that ran out of time flies away."""
+    sw = pixel_room.get("swarm")
+    if sw and time.time() > sw["until"] and not sw.get("done"):
+        pixel_room["swarm"] = None
+        room_event("swarm", loc=0, swarm=None, gone=True, caught=len(sw["caught"]))
+        return None
+    return sw
+
+
+def swarm_view():
+    sw = swarm_now()
+    if not sw:
+        return None
+    return {"id": sw["id"], "left": max(0, int(sw["until"] - time.time())), "of": len(sw["bugs"]), "caught": len(sw["caught"]),
+            "done": bool(sw.get("done")),
+            "bugs": [dict(b, **{k: pixel_bugs.card(b["kind"])[k] for k in ("emoji", "name", "what")})
+                     for b in sw["bugs"] if b["id"] not in sw["caught"]]}
+
+
+def swarm_start():
+    students = sum(1 for s in pixel_room["here"].values() if not s["loc"])
+    n = pixel_room.get("swarm_n", 0) + 1
+    pixel_room["swarm_n"] = n
+    pixel_room["swarm"] = {"id": n, "until": time.time() + pixel_bugs.SWARM_SECONDS, "caught": {}, "by": {},
+                           "bugs": pixel_bugs.swarm_make(f"swarm {pixel_day_name()} {n}", hang_places(), students)}
+    room_event("swarm", loc=0, swarm=swarm_view(), started=True, moment="swarm")
+    pixel_feed_add(f"🐞 A BUG SWARM! Catch {len(pixel_room['swarm']['bugs'])} bugs together!")
+    return pixel_room["swarm"]
+
+
+def room_swarm(p, spot, data):
+    """🐞 One student's go at one swarm bug: no line yet shows its code, then the line, then the fix."""
+    sw = swarm_now()
+    j = data.get("bug")
+    if not sw or sw.get("done"):
+        return {"error": "The swarm has gone!"}
+    bug = next((b for b in sw["bugs"] if b["id"] == j), None)
+    if spot["loc"] or not bug or bug["place"] not in hang_places():
+        return {"error": "bad"}
+    if j in sw["caught"]:
+        return {"ok": True, "taken": sw["caught"][j]}
+    if abs(spot["x"] - (hang_places().index(bug["place"]) * pixel.PLACE_W + bug["x"])) > 60:
+        return {"error": "Walk to the bug first!"}
+    entry = pixel_entry(p)
+    known = max((pixel.LEVEL_BY_KEY[k]["chapter"] for k, stars in entry["solved"].items()
+                 if k in pixel.LEVEL_BY_KEY and (stars or [False])[0]), default=-1)
+    n = pixel_bugs.swarm_puzzle(bug["kind"], known, f"{sw['id']} {j} {p['id']}")
+    needs, lines, bad, fix, wrong, goal = pixel_bugs.PUZZLES[bug["kind"]][n]
+    card, line = pixel_bugs.card(bug["kind"]), data.get("line")
+    if line is None:
+        return dict(pixel_bugs.puzzle_public(bug["kind"], n), ok=True)
+    tries = sw.setdefault("tries", {}).setdefault(f"{p['id']} {j}", 0)
+    if line != bad:
+        sw["tries"][f"{p['id']} {j}"] = tries + 1
+        more = {"where": bad} if tries + 1 >= pixel_bugs.WILD_SHOW_AFTER else {}
+        return dict(more, ok=True, right=False, hint=f"Not that line. {card['what']}")
+    fixes = [fix, wrong] if random.Random(f"{sw['id']} {j} {p['id']}").random() < .5 else [wrong, fix]
+    if data.get("fix") is None:
+        return {"ok": True, "right": True, "fixes": fixes}
+    if data.get("fix") != fix:
+        return {"ok": True, "right": True, "fixes": fixes, "wrong_fix": True, "hint": f"Not that fix. {card['fix']}"}
+    sw["caught"][j] = hang_name(p)
+    sw["by"][p["id"]] = sw["by"].get(p["id"], 0) + 1
+    reply, earned = {}, []
+    bug_catch(p, bug["kind"], reply, earned)
+    reply["paid"] = pixel_pay(p, pixel_bugs.SWARM_COINS, play=False)
+    power_charge(p, "tinker")
+    room_event("swarm", loc=0, swarm=swarm_view(), got=j, by=hang_name(p), seat=spot["seat"])
+    if len(sw["caught"]) == len(sw["bugs"]):
+        sw["done"] = True
+        sw["until"] = time.time() + 20                 # the cheering stays a little, then it's gone
+        for pid in sw["by"]:
+            if pid in players:
+                pixel_pay(players[pid], pixel_bugs.SWARM_BONUS, play=False)
+        hang_fill(pixel.MISSION_POINTS)
+        pixel_feed_add(f"🫙 The class caught the whole bug swarm! {len(sw['by'])} bug catchers!")
+        room_event("swarm", loc=0, swarm=swarm_view(), done=True, moment="swarm", catchers=len(sw["by"]))
+        reply["done"] = True
+    pixel_save_soon()
+    return dict(reply, ok=True, right=True, caught=True, badges=earned)
+
+
 def bug_named(out):
     """The bug a red message is, so the page can name it under the message."""
     kind = pixel_bugs.kind(out.get("error"))
@@ -10307,6 +10391,7 @@ def room_view(p, after, watch=0):
     out["tinkers"] = [] if loc else tinkers_view()
     out["cave"] = None if loc else cave_view(p)
     out["park"] = None if loc else park_view(p)
+    out["swarm"] = None if loc else swarm_view()
     house = openhouse_at(loc) if loc else None
     out["openhouse"] = openhouse_public(house, spot["seat"] if spot else None) if house else None
     out["house_invite"] = openhouse_invite(spot)
@@ -13165,6 +13250,8 @@ def room_do(p, data):
         return room_present(p, spot, data.get("i"))
     elif what == "bugwild":
         return room_bugwild(p, spot, data)
+    elif what == "swarm":
+        return room_swarm(p, spot, data)
     elif what == "snowball":
         return room_snowball(p, spot)
     elif what == "ornament":
@@ -13902,6 +13989,13 @@ def pixel_teacher(data):
     if action == "party":
         room_event("party", reward=None, meter=hang_view())
         return {"ok": True}
+    if action == "swarm":              # 🐞 a bug swarm in the Hang out for the class to catch together (again: it flies off)
+        if swarm_now() and not data.get("on", True):
+            pixel_room["swarm"] = None
+            room_event("swarm", loc=0, swarm=None, gone=True)
+            return {"ok": True, "on": False}
+        sw = swarm_now() or swarm_start()
+        return {"ok": True, "on": True, "of": len(sw["bugs"])}
     if action == "breather":           # 🫧 every screen takes a calm breather together, with their own pal
         pixel_breather["at"] = time.time()
         return {"ok": True}

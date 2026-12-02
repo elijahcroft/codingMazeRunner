@@ -369,6 +369,18 @@ stage.roomHooks({everySound: true});
 const PLACE_W = PalStage.W, PLACE_WORD = {home: "🏠 Home", park: "🌳 Park", wedding: "💒 Wedding", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", market: "🛒 Market", museum: "🏛️ Museum", village: "❄️ Snow Village", cavern: "💎 Crystal cave", funpark: "🎡 Fun Park"};
 const cam = {mode: "auto", seat: null, x: 0, moveOn: 0, loc: 0};
 /** 🎡 What the class is building, always on the top row. */
+// 🐞 Bug swarm: how many the class has caught, on top of the Hang out picture.
+function paintSwarm(sw) {
+  let el = document.getElementById("swarmBar");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "swarmBar";
+    el.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:40;padding:8px 18px;border:3px solid #1b1530;border-radius:99px;background:#ffe39a;font:900 22px system-ui,sans-serif;box-shadow:0 4px 0 #1b1530";
+    document.body.appendChild(el);
+  }
+  el.hidden = !sw;
+  if (sw) el.textContent = sw.done ? `🫙 Swarm caught! ${sw.of} / ${sw.of}` : `🐞 Bug swarm: ${sw.caught} / ${sw.of} caught · ${Math.floor(sw.left / 60)}:${String(sw.left % 60).padStart(2, "0")} left`;
+}
 function paintPark(park) {
   stage.state.park = park || null;
   if (!park) return;
@@ -605,6 +617,8 @@ watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(
   // 🧰 Code chests: drawn in the world with what each asks for, and how many opened each today.
   stage.state.tinkers = data.tinkers || [];
   stage.state.cave = data.cave || null;
+  stage.state.swarm = data.swarm || null;
+  paintSwarm(data.swarm);
   paintPark(data.park);
   stage.state.chests = (data.chests || []).filter(c => (data.world || []).includes(c.place));
   const opened = stage.state.chests.reduce((n, c) => n + c.count, 0);
@@ -667,6 +681,13 @@ watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(
       }
     }
     else if (e.kind === "game" && e.moment) banner(esc(e.message), 5000, e.moment === "goal");
+    else if (e.kind === "swarm") {        // 🐞 the class catching a bug swarm together
+      stage.state.swarm = e.swarm || null;
+      paintSwarm(e.swarm);
+      if (e.started) banner(`🐞 BUG SWARM! Catch ${e.swarm.of} bugs together!`, 6000, true);
+      else if (e.done) banner(`🫙 The class caught the whole swarm! ${e.catchers} bug catchers!`, 7000, true);
+      else if (e.gone) banner(`🐞 The swarm flew away. The class caught ${e.caught || 0}!`, 5000);
+    }
     else if (e.kind === "openhouse") {
       if (e.phase === "invite") banner(`🏠 ${esc(e.host_name)}'s open house!`, 5000, true);
       else if (e.phase === "end") banner("🚪 The open house is over.", 3500);
