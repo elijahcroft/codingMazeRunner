@@ -1,0 +1,205 @@
+"""🏝️ My island: growing it, building on it, shells from missions, creatures, hearts and trophies."""
+import re
+import unittest
+from unittest.mock import patch
+
+import pixel_island
+import server
+from test_pixel_fun import Fun
+
+
+def read(name):
+    with open(name, encoding="utf-8") as f:
+        return f.read()
+
+
+class Island(Fun):
+    def isle(self, p):
+        return server.island_of(self.entry(p))
+
+    def rich(self, p, coins=5000):
+        self.entry(p)["coins"] = coins
+
+    def island(self, p, **data):
+        return self.do(p, "island", **data)
+
+    def go_island(self, p, **data):
+        return self.do(p, "home", island=True, **data)
+
+    def test_everyone_starts_with_a_sandbar(self):
+        isle = self.isle(self.mia)
+        self.assertEqual((isle["size"], isle["parts"], isle["shells"]), (1, [], 0))
+        self.assertNotEqual(isle["id"], server.home_of(self.entry(self.mia))["id"])
+
+    def test_going_out_the_front_door_and_back_in(self):
+        self.do(self.mia, "home")
+        self.assertTrue(self.go_island(self.mia)["ok"])
+        view = self.view(self.mia)
+        self.assertEqual(view["places"], ["isle"])
+        self.assertTrue(view["island"]["mine"])
+        self.assertIsNone(view["home"])
+        self.assertEqual(view["placed"], [])          # the world's drawings stay in the world
+        self.assertTrue(self.do(self.mia, "home", house=True)["ok"])
+        self.assertTrue(self.view(self.mia)["home"]["mine"])
+
+    def test_a_friends_front_door_goes_to_their_island(self):
+        self.do(self.ben, "home", seat=self.spot(self.mia)["seat"])
+        self.go_island(self.ben)
+        self.assertEqual(self.spot(self.ben)["loc"], self.isle(self.mia)["id"])
+        self.assertFalse(self.view(self.ben)["island"]["mine"])
+
+    def test_buying_a_piece_takes_coins_and_puts_it_on_a_free_spot_of_its_kind(self):
+        self.rich(self.mia, 100)
+        out = self.island(self.mia, do="buy", key="palm")
+        self.assertTrue(out["ok"])
+        self.assertEqual(self.entry(self.mia)["coins"], 100 - pixel_island.PARTS["palm"]["price"])
+        part = self.isle(self.mia)["parts"][0]
+        self.assertEqual(pixel_island.spots(1)[part["at"]][1], "small")
+        self.assertIn("already", self.island(self.mia, do="buy", key="palm")["error"])
+
+    def test_no_coins_no_piece(self):
+        self.rich(self.mia, 10)
+        self.assertIn("more coins", self.island(self.mia, do="buy", key="volcano")["error"])
+        self.assertEqual(self.isle(self.mia)["parts"], [])
+
+    def test_a_full_island_has_to_grow_first(self):
+        self.rich(self.mia)
+        self.assertTrue(self.island(self.mia, do="buy", key="forest")["ok"])       # the sandbar's one big spot
+        self.assertIn("Grow your island", self.island(self.mia, do="buy", key="volcano")["error"])
+        self.assertTrue(self.island(self.mia, do="grow")["ok"])
+        self.assertEqual(self.isle(self.mia)["size"], 2)
+        self.assertTrue(self.island(self.mia, do="buy", key="volcano")["ok"])
+
+    def test_growing_costs_coins_and_stops_at_the_biggest(self):
+        self.rich(self.mia)
+        for size in range(2, pixel_island.MAX_SIZE + 1):
+            before = self.entry(self.mia)["coins"]
+            self.assertTrue(self.island(self.mia, do="grow")["ok"])
+            self.assertLessEqual(self.entry(self.mia)["coins"], before - pixel_island.SIZES[size] + 15 * len(pixel_island.LEVELS))
+        self.assertIn("as big", self.island(self.mia, do="grow")["error"])
+        self.assertIn("isle_big", self.entry(self.mia)["badges"])
+
+    def test_a_piece_moves_only_to_a_spot_of_its_kind_and_swaps(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="grow")
+        self.island(self.mia, do="buy", key="palm")
+        self.island(self.mia, do="buy", key="flowers")
+        spots = pixel_island.spots(2)
+        big = next(n for n, (_, kind) in enumerate(spots) if kind == "big")
+        self.assertIn("spot is for big", self.island(self.mia, do="move", key="palm", at=big)["error"])
+        palm, flowers = [next(x["at"] for x in self.isle(self.mia)["parts"] if x["key"] == k) for k in ("palm", "flowers")]
+        self.assertTrue(self.island(self.mia, do="move", key="palm", at=flowers)["ok"])
+        self.assertEqual({x["key"]: x["at"] for x in self.isle(self.mia)["parts"]}, {"palm": flowers, "flowers": palm})
+
+    def test_the_lava_spring_needs_the_volcano(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="grow")
+        self.assertIn("volcano", self.island(self.mia, do="buy", key="lava")["error"])
+        self.island(self.mia, do="buy", key="volcano")
+        self.assertTrue(self.island(self.mia, do="buy", key="lava")["ok"])
+
+    def test_a_first_finish_washes_up_one_shell_and_a_repeat_does_not(self):
+        out = server.pixel_record(self.mia, "a1", "x", {"stars": [True, False, False], "error": None, "steps": []})
+        self.assertTrue(out["shell"])
+        server.pixel_record(self.mia, "a1", "x", {"stars": [True, True, True], "error": None, "steps": []})
+        self.assertEqual(self.isle(self.mia)["shells"], 1)
+
+    def test_shells_wait_up_to_the_most(self):
+        for _ in range(pixel_island.SHELLS_MAX + 3):
+            server.island_shell(self.mia)
+        self.assertEqual(self.isle(self.mia)["shells"], pixel_island.SHELLS_MAX)
+
+    def test_the_teacher_can_turn_shells_off(self):
+        server.pixel_teacher({"key": server.ADMIN_KEY, "action": "shells", "on": False})
+        out = server.pixel_record(self.mia, "a1", "x", {"stars": [True, False, False], "error": None, "steps": []})
+        self.assertNotIn("shell", out)
+        self.assertEqual(self.isle(self.mia)["shells"], 0)
+
+    def test_a_shell_needs_a_home_for_the_creature_first(self):
+        self.isle(self.mia)["shells"] = 1
+        self.go_island(self.mia)
+        self.assertIn("Tide pool", self.island(self.mia, do="shell")["error"])
+        self.assertEqual(self.isle(self.mia)["shells"], 1)
+
+    def test_a_shell_opens_into_a_creature_for_a_habitat_you_have(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="buy", key="pool")
+        self.isle(self.mia)["shells"] = 2
+        self.go_island(self.mia)
+        with patch.object(server.random, "random", return_value=.5):
+            out = self.island(self.mia, do="shell")
+        self.assertTrue(out["ok"])
+        self.assertEqual(pixel_island.CREATURES[out["creature"]["key"]][2], "sea")
+        self.assertFalse(out["creature"]["gold"])
+        self.assertTrue(out["creature"]["new"])
+        self.assertIn({"icon": "🐚", "name": "Shell Opener", "how": server.PIXEL_BADGES["isle_friend"][2]}, out["badges"])
+        self.assertEqual(self.isle(self.mia)["shells"], 1)
+        self.assertEqual(self.view(self.mia)["island"]["creatures"][0]["key"], out["creature"]["key"])
+
+    def test_a_low_roll_is_golden(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="buy", key="pool")
+        self.isle(self.mia)["shells"] = 1
+        self.go_island(self.mia)
+        with patch.object(server.random, "random", return_value=.01):
+            out = self.island(self.mia, do="shell")
+        self.assertTrue(out["creature"]["gold"])
+        self.assertIn("isle_gold", self.entry(self.mia)["badges"])
+        self.assertTrue(any("GOLDEN" in line for line in str(server.pixel_feed).split("',")))
+
+    def test_shells_open_only_on_your_own_island(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="buy", key="pool")
+        self.isle(self.mia)["shells"] = 1
+        self.assertIn("Go to your island", self.island(self.mia, do="shell")["error"])
+
+    def test_pick_creature_keeps_to_the_habitats_and_follows_the_weights(self):
+        self.assertEqual(pixel_island.pick_creature(["land"], 0, .9), ("bunny", False))
+        self.assertEqual(pixel_island.pick_creature(["land"], .9999, .9)[0], "unicorn")
+        self.assertTrue(pixel_island.pick_creature(["sky"], .5, 0)[1])
+
+    def test_a_visitor_gives_one_heart_and_cannot_build(self):
+        self.do(self.ben, "home", seat=self.spot(self.mia)["seat"])
+        self.go_island(self.ben)
+        coins = self.entry(self.mia)["coins"]
+        self.assertTrue(self.island(self.ben, do="heart")["ok"])
+        self.assertIn("already", self.island(self.ben, do="heart")["error"])
+        self.assertGreaterEqual(self.entry(self.mia)["coins"], coins + pixel_island.COINS_HEART)
+        self.rich(self.ben)
+        self.island(self.ben, do="buy", key="palm")           # builds on Ben's own island, not Mia's
+        self.assertEqual(self.isle(self.mia)["parts"], [])
+        self.assertIn("friend's island", self.island(self.mia, do="heart")["error"])
+
+    def test_the_trophy_pier_shows_only_badges_you_have(self):
+        self.entry(self.mia)["badges"] += ["first", "loop"]
+        self.assertTrue(self.island(self.mia, do="show", keys=["loop", "first"])["ok"])
+        self.assertEqual([b["key"] for b in server.island_view(self.mia, self.mia)["show"]], ["loop", "first"])
+        self.assertEqual(self.island(self.mia, do="show", keys=["angler"])["error"], "bad")
+
+    def test_island_levels_pay_and_go_in_the_feed(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="grow")      # 10 points: a Little isle
+        self.assertEqual(self.isle(self.mia)["level"], 1)
+        self.assertTrue(any("Little isle" in line["text"] if isinstance(line, dict) else "Little isle" in str(line) for line in server.pixel_feed))
+
+    def test_walking_keeps_to_the_island(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="grow")
+        self.go_island(self.mia)
+        self.assertEqual(server.room_width(self.spot(self.mia)), 2 * pixel_island.PLACE_W)
+        lo, hi = server.room_span(self.spot(self.mia))
+        self.assertGreater(lo, pixel_island.DOCK_X)
+        self.assertEqual(hi, 2 * pixel_island.PLACE_W - 8)
+
+    def test_every_piece_and_creature_can_be_drawn(self):
+        js = read("pixel_island.js")
+        art = set(re.findall(r"^    (\w+)\(g", js[js.index("const PARTS_ART"):], re.M))
+        self.assertEqual(set(pixel_island.PARTS) - art, set())
+        self.assertTrue(all(len(c[0]) <= 3 for c in pixel_island.CREATURES.values()))     # each is one emoji
+
+    def test_the_island_button_opens_with_the_other_late_ones(self):
+        self.assertEqual(server.HANG_TABS["island"], server.HANG_TABS["make"])
+
+
+if __name__ == "__main__":
+    unittest.main()

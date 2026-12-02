@@ -482,6 +482,25 @@
   .hang-meter .track { height: 14px; background: #e8efe4; border-radius: 8px; overflow: hidden; }
   .hang-meter .track i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #ff9fb5, #ffd27a, #8fd0c8); transition: width .5s ease; }
   #meterNext { color: #7a6a40; font-size: 14px; white-space: nowrap; }
+  /* 🏝️ The Island pane */
+  .room-buttons .isle-card { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(135deg, #d8f1f6, #fff4d6); font-size: 15px; }
+  .room-buttons .isle-card span { font-size: 13px; font-weight: 700; color: #3d4a5c; }
+  .room-buttons .isle-shells { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff6c8; font-weight: 800; animation: drop-in .3s ease-out; }
+  .room-buttons .isle-parts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .room-buttons .isle-part { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; text-align: center; }
+  .room-buttons .isle-part i { font-style: normal; font-size: 24px; line-height: 1.1; }
+  .room-buttons .isle-part b { font-size: 12px; }
+  .room-buttons .isle-part small { font-size: 11px; font-weight: 700; color: #5a6478; }
+  .room-buttons .isle-part.have { background: #e6f6ea; }
+  .room-buttons .isle-page { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 12px; background: #f3f7fb; }
+  .room-buttons .isle-page > b { flex: 1 0 100%; font-size: 13px; }
+  .room-buttons .isle-friend { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #fffdf6; font-size: 22px; }
+  .room-buttons .isle-friend.unseen { opacity: .45; font-size: 16px; }
+  .room-buttons .isle-friend.gold { background: radial-gradient(#fff6c8, #ffd93b); box-shadow: 0 0 0 2px #f2b630; }
+  .room-buttons .isle-friend small { position: absolute; right: 1px; bottom: 0; font-size: 10px; font-weight: 800; }
+  .room-buttons .isle-trophies { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+  .room-buttons .isle-trophies button { font-size: 12px; padding: 4px 8px; }
+  .room-buttons .isle-trophies button[aria-pressed="true"] { background: #fff1b8; box-shadow: 0 0 0 2px #f2b630; }
   /* 🗺️ The mini map: where you are, in the corner of the stage. Click a room or a place to go there. */
   #miniMap { position: absolute; left: 1.2%; top: 2%; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 60%; padding: 3px; border-radius: 12px; background: #fffdf6d9; box-shadow: 0 2px 8px #1b153033; font-size: clamp(11px, 1vw, 14px); }
   #miniMap .mm-row { display: flex; gap: 3px; flex-wrap: wrap; }
@@ -1942,6 +1961,7 @@
         <button data-pane="art"><span>🖼️</span>Art</button>
         <button data-pane="make"><span>✏️</span>Make</button>
         <button data-pane="pets"><span>🐾</span>Pets</button>
+        <button data-pane="island"><span>🏝️</span>Island</button>
         <button data-pane="unlock"><span>🏆</span>Unlock</button>
       </div>
       <p id="roomTip">Walk to the edge to explore! Gold ring: sit. Pink ring: play. Blue ring: fish. Find the 💎 gems!</p>
@@ -2124,6 +2144,7 @@
 <script src="/pixel/gallery.js"></script>
 <script src="/pixel/studio.js"></script>
 <script src="/pixel/life.js"></script>
+<script src="/pixel/island.js"></script>
 <script src="/pixel/hangout.js"></script>
 <script src="/pixel/room.js"></script>
 <script src="/pixel/make.js"></script>

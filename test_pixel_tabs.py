@@ -30,11 +30,11 @@ class HangTabs(unittest.TestCase):
         out = pixel.run_level(pixel.LEVEL_BY_KEY[key], pixel.LEVEL_BY_KEY[key]["reference"], {"key": "pip"})
         return server.pixel_record(p, key, pixel.LEVEL_BY_KEY[key]["reference"], out)
 
-    def test_a_new_student_starts_with_six_buttons(self):
+    def test_a_new_student_starts_with_seven_buttons(self):
         ana = self.kid("Ana")
         self.assertFalse(server.pixel_entry(ana)["tabs_all"])
         shut = server.pixel_state(ana)["hang"]["shut"]
-        self.assertEqual(set(shut), {"home", "shop", "pets", "art", "make", "party"})
+        self.assertEqual(set(shut), {"home", "shop", "pets", "art", "make", "party", "island"})
         self.assertEqual(shut["home"], 5)
 
     def test_coding_opens_them_two_at_a_time_and_says_so(self):
@@ -43,7 +43,7 @@ class HangTabs(unittest.TestCase):
         self.assertEqual(said[:4], [None] * 4)          # nothing to say before the Hang out is even open
         self.assertEqual(said[4], ["home", "pets"])
         self.assertEqual(said[6], ["shop", "art"])
-        self.assertEqual(said[8], ["make", "party"])
+        self.assertEqual(said[8], ["make", "party", "island"])
         self.assertIn("🔓 Ana opened 🏠 Home and 🐾 Pets by coding!", [f["text"] for f in server.pixel_feed])
         self.assertEqual(server.hang_shut(server.pixel_entry(ana)), {})
 

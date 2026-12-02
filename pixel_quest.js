@@ -232,7 +232,7 @@ const Quest = (() => {
       : c.left ? `<p class="win-quest">${s.icon} ${esc(s.name)} magic: <b>${more(c.left)}</b> ${pips(c.done, c.all)}</p>` : "";
     return mode === "m1" ? prize : prize + brickLine(r);       // My Move has all its names to fit in
   }
-  function brickLine(r) { return brickWords(r) + berryWin(r); }
+  function brickLine(r) { return brickWords(r) + berryWin(r) + (r.shell ? `<p class="win-quest">🐚 A shell washed up on your 🏝️ island!</p>` : ""); }
   function brickWords(r) {
     if (!r.bricks || !r.park) return "";
     const p = r.park, gold = r.ride && r.ride.startsWith("gold:"), ride = r.ride && p.rides[r.ride.replace("gold:", "")];

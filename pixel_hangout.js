@@ -1570,7 +1570,7 @@ const PalHang = (() => {
     museum: [[86, MUSEUM_SEAT_DEEP], [234, MUSEUM_SEAT_DEEP]],
     market: [],
     village: [], cavern: [], funpark: [],
-    home: [],
+    home: [], isle: [],
   };
   // Things to play with: [x, depth, how tall the clickable part is, what it does].
   const TOYS = {
@@ -1586,14 +1586,14 @@ const PalHang = (() => {
     museum: [],
     market: [],
     village: [], cavern: [], funpark: [],
-    home: [],
+    home: [], isle: [],
   };
   // The gems: [x, depth]. There are three in each place, the same as HANG_FINDS.
   const GEMS = {
     park: [[70, .72], [168, .85], [304, .56]], wedding: [[22, .62], [160, .82], [300, .75]], beach: [[130, .82], [230, .59], [20, .75]],
     night: [[50, .69], [150, .82], [300, .62]], snowy: [[60, .78], [190, .62], [305, .82]], candy: [[90, .69], [240, .82], [20, .56]],
     space: [[80, .75], [240, .56], [310, .82]], sea: [[70, .74], [196, .59], [304, .83]],
-    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], market: [], village: [], cavern: [], funpark: [], home: [],
+    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], market: [], village: [], cavern: [], funpark: [], home: [], isle: [],
   };
   // ❄️ The same spots as TREE_X, SNOWMAN_X and SNOWMAN_DEEP in pixel.py.
   const VILLAGE_TREE_X = 92, SNOWMAN_X = 238, SNOWMAN_DEEP = .49, SNOWMAN_REACH = 46;
@@ -1604,8 +1604,8 @@ const PalHang = (() => {
   const ORNAMENT_SLOTS = [[52, [-5, 5]], [64, [-10, 0, 10]], [76, [-15, -5, 5, 15]], [88, [-20, -10, 0, 10, 20]],
                           [100, [-20, -12, -4, 4, 12, 20]], [112, [-28, -20, -12, -4, 4, 12, 20, 28]]].flatMap(([y, xs]) => xs.map(dx => [dx, y]));
   const ORNAMENT_ORDER = ORNAMENT_SLOTS.map((_, i) => i * 11 % ORNAMENT_SLOTS.length);
-  const PLACE_ICON = {home: "🏠", park: "🌳", wedding: "💒", beach: "🏖️", night: "🌙", snowy: "⛄", candy: "🍭", space: "🚀", sea: "🌊", petpark: "🐾", market: "🛒", museum: "🏛️", village: "❄️", funpark: "🎡", cavern: "💎"};
-  const PLACE_LABEL = {home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market", museum: "Museum", village: "Snow Village", funpark: "Fun Park", cavern: "Crystal cave"};
+  const PLACE_ICON = {isle: "🏝️", home: "🏠", park: "🌳", wedding: "💒", beach: "🏖️", night: "🌙", snowy: "⛄", candy: "🍭", space: "🚀", sea: "🌊", petpark: "🐾", market: "🛒", museum: "🏛️", village: "❄️", funpark: "🎡", cavern: "💎"};
+  const PLACE_LABEL = {isle: "Island", home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market", museum: "Museum", village: "Snow Village", funpark: "Fun Park", cavern: "Crystal cave"};
   const seatFeet = deep => PalStage.groundOf({y: deep});
   const placeAt = (places, x) => { const i = Math.floor(x / W); return places[i] ? {scene: places[i], left: i * W} : null; };
   /** The seat at a spot in the world (the furniture counts as well as the ground in front of it). */
@@ -3804,7 +3804,7 @@ const PalHang = (() => {
       const showing = [first, first + 1].filter(i => places[i]);
       const playing = state.game && ["hiding", "drawing", "playing"].includes(state.game.phase), hiding = playing && state.game.kind === "hide";
       const covers = (state.cover || []).filter(c => c.x - cam > -40 && c.x - cam < W + 40).sort((a, b) => a.y - b.y);
-      const inside = places.includes("home"), race = playing && ["race", "petrace"].includes(state.game.kind) ? state.game : null;
+      const isle = places[0] === "isle" && state.island, inside = places.includes("home") || !!isle, race = playing && ["race", "petrace"].includes(state.game.kind) ? state.game : null;
       const locked = !inside && !places.includes("cavern") && places.filter(p => p !== "village" && p !== "funpark").length < Object.keys(PLACES).length - 3 && !places.includes("village")
         && Math.abs(places.length * W - cam - W) < 40;
       const edge = playing && cam > 320 - W && 640 - cam >= 0 && 640 - cam <= W ? 640 - cam : null;
@@ -3821,7 +3821,15 @@ const PalHang = (() => {
         draw();
         lo.drawImage(fine, 0, 0, W, H);
       };
-      if (inside) {
+      if (isle) {
+        // 1. 🏝️ An island: each screen drawn whole (pixel_island.js), as its sea and creatures move.
+        for (const i of showing) {
+          lo.save(); lo.translate(i * W - cam, 0);
+          lo.beginPath(); lo.rect(0, 0, W, H); lo.clip();
+          PalIsle.screen(lo, isle, i, now, calm, state.isleMoving || null, state.isleInfo || {house_x: 92, shell_x: []});
+          lo.restore();
+        }
+      } else if (inside) {
         // 1. A home: each room is one picture, behind everything.
         const liveFrame = calm ? 0 : Math.floor(now / PalItems.LIVE_MS);     // 👑 a wall or floor that moves
         for (const i of showing) lo.drawImage(artFor(places[i], state.home, i, liveFrame), i * W - cam, 0);
@@ -3977,6 +3985,12 @@ const PalHang = (() => {
       g.clearRect(0, 0, w, h);
       g.drawImage(small, 0, 0, w, h);
       g.scale(w / W, h / H);
+      if (isle) for (const i of showing) {        // 🏝️ the creatures, shells and trophies, sharp
+        g.save(); g.translate(i * W - cam, 0);
+        g.beginPath(); g.rect(0, 0, W, H); g.clip();
+        PalIsle.live(g, isle, i, now, calm, state.isleInfo || {shell_x: []});
+        g.restore();
+      }
       const rooms = inside && state.home && state.home.rooms;
       // 🚪 When the camera rests on one room or place, the way out at each side has a sign saying
       // where it goes, and the name of where you are fades in at the top as you arrive.
@@ -4001,9 +4015,16 @@ const PalHang = (() => {
           if (room.kind === "r_basement" && x + DIG_X > 20 && x + DIG_X < W - 20) sign(g, x + DIG_X, "⛏️ Click to dig!", 22, 6);
         }
       } else if (settled && !playing && places[here]) {
+        if (isle) {      // 🏝️ more island either way, and the boat at the dock at the far left
+          if (here === 0) edgeSign(g, -1, "🛶 Sail to the Hang out");
+          else edgeSign(g, -1, "🏝️");
+          if (places[here + 1]) edgeSign(g, 1, "🏝️");
+          arriving(g, now, "isle" + isle.id, `🏝️ ${isle.mine ? "My island" : `${isle.name}'s island`} · ${isle.level_name}`, playing);
+        } else {
         if (places[here - 1]) edgeSign(g, -1, `${PLACE_ICON[places[here - 1]] || ""} ${PLACE_LABEL[places[here - 1]]}`);
         if (places[here + 1]) edgeSign(g, 1, `${PLACE_ICON[places[here + 1]] || ""} ${PLACE_LABEL[places[here + 1]]}`);
         arriving(g, now, "out" + places[here], `${PLACE_ICON[places[here]] || ""} ${PLACE_LABEL[places[here]]}`, playing);
+        }
       } else for (let i = 1; i < places.length; i++) if (Math.abs(i * W - cam - W / 2) < W / 2 + 40) postSign(g, i * W - cam, PLACE_LABEL[places[i - 1]], PLACE_LABEL[places[i]]);
       if (locked) sign(g, places.length * W - cam - 52, "🔒 Fill the party meter!");
       const v = places.indexOf("village");

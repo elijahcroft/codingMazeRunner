@@ -2680,6 +2680,7 @@ const PalStage = (() => {
         stage.state.game = data.game;
         stage.state.cover = data.cover || [];
         stage.state.home = data.home || null;
+        stage.state.island = data.island || null;      // 🏝️
         if (data.mural) stage.state.mural = data.mural;     // the full picture comes with a snapshot; later events patch it
         if (data.museum) stage.state.museum = data.museum;
         if (data.market) stage.state.market = data.market;
