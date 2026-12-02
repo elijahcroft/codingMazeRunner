@@ -108,6 +108,7 @@ import cycles
 import pixel
 import pixel_bolt
 import pixel_bugs
+import pixel_petschool
 import pixel_magic
 import pixel_grasp
 import pixel_items
@@ -6004,6 +6005,7 @@ PIXEL_BADGES = {
     "all": ("🏆", "Star of the Show", "Get all the stars in the game"),
     "remix": ("🎨", "Remixer", "Do a Your turn: change a mission's code your own way"),
     "fix": ("🐞", "Bug Squasher", "Do a Fix it: find and fix the bug in Pip's code"),
+    "petschool": ("🎓", "Pet Teacher", "Code a trick routine for your pet in 🐾 Pets → 🎓 Pet school"),
     "bugjar": ("🫙", "Bug Collector", f"Catch {pixel_bugs.BADGE_KINDS} kinds of bug in your 🫙 Bug jar: make a mistake, then fix it"),
     "coder": ("💻", "Real Coder", f"Write {pixel.LINES_BADGE} lines of code in missions"),
     "master": ("💎", "Code Master", f"Master {pixel.MASTER_BADGE} missions: 3 stars, Your turn and Fix it"),
@@ -6481,7 +6483,7 @@ def power_stops(p, spot, what, data):
         return data.get("name") != "wave"
     if data.get("action") in ("undo", "list", "seen"):       # looking, and taking your own square back
         return False
-    if what not in POWER_STOPS or what == "pet" and data.get("do") == "feed":
+    if what not in POWER_STOPS or what == "pet" and data.get("do") in ("feed", "school"):       # coding a pet charges it, so it works sleepy
         return False
     return time.time() - mine["empty_at"] > POWER_GRACE.get(what, 0)
 
@@ -12107,6 +12109,10 @@ def room_pet(p, spot, data):
         owner = next((players.get(pid) for pid, s in pixel_room["here"].items() if s is other), None)
         if owner:
             pet_love(owner, other, pixel_entry(owner)["pet_out"], 1)
+            mine = pixel_entry(owner)["pets"][pixel_entry(owner)["pet_out"]] if 0 <= pixel_entry(owner)["pet_out"] < len(pixel_entry(owner)["pets"]) else {}
+            if mine.get("routine") and now - other.get("petshow_at", 0) >= pixel_petschool.PAT_SHOW_GAP:     # 🎓 a pat shows off its coded routine
+                other["petshow_at"] = now
+                room_event("petshow", seat=other["seat"], names=mine["routine"], by=seat)
             if owner is not p:
                 day_job(p, "pat", who=owner["id"])
                 kid = pixel_day_kid(p)
@@ -12169,7 +12175,49 @@ def room_pet(p, spot, data):
     if do == "list":
         party_eggs_sync(entry)
         return dict(pets_view(entry), ok=True)
+    if do == "school":
+        return pet_school(p, spot, data)
     return {"error": "bad"}
+
+
+def pet_school(p, spot, data):
+    """🎓 Pet school: open the code box for the pet that's out (no code), or run a routine for it."""
+    entry, code, now = pixel_entry(p), data.get("code"), time.time()
+    i = entry["pet_out"]
+    if not 0 <= i < len(entry["pets"]) or not spot.get("pet"):
+        return {"error": "Take a pet out with you first, then teach it."}
+    pet = entry["pets"][i]
+    if code is None:
+        return {"ok": True, "code": pet.get("code") or pixel_petschool.starter(pixel_power.level(entry["solved"])),
+                "chips": list(pixel_petschool.CHIPS), "name": pet["name"]}
+    if not isinstance(code, str) or len(code) > pixel_petschool.CODE_MAX:
+        return {"error": "That code is too long for a pet."}
+    if now - spot.get("schooled", 0) < pixel_petschool.SHOW_GAP and not no_wait(p):
+        return {"error": f"{pet['name']} is still doing the last one!"}
+    spot["schooled"] = now
+    routine, error = pixel_petschool.run(code)
+    reply = {"ok": True}
+    if entry.get("school_error") and not error:       # 🫙 a bug fixed here goes in the jar too
+        bug_catch(p, pixel_bugs.kind(entry["school_error"]), reply, [])
+    entry["school_error"] = error or ""
+    if error:
+        return dict(reply, ran=False, message=error, bug=pixel_bugs.card(pixel_bugs.kind(error)) if pixel_bugs.kind(error) else None)
+    first = not any(q.get("routine") for q in entry["pets"])
+    pet["code"], pet["routine"] = code, routine
+    spot["petshow_at"] = now
+    room_event("petshow", seat=spot["seat"], names=routine)
+    power_charge(p, "tinker")
+    earned = []
+    if first:
+        pixel_badge(p, "petschool", earned)
+        reply["paid"] = pixel_pay(p, pixel_petschool.FIRST_COINS, play=False)
+        pixel_feed_add(f"🎓 {hang_name(p)} taught {pet['name']} a routine in code!")
+    pixel_save_soon()
+    tricks = sum(isinstance(r, str) for r in routine)
+    loop = pixel_petschool.used_loop(code)
+    return dict(pets_view(entry), **reply, ran=True, badges=earned,
+                message=f"🎓 {pet['name']} learned it! {tricks} trick{'' if tricks == 1 else 's'}{' with a loop' if loop else ''}. "
+                        "Friends who pat your pet will see it too.")
 
 
 def daily_view(entry):

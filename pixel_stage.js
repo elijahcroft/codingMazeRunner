@@ -1968,6 +1968,24 @@ const PalStage = (() => {
         else if (e.name === "nap") floatUp("💤", m.pet.x, top);
         else if (e.name === "spin") floatUp("🌀", m.pet.x, top);
         if (sound) SFX.play(e.name === "hop" ? "jump" : e.name === "nap" ? "ding" : e.name === "spin" || e.name === "fetch" ? "whoosh" : "pop");
+      } else if (e.kind === "petshow" && m && m.pet) {
+        // 🎓 Pet school: the routine its student coded, one trick after another. A number is a rest, in beats.
+        const pet = m.pet;
+        floatUp("🎓", pet.x, roomBase(pet) - 46);
+        let wait = 0;
+        for (const n of (e.names || []).slice(0, 16)) {
+          if (typeof n === "number") { wait += Math.min(3, n) * 500; continue; }
+          setTimeout(() => {
+            if (m.pet !== pet) return;
+            const at = performance.now();
+            pet.trick = {name: n, from: at, x0: pet.x};
+            if (n === "love") { pet.loveUntil = at + 1600; floatUp("💕", pet.x, roomBase(pet) - 40); }
+            else if (n === "nap") floatUp("💤", pet.x, roomBase(pet) - 40);
+            else if (n === "spin") floatUp("🌀", pet.x, roomBase(pet) - 40);
+            if (sound) SFX.play(n === "hop" ? "jump" : n === "nap" ? "ding" : n === "spin" || n === "fetch" ? "whoosh" : "pop");
+          }, wait);
+          wait += n === "fetch" ? 2300 : 1400;
+        }
       } else if (e.kind === "hatched" && m) {
         pop(m.x, roomBase(m) - 20, e.shiny ? ["#ffd93b", "#fff2a6", "#ffffff"] : ["#fff3dc", "#ffd93b", "#ff8fc7", "#7ab8ff"], e.shiny ? 50 : 30);
         floatUp(e.shiny ? "✨ SHINY! ✨" : "🐣", m.x, roomBase(m) - 74, "combo");

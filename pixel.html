@@ -1181,6 +1181,16 @@
   @keyframes bump { 40% { transform: scale(1.4); } }
   body.calm .gift-box, body.calm #clapGo, body.calm #hangBanner, body.calm .win-card, body.calm .gift-open, body.calm .win-stars .on, body.calm #starCount.bump { animation: none; }
 
+  /* ---- 🎓 Pet school ---- */
+  .school-box textarea { font-size: 16px; }
+  .school-head { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; font-size: 17px; }
+  .school-run { background: #ffd93b !important; font-weight: 900; }
+  #schoolMsg { min-height: 2.4em; margin: 0; font-weight: 700; }
+  .school-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .school-chips .chip { min-height: 0; padding: 3px 8px; border: 2px solid #1b1530; border-radius: 8px; background: #fff; font: 600 13px ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
+  .school-open small { display: block; }
+  .school-open { background: #fff3c4; }
+
   /* ---- 🫧 Breather ---- */
   #breather { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: linear-gradient(160deg, #cfe9ff, #e8dcff 60%, #ffe3f1); }
   .br-card { position: relative; width: min(820px, 100%); text-align: center; }

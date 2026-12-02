@@ -9,6 +9,9 @@ let petCollars = false;       // the collar list
 let petShopOpen = false;      // the egg shelf
 let petBusy = false;          // a tap on its way, so a fast double tap doesn't count twice
 let petCardTimer = 0;
+// 🎓 Pet school (pixel_petschool.py): the code box for the pet that's out. What's typed survives the pane being rebuilt.
+let petSchool = null;         // {code, chips, name} while the box is open
+let schoolDraft = null, schoolCaret = null, schoolMsg = "";
 const PET_TRICKS = [["fetch", "🎾", "Fetch"], ["hop", "🦘", "Hop"], ["spin", "🌀", "Spin"], ["love", "💕", "Hug"], ["nap", "💤", "Nap"]];
 
 const petKinds = () => S.hang.pet_kinds || {};
@@ -53,10 +56,71 @@ function eggPictureInto(cv, egg, warm, zoom = 4) {
   }));
 }
 
+function schoolKeep() {
+  const t = $("schoolCode");
+  if (!t) return;
+  schoolDraft = t.value;
+  schoolCaret = document.activeElement === t ? [t.selectionStart, t.selectionEnd] : null;
+}
+function schoolHtml(pet) {
+  const code = schoolDraft !== null ? schoolDraft : petSchool.code;
+  return `<div class="school-head"><canvas data-petpic="${esc(pet.kind)}" data-zoom="2"${pet.shiny ? ' data-shiny="1"' : ""}></canvas><b>🎓 Teach ${esc(pet.name)} a routine</b></div>
+    <div class="card-box school-box">
+      <textarea id="schoolCode" rows="4" spellcheck="false" autocapitalize="off" aria-label="${esc(pet.name)}'s routine">${esc(code)}</textarea>
+      <button class="wide school-run" data-school-run="1"><span>▶</span>Show me, ${esc(pet.name)}!</button>
+      <p id="schoolMsg" class="me-note" role="status">${schoolMsg || `Each line is one trick. ${esc(pet.name)} does it for everyone here.`}</p>
+      <div class="school-chips">${petSchool.chips.map(c => `<button class="chip" data-school-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      <p class="me-note">💡 Try a loop: <code>for i in range(3):</code> then push the trick in under it. Up to 8 tricks.</p>
+    </div>
+    <button class="wide" data-school-close="1"><span>✔</span>Done</button>`;
+}
+function schoolBack() {
+  const t = $("schoolCode");
+  if (!t || !schoolCaret) return;
+  t.focus({preventScroll: true});
+  t.setSelectionRange(...schoolCaret);
+}
+async function schoolOpen() {
+  const out = await tap("pet", {do: "school"});
+  if (!out || !out.ok) { if (out && out.error) tipFor(out.error, 4000); return; }
+  petSchool = {code: out.code, chips: out.chips};
+  schoolDraft = schoolCaret = null; schoolMsg = "";
+  PalStage.SFX.play("click");
+  buildRoomButtons();
+  $("roomButtons").scrollTop = 0;
+}
+async function schoolRun() {
+  const t = $("schoolCode");
+  if (!t) return;
+  const code = t.value, out = await tap("pet", {do: "school", code});
+  if (!out) { schoolMsg = "Couldn't reach the game. Try again."; }
+  else if (out.error) schoolMsg = esc(out.error);
+  else if (!out.ran) {
+    schoolMsg = `🐞 ${esc(out.message)}${out.bug ? `<br><i class="bug-wiggle">${out.bug.emoji}</i> A <b>${esc(out.bug.name)}</b>! Fix it to catch it for your 🫙 jar.` : ""}`;
+    PalStage.SFX.play("nope");
+  } else {
+    petTake(out);
+    petSchool.code = code; schoolDraft = null;
+    schoolMsg = esc(out.message) + (out.paid ? ` +${out.paid} 🪙` : "");
+    if (out.bug) { schoolMsg = `${out.bug.emoji} You caught a <b>${esc(out.bug.name)}</b>! ` + schoolMsg; if (S.bugs) S.bugs[out.bug.key] = out.bug.count; }
+    if (out.badges && out.badges.length) showRewards({badges: out.badges});
+    PalStage.SFX.play("pop");
+  }
+  schoolKeep();
+  buildRoomButtons();
+}
 function buildPetPane(box) {
   if (!S.hang.pet_kinds) { box.innerHTML = `<p class="me-note">Reload the page to see your 🐾 Pets.</p>`; return; }
   const pets = myPets(), eggs = myEggs(), need = S.hang.pet_warm || 5;
   let html = "";
+  if (petSchool && pets[S.hang.pet_out]) {
+    schoolKeep();
+    box.innerHTML = schoolHtml(pets[S.hang.pet_out]);
+    paintPetPictures(box);
+    schoolBack();
+    return;
+  }
+  petSchool = null;
   if (eggs.length) {
     html += `<h4>🥚 Your eggs: tap one to warm it up!</h4>`;
     html += eggs.map((e, i) => `<button class="pet-egg" data-pet-warm="${i}"><canvas data-eggpic="${i}"></canvas>` +
@@ -104,6 +168,7 @@ function buildPetPane(box) {
     html += pets.map((pet, i) => `<button class="pet-card" data-pet-out="${i}" aria-pressed="${i === outI}"><canvas data-petpic="${esc(pet.kind)}"${pet.shiny ? ' data-shiny="1"' : ""}></canvas>` +
       `${pet.shiny ? "✨ " : ""}${esc(pet.name)}<small>${i === outI ? "✅ With you" : "Take it out"}${pet.love ? ` · 💕${pet.love}` : ""}</small></button>`).join("");
     if (outI >= 0 && pets[outI]) html += petLoveHtml(pets[outI]) + `<h4>🎾 Play with ${esc(pets[outI].name)}</h4>` +
+      `<button class="wide school-open" data-school-open="1"><span>🎓</span>Pet school: code a routine for ${esc(pets[outI].name)}<small>${pets[outI].routine ? "✅ It knows one! Friends see it when they pat it." : "Friends see it when they pat your pet"}</small></button>` +
       PET_TRICKS.map(([name, icon, word]) => `<button data-pet-trick="${name}"><span>${icon}</span>${word}</button>`).join("") +
       petSnacksHtml() +
       `<button data-pet-hats="1"><span>🎩</span>Put a hat on it</button>` +
@@ -208,6 +273,17 @@ $("roomButtons").addEventListener("click", async e => {
   const el = e.target.closest("button");
   if (!el || el.disabled) return;
   const d = el.dataset;
+  if (d.schoolOpen !== undefined) { schoolOpen(); return; }
+  if (d.schoolClose !== undefined) { petSchool = null; schoolDraft = null; schoolMsg = ""; PalStage.SFX.play("click"); buildRoomButtons(); return; }
+  if (d.schoolRun !== undefined) { schoolRun(); return; }
+  if (d.schoolChip !== undefined) {         // a chip adds its line under the last one, pushed in like the line above
+    const t = $("schoolCode"), lines = t.value.replace(/\s+$/, "").split("\n"), last = lines[lines.length - 1] || "";
+    const pad = /:\s*$/.test(last) ? (last.match(/^\s*/)[0] + "    ") : last.match(/^\s*/)[0];
+    t.value = (t.value.trim() ? t.value.replace(/\s+$/, "") + "\n" : "") + pad + d.schoolChip + "\n";
+    t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+    PalStage.SFX.plink(2 + lines.length);
+    return;
+  }
   if (d.petBook !== undefined) {        // 📖 a pet you have comes out; a grey one says which egg might have it
     const i = myPets().findIndex(p => p.kind === d.petBook), kind = petKinds()[d.petBook] || {};
     if (i < 0) { tipFor(`📖 A ${((eggKinds()[kind.egg] || {}).name || "egg").toLowerCase()} might have a ${(kind.name || "pet").toLowerCase()} inside!`, 5000); PalStage.SFX.play("click"); return; }
