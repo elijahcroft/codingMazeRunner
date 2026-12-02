@@ -1122,7 +1122,7 @@ async function choosePal(key) {
   if (roomPane === "me") buildRoomButtons();
 }
 // What a goal counts, as words for a child.
-const GOAL_WORDS = {gems: ["💎", n => `Find ${n} gems`], fish: ["🎣", n => `Catch ${n} kinds of fish`], friends: ["🙌", n => `High-five ${n} friends`],
+const GOAL_WORDS = {bugs: ["🫙", n => `Catch ${n} kinds of bug in your 🫙 Bug jar`], gems: ["💎", n => `Find ${n} gems`], fish: ["🎣", n => `Catch ${n} kinds of fish`], friends: ["🙌", n => `High-five ${n} friends`],
                     rounds: ["🎮", n => `Play ${n} game rounds`], stars: ["⭐", n => `Earn ${n} mission stars`],
                     chests: ["🧰", n => `Code ${n} chests open`], presents: ["🎁", n => `Find ${n} presents in winter`],
                     snowballs: ["⛄", n => `Roll ${n} snowballs onto the class snowman`], pets: ["🐾", n => `Hatch ${n} different pets`],

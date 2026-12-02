@@ -168,4 +168,4 @@ LIVE_LOOKS = tuple(k for k, item in {**WALLS, **FLOORS}.items() if item.get("leg
 # ⭐ The Level road, in order: [level, key].
 LEVEL_ROAD = sorted([item["level"], key] for key, item in {**GIFTS, **FURNITURE, **WALLS, **FLOORS}.items() if "level" in item)
 # 🏅 What coding is counted for a prize.
-CODE_GOALS = ("lines", "memory", "remixed", "fixed", "mastered", "stars", "bolt", "shakes")
+CODE_GOALS = ("lines", "memory", "remixed", "fixed", "mastered", "stars", "bolt", "shakes", "bugs")

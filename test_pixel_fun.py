@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 import pixel
+import pixel_bugs
 import server
 
 
@@ -126,7 +127,7 @@ class Coins(Fun):
 
     def test_every_goal_can_be_reached(self):
         most = {"gems": len(pixel.HANG_FINDS), "fish": len(pixel.FISH), "stars": 3 * len(pixel.LEVELS), "friends": 30, "rounds": 999, "chests": 999, "presents": 999, "snowballs": 999, "pets": len(pixel.PETS),
-                "lines": 205, "memory": 36, "remixed": len(pixel.LEVELS), "fixed": sum(bool(lv["fix"]) for lv in pixel.LEVELS), "mastered": len(pixel.LEVELS), "bolt": 999, "shakes": 30, "crystals": 30}
+                "lines": 205, "memory": 36, "remixed": len(pixel.LEVELS), "fixed": sum(bool(lv["fix"]) for lv in pixel.LEVELS), "mastered": len(pixel.LEVELS), "bolt": 999, "shakes": 30, "crystals": 30, "bugs": len(pixel_bugs.ORDER) - 1}
         for key in pixel.GOAL_GIFTS:
             what, n = pixel.GIFTS[key]["goal"]
             self.assertLessEqual(n, most[what], key)

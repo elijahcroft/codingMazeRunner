@@ -7916,7 +7916,8 @@ def pixel_progress(entry):
             "lines": entry["lines"] if "lines" in entry else pixel_lines(dict(entry)), "memory": entry.get("memory", 0),
             "remixed": sum(k in pixel.LEVEL_BY_KEY for k in entry["remixed"]), "fixed": sum(k in pixel.LEVEL_BY_KEY for k in entry["fixed"]),
             "mastered": sum(pixel_mastered(entry, k) for k in entry["remixed"] if k in pixel.LEVEL_BY_KEY),
-            "bolt": entry["bolt"].get("xp", 0), "shakes": entry["shake_count"], "crystals": len(entry["crystals"])}
+            "bolt": entry["bolt"].get("xp", 0), "shakes": entry["shake_count"], "crystals": len(entry["crystals"]),
+            "bugs": len(entry.get("bugs", {}))}
 
 
 def pixel_owned(entry):

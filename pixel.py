@@ -3609,6 +3609,10 @@ GIFTS = {
     "superspark": {"name": "Superstar sparkles", "slot": "sparkle", "goal": ["stars", 27]},
     "chestspark": {"name": "Treasure sparkles", "slot": "sparkle", "goal": ["chests", 5]},
     "captain": {"name": "Captain hat", "slot": "hat", "goal": ["chests", 20]},
+    # 🫙 For kinds of bug in the Bug jar (pixel_bugs.py).
+    "jarhat": {"name": "Bug jar hat", "slot": "hat", "goal": ["bugs", 4]},
+    "ladyspark": {"name": "Ladybug sparkles", "slot": "sparkle", "goal": ["bugs", 8]},
+    "bugcrown": {"name": "Bug Catcher crown", "slot": "hat", "goal": ["bugs", 11]},      # every kind but the rare 🦠 Mystery Germ
     # 🐾 For hatching different pets.
     "pawspark": {"name": "Paw sparkles", "slot": "sparkle", "goal": ["pets", 3]},
     "puppyears": {"name": "Puppy ears", "slot": "hat", "goal": ["pets", 8]},

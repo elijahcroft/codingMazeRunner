@@ -243,6 +243,8 @@ const PalStage = (() => {
     goldshades: {rows: ["yyyyy.yyyyy", "ykkkyyykkky", "ykwky.ykwky", ".yyy...yyy."], ink: {y: "#ffd93b", k: "#1b1530", w: "#9a96a8"}},
     dragon: {rows: ["g.........g", "gg.......gg", ".gg.....gg.", ".ggg...ggg.", "..gg...gg.."], ink: {g: "#9a7ae4"}},
     astro: {rows: ["...wwwww...", "..wbbbbbw..", ".wbbcbbbbw.", ".wbbbbbbbw.", "wwwwwwwwwww", "wrwwwwwwwrw"], ink: {w: "#f5f2ff", b: "#2f3a72", c: "#ffffff", r: "#e8294f"}},
+    jarhat: {rows: [".kkkkkkk.", ".kyyyyyk.", "kbbbbbbbk", "kbbrdbbbk", "kbbrrbbgk", "kkkkkkkkk"], ink: {k: "#2c3f6b", y: "#ffd93b", b: "#cdeeff", r: "#e8294f", d: "#1b1530", g: "#5bc84b"}},
+    bugcrown: {rows: ["k...k...k", "kr.kgk.bk", "kyykyykyk", "kyyyyyyyk", "kryygyybk", "kkkkkkkkk"], ink: {k: "#2c6b2f", y: "#ffd93b", r: "#e8294f", g: "#5bc84b", b: "#7ab8ff"}},
     captain: {rows: ["..nnnnnnn..", ".nnnnynnnnn", "nnnnyyynnnn", "wwwwwwwwwww", "kkkkkkkkkkk", ".kkkkkk...."], ink: {n: "#2f3a72", y: "#ffd93b", w: "#ffffff", k: "#1b1530"}},
     // ✨ fancy, from the shop
     sunhat: {rows: ["...yyyyy...", "..yyyyyyy..", "..rrrrrwr..", "yyyyyyyyyyy", ".yyyyyyyyy."], ink: {y: "#f2d27a", r: "#ff5fa2", w: "#ffffff"}},
@@ -276,7 +278,7 @@ const PalStage = (() => {
                        findspark: ["#ffd93b", "#ffffff", "#ff5fa2"],
                        numberspark: ["#5bf08b", "#7ab8ff", "#ffd93b", "#ff5fa2"],
                        glamspark: ["#ff5fa2", "#ffd93b", "#c5a3ff", "#ffffff"], pawspark: ["#8a5a3c", "#ffb3c8", "#ffffff", "#d9a066"],
-                       bonespark: ["#ffffff", "#f3ead2", "#d9a066"]};
+                       bonespark: ["#ffffff", "#f3ead2", "#d9a066"], ladyspark: ["#e8294f", "#1b1530", "#ffffff"]};
   Object.assign(SPARKLE_INK, MORE.SPARKLES || {});
   const FRIEND_INK = {cat: "#ffc266", bunny: "#c5a3ff", kid: "#7ab8ff", bean: "#8ee06b"};
   const FRIEND_ART = {cat: "Cat", bunny: "Bunny", kid: "Kid", bean: "Bean"};
