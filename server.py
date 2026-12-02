@@ -7126,6 +7126,82 @@ def pixel_quiz(p, data):
             "quiz": pixel_quiz_view(q), "total": pixel_entry(p)["coins"], "lv": pixel_level_view(pixel_entry(p))}
 
 
+def pixel_check_get(p, gate):
+    """🔮 The check before mission `gate`, made the first time it's needed and kept."""
+    checks = pixel_entry(p).setdefault("checks", {})
+    c = checks.get(gate)
+    if not isinstance(c, dict) or not c.get("qs"):
+        c = checks[gate] = {"qs": [{"kind": kind, "key": key, "picks": [], "done": False}
+                                   for kind, key in pixel.check_pick(gate, random.Random(f"{p['id']}:{gate}"))]}
+    return c
+
+
+def pixel_check_passed(entry, gate):
+    c = (entry.get("checks") or {}).get(gate)
+    return isinstance(c, dict) and bool(c.get("qs")) and all(q["done"] for q in c["qs"])
+
+
+def pixel_check_due(entry):
+    """The mission a check is holding shut for this student, or None."""
+    first = pixel_first_open(entry)
+    gate = pixel.LEVEL_ORDER[first]
+    return gate if pixel_check_blocks(entry, first) and pixel_frontier(entry) < first else None
+
+
+def pixel_check_view(entry, gate):
+    c = entry["checks"][gate]
+    g = pixel.LEVEL_ORDER.index(gate)
+    block = pixel.LEVEL_ORDER[max(0, g - pixel.CHECK_EVERY):g]
+    out = []
+    for q in c["qs"]:
+        row = dict(pixel.quiz_question(q["kind"], q["key"]), done=q["done"], picks=q["picks"], review=q["key"] not in block)
+        right, answer, why = pixel.quiz_check(q["kind"], q["key"], -1)
+        if q["done"]:
+            row.update(answer=answer, why=why)
+        elif q["picks"]:
+            row["hint"] = pixel.CHECK_GUESS_HINT if q["kind"] == "guess" else why
+            if q["kind"] == "bug" and len(q["picks"]) >= 2:
+                row["glow"] = answer          # after two misses, the bug's line lights up
+        out.append(row)
+    return {"unlocks": gate, "name": pixel.LEVEL_BY_KEY[gate]["name"], "questions": out, "coins": pixel.QUIZ_COINS}
+
+
+def pixel_check(p, data):
+    """🔮 Pip's check. With no answer it says the questions; with one it marks it. A wrong
+    pick gets a hint and another go, so the check always ends with every answer found."""
+    entry = pixel_entry(p)
+    gate = pixel_check_due(entry)
+    if not gate:
+        return {"error": "No check right now. Keep coding!", "state": pixel_state(p)}
+    c = pixel_check_get(p, gate)
+    n, choice = data.get("n"), data.get("choice")
+    if n is None:
+        return {"check": pixel_check_view(entry, gate)}
+    if type(n) is not int or not 0 <= n < len(c["qs"]) or type(choice) is not int:
+        return {"error": "Pick an answer."}
+    q = c["qs"][n]
+    if q["done"]:
+        return {"error": "You found that one already.", "check": pixel_check_view(entry, gate)}
+    right = pixel.quiz_check(q["kind"], q["key"], choice)[0]
+    if choice in q["picks"]:
+        return {"right": False, "check": pixel_check_view(entry, gate)}
+    q["picks"].append(choice)
+    q["done"] = right
+    coins = pixel.QUIZ_COINS if right and len(q["picks"]) == 1 else 0
+    passed = all(x["done"] for x in c["qs"])
+    if passed:
+        kid = pixel_day_kid(p)
+        kid["checks"] = kid.get("checks", 0) + 1
+        entry["active"] = int(time.time())
+    paid = pixel_pay(p, coins, play=False) if coins else 0
+    pixel_save_soon()
+    out = {"right": right, "coins": paid, "passed": passed, "check": pixel_check_view(entry, gate),
+           "total": entry["coins"], "lv": pixel_level_view(entry)}
+    if passed:
+        out["state"] = pixel_state(p)
+    return out
+
+
 def pixel_has(entry, key):
     """Whether a student has this piece of furniture, wall or floor."""
     item = pixel.FURNITURE.get(key) or pixel.HOME_WALLS.get(key) or pixel.HOME_FLOORS.get(key)
@@ -7771,18 +7847,29 @@ def pixel_class_stars():
     return sum(pixel_stars(pixel_entry(q)) for q in players.values() if q.get("pixel") and not q["pixel"].get("admin"))     # 👑 ej's aren't the class's
 
 
+def pixel_first_open(entry):
+    """Index of the first mission without its first star (the last one if all have it)."""
+    return next((i for i, key in enumerate(pixel.LEVEL_ORDER) if not (entry["solved"].get(key) or [False])[0]),
+                len(pixel.LEVEL_ORDER) - 1)
+
+
+def pixel_check_blocks(entry, first):
+    """Whether the first mission to do waits on a 🔮 Pip's check not yet passed."""
+    return not (entry["solved"].get(pixel.LEVEL_ORDER[first]) or [False])[0] \
+        and not pixel_class.get("checks_off") and pixel.check_gate(first) \
+        and not pixel_check_passed(entry, pixel.LEVEL_ORDER[first])
+
+
 def pixel_frontier(entry):
     """Index of the furthest mission open: the first without its first star,
     further if the teacher has opened more, or further still if this save has
     reached it before (so inserting a chapter never locks a reached mission)."""
     last = len(pixel.LEVEL_ORDER) - 1
-    first = last
-    for i, key in enumerate(pixel.LEVEL_ORDER):
-        if not (entry["solved"].get(key) or [False])[0]:
-            first = i
-            break
+    first = pixel_first_open(entry)
     reached = entry.get("reached")
     at = pixel.LEVEL_ORDER.index(reached) if reached in pixel.LEVEL_ORDER else 0
+    if pixel_check_blocks(entry, first) and at < first:      # 🔮 Pip's check opens this one
+        first -= 1
     entry["reached"] = pixel.LEVEL_ORDER[max(first, at)]
     # What the teacher opened stays open for this student, but it isn't where they got to.
     given = entry.get("given")
@@ -7979,7 +8066,7 @@ def pixel_state(p):
     frontier = pixel_frontier(entry)
     return {"you": {"name": p["name"], "admin": bool(entry.get("admin"))}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry), "prize_hello": prize_hello(entry),
             "lesson": lesson_of(p), "magic": magic_view(entry), "park": park_view(p),
-            "pay": [pixel.COINS_FIRST, pixel.COINS_STAR], "play_more": pixel.PLAY_PER_MISSION, "quiz_left": pixel_quiz_left(p), "master_coins": pixel.MASTER_COINS,
+            "pay": [pixel.COINS_FIRST, pixel.COINS_STAR], "play_more": pixel.PLAY_PER_MISSION, "quiz_left": pixel_quiz_left(p), "check": pixel_check_due(entry), "master_coins": pixel.MASTER_COINS,
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
@@ -14309,6 +14396,8 @@ def pixel_post(path, data):
             return pixel_spin(p)
         if path == "/pixel/quiz":          # 🔮 Pip's Quiz: today's questions, or one answer
             return pixel_quiz(p, data)
+        if path == "/pixel/check":         # 🔮 Pip's check: every few missions, before the next one opens
+            return pixel_check(p, data)
         if path == "/pixel/save":
             pixel_day_touch(p)
             was = {d["key"] for d in entry["drawings"]}
@@ -14873,6 +14962,7 @@ PAGES = {
     "/pixel/pets.js": ("pixel_pets.js", "text/javascript; charset=utf-8"),
     "/pixel/prizes.js": ("pixel_prizes.js", "text/javascript; charset=utf-8"),
     "/pixel/grasp.js": ("pixel_grasp.js", "text/javascript; charset=utf-8"),
+    "/pixel/check.js": ("pixel_check.js", "text/javascript; charset=utf-8"),
     "/pixel/joy.js": ("pixel_joy.js", "text/javascript; charset=utf-8"),
     "/pixel/quest.js": ("pixel_quest.js", "text/javascript; charset=utf-8"),
     "/pixel/magic.js": ("pixel_magic.js", "text/javascript; charset=utf-8"),

@@ -3379,6 +3379,38 @@ def quiz_check(kind, key, choice):
     return choice in lines, lines, FIXES[key][3]
 
 
+# 🔮 Pip's check: after every CHECK_EVERY missions, the next mission opens after a short check
+# with the same kinds of questions as the quiz: one "what will it do?" and one "which line has
+# the bug?" from the missions just done, and one "what will it do?" from an earlier mission, so
+# old ideas come back. Nobody can fail it: a wrong pick gets a hint and another go. Coins are
+# for right first time.
+CHECK_EVERY = 3
+CHECK_GUESS_HINT = "Not yet! Read it again, one line at a time. Then pick again."
+
+
+def check_gate(i):
+    """Whether the mission at this place in LEVEL_ORDER opens after a check."""
+    return 0 < i < len(LEVEL_ORDER) and i % CHECK_EVERY == 0 and bool(check_pick(LEVEL_ORDER[i], random.Random(0)))
+
+
+def check_pick(unlock, rng):
+    """The check before mission `unlock`, as [kind, mission] pairs: a guess and a bug from the
+    missions just before it, then a guess from an earlier one (or the block's other guess)."""
+    g = LEVEL_ORDER.index(unlock)
+    block, before = LEVEL_ORDER[max(0, g - CHECK_EVERY):g], LEVEL_ORDER[:max(0, g - CHECK_EVERY)]
+    guesses = [k for k in block if k in GUESSES]
+    bugs = [k for k in block if k in FIXES and quiz_bug_lines(k)]
+    out = []
+    if guesses:
+        out.append(["guess", rng.choice(guesses)])
+    if bugs:
+        out.append(["bug", rng.choice([k for k in bugs if ["guess", k] not in out] or bugs)])
+    older = [k for k in before if k in GUESSES] or [k for k in guesses if ["guess", k] not in out]
+    if older and out:
+        out.append(["guess", rng.choice(older)])
+    return out
+
+
 def _in_order(r, first, then):
     """True if `first` is in the log and `then` comes after it."""
     return first in r.log and then in r.log[r.log.index(first) + 1:]

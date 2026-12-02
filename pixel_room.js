@@ -1310,6 +1310,7 @@ function paintMoveButton() {
 }
 // The next thing to code, with its prize, so the Hang out leads back to the Code tab.
 function nextCoding() {
+  if (S.check) return {key: S.check, check: true, name: "Pip's check"};       // 🔮 opens the next mission
   const order = S.chapters.flatMap(c => c.levels);
   const next = order.find(l => l.open && !l.stars[0]);
   if (next) return {key: next.key, turn: false, name: next.name};
@@ -1335,7 +1336,9 @@ function paintNextMission() {
   b.hidden = !next;
   if (!next) return;
   const giftLeft = Object.entries(S.hang.catalog).some(([k, g]) => !g.class && !g.price && !g.goal && !S.hang.gifts.includes(k));
-  b.innerHTML = next.free
+  b.innerHTML = next.check
+    ? `<b>🔮 Pip's check</b><small>3 quick questions open your next mission</small>`
+    : next.free
     ? `<b>🎬 Free stage</b><small>Make any show you like, with stage toys</small>`
     : next.fix
     ? `<b>🐞 Fix it: ${esc(next.name)}</b><small>Find the bug in Pip's code · +15 🪙</small>`
@@ -1355,9 +1358,10 @@ async function openPipQuest() {
   const next = nextCoding(), card = $("questCard");
   if (!next) { if (S.quiz_left) openQuiz(); return; }
   PalStage.SFX.play("pop");
-  const level = next.free ? null : await get(`/pixel/level?id=${encodeURIComponent(me)}&level=${encodeURIComponent(next.key)}`).catch(() => null);
+  const level = next.free || next.check ? null : await get(`/pixel/level?id=${encodeURIComponent(me)}&level=${encodeURIComponent(next.key)}`).catch(() => null);
   const prize = [], more = S.play_more || 20;
   if (next.free) prize.push("🎬 Any show you like");
+  else if (next.check) prize.push("🔓 your next mission", "🪙 for each one right first time");
   else if (next.turn || next.fix) prize.push(`🪙 +15`);
   else {
     const giftLeft = Object.entries(S.hang.catalog).some(([k, g]) => !g.class && !g.price && !g.goal && !S.hang.gifts.includes(k));
@@ -1370,8 +1374,8 @@ async function openPipQuest() {
     prize.push(`🎮 games pay +${more} more today`);
     if (own.length) prize.push(`🧠 ${own.length} line${own.length === 1 ? "" : "s"} to type yourself`);
   }
-  const what = next.free ? "Make a show on the Free stage!" : next.fix ? `🐞 Fix the bug in ${esc(next.name)}` : next.turn ? `🎨 Your turn: ${esc(next.name)}` : `💻 ${esc(next.name)}`;
-  const job = next.free ? "Use everything you know, with stage toys." : next.fix ? "Pip's code has a bug. Can you find it?" : next.turn ? (level ? fmt(level.remix.ask) : "") : (level ? fmt(level.job) : "");
+  const what = next.check ? "🔮 Pip's check" : next.free ? "Make a show on the Free stage!" : next.fix ? `🐞 Fix the bug in ${esc(next.name)}` : next.turn ? `🎨 Your turn: ${esc(next.name)}` : `💻 ${esc(next.name)}`;
+  const job = next.check ? "3 quick questions about code you made. You can try again if you miss!" : next.free ? "Use everything you know, with stage toys." : next.fix ? "Pip's code has a bug. Can you find it?" : next.turn ? (level ? fmt(level.remix.ask) : "") : (level ? fmt(level.job) : "");
   card.innerHTML = `<h3>📜 Pip has a mission for you!</h3><p class="quest-name">${what}</p><p class="quest-job">${job}</p>
     <div class="quest-prize">${prize.map(t => `<span>${esc(t)}</span>`).join("")}</div>
     <div class="gift-row${S.quiz_left ? " three" : ""}"><button class="main" type="button" data-quest="go">💻 Let's go!</button>` +

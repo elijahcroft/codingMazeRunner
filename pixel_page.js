@@ -310,6 +310,7 @@ function resetStage() {
 // ---- Opening a mission ------------------------------------------------------------------
 async function openMission(key) {
   if (key === "free" && S.lesson) { flashToast(lessonWords()); return; }
+  if (S.check && key === S.check) { $("win").hidden = true; openCheck(); return; }     // 🔮 Pip's check opens this one
   closeSheets();
   saveCode();
   dropRun();
@@ -1421,6 +1422,7 @@ function showWinButtons(r) {
 }
 function winButtons(r) {
   const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
+  if (next && S.check === next.key) return `<button class="btn main" data-mission="${esc(next.key)}">🔮 Pip's check →</button>${winTurnButton()}`;
   const hang = !S.hang.needs;
   if (S.lesson) return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${winTurnButton()}`;
   if (r.hang_opened) return `<button class="btn main" data-view="hang">🎉 Go to the Hang out!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}`;
@@ -1534,7 +1536,7 @@ function openMissions() {
       const n = l.stars.filter(Boolean).length;
       // 🪙 what's still to earn here: the first finish and each star not got yet
       const pay = S.pay && l.open ? (l.stars[0] ? 0 : S.pay[0]) + (3 - n) * S.pay[1] : 0;
-      return `<button class="lvl${l.key === mode ? " here" : ""}" data-mission="${esc(l.key)}" ${l.open ? "" : "disabled"}>${l.open ? "" : "🔒 "}${esc(l.name)}${masteredLevel(l) ? " 💎" : `${l.remixed ? " 🎨" : ""}${l.fixed ? " 🐞" : ""}`}<span class="${n ? "" : "none"}">${"★".repeat(n)}${"☆".repeat(3 - n)}${pay ? ` <b class="lvl-pay">🪙 ${pay}</b>` : ""}</span></button>`;
+      return `<button class="lvl${l.key === mode ? " here" : ""}" data-mission="${esc(l.key)}" ${l.open || S.check === l.key ? "" : "disabled"}>${l.open ? "" : S.check === l.key ? "🔮 " : "🔒 "}${esc(l.name)}${masteredLevel(l) ? " 💎" : `${l.remixed ? " 🎨" : ""}${l.fixed ? " 🐞" : ""}`}<span class="${n ? "" : "none"}">${"★".repeat(n)}${"☆".repeat(3 - n)}${pay ? ` <b class="lvl-pay">🪙 ${pay}</b>` : ""}</span></button>`;
     }).join("")}</div>${Quest.treasure(ch.key)}</section>`).join("") +
     `<h3>🎬 Free stage</h3><div class="lvls"><button class="lvl${mode === "free" ? " here" : ""}" data-mission="free" ${S.free_open ? "" : "disabled"}>${S.free_open ? "" : "🔒 "}Free stage<span class="none">${S.free_open ? "Any show you like" : "Finish My Move"}</span></button></div>`;
   $("trophies").innerHTML = S.badges.map(b =>

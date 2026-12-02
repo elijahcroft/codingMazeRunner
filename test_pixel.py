@@ -73,6 +73,7 @@ class StudioOverHttp(unittest.TestCase):
         self.folder = tempfile.TemporaryDirectory()
         self.saved = dict(server.players), server.STATE_FILE
         server.pixel_class["check"] = False       # the checking has its own tests
+        server.pixel_class["checks_off"] = True   # 🔮 so are Pip's checks between missions (test_pixel_check)
         server.pixel_class.pop("story", None)
         server.players.clear()
         server.STATE_FILE = os.path.join(self.folder.name, "scores.json")
@@ -88,6 +89,7 @@ class StudioOverHttp(unittest.TestCase):
         self.httpd.shutdown()
         self.httpd.server_close()
         server.pixel_class.pop("check", None)
+        server.pixel_class.pop("checks_off", None)
         server.players.clear()
         server.players.update(self.saved[0])
         server.STATE_FILE = self.saved[1]

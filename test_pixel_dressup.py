@@ -100,7 +100,7 @@ class TheWearCommand(unittest.TestCase):
 class OldSavesStayOpen(unittest.TestCase):
     def setUp(self):
         self.saved = server.players, server.pixel_class, server.pixel_feed
-        server.players, server.pixel_class, server.pixel_feed = {}, {"open": 0}, []
+        server.players, server.pixel_class, server.pixel_feed = {}, {"open": 0, "checks_off": True}, []      # 🔮 checks: test_pixel_check
         self.addCleanup(self.restore)
 
     def restore(self):
