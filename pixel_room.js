@@ -1546,6 +1546,9 @@ function banner(html, ms, big = false, now = false) {
   el.innerHTML = html;
   el.className = big ? "big" : "";
   el.hidden = false;
+  el.style.top = "";       // 🗺️ never on top of the place bar: just under it if they would meet
+  const mm = $("miniMap"), under = mm && !mm.hidden && !mm.classList.contains("shut") ? mm.offsetTop + mm.offsetHeight + 6 : 0;
+  if (el.offsetTop < under) el.style.top = under + "px";
   el.dataset.held = now ? "1" : "";
   if (!now) ms = Math.min(ms, big ? 4000 : 3000);     // short: kids got tired of waiting for them to go
   bannerShownAt = performance.now();
