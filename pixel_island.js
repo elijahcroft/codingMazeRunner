@@ -44,18 +44,25 @@ const PalIsle = (() => {
     g.closePath();
     return [leftEnd, rightEnd];
   }
+  // The parts of a screen that never move are painted once and kept (LAYERS): the sky and sea at
+  // the back, the shallows, and the land. What moves is drawn over them each frame.
+  const LAYERS = new Map();
+  function layer(key, paint) {
+    if (!LAYERS.has(key)) {
+      const cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      paint(cv.getContext("2d"));
+      if (LAYERS.size > 40) LAYERS.clear();
+      LAYERS.set(key, cv);
+    }
+    return LAYERS.get(key);
+  }
   function backdrop(g, i, size, t, calm) {
+    g.drawImage(layer(`back${i}`, g => {
     const sky = g.createLinearGradient(0, 0, 0, SEA_TOP + 6);
     sky.addColorStop(0, "#5fb6ea"); sky.addColorStop(.6, "#9fd8f2"); sky.addColorStop(1, "#e4f6f6");
     g.fillStyle = sky; g.fillRect(0, 0, W, SEA_TOP + 6);
-    if (i === 0) {       // ☀️ the sun, with slow rays
-      g.save(); g.translate(262, 24); g.rotate(calm ? 0 : t * .05); g.globalAlpha = .18;
-      for (let k = 0; k < 10; k++) { g.rotate(Math.PI / 5); shape(g, [[0, 0], [-4, -40], [4, -40]], "#fff6c8"); }
-      g.restore();
-      glow(g, 262, 24, 34, "#fff3c0aa"); oval(g, 262, 24, 10, 10, "#fff0b8"); oval(g, 260, 22, 6, 6, "#fffbe6");
-    }
-    const drift = calm ? 0 : t * 3;
-    [[40, 22, .8], [170, 14, .6], [290, 34, .5]].forEach(([x, y, s], n) => cloud(g, (x + drift * (1 + n * .3) + i * 97) % (W + 60) - 30, y, s));
+      if (i === 0) { glow(g, 262, 24, 34, "#fff3c0aa"); oval(g, 262, 24, 10, 10, "#fff0b8"); oval(g, 260, 22, 6, 6, "#fffbe6"); }
     // far islands, a sailboat on the edge of the sea, and the sea
     oval(g, 70 + i * 40 % 120, SEA_TOP + 1, 34, 7, "#8cc5b4"); oval(g, 62 + i * 40 % 120, SEA_TOP - 2, 14, 5, "#7fbba8");
     oval(g, 230 - i * 30 % 90, SEA_TOP + 2, 22, 5, "#9fcfc0");
@@ -63,6 +70,14 @@ const PalIsle = (() => {
     sea.addColorStop(0, "#6cc6e6"); sea.addColorStop(.35, "#45abd8"); sea.addColorStop(1, "#2a7fb8");
     g.fillStyle = sea; g.fillRect(0, SEA_TOP, W, H - SEA_TOP);
     box(g, 0, SEA_TOP, W, 1, 0, "#e8fbff");
+    }), 0, 0);
+    if (i === 0) {
+      g.save(); g.translate(262, 24); g.rotate(calm ? 0 : t * .05); g.globalAlpha = .18;
+      for (let k = 0; k < 10; k++) { g.rotate(Math.PI / 5); shape(g, [[0, 0], [-4, -40], [4, -40]], "#fff6c8"); }
+      g.restore();
+    }
+    const drift = calm ? 0 : t * 3;
+    [[40, 22, .8], [170, 14, .6], [290, 34, .5]].forEach(([x, y, s], n) => cloud(g, (x + drift * (1 + n * .3) + i * 97) % (W + 60) - 30, y, s));
     const bx = ((i * 140 + (calm ? 0 : t * 2.2)) % (W + 40)) - 20;      // ⛵
     shape(g, [[bx - 6, SEA_TOP + 2], [bx + 6, SEA_TOP + 2], [bx + 4, SEA_TOP + 4], [bx - 4, SEA_TOP + 4]], "#c2523f");
     shape(g, [[bx, SEA_TOP + 1], [bx, SEA_TOP - 9], [bx + 6, SEA_TOP + 1]], "#fffdf6"); shape(g, [[bx - 1, SEA_TOP + 1], [bx - 1, SEA_TOP - 6], [bx - 5, SEA_TOP + 1]], "#ffe4b0");
@@ -78,9 +93,12 @@ const PalIsle = (() => {
       const gx = ((t * (9 + n * 3) + n * 150 + i * 70) % (W + 40)) - 20, gy = y0 / 5 + Math.sin(t * 1.3 + n) * 3, flap = Math.sin(t * 7 + n) * 1.5;
       line(g, [[gx - 4, gy - flap], [gx, gy], [gx + 4, gy - flap]], "#3d4a5c", 1);
     });
+    g.drawImage(layer(`shallow${i}/${size}`, g => {
     // the shallows round the island: turquoise, a ring of foam, then wet sand under the dry
     g.fillStyle = "#7fdbe0"; sandPath(g, i, size, 10); g.fill();
+    }), 0, 0);
     g.save(); g.strokeStyle = "#ffffff"; g.globalAlpha = calm ? .7 : .55 + Math.sin(t * 2) * .25; g.lineWidth = 1.6; sandPath(g, i, size, 4 + (calm ? 0 : Math.sin(t * 1.6) * 1.2)); g.stroke(); g.restore();
+    g.drawImage(layer(`land${i}/${size}`, g => {
     g.fillStyle = "#e3c482"; sandPath(g, i, size, 2.5); g.fill();
     const sand = g.createLinearGradient(0, BACK - 10, 0, H);
     sand.addColorStop(0, "#f7e6b4"); sand.addColorStop(1, "#ecd193");
@@ -115,6 +133,7 @@ const PalIsle = (() => {
     if (i === 0) {       // stepping stones from the front door down to the beach
       [[92, BACK + 4], [88, BACK + 12], [94, BACK + 21], [89, BACK + 31]].forEach(([x, y], n) => { oval(g, x, y + .8, 5 - n * .2, 2.4, "#c9ad78"); oval(g, x, y, 5 - n * .2, 2.2, "#e9dcc0"); });
     }
+    }), 0, 0);
   }
   function starfish(g, x, y, c) {
     for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 - Math.PI / 2; line(g, [[x, y], [x + Math.cos(a) * 4, y + Math.sin(a) * 3]], c, 2); }
