@@ -74,7 +74,7 @@ def main():
         d.wait("return typeof roomInfo !== 'undefined' && roomInfo && roomInfo.you !== null && !document.getElementById('hangView').hidden", 30)
         time.sleep(1.5)
         shut = d.js("return [...document.querySelectorAll('#roomTabs .shut')].map(b => b.dataset.pane).sort()")
-        check("a new student has six shut buttons", shut == sorted(["home", "pets", "shop", "art", "make", "party"]), shut)
+        check("a new student has seven shut buttons", shut == sorted(["home", "pets", "shop", "art", "make", "party", "island"]), shut)
         d.js("document.querySelector('#roomTabs [data-pane=\"home\"]').click()")
         time.sleep(.6)
         card = d.js("var c = document.querySelector('.shut-card'); return c ? c.innerText : ''")
@@ -87,6 +87,13 @@ def main():
         nxt = d.js("var e = document.querySelector('.next-prize'); return e ? e.innerText : ''")
         check("the Code page says what opens next", "Home" in nxt and "Pets" in nxt, nxt[:120])
 
+        # 🔮 Pip's check stands before the fourth mission: answer it like a student, trying each choice until it's right.
+        out = post(base, "/pixel/check", {"id": me})
+        for n, q in enumerate((out.get("check") or {}).get("questions", [])):
+            for choice in range(len(q["choices"]) if q["kind"] == "guess" else q["code"].count("\n") + 1):
+                got = post(base, "/pixel/check", {"id": me, "n": n, "choice": choice})
+                if got.get("passed") or (got.get("check") or {"questions": [{}] * (n + 1)})["questions"][n].get("done"):
+                    break
         # Two more missions, the second one played in the page so the win card shows.
         post(base, "/pixel/run", {"id": me, "level": pixel.LEVEL_ORDER[3], "code": pixel.LEVEL_BY_KEY[pixel.LEVEL_ORDER[3]]["reference"]})
         key = pixel.LEVEL_ORDER[4]
@@ -110,7 +117,7 @@ def main():
         check("the new buttons have a NEW tag", fresh == ["home", "pets"], fresh)
         check("a banner says what's new", "New in your Hang out" in seen, seen[:100])
         still = d.js("return [...document.querySelectorAll('#roomTabs .shut')].map(b => b.dataset.pane).sort()")
-        check("four buttons are still shut", still == sorted(["shop", "art", "make", "party"]), still)
+        check("five buttons are still shut", still == sorted(["shop", "art", "make", "party", "island"]), still)
 
         # The teacher's switch: everything at once, then back to steps.
         post(base, "/pixel/teacher", {"key": server.ADMIN_KEY, "action": "tabs", "on": False})
@@ -118,7 +125,7 @@ def main():
         check("the teacher can open every button", d.js("return document.querySelectorAll('#roomTabs .shut').length") == 0)
         post(base, "/pixel/teacher", {"key": server.ADMIN_KEY, "action": "tabs", "on": True})
         time.sleep(3)
-        check("and put the steps back", d.js("return document.querySelectorAll('#roomTabs .shut').length") == 4)
+        check("and put the steps back", d.js("return document.querySelectorAll('#roomTabs .shut').length") == 5)
         errors = [l for l in d.logs() if l.get("level") == "SEVERE"]
         check("no console errors", not errors, errors[:3])
     finally:

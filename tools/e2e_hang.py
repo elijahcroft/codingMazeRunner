@@ -600,9 +600,13 @@ def do_sit_toy_gem_fish_chest(a, b, p, report):
             if (t) return t; } return null; })()""")
     if toy:
         tap_world(a, toy["x"], toy["y"], report)
-        time.sleep(.9)
-        doing = a.js("return (roomInfo.people || []).find(m => m.seat === roomInfo.you)?.doing || ''")
-        floats = a.js("return [...document.querySelectorAll('#roomHost .float')].map(e => e.textContent).join(' ')")
+        end = time.time() + 8         # the ring can be across the park: the pal walks there first ("🚶 Exploring")
+        while True:
+            time.sleep(.3)
+            doing = a.js("return (roomInfo.people || []).find(m => m.seat === roomInfo.you)?.doing || ''")
+            floats = a.js("return [...document.querySelectorAll('#roomHost .float')].map(e => e.textContent).join(' ')")
+            if "Playing" in doing or "Apples" in floats or "toy" in text_of(a, "#roomTip") or time.time() > end:
+                break
         report.check("a pink-ring toy goes off", "Playing" in doing or "Apples" in floats or "toy" in text_of(a, "#roomTip"),
                      [toy, doing, floats])
     else:

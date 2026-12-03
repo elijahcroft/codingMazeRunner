@@ -866,6 +866,19 @@ class TheHangOut(unittest.TestCase):
     def news(self, kind):
         return [e for e in server.pixel_room["events"] if e["kind"] == kind]
 
+    def test_pips_check_after_the_third_mission_does_not_keep_the_hang_out_shut(self):
+        # 🔮 Pip's check waits before the fourth mission. A student who finished all three was told
+        # "Finish 1 mission to open the Hang out!", when what was waiting was the check.
+        self.setup_room()
+        server.pixel_class.pop("checks_off", None)
+        self.addCleanup(server.pixel_class.__setitem__, "checks_off", True)
+        me = self.student("Ivy", ())
+        for key in pixel.LEVEL_ORDER[:3]:
+            out = self.mission(me, key, pixel.LEVEL_BY_KEY[key]["reference"])
+        self.assertTrue(out["rewards"]["hang_opened"])
+        self.assertEqual(self.get(f"/pixel/state?id={me}")["hang"]["needs"], 0)
+        self.assertTrue(self.do(me, "join")["ok"])
+
     def test_it_opens_after_the_third_mission(self):
         self.setup_room()
         me = self.student("Mia", ())

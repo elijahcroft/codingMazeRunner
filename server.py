@@ -7970,7 +7970,9 @@ def pixel_hang_needs(entry):
     None left if the teacher has let them in early."""
     if entry.get("hang_let_in"):
         return 0
-    return max(0, pixel.LEVEL_ORDER.index(pixel.HANG_AFTER) + 1 - pixel_frontier(entry))
+    # Missions finished count, even when 🔮 Pip's check stands before the next one: a student who
+    # finished all three was told "Finish 1 mission" when what was waiting was the check.
+    return max(0, pixel.LEVEL_ORDER.index(pixel.HANG_AFTER) + 1 - max(pixel_frontier(entry), pixel_first_open(entry)))
 
 
 def pixel_feed_add(text):

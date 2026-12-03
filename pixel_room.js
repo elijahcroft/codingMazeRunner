@@ -2789,7 +2789,8 @@ $("roomCanvas").addEventListener("click", async e => {
   if (hit && hit.me && !seat && !toy && !chestHere) { tap("move", {name: "jump"}); return; }     // a chest under the click wins over your own pal
   if (hit && !hit.me && mkGiveArmed()) { mkClickPal(hit.seat); return; }     // ✏️ giving something: a click on a friend gives it
   // 🚂 A click on a friend driving the Code train (or riding in it) hops you into a car at the back.
-  const train = hit && !hit.me && ((hit.rest || "").startsWith("train:") ? +hit.rest.slice(6) : !hit.rest && hit.wear && hit.wear.ride === "codetrain" ? hit.seat : null);
+  // (null when it isn't one: a false here once sent a hop for every click with your own pal under it)
+  const train = hit && !hit.me ? ((hit.rest || "").startsWith("train:") ? +hit.rest.slice(6) : !hit.rest && hit.wear && hit.wear.ride === "codetrain" ? hit.seat : null) : null;
   if (train != null && mine.rest !== "train:" + train) {
     const out = await tap("hop", {seat: train});
     if (out) tipFor(out.ok ? "🚂 All aboard! Click the ground to get off." : out.error);
