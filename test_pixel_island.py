@@ -115,11 +115,58 @@ class Island(Fun):
         self.assertNotIn("shell", out)
         self.assertEqual(self.isle(self.mia)["shells"], 0)
 
-    def test_a_shell_needs_a_home_for_the_creature_first(self):
+    def test_a_first_shell_with_no_home_for_it_builds_a_free_tide_pool(self):
+        self.isle(self.mia)["shells"] = 2
+        self.entry(self.mia)["coins"] = 0
+        self.go_island(self.mia)
+        out = self.island(self.mia, do="shell")
+        self.assertEqual(out["gift"], "pool")
+        self.assertEqual(out["creature"]["habitat"], "Sea friends")
+        self.assertEqual([x["key"] for x in self.isle(self.mia)["parts"]], ["pool"])
+        self.assertNotIn("gift", self.island(self.mia, do="shell"))      # only the once
+
+    def test_a_shell_with_no_room_for_a_tide_pool_says_what_to_build(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="buy", key="palm")      # the only small spot on a sandbar
         self.isle(self.mia)["shells"] = 1
         self.go_island(self.mia)
         self.assertIn("Tide pool", self.island(self.mia, do="shell")["error"])
         self.assertEqual(self.isle(self.mia)["shells"], 1)
+
+    def test_a_bottle_washes_up_once_a_day(self):
+        self.go_island(self.mia)
+        self.assertTrue(self.view(self.mia)["island"]["bottle"])
+        coins = self.entry(self.mia)["coins"]
+        out = self.island(self.mia, do="bottle")
+        self.assertIn(out["note"], pixel_island.BOTTLE_NOTES)
+        self.assertEqual(self.entry(self.mia)["coins"], coins + pixel_island.BOTTLE_COINS)
+        self.assertFalse(self.view(self.mia)["island"]["bottle"])
+        self.assertIn("tomorrow", self.island(self.mia, do="bottle")["error"])
+        with patch.object(server, "pixel_day_name", return_value="another day"):
+            self.assertTrue(self.island(self.mia, do="bottle")["ok"])
+
+    def test_the_bottle_opens_only_on_your_own_island(self):
+        self.do(self.ben, "home", seat=self.spot(self.mia)["seat"])
+        self.go_island(self.ben)
+        self.assertIn("Go to your island", self.island(self.ben, do="bottle")["error"])
+        self.assertNotIn("bottle", self.view(self.ben)["island"])
+
+    def test_painting_the_house_is_free_and_shows_on_the_island(self):
+        self.go_island(self.mia)
+        self.assertTrue(self.island(self.mia, do="paint", part="roof", colour="blue")["ok"])
+        self.assertTrue(self.island(self.mia, do="paint", part="wall", colour="pink")["ok"])
+        self.assertEqual(self.island(self.mia, do="paint", part="roof", colour="plaid")["error"], "bad")
+        self.assertEqual(self.island(self.mia, do="paint", part="door", colour="blue")["error"], "bad")
+        house = self.view(self.mia)["island"]["house"]
+        self.assertEqual((house["wall"], house["roof"]), ("pink", "blue"))
+
+    def test_the_house_grows_with_the_rooms_in_the_home(self):
+        self.go_island(self.mia)
+        self.assertEqual(self.view(self.mia)["island"]["house"]["tier"], 0)
+        self.entry(self.mia)["stuff"] += ["r_bed", "r_bath", "r_kitchen"]
+        house = self.view(self.mia)["island"]["house"]
+        self.assertEqual((house["rooms"], house["tier"]), (4, 2))
+        self.assertEqual([pixel_island.house_tier(n) for n in (1, 2, 3, 4, 7, 8, 30)], [0, 1, 1, 2, 2, 3, 3])
 
     def test_a_shell_opens_into_a_creature_for_a_habitat_you_have(self):
         self.rich(self.mia)
@@ -196,6 +243,14 @@ class Island(Fun):
         art = set(re.findall(r"^    (\w+)\(g", js[js.index("const PARTS_ART"):], re.M))
         self.assertEqual(set(pixel_island.PARTS) - art, set())
         self.assertTrue(all(len(c[0]) <= 3 for c in pixel_island.CREATURES.values()))     # each is one emoji
+        poke = js[js.index("const POKE = {"):js.index("const POKE_MS")]
+        self.assertEqual(set(pixel_island.PARTS) - set(re.findall(r"(\w+): \[", poke)), set())     # 👆 each does something when clicked
+
+    def test_house_paints_and_tiers_line_up(self):
+        for colours in (pixel_island.HOUSE_WALLS, pixel_island.HOUSE_ROOFS):
+            self.assertTrue(all(len(c) == 2 and all(re.fullmatch(r"#[0-9a-f]{6}", x) for x in c) for c in colours.values()))
+        self.assertEqual(pixel_island.house_tier(1), 0)
+        self.assertEqual(pixel_island.house_tier(100), len(pixel_island.HOUSE_TIERS) - 1)
 
     def test_the_island_button_opens_with_the_other_late_ones(self):
         self.assertEqual(server.HANG_TABS["island"], server.HANG_TABS["make"])

@@ -64,6 +64,44 @@ CREATURES = {
     "dragonling": ("🐲", "Baby dragon", "fire", 30), "salamander": ("🦎", "Salamander", "fire", 25), "lavasnail": ("🐌", "Lava snail", "fire", 20),
     "croc": ("🐊", "Magma croc", "fire", 12), "rex": ("🦖", "Lava rex", "fire", 9), "elder": ("🐉", "Elder dragon", "fire", 4),
 }
+# 🎁 A first shell with no home for its creature yet builds this one free, so a shell never just says no.
+STARTER_HOME = "pool"
+# 🎨 The house's paint, free to change: each colour is [main, shade]. The first of each is how it starts.
+HOUSE_WALLS = {"cream": ["#fff4dc", "#ecdcbc"], "pink": ["#ffdce8", "#f5bfd3"], "sky": ["#d3e9f8", "#b4d4ee"], "mint": ["#d8f3e6", "#b9e3cf"],
+               "lemon": ["#fff3b0", "#f1dc84"], "lilac": ["#e6dcff", "#cdbdf3"], "peach": ["#ffe0c8", "#f5c29e"], "wood": ["#d9a86c", "#bf8d55"],
+               "stone": ["#d6d2de", "#bab4c6"], "night": ["#3d4a7a", "#2f3a66"]}
+HOUSE_ROOFS = {"coral": ["#e8735c", "#f08a72"], "red": ["#d84a55", "#e86a72"], "blue": ["#4d84d8", "#6b9be3"], "green": ["#4f9a6a", "#68b182"],
+               "purple": ["#8a5cc8", "#a27ad6"], "gold": ["#e9b23a", "#f5c95a"], "pink": ["#ff6f9f", "#ff8fb3"], "teal": ["#2f9e9a", "#4fb8b2"],
+               "brown": ["#8a5f3c", "#a9744f"], "black": ["#3d3550", "#554b6b"]}
+# 🏠 The house on the island grows with the home inside it: how many rooms make each bigger house.
+HOUSE_TIERS = [1, 2, 4, 8]      # a cottage, then a wing, then a second floor, then a tower
+
+
+def house_tier(rooms):
+    return max(n for n, need in enumerate(HOUSE_TIERS) if rooms >= need)
+
+
+# 🍾 Once a day a message in a bottle washes up on your own island's beach: a note and a few coins.
+BOTTLE_COINS = 5
+BOTTLE_AT = (66, 164)          # x and y on the first screen
+BOTTLE_NOTES = [
+    "Ahoy! A pirate says: always save your work!",
+    "Did you know? Octopuses have three hearts.",
+    "Joke: why did the computer go to the doctor? It had a virus!",
+    "A mermaid says your island looks AMAZING.",
+    "Secret tip: a loop does the same thing again and again.",
+    "Joke: what do you call a sleeping dinosaur? A dino-snore!",
+    "Did you know? A group of flamingos is called a flamboyance.",
+    "A friendly whale says hello! 🐋",
+    "Coders fix bugs. Bugs make you a better coder!",
+    "Joke: why are fish so smart? They live in schools!",
+    "Did you know? Sea otters hold hands when they sleep.",
+    "Treasure hint: new missions wash up shells. Shells hold creatures!",
+    "Joke: what is a computer's favourite snack? Micro-chips!",
+    "Did you know? Some turtles can live for over 100 years.",
+    "A seagull says: nice house!",
+    "You are a great coder. Keep going!",
+]
 GOLD_ONE_IN = 20           # ⭐ a golden creature: one shell in this many
 SHELLS_MAX = 6             # shells waiting on the beach at most (more missions still count, they just wait)
 SHELL_X = [150, 178, 206, 234, 120, 262]     # where waiting shells lie on the first screen's beach

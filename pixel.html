@@ -498,6 +498,20 @@
   .room-buttons .isle-friend.unseen { opacity: .45; font-size: 16px; }
   .room-buttons .isle-friend.gold { background: radial-gradient(#fff6c8, #ffd93b); box-shadow: 0 0 0 2px #f2b630; }
   .room-buttons .isle-friend small { position: absolute; right: 1px; bottom: 0; font-size: 10px; font-weight: 800; }
+  .room-buttons .isle-bar { display: block; height: 8px; margin-top: 4px; border: 2px solid var(--ink); border-radius: 99px; background: #fffdf6; overflow: hidden; }
+  .room-buttons .isle-bar i { display: block; height: 100%; background: linear-gradient(90deg, #7fdbe0, #ffd93b); border-radius: 99px; transition: width .6s; }
+  .room-buttons .isle-next { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 14px;
+    background: linear-gradient(135deg, #fff6c8, #ffe0ec); box-shadow: 0 4px 0 var(--ink); font-size: 16px; font-weight: 900; animation: drop-in .3s ease-out; }
+  .room-buttons .isle-next small { font-size: 13px; font-weight: 700; color: #3d4a5c; }
+  .room-buttons .isle-next .isle-code { align-self: flex-start; margin-top: 4px; font-size: 14px; padding: 6px 12px; }
+  .room-buttons .isle-paint { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .room-buttons .isle-paint b { flex: 1 0 100%; font-size: 13px; }
+  .room-buttons .isle-swatch { width: 26px; height: 26px; min-height: 0; padding: 0; border: 2px solid var(--ink); border-radius: 8px; background: linear-gradient(135deg, var(--c) 55%, var(--c2) 55%); box-shadow: 0 2px 0 var(--ink); }
+  .room-buttons .isle-swatch[aria-pressed="true"] { outline: 3px solid #ffd93b; outline-offset: 1px; transform: translateY(-2px); }
+  .room-buttons .isle-part.afford { background: #fff6c8; box-shadow: 0 0 0 2px #f2b630, 0 3px 0 var(--ink); }
+  .room-buttons .isle-part.fits { animation: isle-fits 1s ease-in-out 4 alternate; box-shadow: 0 0 0 3px #ffd93b, 0 0 14px 4px #ffe98a; }
+  @keyframes isle-fits { to { transform: translateY(-3px) scale(1.04); } }
+  body.calm .room-buttons .isle-part.fits { animation: none; }
   .room-buttons .isle-trophies { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
   .room-buttons .isle-trophies button { font-size: 12px; padding: 4px 8px; }
   .room-buttons .isle-trophies button[aria-pressed="true"] { background: #fff1b8; box-shadow: 0 0 0 2px #f2b630; }

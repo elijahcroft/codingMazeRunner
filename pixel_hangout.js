@@ -504,7 +504,6 @@ const PalHang = (() => {
       box(g, x - 3, 30, 6, 72, 0, "#f6ecda"); box(g, x + 1.2, 30, 1.8, 72, 0, "#e3d4b8");
       box(g, x - 4.5, 29, 9, 3, .6, "#efe2c9"); box(g, x - 4.5, 98, 9, 4, .6, "#e3d4b8");
     }
-    sign(g, 160, "🏛️ MUSEUM", 13, 7);
   }
   function ottoman(g, x, y) {
     ink(g, g => {
@@ -1226,7 +1225,6 @@ const PalHang = (() => {
         }
         box(g, 0, 96, W, 2, .5, "#efe9db"); box(g, 0, 101, W, 2, .5, "#efe9db");
         [150, 172].forEach(x => box(g, x - 2, 84, 5, 21, 1, "#e8ad6c"));
-        sign(g, 161, "🐾 PET PARK", 72, 8);
       },
       floor(g) {
         ground(g, 104, "#a8d890", "#8cc77c");
@@ -1306,7 +1304,6 @@ const PalHang = (() => {
         prop(STALL_FEET, g => {
           bunting(g, 20, 20, 160, 20, 9); bunting(g, 160, 20, 300, 20, 9);
           MARKET_SPOTS.forEach((x, i) => stall(g, x, AWNINGS[i]));
-          sign(g, 160, "🛒 MARKET", 4, 7);
         }),
         prop(116, g => { crate(g, 40, 116); crate(g, 286, 116, "#b97a45"); }),
         prop(126, g => { lamp(g, 18, 126, false); lamp(g, 302, 126, false); }),
@@ -1334,7 +1331,6 @@ const PalHang = (() => {
         prop(STALL_FEET, g => {
           bunting(g, 20, 22, 160, 22, 8); bunting(g, 160, 22, 300, 22, 8);
           MARKET_SPOTS.forEach((x, i) => stall(g, x, STREET_AWNINGS[i]));
-          sign(g, 160, "🛍️ MARKET STREET", 4, 7);
         }),
         prop(116, g => { crate(g, 34, 116, "#b97a45"); crate(g, 290, 116); }),
         prop(126, g => { lamp(g, 18, 126, false); lamp(g, 302, 126, false); }),
@@ -1356,7 +1352,6 @@ const PalHang = (() => {
         flowers(g, 106, ["#ff9fb5", "#fff0a8", "#c7b4f0", "#7ab8ff"]);
       },
       props: [
-        prop(104, g => sign(g, 160, "🎨 ART PARK", 8, 7)),
         ...ART_EASELS.map(([x, deep]) => prop(PalStage.groundOf({y: deep}), g => paintEasel(g, x, PalStage.groundOf({y: deep})))),
       ],
       front: {grass: ["#5fa25a", "#79b86e"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
@@ -1775,8 +1770,7 @@ const PalHang = (() => {
     g.imageSmoothingEnabled = false;
     MARKET_SPOTS.forEach((x, i) => {
       const s = stalls[i];
-      if (!s) { sign(g, x, "Free stall", STALL_TOP - 18, 5); return; }
-      sign(g, x, `${s.by}'s`, STALL_TOP - 18, 6);
+      if (!s) return;     // the name over the stall is drawn sharp, on top (stallSigns)
       // up to three things on the counter: one or two are drawn bigger than three. Whole
       // pixels a square when they fit, so a drawing stays sharp.
       const most = [24, 20, 14][s.things.length - 1] || 14, spots = [[0], [-11, 11], [-15, 0, 15]][s.things.length - 1] || [];
@@ -1790,6 +1784,23 @@ const PalHang = (() => {
     });
     art.key = key; art.cv = cv;
     return cv;
+  }
+  // 🏷️ The names of some places, on big signs: drawn sharp (step 7) so they are easy to read.
+  const TITLE_SIGNS = {museum: [160, "🏛️ MUSEUM", 13, 7], petpark: [161, "🐾 PET PARK", 72, 8], market: [160, "🛒 MARKET", 4, 7],
+                       street: [160, "🛍️ MARKET STREET", 4, 7], artpark: [160, "🎨 ART PARK", 8, 7]};
+  // 🛒 The name over each stall, drawn at the screen's own sharpness (step 7) so it is easy to read.
+  function stallSigns(g, places, all, cam) {
+    for (const scene in MARKET_FIRST) {
+      const at = places.indexOf(scene);
+      if (at < 0 || Math.abs(at * W - cam) >= W) continue;
+      const stalls = (all || []).slice(MARKET_FIRST[scene], MARKET_FIRST[scene] + MARKET_SPOTS.length);
+      MARKET_SPOTS.forEach((x, i) => {
+        const sx = at * W - cam + x, s = stalls[i];
+        if (sx < 12 || sx > W - 12) return;
+        const who = s && (s.by.length > 9 ? s.by.slice(0, 8) + "…" : s.by);
+        sign(g, sx, s ? `${who}'s` : "Free stall", STALL_TOP - 19, s ? 7 : 6);
+      });
+    }
   }
   /** Whether a click landed on the class mural board in the Park. */
   function muralAt(places, x, y) {
@@ -4098,6 +4109,8 @@ const PalHang = (() => {
       const onScreen = x => x > 30 && x < W - 30;          // a sign only over something you can see
       const park = places.indexOf("park"), mx = park * W - cam + MURAL.x + MURAL.w + 40;
       if (park >= 0 && !inside && onScreen(mx)) sign(g, mx, "🖼️ Class mural", MURAL.y + MURAL.h + 4);     // on the sharp front layer
+      if (!inside) stallSigns(g, places, state.market, cam);
+      if (!inside) places.forEach((name, i) => { const t = TITLE_SIGNS[name], x = t && i * W - cam + t[0]; if (t && onScreen(x)) sign(g, x, t[1], t[2], t[3]); });
       if (v >= 0 && !inside) {
         const man = state.snowman || {balls: 0, need: 30}, sx = v * W - cam + SNOWMAN_X, tx = v * W - cam + VILLAGE_TREE_X;
         if (onScreen(sx)) sign(g, sx, `⛄ ${man.balls} of ${man.need}: click to roll!`, 90, 6);

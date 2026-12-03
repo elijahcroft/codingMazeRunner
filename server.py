@@ -8142,7 +8142,9 @@ def pixel_state(p):
                      "fish": entry["fish"], "fish_book": pixel.FISH, "mystery_price": pixel.MYSTERY_PRICE,
                      "isle": {"parts": pixel_island.PARTS, "sizes": pixel_island.SIZES, "creatures": pixel_island.CREATURES,
                               "habitats": pixel_island.HABITATS, "levels": pixel_island.LEVELS, "show_max": pixel_island.SHOW_MAX,
-                              "house_x": pixel_island.HOUSE_X, "dock_x": pixel_island.DOCK_X, "shell_x": pixel_island.SHELL_X},
+                              "house_x": pixel_island.HOUSE_X, "dock_x": pixel_island.DOCK_X, "shell_x": pixel_island.SHELL_X,
+                              "walls": pixel_island.HOUSE_WALLS, "roofs": pixel_island.HOUSE_ROOFS, "bottle": pixel_island.BOTTLE_AT,
+                              "bottle_coins": pixel_island.BOTTLE_COINS},
                      "mystery_left": sum(k not in pixel_owned(entry) for k in pixel.BOX_GIFTS), "art_max": pixel_cap(entry, "art")[0],
                      "things": entry["things"], "thing_usage": {c: "pose(2)" if c == "pose" else pixel.USAGE[c] for c in pixel.THING_COMMANDS if c in pixel.USAGE},
                      "thing_start": pixel.THING_START,
@@ -10780,6 +10782,7 @@ def island_of(entry):
         isle["id"] = pixel_class["homes"]
     for key, value in (("size", 1), ("parts", []), ("shells", 0), ("creatures", {}), ("hearts", []), ("show", []), ("level", 0)):
         isle.setdefault(key, value)
+    isle.setdefault("paint", {"wall": next(iter(pixel_island.HOUSE_WALLS)), "roof": next(iter(pixel_island.HOUSE_ROOFS))})
     return isle
 
 
@@ -10851,11 +10854,21 @@ def island_view(owner, p):
            "spots": spots, "shells": isle["shells"], "creatures": shown,
            "show": [dict(zip(("icon", "name"), PIXEL_BADGES[k][:2]), key=k) for k in isle["show"] if k in PIXEL_BADGES],
            "level": level, "level_name": pixel_island.LEVELS[level][1], "points": points, "next": after and after[0],
-           "hearts": len(isle["hearts"]), "hearted": bool(p) and p["id"] in isle["hearts"]}
+           "hearts": len(isle["hearts"]), "hearted": bool(p) and p["id"] in isle["hearts"],
+           "house": island_house(entry, isle)}
     if owner is p:
+        out["bottle"] = isle.get("bottle_day") != pixel_day_name()
         out["book"] = {k: c for k, c in isle["creatures"].items()}
         out["grow"] = pixel_island.SIZES.get(isle["size"] + 1)
     return out
+
+
+def island_house(entry, isle):
+    """🏠 How the house on an island looks: bigger as the home inside gets more rooms, in its paint."""
+    home = home_of(entry)
+    rooms = len(home_rooms(home)) - ("top" in home)
+    return {"tier": pixel_island.house_tier(rooms), "rooms": rooms, "wall": isle["paint"]["wall"], "roof": isle["paint"]["roof"],
+            "home": pixel.HOME_LEVELS[home["level"]][0], "tree": "top" in home}
 
 
 def island_door(p, spot, data):
@@ -10929,6 +10942,22 @@ def island_do(p, spot, data):
             legend_feed(p, part["name"])
         elif part["price"] >= 150:
             pixel_feed_add(f"🏝️ {hang_name(p)} put a {part['name'].lower()} on their island!")
+    elif do == "bottle":       # 🍾 the day's message in a bottle
+        if spot["loc"] != isle["id"]:
+            return {"error": "Go to your island to open the bottle."}
+        if isle.get("bottle_day") == pixel_day_name():
+            return {"error": "🍾 You opened today's bottle. Come back tomorrow for another!"}
+        isle["bottle_day"] = pixel_day_name()
+        pixel_pay(p, pixel_island.BOTTLE_COINS, play=False)
+        room_event("island", loc=isle["id"])
+        pixel_save_soon()
+        return {"ok": True, "note": random.choice(pixel_island.BOTTLE_NOTES), "coins": entry["coins"], "badges": earned}
+    elif do == "paint":        # 🎨 the house's walls or roof, free
+        part, colour = data.get("part"), data.get("colour")
+        colours = {"wall": pixel_island.HOUSE_WALLS, "roof": pixel_island.HOUSE_ROOFS}.get(part)
+        if not colours or colour not in colours:
+            return {"error": "bad"}
+        isle["paint"][part] = colour
     elif do == "grow":
         price = pixel_island.SIZES.get(isle["size"] + 1)
         if price is None:
@@ -10955,9 +10984,15 @@ def island_do(p, spot, data):
             return {"error": "Go to your island to open your shells."}
         if isle["shells"] < 1:
             return {"error": "No shells yet! Each new coding mission you finish washes one up on your beach."}
-        habitats = island_habitats(isle)
-        if not habitats:
-            return {"error": "Build a 🪸 Tide pool, 🌼 Meadow or 🪺 Nest tree first. Then shells open into creatures that live there!"}
+        habitats, gift = island_habitats(isle), None
+        if not habitats:        # 🎁 the first creature needs a home: a tide pool, free
+            taken = {x["at"] for x in isle["parts"]}
+            kind = pixel_island.PARTS[pixel_island.STARTER_HOME]["spot"]
+            free = next((n for n, (_, k) in enumerate(pixel_island.spots(isle["size"])) if k == kind and n not in taken), None)
+            if free is None:
+                return {"error": "Build a 🪸 Tide pool, 🌼 Meadow or 🪺 Nest tree first. Then shells open into creatures that live there!"}
+            isle["parts"].append({"key": pixel_island.STARTER_HOME, "at": free})
+            habitats, gift = island_habitats(isle), pixel_island.STARTER_HOME
         key, gold = pixel_island.pick_creature(habitats, random.random(), random.random())
         isle["shells"] -= 1
         had = isle["creatures"].get(key)
@@ -10973,7 +11008,7 @@ def island_do(p, spot, data):
         pixel_save_soon()
         return dict({"ok": True, "creature": {"key": key, "emoji": emoji, "name": name, "gold": gold, "new": not had,
                                               "habitat": pixel_island.HABITATS[pixel_island.CREATURES[key][2]]["name"]},
-                     "coins": entry["coins"], "badges": earned}, **({"grew": grew} if grew else {}))
+                     "coins": entry["coins"], "badges": earned}, **({"grew": grew} if grew else {}), **({"gift": gift} if gift else {}))
     else:
         return {"error": "bad"}
     island_badges(p, earned)

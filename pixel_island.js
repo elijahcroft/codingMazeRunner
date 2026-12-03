@@ -31,71 +31,167 @@ const PalIsle = (() => {
   // ---- The island itself ----------------------------------------------------------------
   // The sand's top edge: a gentle wobble, the same on every screen so screens join up.
   const shoreY = x => BACK - 8 + Math.sin(x * .045) * 2.4 + Math.sin(x * .013 + 1) * 1.6;
+  // The outline of the sand on screen i: the back edge, then down and round the island's two ends.
+  function sandPath(g, i, size, grow = 0) {
+    const leftEnd = i === 0 ? 46 : 0, rightEnd = i === size - 1 ? W - 26 : W;
+    g.beginPath();
+    g.moveTo(leftEnd - (i === 0 ? 14 + grow : 0), H + 2);
+    if (i === 0) g.quadraticCurveTo(leftEnd - 18 - grow, shoreY(leftEnd) + 30, leftEnd - grow * .6, shoreY(leftEnd) - grow * .5);
+    else g.lineTo(0, shoreY(i * W) - grow * .5);
+    for (let x = leftEnd; x <= rightEnd; x += 8) g.lineTo(x, shoreY(x + i * W) - grow * .5);
+    if (i === size - 1) g.quadraticCurveTo(W - 4 + grow, shoreY(W) + 30, W - 10 + grow, H + 2);
+    else g.lineTo(W, H + 2);
+    g.closePath();
+    return [leftEnd, rightEnd];
+  }
   function backdrop(g, i, size, t, calm) {
     const sky = g.createLinearGradient(0, 0, 0, SEA_TOP + 6);
-    sky.addColorStop(0, "#7cc8ef"); sky.addColorStop(1, "#d8f1f6");
+    sky.addColorStop(0, "#5fb6ea"); sky.addColorStop(.6, "#9fd8f2"); sky.addColorStop(1, "#e4f6f6");
     g.fillStyle = sky; g.fillRect(0, 0, W, SEA_TOP + 6);
-    if (i === 0) { glow(g, 262, 24, 34, "#fff3c0aa"); oval(g, 262, 24, 10, 10, "#fff0b8"); }
+    if (i === 0) {       // ☀️ the sun, with slow rays
+      g.save(); g.translate(262, 24); g.rotate(calm ? 0 : t * .05); g.globalAlpha = .18;
+      for (let k = 0; k < 10; k++) { g.rotate(Math.PI / 5); shape(g, [[0, 0], [-4, -40], [4, -40]], "#fff6c8"); }
+      g.restore();
+      glow(g, 262, 24, 34, "#fff3c0aa"); oval(g, 262, 24, 10, 10, "#fff0b8"); oval(g, 260, 22, 6, 6, "#fffbe6");
+    }
     const drift = calm ? 0 : t * 3;
     [[40, 22, .8], [170, 14, .6], [290, 34, .5]].forEach(([x, y, s], n) => cloud(g, (x + drift * (1 + n * .3) + i * 97) % (W + 60) - 30, y, s));
-    // far islands, then the sea
-    oval(g, 70 + i * 40 % 120, SEA_TOP + 1, 34, 7, "#8cc5b4"); oval(g, 230 - i * 30 % 90, SEA_TOP + 2, 22, 5, "#9fcfc0");
+    // far islands, a sailboat on the edge of the sea, and the sea
+    oval(g, 70 + i * 40 % 120, SEA_TOP + 1, 34, 7, "#8cc5b4"); oval(g, 62 + i * 40 % 120, SEA_TOP - 2, 14, 5, "#7fbba8");
+    oval(g, 230 - i * 30 % 90, SEA_TOP + 2, 22, 5, "#9fcfc0");
     const sea = g.createLinearGradient(0, SEA_TOP, 0, H);
-    sea.addColorStop(0, "#5ab9de"); sea.addColorStop(.5, "#3fa3d2"); sea.addColorStop(1, "#2f8cc0");
+    sea.addColorStop(0, "#6cc6e6"); sea.addColorStop(.35, "#45abd8"); sea.addColorStop(1, "#2a7fb8");
     g.fillStyle = sea; g.fillRect(0, SEA_TOP, W, H - SEA_TOP);
+    box(g, 0, SEA_TOP, W, 1, 0, "#e8fbff");
+    const bx = ((i * 140 + (calm ? 0 : t * 2.2)) % (W + 40)) - 20;      // ⛵
+    shape(g, [[bx - 6, SEA_TOP + 2], [bx + 6, SEA_TOP + 2], [bx + 4, SEA_TOP + 4], [bx - 4, SEA_TOP + 4]], "#c2523f");
+    shape(g, [[bx, SEA_TOP + 1], [bx, SEA_TOP - 9], [bx + 6, SEA_TOP + 1]], "#fffdf6"); shape(g, [[bx - 1, SEA_TOP + 1], [bx - 1, SEA_TOP - 6], [bx - 5, SEA_TOP + 1]], "#ffe4b0");
     for (let r = 0; r < 4; r++) {       // little waves on the sea
       const y = SEA_TOP + 6 + r * 8;
       for (let x = (r * 37) % 46; x < W; x += 46) line(g, [[x, y + (calm ? 0 : wave(t, x + i * W) * 1)], [x + 10, y + (calm ? 0 : wave(t, x + 10 + i * W))]], "#bfe9f6", 1);
     }
-    // the sand: from the back edge to the bottom, curving into the sea at the island's two ends
-    const leftEnd = i === 0 ? 46 : 0, rightEnd = i === size - 1 ? W - 26 : W;
-    g.fillStyle = "#f3dfa6";
-    g.beginPath();
-    g.moveTo(leftEnd - (i === 0 ? 14 : 0), H);
-    if (i === 0) g.quadraticCurveTo(leftEnd - 18, shoreY(leftEnd) + 30, leftEnd, shoreY(leftEnd));
-    else g.lineTo(0, shoreY(i * W));
-    for (let x = leftEnd; x <= rightEnd; x += 8) g.lineTo(x, shoreY(x + i * W));
-    if (i === size - 1) g.quadraticCurveTo(W - 4, shoreY(W) + 30, W - 10, H);
-    else g.lineTo(W, H);
-    g.closePath(); g.fill();
-    // wet sand and foam at the ends, and grass along the back
-    if (i === 0) for (let k = 0; k < 3; k++) line(g, [[leftEnd - 4 - k * 5, shoreY(leftEnd) + 6 + k * 16], [leftEnd - 14 - k * 4, shoreY(leftEnd) + 22 + k * 18]], "#ffffffcc", 1.4);
-    if (i === size - 1) for (let k = 0; k < 3; k++) line(g, [[rightEnd + 4 + k * 3, shoreY(W) + 6 + k * 18], [rightEnd + 10 + k * 2, shoreY(W) + 22 + k * 18]], "#ffffffcc", 1.4);
-    g.fillStyle = "#9ed48a";
+    if (!calm) for (let k = 0; k < 6; k++) {       // ✨ sun on the water
+      const on = Math.sin(t * 2.3 + k * 1.9 + i);
+      if (on > .55) twinkle(g, (k * 53 + i * 29) % W, SEA_TOP + 4 + (k * 13) % 30, 1.5, "#ffffff");
+    }
+    if (!calm) [[0, 60], [1, 130]].forEach(([n, y0]) => {       // 🕊️ two gulls
+      const gx = ((t * (9 + n * 3) + n * 150 + i * 70) % (W + 40)) - 20, gy = y0 / 5 + Math.sin(t * 1.3 + n) * 3, flap = Math.sin(t * 7 + n) * 1.5;
+      line(g, [[gx - 4, gy - flap], [gx, gy], [gx + 4, gy - flap]], "#3d4a5c", 1);
+    });
+    // the shallows round the island: turquoise, a ring of foam, then wet sand under the dry
+    g.fillStyle = "#7fdbe0"; sandPath(g, i, size, 10); g.fill();
+    g.save(); g.strokeStyle = "#ffffff"; g.globalAlpha = calm ? .7 : .55 + Math.sin(t * 2) * .25; g.lineWidth = 1.6; sandPath(g, i, size, 4 + (calm ? 0 : Math.sin(t * 1.6) * 1.2)); g.stroke(); g.restore();
+    g.fillStyle = "#e3c482"; sandPath(g, i, size, 2.5); g.fill();
+    const sand = g.createLinearGradient(0, BACK - 10, 0, H);
+    sand.addColorStop(0, "#f7e6b4"); sand.addColorStop(1, "#ecd193");
+    g.fillStyle = sand; const [leftEnd, rightEnd] = sandPath(g, i, size); g.fill();
+    // grass along the back, with tufts and little flowers
+    g.fillStyle = "#8cc97a";
     g.beginPath(); g.moveTo(leftEnd, shoreY(leftEnd + i * W));
     for (let x = leftEnd; x <= rightEnd; x += 8) g.lineTo(x, shoreY(x + i * W) - 1);
-    for (let x = rightEnd; x >= leftEnd; x -= 8) g.lineTo(x, shoreY(x + i * W) + 7 + Math.sin(x * .3) * 1.5);
+    for (let x = rightEnd; x >= leftEnd; x -= 8) g.lineTo(x, shoreY(x + i * W) + 8 + Math.sin(x * .3) * 1.5);
     g.closePath(); g.fill();
-    for (let n = 0; n < 34; n++) {       // specks in the sand
-      const x = (n * 67 + i * 31) % W, y = BACK + 6 + (n * 29) % (H - BACK - 8);
-      if (x > leftEnd && x < rightEnd) oval(g, x, y, .9, .7, n % 3 ? "#e5c987" : "#fff6d8");
+    g.fillStyle = "#a8dc8e";
+    g.beginPath(); g.moveTo(leftEnd, shoreY(leftEnd + i * W));
+    for (let x = leftEnd; x <= rightEnd; x += 8) g.lineTo(x, shoreY(x + i * W) - 1);
+    for (let x = rightEnd; x >= leftEnd; x -= 8) g.lineTo(x, shoreY(x + i * W) + 4 + Math.sin(x * .5) * 1);
+    g.closePath(); g.fill();
+    for (let x = leftEnd + 6; x < rightEnd - 4; x += 11) {
+      const y = shoreY(x + i * W) + 7 + Math.sin(x * .3) * 1.5, k = (x * 7 + i * 3) % 5;
+      line(g, [[x, y], [x - 1.5, y + 3.5]], "#6fb362", 1); line(g, [[x + 2, y - .5], [x + 3, y + 3]], "#6fb362", 1);
+      if (k === 0) oval(g, x + 1, y - 1, 1.2, 1.2, ["#ff8fb3", "#fff6d8", "#ffd93b"][(x + i) % 3]);
     }
+    for (let n = 0; n < 34; n++) {       // specks in the sand
+      const x = (n * 67 + i * 31) % W, y = BACK + 10 + (n * 29) % (H - BACK - 12);
+      if (x > leftEnd + 4 && x < rightEnd - 4) oval(g, x, y, .9, .7, n % 3 ? "#dfc07c" : "#fff8e0");
+    }
+    // 🪨 rocks and a ⭐ starfish at the island's ends, driftwood in the middle screens
+    if (i === size - 1) { oval(g, W - 34, H - 22, 7, 4.5, "#9a94a6"); oval(g, W - 36, H - 24, 5, 3, "#b4aec0"); oval(g, W - 24, H - 14, 4, 3, "#8d8798"); starfish(g, W - 52, H - 10, "#ff8a5c"); }
+    if (i === 0) { oval(g, 30, H - 16, 6, 4, "#9a94a6"); oval(g, 29, H - 18, 4, 2.5, "#b4aec0"); }
+    if (i > 0) { line(g, [[150, H - 18], [178, H - 22]], "#b59a7a", 3); line(g, [[168, H - 21], [173, H - 26]], "#b59a7a", 1.6); starfish(g, 60, H - 12, "#ffb44a"); }
     const shade = g.createLinearGradient(0, BACK, 0, BACK + 18);
     shade.addColorStop(0, "#1b153018"); shade.addColorStop(1, "#1b153000");
     g.fillStyle = shade; g.fillRect(leftEnd, BACK - 2, rightEnd - leftEnd, 20);
+    if (i === 0) {       // stepping stones from the front door down to the beach
+      [[92, BACK + 4], [88, BACK + 12], [94, BACK + 21], [89, BACK + 31]].forEach(([x, y], n) => { oval(g, x, y + .8, 5 - n * .2, 2.4, "#c9ad78"); oval(g, x, y, 5 - n * .2, 2.2, "#e9dcc0"); });
+    }
+  }
+  function starfish(g, x, y, c) {
+    for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 - Math.PI / 2; line(g, [[x, y], [x + Math.cos(a) * 4, y + Math.sin(a) * 3]], c, 2); }
+    oval(g, x, y, 1.4, 1.2, "#fff0c8");
   }
   // 🛶 The dock at the far left of the first screen: a boat waits there to sail to the Hang out.
   function dock(g, t, calm) {
-    for (let x = 2; x < 50; x += 6) box(g, x, BACK + 2, 5.4, 6, 1, "#b98552");
-    [6, 22, 40].forEach(x => box(g, x, BACK + 6, 2.4, 14, 1, "#7a5434"));
+    for (let x = 2; x < 50; x += 6) { box(g, x, BACK + 2, 5.4, 6, 1, "#b98552"); box(g, x, BACK + 2, 5.4, 1.4, 0, "#d3a06a"); }
+    [6, 22, 40].forEach(x => { box(g, x, BACK + 6, 2.4, 14, 1, "#7a5434"); oval(g, x + 1.2, BACK + 20, 3, 1, "#ffffff99"); });
     const bob = calm ? 0 : Math.sin(t * 2) * 1.2;
+    oval(g, 19, BACK + 32 + bob * .3, 20, 2, "#1b153022");
     shape(g, [[2, BACK + 22 + bob], [36, BACK + 22 + bob], [30, BACK + 31 + bob], [8, BACK + 31 + bob]], "#c2523f");
-    box(g, 4, BACK + 20 + bob, 30, 3, 1, "#e8735c");
+    box(g, 4, BACK + 20 + bob, 30, 3, 1, "#e8735c"); box(g, 6, BACK + 26 + bob, 26, 1.4, 0, "#fffdf6");
     line(g, [[19, BACK + 20 + bob], [19, BACK - 6 + bob]], "#7a5434", 1.4);
     shape(g, [[20, BACK - 6 + bob], [32, BACK + 12 + bob], [20, BACK + 12 + bob]], "#fffdf6");
+    shape(g, [[20, BACK - 6 + bob], [26, BACK + 3 + bob], [20, BACK + 3 + bob]], "#ff8fb3");
+    shape(g, [[19, BACK - 9 + bob], [25, BACK - 7 + bob + (calm ? 0 : Math.sin(t * 5))], [19, BACK - 5 + bob]], "#ffd93b");      // a flag
   }
-  // 🏠 The house, with its door at HOUSE_X.
-  function house(g, x) {
-    const y = BACK - 2;
-    oval(g, x, y + 2, 44, 4, "#1b153022");
-    box(g, x - 36, y - 46, 72, 46, 2, "#fff4dc");
-    for (let r = 0; r < 6; r++) box(g, x - 36, y - 44 + r * 8, 72, 1, 0, "#ecdcbc");
-    shape(g, [[x - 44, y - 44], [x, y - 74], [x + 44, y - 44]], "#e8735c");
-    shape(g, [[x - 44, y - 44], [x, y - 74], [x, y - 68], [x - 36, y - 44]], "#f08a72");
-    box(g, x + 18, y - 70, 8, 14, 1, "#a9744f");
+  // 🏠 The house, with its door at x. It grows with the home inside it (house.tier, pixel_island.py
+  // HOUSE_TIERS) and wears its owner's paint. The door stays the same size and place.
+  function house(g, x, h, colours, t, calm) {
+    const y = BACK - 2, tier = (h && h.tier) || 0;
+    const [wall, wallShade] = (colours.walls || {})[h && h.wall] || ["#fff4dc", "#ecdcbc"];
+    const [roof, roofLight] = (colours.roofs || {})[h && h.roof] || ["#e8735c", "#f08a72"];
+    const tall = tier >= 2 ? 70 : 46, left = x - 36, right = x + 36 + (tier >= 1 ? 26 : 0);
+    oval(g, (left + right) / 2, y + 2, (right - left) / 2 + 10, 4, "#1b153022");
+    if (h && h.tree) {       // 🌳 the Treehouse, in a tree behind the house's left side
+      box(g, x - 48, y - 70, 6, 70, 2, "#8f6a47");
+      [[-45, -76, 16, 11], [-36, -84, 13, 9], [-54, -82, 11, 8]].forEach(([dx, dy, rx, ry]) => oval(g, x + dx, y + dy, rx, ry, "#4f9a6a"));
+      box(g, x - 54, y - 78, 16, 11, 1, "#b98552"); shape(g, [[x - 56, y - 78], [x - 46, y - 86], [x - 36, y - 78]], "#a9744f");
+    }
+    // 🗼 a tower at the right, behind the rest
+    if (tier >= 3) {
+      const tx = right - 6, tt = y - 72;
+      box(g, tx - 11, tt, 22, 72, 2, wallShade); box(g, tx - 9, tt, 18, 72, 1, wall);
+      box(g, tx - 4, tt + 8, 8, 10, 4, "#a9dcec"); line(g, [[tx, tt + 8], [tx, tt + 18]], wall, 1);
+      shape(g, [[tx - 14, tt + 1], [tx, tt - 21], [tx + 14, tt + 1]], roof);
+      shape(g, [[tx - 14, tt + 1], [tx, tt - 21], [tx, tt - 16], [tx - 9, tt + 1]], roofLight);
+      line(g, [[tx, tt - 21], [tx, tt - 29]], "#7a5434", 1);
+      shape(g, [[tx, tt - 29], [tx + 8, tt - 26 + (calm ? 0 : Math.sin(t * 4))], [tx, tt - 23]], "#ffd93b");
+    }
+    // the wing at the right
+    if (tier >= 1) {
+      const wx = x + 36, wy = y - 34;
+      box(g, wx - 2, wy, 28, 34, 1, wall); for (let r = 0; r < 4; r++) box(g, wx - 2, wy + 2 + r * 8, 28, 1, 0, wallShade);
+      shape(g, [[wx - 4, wy], [wx + 12, wy - 14], [wx + 28, wy]], roof); shape(g, [[wx - 4, wy], [wx + 12, wy - 14], [wx + 12, wy - 10], [wx + 1, wy]], roofLight);
+      box(g, wx + 5, wy + 10, 12, 11, 1, "#fffdf6"); box(g, wx + 6.5, wy + 11.5, 9, 8, 1, "#a9dcec"); box(g, wx + 4, wy + 21, 14, 2.4, 1, "#c98a55");
+      [wx + 7, wx + 11, wx + 15].forEach((fx, n) => oval(g, fx, wy + 20.5, 1.6, 1.4, ["#ff8fb3", "#ffd93b", "#ff7a5c"][n]));
+    }
+    // the main house
+    box(g, x - 36, y - tall, 72, tall, 2, wall);
+    for (let r = 0; r < tall / 8 - 1; r++) box(g, x - 36, y - tall + 2 + r * 8, 72, 1, 0, wallShade);
+    if (tier >= 2) box(g, x - 37, y - 46, 74, 3, 1, wallShade);      // between the floors
+    const top = y - tall;
+    shape(g, [[x - 44, top + 2], [x, top - 28], [x + 44, top + 2]], roof);
+    shape(g, [[x - 44, top + 2], [x, top - 28], [x, top - 22], [x - 36, top + 2]], roofLight);
+    for (let r = 0; r < 3; r++) line(g, [[x - 34 + r * 6, top - 2 - r * 5], [x + 34 - r * 6, top - 2 - r * 5]], roof, 1);
+    box(g, x + 18, top - 24, 8, 14, 1, "#a9744f"); box(g, x + 17, top - 26, 10, 3, 1, "#8a5f3c");
+    if (!calm) for (let k = 0; k < 3; k++) {       // 💨 smoke from the chimney
+      const age = (t * .4 + k / 3) % 1;
+      oval(g, x + 22 + Math.sin(age * 5 + k) * 3, top - 28 - age * 22, 2.5 + age * 3, 2 + age * 2.4, `rgba(255,255,255,${(.7 - age * .7).toFixed(2)})`);
+    }
+    // the door, with a step, a lamp and a round window over it
+    box(g, x - 12, y - 1, 24, 3, 1, "#c9ad78");
     box(g, x - 9, y - 28, 18, 28, 3, "#8a5f3c"); box(g, x - 7, y - 26, 14, 26, 2, "#b5794a"); oval(g, x + 4, y - 13, 1.4, 1.4, "#ffd93b");
-    [x - 26, x + 16].forEach(wx => { box(g, wx, y - 36, 12, 12, 1, "#fffdf6"); box(g, wx + 1.5, y - 34.5, 9, 9, 1, "#a9dcec"); line(g, [[wx + 6, y - 34], [wx + 6, y - 26]], "#fffdf6", 1); });
-    [x - 30, x + 30].forEach(bx => { oval(g, bx, y - 4, 7, 5, "#62b083"); oval(g, bx - 2, y - 6, 1.4, 1.4, "#ff8fb3"); });
+    box(g, x - 5, y - 23, 4, 8, 1, "#c98f5e"); box(g, x + 1, y - 23, 4, 8, 1, "#c98f5e");
+    glow(g, x + 13, y - 22, 7, "#fff3c088"); box(g, x + 11.5, y - 24, 3, 4, 1, "#ffe98a");
+    const windows = (wy) => [x - 26, x + 16].forEach(wx => {
+      box(g, wx, wy, 12, 12, 1, "#fffdf6"); box(g, wx + 1.5, wy + 1.5, 9, 9, 1, "#a9dcec"); box(g, wx + 2.5, wy + 2.5, 3, 3, 0, "#d8f2fa");
+      line(g, [[wx + 6, wy + 2], [wx + 6, wy + 10]], "#fffdf6", 1); box(g, wx - 1, wy + 12, 14, 2.4, 1, "#c98a55");
+      [wx + 2, wx + 6, wx + 10].forEach((fx, n) => oval(g, fx, wy + 11.5, 1.6, 1.4, ["#ff8fb3", "#ffd93b", "#c5a3ff"][n]));
+    });
+    windows(y - 38);
+    if (tier >= 2) windows(y - 66);
+    [x - 30, x + 30].forEach(bx => { oval(g, bx, y - 4, 7, 5, "#62b083"); oval(g, bx + 1, y - 6, 4, 3, "#7cc497"); oval(g, bx - 2, y - 6, 1.4, 1.4, "#ff8fb3"); oval(g, bx + 3, y - 4, 1.2, 1.2, "#fff6d8"); });
+    // 📬 the mailbox, where the owner's name goes (drawn sharp in live())
+    box(g, x - 54, y - 16, 2, 16, 0, "#7a5434"); box(g, x - 59, y - 22, 12, 7, 3, "#4d84d8"); box(g, x - 47, y - 22, 1.4, 5, 0, "#ff5f7a");
   }
 
   // ---- The pieces, drawn standing on their spot: x is the middle, y the feet. t for what moves.
@@ -236,40 +332,107 @@ const PalIsle = (() => {
   };
 
   // ---- Creatures: they wander about near their home. Emoji, drawn small, with a shadow. -----
-  function creature(g, c, n, t, calm, feet) {
+  // Where creature n is at time t (also what a click is checked against).
+  function creaturePos(c, n, t, calm, feet) {
     const sky = c.habitat === "sky", sea = c.habitat === "sea";
     const spread = sea ? 14 : 34, phase = n * 1.7 + c.key.length;
     const dx = calm ? (n % 3 - 1) * spread * .6 : Math.sin(t * .35 + phase) * spread;
     const x = c.x + (n % 2 ? 1 : -1) * (6 + n * 5) * (sea ? .3 : 1) + dx;
     const y = sky ? feet - 40 - (n % 3) * 9 + (calm ? 0 : Math.sin(t * 2 + phase) * 3) : sea ? feet - 6 : feet + 8 + (n % 3) * 7;
     const hop = calm || sky || sea ? 0 : Math.max(0, Math.sin(t * 3 + phase)) * 2;
+    return {x, y, hop, sky, sea, phase};
+  }
+  function creature(g, c, n, t, calm, feet, poked) {
+    const at = creaturePos(c, n, t, calm, feet), {x, y, sky, sea, phase} = at;
+    let hop = at.hop, grow = 1;
+    if (poked) {       // 👆 a jump and a wiggle when it's clicked
+      const k = poked / 1000;
+      hop += Math.max(0, Math.sin(k * Math.PI * 2.5)) * 9 * (1 - k);
+      grow = 1 + Math.sin(Math.min(1, k * 2) * Math.PI) * .35;
+    }
     if (!sky) oval(g, x, y + 1, 4, 1.4, "#1b153026");
     if (c.gold) glow(g, x, y - 7, 15, "#ffd93b88");
     g.save();
-    g.font = `${sea ? 12 : 15}px serif`; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000";
+    g.font = `${Math.round((sea ? 12 : 15) * grow)}px serif`; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000";
     if (c.gold) g.filter = "sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.15)";
     g.translate(x, y - hop);
     if (!calm && Math.cos(t * .35 + phase) < 0) g.scale(-1, 1);     // they face the way they're going
     g.fillText(c.emoji, 0, 0);
     g.restore();
     if (c.gold && !calm) twinkle(g, x + 5, y - 11 + Math.sin(t * 3 + n) * 2, 1.6, "#fff6c8");
+    return {x, y: y - hop};
   }
-  // 🐚 Shells waiting on the beach.
-  function shells(g, count, x0, t, calm, spotsX) {
-    for (let n = 0; n < count; n++) {
-      const x = spotsX[n % spotsX.length], y = BACK + 46 + (n % 2) * 8;
+  // 🐚 Shells waiting on the beach. The one being opened (opening) is drawn by reveal() instead.
+  const shellY = n => BACK + 46 + (n % 2) * 8;
+  function shells(g, which, t, calm, spotsX) {
+    for (const n of which) {
+      const x = spotsX[n % spotsX.length], y = shellY(n), bob = calm ? 0 : Math.max(0, Math.sin(t * 2.2 + n * 1.3)) * 1.5;
       oval(g, x, y + 1, 5, 1.6, "#1b153022");
-      if (!calm) glow(g, x, y - 3, 9, "#fff6c8" + Math.round((.4 + Math.sin(t * 3 + n) * .3) * 255).toString(16).padStart(2, "0"));     // glow() wants #rrggbbaa
-      g.font = "13px serif"; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000"; g.fillText("🐚", x, y);
+      if (!calm) glow(g, x, y - 3, 10, "#fff6c8" + Math.round((.45 + Math.sin(t * 3 + n) * .3) * 255).toString(16).padStart(2, "0"));     // glow() wants #rrggbbaa
+      g.font = "13px serif"; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000"; g.fillText("🐚", x, y - bob);
+      if (!calm && Math.sin(t * 1.7 + n * 2) > .8) twinkle(g, x + 5, y - 11, 1.8, "#ffffff");
     }
+  }
+  // 🐚 ➜ 🦊 A shell opening: it wobbles, bursts, and the creature jumps out and up, with its name.
+  const REVEAL_MS = 3200;
+  function reveal(g, r, t, now) {
+    const age = now - r.at;
+    if (age < 0 || age > REVEAL_MS) return false;
+    const x = r.x, y = r.y, k = age / REVEAL_MS;
+    if (age < 600) {
+      const wob = Math.sin(age / 30) * (age / 600) * .35;
+      g.save(); g.translate(x, y); g.rotate(wob); g.font = `${13 + age / 100}px serif`; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000"; g.fillText("🐚", 0, 0); g.restore();
+      return true;
+    }
+    const out = Math.min(1, (age - 600) / 500), rise = 34 * (1 - Math.pow(1 - out, 3)), fade = k > .85 ? (1 - k) / .15 : 1;
+    g.save(); g.globalAlpha = fade;
+    glow(g, x, y - 8 - rise, 26 + out * 8, r.gold ? "#ffd93bcc" : "#fff6c8cc");
+    for (let n = 0; n < 10; n++) {       // a ring of sparkles
+      const a = n / 10 * Math.PI * 2 + age / 900, d = 8 + out * 22;
+      twinkle(g, x + Math.cos(a) * d, y - 8 - rise + Math.sin(a) * d * .7, 2, n % 2 ? "#ffffff" : r.gold ? "#ffd93b" : "#ffe98a");
+    }
+    g.font = `${Math.round(14 + out * 14)}px serif`; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000";
+    if (r.gold) g.filter = "sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.15)";
+    g.fillText(r.emoji, x, y - rise + Math.sin(age / 140) * 1.5 * out);
+    g.filter = "none";
+    if (out >= 1) label(g, x, y - rise - 34, `${r.gold ? "🌟 GOLDEN " : r.new ? "✨ New: " : ""}${r.name}!`, r.gold ? "#fff1b8" : "#fffdf6");
+    g.restore();
+    return true;
+  }
+  // A small sign with words, drawn sharp: a paper box with a dark edge.
+  function label(g, x, y, words, paper = "#fffdf6", size = 6) {
+    g.save();
+    g.font = `800 ${size}px ui-rounded, Nunito, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    const wide = Math.ceil(g.measureText(words).width) + 8, tall = size + 5, left = Math.round(Math.max(2, Math.min(W - wide - 2, x - wide / 2)));
+    g.fillStyle = "#1b1530"; g.fillRect(left + 1, y + 1, wide, tall); g.fillRect(left, y, wide, tall);
+    g.fillStyle = paper; g.fillRect(left + 1, y + 1, wide - 2, tall - 2);
+    g.fillStyle = "#1b1530"; g.fillText(words, left + wide / 2, y + tall / 2 + .5);
+    g.restore();
+  }
+  // 👆 What a piece does when it's clicked: a word, and what flies up out of it.
+  const POKE = {palm: ["🥥", "Bonk!"], flowers: ["🌸", "Smells nice!"], trophies: ["✨", "Shiny!"], sandcastle: ["🦀", "A crab lives here!"], campfire: ["🔥", "Crackle!"],
+                hammock: ["💤", "So comfy..."], forest: ["🍃", "Rustle!"], waterfall: ["💧", "Splash!"], balloon: ["🎈", "Up, up!"], windmill: ["🍃", "Whoosh!"],
+                lighthouse: ["💡", "Flash!"], volcano: ["🌋", "RUMBLE!"], rainbow: ["🌈", "Ooooh!"], pool: ["🫧", "Bubbles!"], meadow: ["🌼", "Boing!"],
+                nest: ["🪶", "Tweet!"], lava: ["♨️", "Bloop!"]};
+  const POKE_MS = 1300;
+  function pokeFx(g, x, y, key, age, t) {
+    const [icon, word] = POKE[key] || ["✨", "!"], k = age / POKE_MS;
+    g.save(); g.globalAlpha = Math.min(1, (1 - k) * 2.5);
+    g.font = "11px serif"; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000";
+    for (let n = 0; n < 5; n++) {
+      const a = -Math.PI / 2 + (n - 2) * .45, d = 10 + k * 34;
+      g.fillText(icon, x + Math.cos(a) * d * .8, y - 30 + Math.sin(a) * d + k * k * 18);
+    }
+    g.restore();
+    if (k < .8) label(g, x, y - 82 - k * 6, word, "#fff1b8");
   }
 
   /** One screen (i) of an island, drawn into g at its own left (0). `moving`: a piece being
-      moved, so the spots it could go to are marked. */
+      moved, so the spots it could go to are marked. `info` is S.hang.isle, with poke: {key, at}. */
   function screen(g, isle, i, now, calm, moving, info) {
-    const t = now / 1000, size = isle.size || 1, left = i * W;
+    const t = now / 1000, size = isle.size || 1, left = i * W, poke = info.poke;
     backdrop(g, i, size, t, calm);
-    if (i === 0) { dock(g, t, calm); house(g, info.house_x); }
+    if (i === 0) { dock(g, t, calm); house(g, info.house_x, isle.house, info, t, calm); }
     const parts = (isle.parts || []).filter(p => p.x >= left && p.x < left + W).sort((a, b) => a.x - b.x);
     if (moving) for (const [x, kind] of isle.spots || []) {
       if (x < left || x >= left + W || kind !== moving.spot) continue;
@@ -282,41 +445,107 @@ const PalIsle = (() => {
       oval(g, p.x - left, BACK - 1, 22, 3, "#1b153018");
       g.save();
       if (moving && moving.key === p.key) g.globalAlpha = .5 + Math.sin(t * 6) * .2;
-      art(g, p.x - left, BACK - 2, t, calm, isle);
+      const age = poke && poke.key === p.key ? now - poke.at : -1;
+      if (age >= 0 && age < POKE_MS && !calm) {       // 👆 a squash and a stretch, from its feet
+        const k = age / POKE_MS, s = Math.sin(k * Math.PI * 3) * (1 - k) * .14;
+        g.translate(p.x - left, BACK - 2); g.scale(1 - s, 1 + s); g.translate(-(p.x - left), -(BACK - 2));
+      }
+      art(g, p.x - left, BACK - 2, age >= 0 && age < POKE_MS && p.key === "windmill" ? t * 5 : t, calm, isle);
       g.restore();
     }
   }
+  /** The spots on the owner's island with nothing on them yet: [x along the island, kind]. */
+  const freeSpots = isle => isle.mine ? (isle.spots || []).filter((_, n) => !(isle.parts || []).some(p => p.at === n)) : [];
   /** What's drawn sharp on top of screen i (emoji keep their detail): the creatures, the
-      shells and the badges on the trophy pier. Same place and size as screen(). */
+      shells, the badges on the trophy pier, the name on the mailbox, the ＋ on empty spots,
+      and a shell opening. Same place and size as screen(). */
   function live(g, isle, i, now, calm, info) {
-    const t = now / 1000, left = i * W;
+    const t = now / 1000, left = i * W, poke = info.poke;
+    if (i === 0) {       // 📬 the name on the mailbox
+      const who = isle.name.length > 10 ? isle.name.slice(0, 9) + "…" : isle.name;
+      label(g, info.house_x - 53, BACK - 36, isle.mine ? "🏠 My house" : `🏠 ${who}'s`, "#fff4dc", 5);
+    }
     for (const p of isle.parts || []) if (p.key === "trophies" && p.x >= left && p.x < left + W) (isle.show || []).forEach((b, n) => {
       g.font = "10px serif"; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000";
       g.fillText(b.icon, p.x - left - 30 + n * 12, BACK - 16);
     });
+    if (!info.moving) for (const [x, kind] of freeSpots(isle)) {      // ＋ a free spot: click it to build there
+      if (x < left || x >= left + W) continue;
+      const bob = calm ? 0 : Math.sin(t * 2.4 + x) * 1.5, sx = x - left, sy = BACK - 14 + bob;
+      g.save(); g.globalAlpha = .85;
+      g.setLineDash([2, 2]); g.strokeStyle = "#ffffff"; g.lineWidth = 1;
+      g.beginPath(); g.ellipse(sx, BACK - 3, kind === "big" ? 26 : 16, 4, 0, 0, 7); g.stroke(); g.setLineDash([]);
+      g.fillStyle = "#1b1530"; g.beginPath(); g.arc(sx + .6, sy + .6, 6, 0, 7); g.fill();
+      g.fillStyle = "#ffd93b"; g.beginPath(); g.arc(sx, sy, 6, 0, 7); g.fill();
+      g.fillStyle = "#1b1530"; g.fillRect(sx - 3.5, sy - .8, 7, 1.6); g.fillRect(sx - .8, sy - 3.5, 1.6, 7);
+      g.restore();
+    }
+    const said = [];
     (isle.creatures || []).forEach((c, n) => {
       if (c.x < left - 40 || c.x >= left + W + 40) return;
-      creature(g, Object.assign({}, c, {x: c.x - left}), n, t, calm, BACK);
+      const age = poke && poke.creature === n ? now - poke.at : -1, poked = age >= 0 && age < POKE_MS ? age : 0;
+      const at = creature(g, Object.assign({}, c, {x: c.x - left}), n, t, calm, BACK, poked);
+      if (poked) said.push([at, c, poked]);
     });
-    if (i === 0) shells(g, isle.shells || 0, 0, t, calm, info.shell_x);
+    for (const [at, c, age] of said) {       // ❤️ and its name, over a creature that was clicked
+      g.save(); g.globalAlpha = 1 - age / POKE_MS; g.font = "9px serif"; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000";
+      g.fillText("❤️", at.x - 5, at.y - 16 - age / 60); g.fillText("💕", at.x + 6, at.y - 12 - age / 80); g.restore();
+      const name = (info.creatures && info.creatures[c.key] || [])[1];
+      if (name) label(g, at.x, at.y - 38, `${c.gold ? "🌟 " : ""}${name}`, c.gold ? "#fff1b8" : "#fffdf6");
+    }
+    if (i === 0 && isle.bottle && info.bottle) {       // 🍾 the day's message in a bottle, bobbing at the water's edge
+      const [bx, by] = info.bottle, bob = calm ? 0 : Math.sin(t * 2) * 1.5, tilt = calm ? .4 : .4 + Math.sin(t * 1.6) * .12;
+      if (!calm) glow(g, bx, by - 5, 12, "#fff6c8aa");
+      oval(g, bx, by + 1, 6, 1.6, "#1b153022");
+      g.save(); g.translate(bx, by + bob); g.rotate(tilt); g.font = "16px serif"; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000"; g.fillText("🍾", 0, 0); g.restore();
+      if (!calm && Math.sin(t * 2.5) > .7) twinkle(g, bx + 6, by - 12, 1.8, "#ffffff");
+    }
+    const opening = info.reveal && now - info.reveal.at < REVEAL_MS ? info.reveal : null;
+    if (i === 0) {       // while one opens, the others stay where they were
+      const count = Math.min(isle.shells || 0, info.shell_x.length), all = [...Array(opening ? opening.count : count).keys()];
+      shells(g, opening ? all.filter(n => n !== opening.shell) : all, t, calm, info.shell_x);
+    }
+    if (opening && i === 0) reveal(g, opening, t, now);
+    for (const p of isle.parts || []) {
+      const age = poke && poke.key === p.key ? now - poke.at : -1;
+      if (age >= 0 && age < POKE_MS && p.x >= left - 40 && p.x < left + W + 40) pokeFx(g, p.x - left, BACK - 2, p.key, age, t);
+    }
   }
 
   // ---- Where clicks land (x along the island, y on the 180 high picture) ----------------
   const onDoor = (info, x, y) => Math.abs(x - info.house_x) < 14 && y > BACK - 34 && y < BACK + 6;
   const onDock = (info, x, y) => x < 48 && y > BACK - 12 && y < BACK + 36;
+  /** Which waiting shell a click is on, or -1. */
   function shellAt(isle, info, x, y) {
-    for (let n = 0; n < Math.min(isle.shells || 0, info.shell_x.length); n++) {
-      const sx = info.shell_x[n], sy = BACK + 46 + (n % 2) * 8;
-      if (Math.abs(x - sx) < 10 && y > sy - 14 && y < sy + 6) return true;
+    for (let n = Math.min(isle.shells || 0, info.shell_x.length) - 1; n >= 0; n--) {
+      const sx = info.shell_x[n], sy = shellY(n);
+      if (Math.abs(x - sx) < 11 && y > sy - 15 && y < sy + 6) return n;
     }
-    return false;
+    return -1;
   }
+  const bottleAt = (isle, info, x, y) => !!(isle.bottle && info.bottle) && Math.abs(x - info.bottle[0]) < 11 && y > info.bottle[1] - 16 && y < info.bottle[1] + 5;
   const partAt = (isle, x, y) => (isle.parts || []).find(p => Math.abs(x - p.x) < (PARTS_ART[p.key] ? 30 : 0) && y > BACK - 70 && y < BACK + 4) || null;
+  /** Which creature (its number in isle.creatures) a click at time `now` is on, or -1. */
+  function creatureAt(isle, x, y, now, calm) {
+    const t = now / 1000;
+    let best = -1, far = 12;
+    (isle.creatures || []).forEach((c, n) => {
+      const at = creaturePos(c, n, t, calm, BACK), d = Math.hypot(x - at.x, y - (at.y - at.hop - 7));
+      if (d < far) { far = d; best = n; }
+    });
+    return best;
+  }
+  /** A free spot (on the owner's island) a click is on: its number in isle.spots, or -1. */
+  function freeSpotAt(isle, x, y) {
+    if (y < BACK - 30 || y > BACK + 6) return -1;
+    const hit = freeSpots(isle).find(([sx, kind]) => Math.abs(x - sx) < (kind === "big" ? 26 : 16));
+    return hit ? (isle.spots || []).indexOf(hit) : -1;
+  }
   function spotNear(isle, x, kind) {
     let best = -1, far = 60;
     (isle.spots || []).forEach(([sx, k], n) => { if (k === kind && Math.abs(sx - x) < far) { far = Math.abs(sx - x); best = n; } });
     return best;
   }
 
-  return {screen, live, onDoor, onDock, shellAt, partAt, spotNear, PARTS: Object.keys(PARTS_ART)};
+  return {screen, live, onDoor, onDock, shellAt, bottleAt, shellY, partAt, creatureAt, freeSpotAt, spotNear, POKE, REVEAL_MS, PARTS: Object.keys(PARTS_ART)};
 })();
