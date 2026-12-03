@@ -72,7 +72,7 @@ function petParkTip() {
   return me.pet ? `🐾 Click the hoop and ${me.pet.name} jumps through! Click the balls to play fetch.` : "🐾 This is the Pet Park! Hatch a pet in 🐾 Pets, then bring it here to play.";
 }
 const ISLAND_TIP = "🏝️ Tap the door to go in. Tap ➕ to build, a 🐚 to open it, and creatures to say hi!";
-const roomTipNow = () => (onIsland() ? ISLAND_TIP : atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || museumTip() || artParkTip() || marketTip() || ROOM_TIP);
+const roomTipNow = () => (onIsland() ? (myIsland() ? ISLAND_TIP : `🏝️ ${roomInfo.island.name}'s island! Tap their creatures and things, and give it a ❤️ in 🏝️ Island.`) : atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || museumTip() || artParkTip() || marketTip() || ROOM_TIP);
 
 function fitRoomScreen() {
   const host = $("roomHost"), wrap = host.parentElement, main = wrap.parentElement;
