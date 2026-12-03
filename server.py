@@ -8143,7 +8143,7 @@ def pixel_state(p):
                      "isle": {"parts": pixel_island.PARTS, "sizes": pixel_island.SIZES, "creatures": pixel_island.CREATURES,
                               "habitats": pixel_island.HABITATS, "levels": pixel_island.LEVELS, "show_max": pixel_island.SHOW_MAX,
                               "house_x": pixel_island.HOUSE_X, "dock_x": pixel_island.DOCK_X, "shell_x": pixel_island.SHELL_X,
-                              "walls": pixel_island.HOUSE_WALLS, "roofs": pixel_island.HOUSE_ROOFS, "bottle": pixel_island.BOTTLE_AT,
+                              "walls": pixel_island.HOUSE_WALLS, "roofs": pixel_island.HOUSE_ROOFS, "bottle": pixel_island.BOTTLE_AT, "name_ideas": pixel_island.NAME_IDEAS, "name_max": pixel.MADE_NAME_MAX,
                               "bottle_coins": pixel_island.BOTTLE_COINS},
                      "mystery_left": sum(k not in pixel_owned(entry) for k in pixel.BOX_GIFTS), "art_max": pixel_cap(entry, "art")[0],
                      "things": entry["things"], "thing_usage": {c: "pose(2)" if c == "pose" else pixel.USAGE[c] for c in pixel.THING_COMMANDS if c in pixel.USAGE},
@@ -10855,7 +10855,7 @@ def island_view(owner, p):
            "show": [dict(zip(("icon", "name"), PIXEL_BADGES[k][:2]), key=k) for k in isle["show"] if k in PIXEL_BADGES],
            "level": level, "level_name": pixel_island.LEVELS[level][1], "points": points, "next": after and after[0],
            "hearts": len(isle["hearts"]), "hearted": bool(p) and p["id"] in isle["hearts"],
-           "house": island_house(entry, isle)}
+           "house": island_house(entry, isle), "title": isle.get("title", "")}
     if owner is p:
         out["bottle"] = isle.get("bottle_day") != pixel_day_name()
         out["book"] = {k: c for k, c in isle["creatures"].items()}
@@ -10952,6 +10952,11 @@ def island_do(p, spot, data):
         room_event("island", loc=isle["id"])
         pixel_save_soon()
         return {"ok": True, "note": random.choice(pixel_island.BOTTLE_NOTES), "coins": entry["coins"], "badges": earned}
+    elif do == "name":         # ✏️ the island's own name ("" goes back to "My island")
+        name = pixel.made_name(data.get("name"))
+        if name and not pixel.made_name_ok(name):
+            return {"error": "Please pick a different name. Friends will see it!"}
+        isle["title"] = name
     elif do == "paint":        # 🎨 the house's walls or roof, free
         part, colour = data.get("part"), data.get("colour")
         colours = {"wall": pixel_island.HOUSE_WALLS, "roof": pixel_island.HOUSE_ROOFS}.get(part)

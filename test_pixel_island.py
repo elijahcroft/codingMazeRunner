@@ -151,6 +151,16 @@ class Island(Fun):
         self.assertIn("Go to your island", self.island(self.ben, do="bottle")["error"])
         self.assertNotIn("bottle", self.view(self.ben)["island"])
 
+    def test_an_island_can_be_named_kindly(self):
+        self.go_island(self.mia)
+        self.assertTrue(self.island(self.mia, do="name", name="  Sparkle   Bay<3 ")["ok"])
+        self.assertEqual(self.view(self.mia)["island"]["title"], "Sparkle Bay3")
+        self.assertIn("different name", self.island(self.mia, do="name", name="stupid island")["error"])
+        self.assertEqual(self.view(self.mia)["island"]["title"], "Sparkle Bay3")
+        self.assertTrue(self.island(self.mia, do="name", name="")["ok"])
+        self.assertEqual(self.view(self.mia)["island"]["title"], "")
+        self.assertTrue(all(server.pixel.made_name_ok(n) and len(n) <= server.pixel.MADE_NAME_MAX for n in pixel_island.NAME_IDEAS))
+
     def test_painting_the_house_is_free_and_shows_on_the_island(self):
         self.go_island(self.mia)
         self.assertTrue(self.island(self.mia, do="paint", part="roof", colour="blue")["ok"])

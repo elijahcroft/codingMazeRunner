@@ -4097,7 +4097,7 @@ const PalHang = (() => {
           if (here === 0) edgeSign(g, -1, "🛶 Sail to the Hang out");
           else edgeSign(g, -1, "🏝️");
           if (places[here + 1]) edgeSign(g, 1, "🏝️");
-          arriving(g, now, "isle" + isle.id, `🏝️ ${isle.mine ? "My island" : `${isle.name}'s island`} · ${isle.level_name}`, playing);
+          arriving(g, now, "isle" + isle.id + (isle.title || ""), `🏝️ ${isle.title || (isle.mine ? "My island" : `${isle.name}'s island`)} · ${isle.level_name}`, playing);
         } else {
         if (places[here - 1]) edgeSign(g, -1, `${PLACE_ICON[places[here - 1]] || ""} ${PLACE_LABEL[places[here - 1]]}`);
         if (places[here + 1]) edgeSign(g, 1, `${PLACE_ICON[places[here + 1]] || ""} ${PLACE_LABEL[places[here + 1]]}`);

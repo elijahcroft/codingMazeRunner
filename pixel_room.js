@@ -2174,7 +2174,7 @@ function buildIslandPane(box) {
   const friends = ((roomInfo && roomInfo.people) || []).filter(m => m.seat !== roomInfo.you);
   const visit = friends.length ? `<h4>⛵ Visit a friend's island</h4>` + friends.map(m => `<button data-isle-visit="${m.seat}"><span>🏝️</span>${esc(m.name)}</button>`).join("") : "";
   if (!isle || !isle.mine) {
-    box.innerHTML = (isle ? `<div class="isle-card"><b>🏝️ ${esc(isle.name)}'s island</b><span>${esc(isle.level_name)} · ❤️ ${isle.hearts}</span></div>` +
+    box.innerHTML = (isle ? `<div class="isle-card"><b>🏝️ ${isle.title ? `${esc(isle.title)} <small>${esc(isle.name)}'s island</small>` : `${esc(isle.name)}'s island`}</b><span>${esc(isle.level_name)} · ❤️ ${isle.hearts}</span></div>` +
       `<button class="wide" data-isle-heart="1" ${isle.hearted ? "disabled" : ""}><span>❤️</span>${isle.hearted ? "You gave this island a heart" : `Give ${esc(isle.name)}'s island a heart`}<small>They get coins, and their island grows</small></button>` : "") +
       `<button class="wide" data-isle-go="1"><span>🏝️</span>Go to my island<small>Your house is on it! Build it up and find creatures.</small></button>` + visit;
     return;
@@ -2208,9 +2208,11 @@ function buildIslandPane(box) {
   const house = isle.house || {}, swatch = (part, colours) => Object.entries(colours).map(([k, [c, c2]]) =>
     `<button class="isle-swatch" data-isle-paint="${part}:${k}" aria-pressed="${house[part] === k}" style="--c:${c};--c2:${c2}" aria-label="${k}"></button>`).join("");
   const nextHouse = [2, 4, 8].find(n => n > (house.rooms || 1));
-  box.innerHTML = `<div class="isle-card"><b>🏝️ My island · ${esc(isle.level_name)}</b><span>${isle.points} points${isle.next ? ` · next level at ${isle.next}` : " · the top level!"} · ❤️ ${isle.hearts}</span>` +
+  box.innerHTML = `<div class="isle-card"><b>🏝️ ${esc(isle.title || "My island")} · ${esc(isle.level_name)}</b><span>${isle.points} points${isle.next ? ` · next level at ${isle.next}` : " · the top level!"} · ❤️ ${isle.hearts}</span>` +
     `<i class="isle-bar"><i style="width:${pct}%"></i></i></div>` +
     `<div class="isle-next">${next}</div>` +
+    `<div class="isle-name"><b>✏️ My island's name</b><input id="isleName" maxlength="${info.name_max}" placeholder="Type a name" value="${esc(isle.title || "")}" autocomplete="off">` +
+    `<button data-isle-idea="1" title="An idea">🎲</button><button class="main" data-isle-name="1">Save</button></div>` +
     (isleMoving ? `<button class="wide" data-isle-stopmove="1" aria-pressed="true"><span>✋</span>${isleMoving.key ? `Moving the ${esc(info.parts[isleMoving.key].name.toLowerCase())}<small>Click a dashed ring on the island. Press here to stop.</small>` : "Moving things<small>Click a thing on your island. Press here to stop.</small>"}</button>`
       : isle.parts.length > 1 ? `<button class="wide" data-isle-move="1"><span>✋</span>Move things around<small>Then click a thing on your island</small></button>` : "") +
     grow +
@@ -2225,12 +2227,21 @@ function buildIslandPane(box) {
     (earned.length ? `<div class="isle-trophies">${earned.map(b => `<button data-isle-show="${b.key}" aria-pressed="${showing.has(b.key)}" title="${esc(b.how)}" ${own.has("trophies") ? "" : "disabled"}>${b.icon} ${esc(b.name)}</button>`).join("")}</div>` : `<p class="me-note">Win trophies by coding and playing!</p>`) +
     visit;
 }
+$("roomButtons").addEventListener("keydown", e => {      // ✏️ Enter in the island's name box saves it
+  if (e.key === "Enter" && e.target.id === "isleName") { e.preventDefault(); e.target.parentNode.querySelector("[data-isle-name]").click(); }
+});
 $("roomButtons").addEventListener("click", async e => {
-  const b = e.target.closest("[data-isle-go], [data-isle-visit], [data-isle-heart], [data-isle-grow], [data-isle-buy], [data-isle-move], [data-isle-stopmove], [data-isle-show], [data-isle-paint], [data-isle-code]");
+  const b = e.target.closest("[data-isle-go], [data-isle-visit], [data-isle-heart], [data-isle-grow], [data-isle-buy], [data-isle-move], [data-isle-stopmove], [data-isle-show], [data-isle-paint], [data-isle-code], [data-isle-idea], [data-isle-name]");
   if (!b) return;
   PalStage.SFX.wake();
   const d = b.dataset;
   if (d.isleCode) { goCode(); return; }
+  if (d.isleIdea) { const ideas = S.hang.isle.name_ideas; $("isleName").value = ideas[Math.floor(Math.random() * ideas.length)]; PalStage.SFX.play("click"); return; }
+  if (d.isleName) {
+    const out = await islandDo({do: "name", name: $("isleName").value});
+    if (out && out.ok) { PalStage.SFX.play("chime"); tipFor($("isleName") && $("isleName").value.trim() ? "✏️ Your island has a name! Friends see it when they visit." : "✏️ Your island is called My island again.", 4000); }
+    return;
+  }
   if (d.islePaint) {        // 🎨 free: the house on the island changes straight away
     const [part, colour] = d.islePaint.split(":");
     const out = await islandDo({do: "paint", part, colour});

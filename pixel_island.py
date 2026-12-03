@@ -81,6 +81,9 @@ def house_tier(rooms):
     return max(n for n, need in enumerate(HOUSE_TIERS) if rooms >= need)
 
 
+# ✏️ A student can name their island (typed, checked like ✏️ Make's names). Ideas to tap:
+NAME_IDEAS = ["Sparkle Bay", "Coconut Cove", "Sunny Shores", "Turtle Town", "Rainbow Reef", "Dragon Rock", "Bubble Beach",
+              "Star Isle", "Shell Island", "Treasure Cove", "Palm Paradise", "Cloud Cove", "Mango Island", "Pixel Isle"]
 # 🍾 Once a day a message in a bottle washes up on your own island's beach: a note and a few coins.
 BOTTLE_COINS = 5
 BOTTLE_AT = (66, 164)          # x and y on the first screen
