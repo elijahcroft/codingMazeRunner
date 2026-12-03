@@ -71,7 +71,7 @@ function petParkTip() {
   if (!me || atHome() || !places || places[Math.floor(me.x / PalStage.W)] !== "petpark") return "";
   return me.pet ? `🐾 Click the hoop and ${me.pet.name} jumps through! Click the balls to play fetch.` : "🐾 This is the Pet Park! Hatch a pet in 🐾 Pets, then bring it here to play.";
 }
-const ISLAND_TIP = "🏝️ Tap the door to go in your house. Tap a yellow ➕ to build, a 🐚 to open it, and your creatures to say hi! The 🛶 boat goes back.";
+const ISLAND_TIP = "🏝️ Tap the door to go in. Tap ➕ to build, a 🐚 to open it, and creatures to say hi!";
 const roomTipNow = () => (onIsland() ? ISLAND_TIP : atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || museumTip() || artParkTip() || marketTip() || ROOM_TIP);
 
 function fitRoomScreen() {
@@ -758,7 +758,7 @@ function buildHomePaneNow(box) {
     box.innerHTML = (home ? homeLevelCard(home) : "") + `<p class="me-note">${home ? `You're visiting ${esc(home.name)}'s home. Walk through the doorways and click their things to play!`
       : shutLeft("shop") ? `Everyone has a home. Put your things in it now. In ${missionsWord(shutLeft("shop"))} the 🛍️ Shop opens, for more things and rooms!`
       : "Everyone has a home. Fill yours with things from the 🛍️ Shop, build more rooms, and make it grow into a castle!"}</p>` + heart +
-      `${shutLeft("home") ? "" : `<button class="wide" data-home="mine"><span>🏠</span>Go to my home</button>`}${home ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : ""}` +
+      `${shutLeft("home") ? "" : `<button class="wide" data-home="mine"><span>🏠</span>Go to my home</button>`}${shutLeft("island") ? "" : `<button class="wide" data-isle-go="1"><span>🏝️</span>Go to my island<small>Your house stands on it!</small></button>`}${home ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : ""}` +
       (home ? rooms : "") + visit;
     return;
   }

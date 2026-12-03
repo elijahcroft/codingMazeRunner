@@ -463,7 +463,7 @@ const PalIsle = (() => {
     const t = now / 1000, left = i * W, poke = info.poke;
     if (i === 0) {       // 📬 the name on the mailbox
       const who = isle.name.length > 10 ? isle.name.slice(0, 9) + "…" : isle.name;
-      label(g, info.house_x - 53, BACK - 36, isle.mine ? "🏠 My house" : `🏠 ${who}'s`, "#fff4dc", 5);
+      label(g, info.house_x - 53, BACK - 36, `${isle.mine ? "🏠 My house" : `🏠 ${who}'s`}${isle.hearts ? ` ❤️${isle.hearts}` : ""}`, "#fff4dc", 5);
     }
     for (const p of isle.parts || []) if (p.key === "trophies" && p.x >= left && p.x < left + W) (isle.show || []).forEach((b, n) => {
       g.font = "10px serif"; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = "#000";
@@ -478,6 +478,24 @@ const PalIsle = (() => {
       g.fillStyle = "#1b1530"; g.beginPath(); g.arc(sx + .6, sy + .6, 6, 0, 7); g.fill();
       g.fillStyle = "#ffd93b"; g.beginPath(); g.arc(sx, sy, 6, 0, 7); g.fill();
       g.fillStyle = "#1b1530"; g.fillRect(sx - 3.5, sy - .8, 7, 1.6); g.fillRect(sx - .8, sy - 3.5, 1.6, 7);
+      g.restore();
+    }
+    if (!calm) {       // 🌟 a bigger island level brings more life: 🦋 from level 1, 🐬 from level 3
+      const lv = isle.level || 0;
+      g.save(); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000";
+      if (lv >= 1) for (let n = 0; n < Math.min(3, lv); n++) {
+        const bx = (n * 97 + 60 + Math.sin(t * .4 + n * 2) * 50 + i * 31) % W, by = BACK - 24 + Math.sin(t * 1.1 + n) * 10;
+        g.font = "8px serif"; g.save(); g.translate(bx, by); g.scale(.6 + Math.abs(Math.sin(t * 9 + n)) * .4, 1); g.fillText("🦋", 0, 0); g.restore();
+      }
+      if (lv >= 3) {
+        const cycle = (t + i * 3.3) % 9, k = cycle / 1.6;      // a jump every 9 seconds, 1.6 seconds long
+        const near = x => (isle.parts || []).some(p => Math.abs(p.x - left - x) < 40);
+        if (k < 1) {
+          const from = i === 0 ? 170 : 40, dx = from + (i * 113 + Math.floor((t + i * 3.3) / 9) * 71) % (W - 40 - from);     // never over the house
+          if (!near(dx) && !near(dx + 34)) { g.font = "13px serif"; g.save(); g.translate(dx + k * 34, SEA_TOP + 14 - Math.sin(k * Math.PI) * 16); g.rotate(-.9 + k * 1.8); g.scale(-1, 1); g.fillText("🐬", 0, 0); g.restore();
+          if (k > .85 || k < .12) [[-4, 0], [0, -3], [4, 0]].forEach(([sx, sy]) => oval(g, dx + (k < .5 ? 0 : 34) + sx, SEA_TOP + 15 + sy, 1.2, 1.2, "#ffffff")); }
+        }
+      }
       g.restore();
     }
     const said = [];
