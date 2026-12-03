@@ -2141,14 +2141,17 @@ function paintIsleMoving() {
   if (roomStage.state.isleInfo) roomStage.state.isleInfo.moving = !!isleMoving;
   if (roomPane === "island") buildRoomButtons();
 }
-async function islandDo(data) {
+async function islandDo(data, later) {
   const out = await tap("island", data);
   if (!out) return null;
   if (out.error) { tipFor(out.error === "bad" ? "Couldn't do that. Try again." : out.error, 5000); return out; }
   if (out.coins !== undefined) { S.hang.coins = out.coins; paintCoins({coins: out.coins}); }
+  if (!later) islandCheers(out);
+  return out;
+}
+function islandCheers(out) {
   if (out.badges && out.badges.length) showRewards({badges: out.badges});
   if (out.grew) { banner(`🏝️ Your island is now a ${esc(out.grew)}!<small>+15 🪙 · keep building!</small>`, 5000, true); PalStage.SFX.play("fanfare"); }
-  return out;
 }
 let shellBusy = false;
 async function openShell(n) {
@@ -2156,7 +2159,7 @@ async function openShell(n) {
   shellBusy = true;
   const count = Math.min(roomInfo.island.shells, S.hang.isle.shell_x.length);
   PalStage.SFX.play("pop");
-  const out = await islandDo({do: "shell"});
+  const out = await islandDo({do: "shell"}, true);      // the island growing waits until the creature is out
   shellBusy = false;
   if (!out || !out.ok) return;
   const c = out.creature;
@@ -2167,6 +2170,7 @@ async function openShell(n) {
     if (c.gold || c.new) Joy.party(c.gold ? 200 : 90);
     const gift = out.gift ? `<small>🎁 It needed a home, so you got a free ${esc(S.hang.isle.parts[out.gift].name.toLowerCase())}!</small>` : "";
     banner(`${c.emoji} ${c.gold ? "A GOLDEN " : c.new ? "A new friend: " : "Another "}${esc(c.name.toLowerCase())}!${gift || `<small>${c.new ? "It's in your 📖 creature book. " : ""}It lives with your ${esc(c.habitat.toLowerCase())}.</small>`}`, 4000, true);
+    setTimeout(() => islandCheers(out), out.grew ? 2500 : 0);
   }, 700);
 }
 function buildIslandPane(box) {
