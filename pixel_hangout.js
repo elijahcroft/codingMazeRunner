@@ -1799,6 +1799,17 @@ const PalHang = (() => {
         if (sx < 12 || sx > W - 12) return;
         const who = s && (s.by.length > 9 ? s.by.slice(0, 8) + "…" : s.by);
         sign(g, sx, s ? `${who}'s` : "Free stall", STALL_TOP - 19, s ? 7 : 6);
+        // 🪙 a price tag on the counter under each thing, so you can see what things cost before you click
+        const spots = s && [[0], [-11, 11], [-15, 0, 15]][s.things.length - 1];
+        if (spots) s.things.forEach((t, n) => {
+          if (spots[n] === undefined) return;
+          const words = s.things.length > 2 ? `${t.price}` : `🪙${t.price}`;
+          g.font = "800 5px ui-rounded, Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+          const wide = Math.ceil(g.measureText(words).width) + 4, tx = Math.round(sx + spots[n] - wide / 2), ty = COUNTER_TOP + 2;
+          g.fillStyle = "#1b1530"; g.fillRect(tx, ty, wide + .6, 8.6);
+          g.fillStyle = "#ffe98a"; g.fillRect(tx + .6, ty + .6, wide - .6, 7.4);
+          g.fillStyle = "#1b1530"; g.fillText(words, tx + wide / 2 + .3, ty + 4.6);
+        });
       });
     }
   }
