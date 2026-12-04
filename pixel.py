@@ -3276,15 +3276,16 @@ def line_shape(line):
 
 def ease_steps(key, finished, ease):
     """The step (0 to EASE_TOP) each line of a mission's guide starts at. `ease` is {kind of line: step}."""
-    seen = {line_shape(c[0]) for k in set(finished) if k != key and k in LEVEL_BY_KEY
-            for c in LEVEL_BY_KEY[k]["coach"]}
+    seen = Counter(shape for k in set(finished) if k != key and k in LEVEL_BY_KEY
+                   for shape in {line_shape(c[0]) for c in LEVEL_BY_KEY[k]["coach"]})
     out, here = [], set()
     for line, _ in LEVEL_BY_KEY[key]["coach"]:
         shape = line_shape(line)
         if not shape:
             out.append(0)
         elif shape in seen:
-            out.append(ease.get(shape, 1))
+            # No step kept for it yet (finished before steps were kept): a step off for every 3 missions it was in.
+            out.append(ease.get(shape, min(EASE_TOP, 1 + seen[shape] // 3)))
         else:
             out.append(1 if seen and shape in here else 0)      # its second time in this mission: never in the very first
         here.add(shape)
