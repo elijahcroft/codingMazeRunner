@@ -1601,6 +1601,9 @@ function roomEvent(e, you) {
     if (g && g.kind === "fashion" && e.moment) banner(esc(e.message), 3500);
   } else if (e.kind === "levelup" && e.seat !== you && e.by && roomStage && roomStage.state.room.some(m => m.seat === e.seat)) {      // ⭐ a friend here levelled up: clap for them!
     if ($("clapGo").hidden) showClap(e.seat, e.by, 8000);         // a friend's ✨ My Move being clapped keeps the button
+  } else if (e.kind === "arcade") {          // 🕹️ a classmate posted a game: the Arcade tab is where to play it
+    if (e.play || (S.arcade && S.arcade.play)) banner(`🕹️ <b>${esc(e.by)}</b> ${e.new ? "made a game" : "updated a game"}: ${esc(e.title)}<small>Play it in the 🕹️ Arcade tab</small>`, 4000, true);
+    if (e.play && S.arcade && !S.arcade.play) { S.arcade.play = true; $("tabArcade").hidden = false; }
   } else if (e.kind === "mymove") {
     banner(e.perform ? `🎤 <b>${esc(e.by)}</b>'s show` : `✨ <b>${esc(e.by)}</b>: ${esc(e.title)}`, e.ms + 700);
     if (e.seat !== you) showClap(e.seat, e.by, e.ms + 700);

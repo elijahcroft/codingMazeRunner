@@ -1,0 +1,585 @@
+"""🕹️ The Arcade: games in real Python that students post for the class to play.
+
+The games themselves run in the browser (pixel_arcade_frame.html), so these tests are about
+what the server keeps: who can get in, saving and posting, plays, coins and high scores."""
+import json
+import unittest
+from unittest.mock import patch
+
+import pixel
+import pixel_arcade
+import server
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        saved = server.players, server.pixel_feed, dict(server.pixel_arcade_show), dict(server.pixel_arcade_plays)
+        def back():
+            server.players, server.pixel_feed = saved[0], saved[1]
+            server.pixel_arcade_show.clear(); server.pixel_arcade_show.update(saved[2])
+            server.pixel_arcade_plays.clear(); server.pixel_arcade_plays.update(saved[3])
+        self.addCleanup(back)
+        server.players, server.pixel_feed = {}, []
+        server.pixel_arcade_plays.clear()
+        for name in ("pixel_save_soon", "save_state"):
+            p = patch.object(server, name)
+            p.start()
+            self.addCleanup(p.stop)
+        self.leo = self.kid("Leo", done=True)
+        self.mia = self.kid("Mia")
+
+    def kid(self, name, done=False, hang=True):
+        p = {"id": "id-" + name, "name": name}
+        server.players[p["id"]] = p
+        entry = server.pixel_entry(p)
+        entry["hang_let_in"] = hang
+        if done:
+            entry["solved"] = {key: [True, False, False] for key in pixel.LEVEL_ORDER}
+        return p
+
+    def do(self, p, action, **more):
+        return server.arcade_do(p, dict(more, action=action))
+
+    def posted(self, code=None, title="Space Dodge", p=None):
+        p = p or self.leo
+        gid = self.do(p, "new", starter="dodge")["gid"]
+        self.do(p, "save", gid=gid, title=title, **({} if code is None else {"code": code}))
+        out = self.do(p, "post", gid=gid)
+        self.assertTrue(out.get("ok"), out)
+        return gid
+
+
+class Opening(Base):
+    def test_it_opens_after_the_last_mission_and_stays_open(self):
+        self.assertTrue(server.arcade_view(self.leo)["open"])
+        view = server.arcade_view(self.mia)
+        self.assertFalse(view["open"])
+        self.assertEqual(view["needs"], len(pixel.LEVEL_ORDER))
+        self.assertIn("🔒", self.do(self.mia, "new")["error"])
+        server.arcade_view(self.leo)       # once won, a new chapter added later doesn't lock it again
+        server.pixel_entry(self.leo)["solved"].pop(pixel.LEVEL_ORDER[-1])
+        self.assertTrue(server.arcade_view(self.leo)["open"])
+
+    def test_the_teacher_can_let_one_student_in_early_and_lock_again(self):
+        with patch.object(server, "ADMIN_KEY", "k"):
+            self.assertTrue(server.pixel_teacher({"action": "arcade_let_in", "name": "Mia", "on": True})["ok"])
+            self.assertTrue(server.arcade_view(self.mia)["open"])
+            row = next(r for r in server.pixel_overview()["students"] if r["name"] == "Mia")
+            self.assertEqual(row["arcade"], {"open": True, "let_in": True, "games": 0, "posted": 0})
+            server.pixel_teacher({"action": "arcade_let_in", "name": "Mia", "on": False})
+            self.assertFalse(server.arcade_view(self.mia)["open"])
+
+    def test_the_state_says_whether_it_is_open(self):
+        self.assertEqual(server.pixel_state(self.leo)["arcade"], {"open": True, "play": True, "needs": 0})
+        self.assertFalse(server.pixel_state(self.mia)["arcade"]["open"])
+
+    def test_the_teacher_can_keep_playing_to_the_makers(self):
+        saved = dict(server.pixel_class)
+        self.addCleanup(lambda: (server.pixel_class.clear(), server.pixel_class.update(saved)))
+        gid = self.posted()
+        self.assertTrue(server.arcade_view(self.mia)["play"])
+        server.pixel_teacher({"action": "arcade_play", "on": False})
+        self.assertFalse(server.arcade_view(self.mia)["play"])
+        self.assertIn("🔒", self.do(self.mia, "play", gid=gid)["error"])
+        self.assertTrue(server.arcade_view(self.leo)["play"])          # a maker still has it all
+        self.assertFalse(server.pixel_overview()["arcade_play_on"])
+        server.pixel_teacher({"action": "arcade_play", "on": True})
+        self.assertTrue(server.arcade_view(self.mia)["play"])
+
+    def test_with_the_hang_out_and_a_posted_game_anyone_can_play_but_not_make(self):
+        ivy = self.kid("Ivy", hang=False)
+        self.assertFalse(server.arcade_view(self.mia)["play"])      # the Hang out, but nothing to play yet
+        gid = self.posted()
+        view = server.arcade_view(self.mia)
+        self.assertEqual((view["open"], view["play"], [g["title"] for g in view["class"]]), (False, True, ["Space Dodge"]))
+        self.assertTrue(server.pixel_state(self.mia)["arcade"]["play"])
+        self.assertIn("code", server.arcade_game(self.mia, gid))
+        self.assertTrue(self.do(self.mia, "play", gid=gid)["ok"])
+        self.assertTrue(self.do(self.mia, "score", gid=gid, score=3)["ok"])
+        self.assertIn("🔒", self.do(self.mia, "new", remix=gid)["error"])
+        self.assertFalse(server.arcade_view(ivy)["play"])           # no Hang out yet
+        self.assertIn("🔒", server.arcade_game(ivy, gid)["error"])
+        self.assertIn("🔒", self.do(ivy, "play", gid=gid)["error"])
+
+
+class Making(Base):
+    def test_new_games_from_a_starter_an_empty_page_or_a_remix(self):
+        out = self.do(self.leo, "new", starter="snake")
+        game = out["mine"][0]
+        self.assertEqual(game["title"], "Snake")
+        self.assertIn("def on_key", game["code"])
+        self.assertIn("def update", self.do(self.leo, "new")["mine"][0]["code"])
+        gid = self.posted(p=self.leo)
+        server.arcade_of(server.pixel_entry(self.mia))["let_in"] = True
+        mine = self.do(self.mia, "new", remix=gid)["mine"][0]
+        self.assertEqual(mine["title"], "Space Dodge remix")
+        self.assertTrue(mine["code"].startswith("# 🔁 A remix of Space Dodge by Leo"))
+        self.assertFalse(mine["posted"])
+
+    def test_at_most_max_games(self):
+        for i in range(pixel_arcade.MAX_GAMES):
+            self.assertTrue(self.do(self.leo, "new")["ok"])
+        self.assertIn("Delete one", self.do(self.leo, "new")["error"])
+
+    def test_save_tidies_the_title_and_the_code(self):
+        gid = self.do(self.leo, "new")["gid"]
+        game = self.do(self.leo, "save", gid=gid, title="  <Boss>   Rush!! ", code="x = 1\r\n\tdef f(): pass")["game"]
+        self.assertEqual(game["title"], "Boss Rush!!")
+        self.assertEqual(game["code"], "x = 1\n    def f(): pass")
+        long = self.do(self.leo, "save", gid=gid, code="#" * (pixel_arcade.MAX_CODE + 50))["game"]["code"]
+        self.assertEqual(len(long), pixel_arcade.MAX_CODE)
+
+    def test_delete(self):
+        gid = self.do(self.leo, "new")["gid"]
+        self.assertEqual(self.do(self.leo, "delete", gid=gid)["mine"], [])
+        self.assertIn("isn't there", self.do(self.leo, "save", gid=gid, code="")["error"])
+
+    def test_someone_else_cannot_change_your_game(self):
+        gid = self.do(self.leo, "new")["gid"]
+        server.arcade_of(server.pixel_entry(self.mia))["let_in"] = True
+        self.assertIn("isn't there", self.do(self.mia, "save", gid=gid, code="boom")["error"])
+        self.assertIn("isn't there", self.do(self.mia, "delete", gid=gid)["error"])
+
+
+class Posting(Base):
+    def test_posting_puts_it_in_the_class_arcade_with_a_badge_and_a_feed_line(self):
+        gid = self.do(self.leo, "new", starter="dodge")["gid"]
+        self.do(self.leo, "save", gid=gid, title="Rock Rain")
+        out = self.do(self.leo, "post", gid=gid)
+        self.assertTrue(out["game"]["posted"])
+        self.assertIn("🕹️", [b["icon"] for b in out["badges"]])
+        self.assertIn("🕹️ Leo posted a new game: Rock Rain!", [f["text"] for f in server.pixel_feed])
+        row = server.arcade_list("id-Mia")[0]
+        self.assertEqual((row["title"], row["by"], row["mine"], row["plays"]), ("Rock Rain", "Leo", False, 0))
+
+    def test_changes_need_posting_again_to_reach_the_class(self):
+        gid = self.posted()
+        self.do(self.leo, "save", gid=gid, code="def draw():\n    clear('red')\n")
+        mine = server.arcade_view(self.leo)["mine"][0]
+        self.assertTrue(mine["changed"])
+        self.assertIn("rock", server.arcade_game(self.mia, gid)["code"])
+        self.do(self.leo, "post", gid=gid)
+        self.assertEqual(server.arcade_game(self.mia, gid)["code"], "def draw():\n    clear('red')\n")
+        self.assertIn("🕹️ Leo posted a new game: Space Dodge!", [f["text"] for f in server.pixel_feed])
+
+    def test_back_to_posted_throws_away_changes(self):
+        gid = self.do(self.leo, "new")["gid"]
+        self.assertIn("isn't posted", self.do(self.leo, "revert", gid=gid)["error"])
+        self.do(self.leo, "save", gid=gid, title="Good", code="def draw():\n    clear()\n")
+        self.do(self.leo, "post", gid=gid)
+        self.do(self.leo, "save", gid=gid, title="Oops", code="broken(")
+        game = self.do(self.leo, "revert", gid=gid)["game"]
+        self.assertEqual((game["title"], game["code"], game["changed"]), ("Good", "def draw():\n    clear()\n", False))
+
+    def test_no_name_no_code_or_unkind_words_cannot_be_posted(self):
+        gid = self.do(self.leo, "new")["gid"]
+        self.do(self.leo, "save", gid=gid, title="")
+        self.assertIn("name", self.do(self.leo, "post", gid=gid)["error"])
+        self.do(self.leo, "save", gid=gid, title="Stupid game")
+        self.assertIn("different name", self.do(self.leo, "post", gid=gid)["error"])
+        self.do(self.leo, "save", gid=gid, title="Fine", code="   ")
+        self.assertIn("no code", self.do(self.leo, "post", gid=gid)["error"])
+        self.do(self.leo, "save", gid=gid, code='x = 1\ntext("you are an idiot", 0, 0)\n')
+        out = self.do(self.leo, "post", gid=gid)
+        self.assertEqual(out["line"], 2)
+        self.do(self.leo, "save", gid=gid, code='x = 1  # hell yeah\n')
+        self.assertEqual(self.do(self.leo, "post", gid=gid)["line"], 1)
+        self.do(self.leo, "save", gid=gid, code='class Shell:\n    pass\nbutton = "Pass"\n')       # names in the code are fine
+        self.assertTrue(self.do(self.leo, "post", gid=gid)["ok"])
+
+    def test_a_game_takes_only_the_pictures_it_names_plus_pal_and_pip(self):
+        entry = server.pixel_entry(self.leo)
+        blank = "." * 256
+        art = "1" * 256
+        entry["drawings"] = [{"key": k, "title": t, "size": 16, "speed": 6, "palette": ["#000000", "#ff0000"], "frames": [art]}
+                             for k, t in (("a1", "Rocket"), ("a2", "Blob"), ("a3", "Rocket"))]
+        entry["drawings"].append({"key": "a4", "title": "Empty", "size": 16, "speed": 6, "palette": ["#000000"], "frames": [blank]})
+        entry["pal"] = "a2"
+        names = server.arcade_view(self.leo)["pics"]
+        self.assertEqual(sorted(names), ["blob", "pal", "pip", "rocket", "rocket 2"])
+        gid = self.posted(code='def draw():\n    sprite("Rocket", 0, 0)\n')
+        self.assertEqual(sorted(server.arcade_game(self.mia, gid)["pics"]), ["pal", "pip", "rocket"])
+
+    def test_with_no_pal_drawn_pal_is_pip_so_the_starters_work(self):
+        self.assertEqual(server.pixel_entry(self.leo)["drawings"], [])
+        pics = server.arcade_view(self.leo)["pics"]
+        self.assertEqual(pics["pal"], pics["pip"])
+        gid = self.posted()
+        self.assertIn("pal", server.arcade_game(self.mia, gid)["pics"])
+
+    def test_low_score_wins_is_read_from_the_code(self):
+        gid = self.posted(code="LOW_SCORE_WINS = True   # it's a race\ndef draw():\n    clear()\n")
+        self.assertTrue(server.arcade_game(self.mia, gid)["low"])
+
+    def test_unpost_and_the_teacher_removing_it(self):
+        gid = self.posted()
+        self.assertFalse(self.do(self.leo, "unpost", gid=gid)["game"]["posted"])
+        self.assertEqual(server.arcade_list(), [])
+        gid = self.posted(title="Again")
+        server.pixel_teacher({"action": "arcade_big", "gid": gid})
+        listed = server.pixel_teacher({"action": "arcade_list"})["games"]
+        self.assertEqual([(g["title"], g["by"], bool(g.get("draft"))) for g in listed], [("Again", "Leo", False), ("Space Dodge", "Leo", True)])
+        self.assertIn("rock", listed[0]["code"])
+        self.assertIn("isn't in the Arcade", server.pixel_teacher({"action": "arcade_big", "gid": listed[1]["gid"]})["error"])   # a draft can't go up
+        self.assertTrue(server.pixel_teacher({"action": "arcade_remove", "gid": gid})["ok"])
+        self.assertEqual(server.arcade_list(), [])
+        self.assertIsNone(server.pixel_arcade_show["game"])
+        self.assertEqual(len(server.arcade_view(self.leo)["mine"]), 2)     # the maker keeps it
+
+
+class Playing(Base):
+    def test_plays_count_once_a_minute_and_new_players_pay_the_maker(self):
+        gid = self.posted()
+        coins = server.pixel_entry(self.leo)["coins"]
+        self.assertEqual(self.do(self.mia, "play", gid=gid)["paid"], pixel_arcade.MAKER_PAY)
+        self.do(self.mia, "play", gid=gid)
+        self.assertEqual(server.arcade_game(self.mia, gid)["plays"], 1)
+        server.pixel_arcade_plays[("id-Mia", gid)] -= pixel_arcade.PLAY_GAP + 1
+        self.assertEqual(self.do(self.mia, "play", gid=gid)["paid"], 0)       # pays once per player
+        self.assertEqual(server.arcade_game(self.mia, gid)["plays"], 2)
+        self.assertEqual(server.pixel_entry(self.leo)["coins"], coins + pixel_arcade.MAKER_PAY)
+        self.assertEqual(self.do(self.leo, "play", gid=gid)["paid"], 0)       # playing your own pays nothing
+
+    def test_maker_pay_stops_at_the_daily_cap(self):
+        gid = self.posted()
+        paid = 0
+        for i in range(20):
+            paid += self.do(self.kid(f"Kid{i}"), "play", gid=gid)["paid"]
+        self.assertEqual(paid, pixel_arcade.MAKER_PAY_DAY)
+
+    def test_high_scores_keep_each_players_best(self):
+        gid = self.posted()
+        self.assertTrue(self.do(self.mia, "score", gid=gid, score=50)["best"])
+        self.assertFalse(self.do(self.mia, "score", gid=gid, score=20)["best"])
+        out = self.do(self.leo, "score", gid=gid, score=80)
+        self.assertEqual(out["rank"], 1)
+        self.assertEqual([(r["name"], r["score"], r["me"]) for r in out["scores"]], [("Leo", 80, True), ("Mia", 50, False)])
+        self.assertEqual(server.arcade_list()[0]["top"], [{"name": "Leo", "score": 80}, {"name": "Mia", "score": 50}])
+        for bad in ("9", 1.5, True, 10 ** 10, None):
+            self.assertEqual(self.do(self.mia, "score", gid=gid, score=bad), {"error": "bad"})
+
+    def test_low_score_wins_tables_and_the_table_is_short(self):
+        gid = self.posted(code="LOW_SCORE_WINS = True\ndef draw():\n    clear()\n")
+        self.do(self.mia, "score", gid=gid, score=30)
+        self.assertTrue(self.do(self.mia, "score", gid=gid, score=12)["best"])
+        for i in range(15):
+            self.do(self.kid(f"K{i}"), "score", gid=gid, score=100 + i)
+        scores = server.arcade_game(self.mia, gid)["scores"]
+        self.assertEqual(len(scores), pixel_arcade.SCORES_KEPT)
+        self.assertEqual(scores[0]["name"], "Mia")
+        self.assertFalse(self.do(self.kid("Slow"), "score", gid=gid, score=999)["best"])
+
+    def test_the_teacher_can_remove_a_score_that_cant_be_right(self):
+        gid = self.posted()
+        self.do(self.mia, "score", gid=gid, score=999999)
+        self.do(self.leo, "score", gid=gid, score=40)
+        server.pixel_entry(self.mia)["hide_name"] = True
+        listed = server.pixel_teacher({"action": "arcade_list"})["games"][0]["scores"]
+        self.assertEqual([(r["name"], r["score"]) for r in listed], [("Mia", 999999), ("Leo", 40)])     # real names for the teacher
+        self.assertTrue(server.pixel_teacher({"action": "arcade_score_remove", "gid": gid, "pid": "id-Mia"})["ok"])
+        self.assertEqual([r["name"] for r in server.arcade_game(self.leo, gid)["scores"]], ["Leo"])
+        self.assertTrue(self.do(self.mia, "score", gid=gid, score=12)["best"])       # she can play again for a real one
+
+    def test_crashes_players_hit_go_to_the_maker_until_it_is_posted_again(self):
+        gid = self.posted()
+        for i in range(3):
+            self.assertTrue(self.do(self.mia, "crash", gid=gid, text="ZeroDivisionError: division by zero", line=30)["ok"])
+        self.do(self.mia, "crash", gid=gid, text="The game froze in update() or draw().", line=None)
+        for i in range(10):
+            self.do(self.mia, "crash", gid=gid, text=f"Other {i}", line=i)
+        bugs = server.arcade_view(self.leo)["mine"][0]["bugs"]
+        self.assertEqual(len(bugs), pixel_arcade.BUGS_KEPT)
+        self.assertEqual(bugs[0], {"text": "ZeroDivisionError: division by zero", "line": 30, "count": 3})
+        self.assertEqual(self.do(self.mia, "crash", gid=gid, text="x", line="30"), {"error": "bad"})
+        self.do(self.leo, "post", gid=gid)                       # a new version starts clean
+        self.assertEqual(server.arcade_view(self.leo)["mine"][0]["bugs"], [])
+
+    def test_a_crash_report_keeps_the_plain_tip_the_player_saw(self):
+        gid = self.posted()
+        self.assertTrue(self.do(self.mia, "crash", gid=gid, text="NameError: name 'z' is not defined", line=3,
+                                tip="Python doesn't know z yet." + "!" * 500)["ok"])
+        self.assertEqual(server.arcade_view(self.leo)["mine"][0]["bugs"][0]["tip"], ("Python doesn't know z yet." + "!" * 500)[:240])
+        self.assertEqual(self.do(self.mia, "crash", gid=gid, text="x", line=1, tip=5), {"error": "bad"})
+
+    def test_a_hidden_name_stays_hidden(self):
+        gid = self.posted()
+        server.pixel_entry(self.mia)["hide_name"] = True
+        self.do(self.mia, "score", gid=gid, score=5)
+        self.assertEqual(server.arcade_game(self.leo, gid)["scores"][0]["name"], "Secret pal")
+
+    def test_hiding_a_name_later_hides_old_scores_too(self):
+        gid = self.posted()
+        self.do(self.mia, "score", gid=gid, score=5)
+        server.pixel_entry(self.mia)["hide_name"] = True
+        self.assertEqual(server.arcade_game(self.leo, gid)["scores"][0]["name"], "Secret pal")
+        self.assertEqual(server.arcade_list()[0]["top"][0]["name"], "Secret pal")
+
+    def test_anyone_can_play_but_a_gone_game_says_so(self):
+        gid = self.posted()
+        self.assertEqual(server.arcade_game(self.mia, gid)["by"], "Leo")
+        self.do(self.leo, "unpost", gid=gid)
+        self.assertIn("isn't in the Arcade", server.arcade_game(self.mia, gid)["error"])
+        self.assertIn("isn't in the Arcade", self.do(self.mia, "play", gid=gid)["error"])
+        self.assertIn("isn't in the Arcade", server.arcade_game(self.mia, "nope")["error"])
+
+    def test_the_projector_gets_the_game_the_teacher_picked(self):
+        gid = self.posted()
+        self.assertNotIn("code", server.pixel_get("/pixel/arcade/show", {"after": ["0"]}))
+        server.pixel_teacher({"action": "arcade_big", "gid": gid})
+        show = server.pixel_get("/pixel/arcade/show", {"after": ["0"]})
+        self.assertEqual((show["title"], show["by"]), ("Space Dodge", "Leo"))
+        self.assertNotIn("code", server.pixel_get("/pixel/arcade/show", {"after": [str(show["show_id"])]}))
+
+
+class Refresh(Base):
+    def test_a_refresh_with_nothing_new_is_tiny(self):
+        view = server.arcade_view(self.leo)
+        self.assertEqual(server.arcade_view(self.leo, view["n"]), {"same": True, "n": view["n"]})
+        gid = self.do(self.leo, "new")["gid"]
+        server.pixel_post("/pixel/arcade", {"id": "id-Leo", "action": "save", "gid": gid, "code": "x"})
+        self.assertTrue(server.arcade_view(self.leo, view["n"])["same"])        # your own typing: the page has it
+        self.do(self.leo, "save", gid=gid, title="T", code="def draw():\n    clear()\n")
+        server.pixel_post("/pixel/arcade", {"id": "id-Leo", "action": "post", "gid": gid})
+        fresh = server.arcade_view(self.mia, view["n"])
+        self.assertNotIn("same", fresh)                                            # a new game: everything again
+        server.pixel_post("/pixel/arcade", {"id": "id-Mia", "action": "score", "gid": gid, "score": 3})
+        self.assertNotIn("same", server.arcade_view(self.mia, fresh["n"]))       # a new score too
+        n = server.arcade_view(self.mia)["n"]
+        server.pixel_teacher({"action": "arcade_play", "on": True})
+        self.assertNotIn("same", server.arcade_view(self.mia, n))                # and the teacher's switches
+
+
+class Extras(Base):
+    def test_likes_one_each_a_second_tap_takes_it_back_and_not_your_own(self):
+        gid = self.posted()
+        self.assertEqual(self.do(self.mia, "like", gid=gid), {"ok": True, "likes": 1, "liked": True})
+        self.assertEqual(server.arcade_list("id-Mia")[0]["likes"], 1)
+        self.assertTrue(server.arcade_game(self.mia, gid)["liked"])
+        self.assertEqual(self.do(self.mia, "like", gid=gid)["likes"], 0)
+        self.assertIn("your own", self.do(self.leo, "like", gid=gid)["error"])
+        self.do(self.mia, "like", gid=gid)
+        self.do(self.leo, "post", gid=gid)                      # posting again keeps the likes
+        self.assertEqual(server.arcade_list()[0]["likes"], 1)
+
+    def test_the_word_check_reads_the_whole_game_like_a_classmate_would(self):
+        def line(code):
+            return server.arcade_words_bad(code)
+        self.assertIsNone(line("is_hit = True\nhas_hit = False\nclass Shell:\n    pass\nbutton = 'Pass the ball'\n"))
+        self.assertEqual(line('x = 1\nmsg = """\nhello\nyou are stupid\n"""\n'), 4)      # inside a multi-line string
+        self.assertEqual(line("x = 1\ndef idiot():\n    pass\n"), 2)                     # a name
+        self.assertEqual(line("x = 1\nshow_dumb_face = 1\n"), 2)                          # a piece of a name
+        self.assertEqual(line('n = 2\nt = f"you {n} loser"\n'), 2)                        # an f-string
+        self.assertEqual(line("x = 1  # hell yeah\n"), 1)
+        self.assertEqual(line('x = (\n"you idiot"\n'), 2)                               # code that won't tokenize
+
+    def test_a_card_picture_is_kept_only_if_it_is_a_small_jpeg(self):
+        gid = self.do(self.leo, "new", starter="dodge")["gid"]
+        self.do(self.leo, "save", gid=gid, title="Pic")
+        good = "data:image/jpeg;base64," + "A" * 100
+        self.do(self.leo, "post", gid=gid, snap=good)
+        self.assertEqual(server.arcade_list()[0]["snap"], good)
+        for bad in ("javascript:alert(1)", "data:image/svg+xml;base64,AAAA", "data:image/jpeg;base64,<b>",
+                    "data:image/jpeg;base64," + "A" * pixel_arcade.SNAP_MAX, 5):
+            self.do(self.leo, "post", gid=gid, snap=bad)
+            self.assertEqual(server.arcade_list()[0]["snap"], good, bad)       # a bad one leaves the last good one
+
+
+class Backup(unittest.TestCase):
+    def test_the_game_box_and_the_download_script_use_the_same_python(self):
+        import os
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pixel_arcade_frame.html"), encoding="utf-8") as f:
+            frame = f.read()
+        self.assertIn(f'const PYODIDE = "{pixel_arcade.PYODIDE_CDN}"', frame)
+        self.assertIn('new URL("/pixel/pyodide/", location.href)', frame)
+
+    def test_only_the_backup_files_are_served(self):
+        for name in pixel_arcade.PYODIDE_FILES:
+            self.assertIn(name.rsplit(".", 1)[1], ("js", "wasm", "zip", "json"))
+            self.assertNotIn("/", name)
+
+
+def kit_play(code, script):
+    """Runs a game with the real game kit (the Python in pixel_arcade_frame.html) in plain Python,
+    in a child process because the kit takes over print(). `script` is Python run after the game
+    starts, with tick(keys, new) to play one frame and `ns` the game's globals. Returns what it printed
+    to the real stdout."""
+    import os, re, subprocess, sys, json, textwrap
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "pixel_arcade_frame.html"), encoding="utf-8") as f:
+        page = f.read()
+    kit = re.search(r'<script id="kit" type="text/x-python">(.*?)</script>', page, re.S).group(1)
+    pics = json.dumps({"pal": [16, 16, 4], "pip": [16, 16, 4]})
+    prog = kit + textwrap.dedent(f"""
+        import sys as _s, json as _j
+        _real = _s.__stdout__
+        _r = _j.loads(_start({code!r}, {pics!r}))
+        if "error" in _r:
+            _real.write("START ERROR " + _j.dumps(_r["error"]) + "\\n"); raise SystemExit
+        ns = _game["ns"]
+        def tick(keys=(), new=()):
+            r = _j.loads(_tick(_j.dumps({{"keys": list(keys), "new": list(new), "mx": 240, "my": 300, "md": False, "mc": False, "dt": 1 / 30}})))
+            if "error" in r:
+                _real.write("TICK ERROR " + _j.dumps(r["error"]) + "\\n"); raise SystemExit
+            return r
+        def say(*a):
+            _real.write(" ".join(map(str, a)) + "\\n")
+    """) + textwrap.dedent(script)
+    out = subprocess.run([sys.executable, "-I", "-c", prog], capture_output=True, text=True, timeout=60)
+    return out.stdout + out.stderr
+
+
+class KitPlays(unittest.TestCase):
+    def test_every_starter_plays_ten_seconds_with_keys_held(self):
+        script = """
+        for i in range(300):
+            k = ["right", "space"] if i % 40 < 20 else ["left"]
+            tick(k, ["space", "up", "right"] if i % 15 == 0 else [])
+        say("OK")
+        """
+        for s in pixel_arcade.STARTERS:
+            self.assertEqual(kit_play(s["code"], script).strip().splitlines()[-1:], ["OK"], s["key"])
+
+    def test_the_platformer_lands_runs_and_jumps(self):
+        out = kit_play(pixel_arcade.PLATFORMER, """
+        for i in range(60):
+            tick()
+        p = ns["player"]
+        say("landed", ns["on_ground"], p.y + p.h == 11 * ns["TILE"])
+        x = p.x
+        for i in range(30):
+            tick(["right"])
+        say("ran", p.x > x + 50, p.flip)
+        tick(["space"], ["space"])
+        tick()
+        say("jumped", p.vy < 0, not ns["on_ground"])
+        """)
+        self.assertIn("landed True True", out)
+        self.assertIn("ran True False", out)
+        self.assertIn("jumped True True", out)
+
+    def test_a_simple_bot_can_finish_the_platformer_level(self):
+        out = kit_play(pixel_arcade.PLATFORMER, """
+        p = ns["player"]; T = ns["TILE"]
+        for i in range(1500):
+            c, r = int(p.cx) // T, int(p.y + p.h - 1) // T
+            danger = any(a in ns["spikes"] or a in ns["solid"] for a in ((c + 1, r), (c + 2, r))) or (c + 1, r + 1) not in ns["solid"]
+            out = tick(["right"], ["space"] if danger and ns["on_ground"] else [])
+            if out["over"]:
+                say("over", (int(p.cx) // T, int(p.cy) // T) == ns["flag"], out["over"]["score"] > 0)
+                break
+        """)
+        self.assertIn("over True True", out)
+
+    def test_a_mistake_comes_with_a_plain_tip(self):
+        cases = {
+            "print(scroe)\n": ("NameError", "scroe"),
+            "n = 0\ndef update():\n    n += 1\n": ("UnboundLocalError", "global n"),
+            "x = 'a' + 1\n": ("TypeError", "str("),
+            "a = [1, 2]\nprint(a[5])\n": ("IndexError", "len("),
+            "d = {}\nprint(d['hp'])\n": ("KeyError", ".get("),
+            "print(1 / 0)\n": ("ZeroDivisionError", "0"),
+            "if True\n    pass\n": ("SyntaxError", ":"),
+            "def f():\nreturn 1\n": ("IndentationError", "spaces"),
+            "p = Actor('pal', 0, 0)\np.jmup()\n": ("AttributeError", "Game kit"),
+        }
+        for code, (kind, bit) in cases.items():
+            out = kit_play(code + "def draw():\n    clear()\n", "tick()")
+            self.assertIn(" ERROR {", out, code)
+            err = json.loads(out.split(" ERROR ", 1)[1].splitlines()[0])
+            self.assertIn(kind, err["text"], code)
+            self.assertIn(bit, err.get("tip", ""), (code, err))
+
+    def test_the_kit_finds_while_loops_for_a_frozen_game(self):
+        game = "n = 0\nwhile n < 3:\n    n += 1\ndef update():\n    x = 0\n    while x < 10:\n        pass\n"
+        out = kit_play("def draw():\n    clear()\n", f"say(_loops({game!r}))\nsay('bad', _loops('def update(:'))")
+        self.assertIn('[{"line": 2, "in_def": false}, {"line": 6, "in_def": true}]', out)
+        self.assertIn("bad []", out)
+
+    def test_tone_takes_numbers_and_note_names(self):
+        out = kit_play("def update():\n    tone('A4'); tone('C4', 0.5, 'sine'); tone(880)\n", "say(tick()['sounds'])")
+        self.assertIn("[[440.0, 0.2, 'square'], [261.63, 0.5, 'sine'], [880.0, 0.2, 'square']]", out)
+        self.assertIn("like 'C4'", kit_play("def update():\n    tone('H2')\n", "tick()"))
+
+    def test_save_and_load_carry_over_to_next_time(self):
+        game = "visits = load(0) + 1\nsave(visits)\ndef draw():\n    clear()\n"
+        out = kit_play(game, f"""
+        r = _j.loads(_start({game!r}, '{{}}', None))
+        say("first", r["save"])
+        r = _j.loads(_start({game!r}, '{{}}', r["save"]))
+        say("second", r["save"])
+        """)
+        self.assertIn("first 1", out)
+        self.assertIn("second 2", out)
+        self.assertIn("too much to save", kit_play("def update():\n    save('x' * 5000)\n", "tick()"))
+        self.assertIn("save() keeps numbers", kit_play("def update():\n    save(object())\n", "tick()"))
+
+    def test_one_game_changing_the_kit_cannot_break_the_next(self):
+        bad = "import math\nActor.draw = None\nActor.spin = 5\nmath.pi = 3\ndef draw():\n    clear()\n"
+        good = "import math\nok = (callable(Actor.draw), hasattr(Actor, 'spin'), math.pi > 3.14)\ndef draw():\n    clear()\n"
+        out = kit_play(bad, f"""
+        say("broke", Actor.draw)
+        _j.loads(_start({good!r}, '{{}}', None))
+        say("next", _game["ns"]["ok"])
+        """)
+        self.assertIn("broke None", out)
+        self.assertIn("next (True, False, True)", out)
+
+    def test_kit_mistakes_say_their_line(self):
+        out = kit_play("def update():\n    rekt(1, 2, 3, 4)\n", "tick()")
+        self.assertIn("Did you mean: 'rect'", out)
+        self.assertIn('"line": 2', out)
+        self.assertIn("input() can't", kit_play("def update():\n    input()\n", "tick()"))
+
+
+class Saves(Base):
+    def test_each_player_keeps_their_own_save_for_each_game(self):
+        gid = self.posted()
+        self.assertIsNone(server.arcade_game(self.mia, gid)["saved"])
+        self.assertTrue(self.do(self.mia, "keep", gid=gid, data='{"coins": 5}')["ok"])
+        self.assertEqual(server.arcade_game(self.mia, gid)["saved"], '{"coins": 5}')
+        self.assertIsNone(server.arcade_game(self.leo, gid)["saved"])           # Leo's is his own
+        self.assertIsNone(server.arcade_game(None, gid)["saved"])               # the projector has none
+        self.do(self.leo, "keep", gid=gid, data="7")
+        self.assertEqual(server.arcade_view(self.leo)["saves"], {gid: "7"})     # the maker testing their own
+        self.do(self.mia, "keep", gid=gid, data="null")                          # save(None) forgets
+        self.assertIsNone(server.arcade_game(self.mia, gid)["saved"])
+
+    def test_saves_have_limits(self):
+        gid = self.posted()
+        self.assertEqual(self.do(self.mia, "keep", gid=gid, data="x" * (pixel_arcade.SAVE_MAX + 1)), {"error": "bad"})
+        self.assertEqual(self.do(self.mia, "keep", gid=gid, data=5), {"error": "bad"})
+        ivy = self.kid("Ivy", hang=False)
+        self.assertIn("isn't in the Arcade", self.do(ivy, "keep", gid=gid, data="1")["error"])
+        draft = self.do(self.leo, "new")["gid"]
+        self.assertIn("isn't in the Arcade", self.do(self.mia, "keep", gid=draft, data="1")["error"])   # not posted, not hers
+        saves = server.arcade_of(server.pixel_entry(self.mia))["saves"]
+        for i in range(pixel_arcade.SAVES_KEPT + 5):
+            saves[f"gold{i}"] = "1"
+        self.do(self.mia, "keep", gid=gid, data="2")
+        self.assertEqual(len(saves), pixel_arcade.SAVES_KEPT)
+        self.assertEqual(saves[gid], "2")
+
+
+class Starters(unittest.TestCase):
+    def test_every_starter_is_python_and_has_a_frame_function(self):
+        import ast
+        for s in pixel_arcade.STARTERS:
+            tree = ast.parse(s["code"])
+            names = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+            self.assertTrue(names & {"update", "draw"}, s["key"])
+
+    def test_every_starter_passes_the_word_check(self):
+        for s in pixel_arcade.STARTERS:
+            self.assertIsNone(server.arcade_words_bad(s["code"]), s["key"])
+
+    def test_scores_and_picture_names(self):
+        table = []
+        pixel_arcade.score_add(table, "a", "A", 5, False)
+        pixel_arcade.score_add(table, "b", "B", 9, False)
+        self.assertEqual([r["name"] for r in table], ["B", "A"])
+        self.assertTrue(pixel_arcade.low_wins("x = 1\nLOW_SCORE_WINS = True\n"))
+        self.assertFalse(pixel_arcade.low_wins("# LOW_SCORE_WINS = True\n"))
+
+
+if __name__ == "__main__":
+    unittest.main()

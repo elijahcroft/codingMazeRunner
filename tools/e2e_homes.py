@@ -764,6 +764,7 @@ def wish_and_buy(cy, report, base, ids):
     got_coins = wait(cy, f"return S.hang.coins >= {want}", 10, "mission coins to reach the wish")
     after_mission = coins(cy)
     report.check("mission coins fill up the wish", got_coins and after_mission > before, [before, after_mission])
+    wait(cy, "return /SAVED UP/i.test(document.getElementById('hangBanner').innerText)", 6, "the saved-up banner")    # it can wait its turn behind 🏡 YOUR HOME GREW!
     report.check("the saved-up banner says what to do", "SAVED UP" in text_of(cy, "#hangBanner").upper(),
                  text_of(cy, "#hangBanner"))
     # Buy it now: two clicks, as the shop asks.

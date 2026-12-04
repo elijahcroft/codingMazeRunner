@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arcade game</title>
+<!--
+  🕹️ The box every Arcade game runs in.
+
+  The page that shows a game puts this in <iframe sandbox="allow-scripts">, and
+  the server sends it with "Content-Security-Policy: sandbox allow-scripts" too,
+  so even opened on its own it has no origin of its own: it can't read the
+  student's id, cookies or storage, can't open windows or pop-ups, and can't
+  move the page. The game's Python runs in a Worker made here, using Pyodide
+  (real CPython) from the CDN. This page only draws what the Worker sends back.
+
+  Page <-> frame, by postMessage:
+    in:  {type: "run", code, pics: {name: {size, palette, frames}}, pal}
+         {type: "stop"}
+    out: {type: "status", text} {type: "started", w, h} {type: "error", text, line}
+         {type: "print", lines} {type: "over", score} {type: "stuck", where}
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0b1a; overflow: hidden;
+               font-family: system-ui, sans-serif; color: #fff; }
+  #wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { image-rendering: pixelated; background: #000; outline: none; touch-action: none; }
+  #veil { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px;
+          align-items: center; justify-content: center; text-align: center; padding: 16px;
+          background: rgba(13, 11, 26, .92); font-size: 18px; cursor: pointer; }
+  #veil[hidden] { display: none; }
+  #veil b { font-size: 26px; }
+  #veil .small { font-size: 14px; opacity: .8; }
+  #veil small { font-size: 16px; max-width: 80%; color: #ffe27a; }
+  .spin { width: 34px; height: 34px; border: 4px solid #ffffff33; border-top-color: #ffd93b;
+          border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="screen" width="480" height="360" tabindex="0"></canvas></div>
+<div id="veil" hidden></div>
+
+<script id="kit" type="text/x-python">
+# The game kit: everything here is in every game without an import.
+import sys, json, math, random, traceback, types
+
+_cmds, _sounds, _out, _defs = [], [], [], {}
+_state = {"over": None, "frame": 0, "t": 0.0}
+_pics = {}          # name -> (width, height, frames)
+MAX_DRAW = 6000
+SOUNDS = ("coin", "jump", "hit", "win", "lose", "laser", "pop", "boom", "blip", "power")
+
+
+class _Writer:
+    def __init__(self):
+        self.buf = ""
+
+    def write(self, s):
+        self.buf += str(s)
+        while "\n" in self.buf:
+            line, self.buf = self.buf.split("\n", 1)
+            if len(_out) < 200:
+                _out.append(line[:300])
+        return len(s)
+
+    def flush(self):
+        pass
+
+
+sys.stdout = sys.stderr = _Writer()
+
+
+def _no_input(*a, **k):
+    raise RuntimeError("input() can't wait for typing in a game. Use keys, pressed() or def on_key(key): instead")
+
+
+def _no_sleep(*a, **k):
+    raise RuntimeError("time.sleep() would freeze the whole game. Count frames, or use time_now(), to wait instead")
+
+
+import builtins as _builtins, time as _time
+_builtins.input = _no_input
+_time.sleep = _no_sleep
+
+
+class _Keys:
+    """keys.left is True while the left arrow is held. "a" in keys works too."""
+
+    def __init__(self):
+        object.__setattr__(self, "_down", set())
+        object.__setattr__(self, "_new", set())
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return name in self._down
+
+    def __setattr__(self, name, value):
+        raise AttributeError("keys can only be read")
+
+    def __contains__(self, name):
+        return name in self._down
+
+    def __iter__(self):
+        return iter(sorted(self._down))
+
+    def __repr__(self):
+        return "keys(" + ", ".join(sorted(self._down)) + ")"
+
+
+class _Mouse:
+    def __init__(self):
+        self.x = self.y = 0
+        self.down = self.clicked = False
+
+    def __repr__(self):
+        return f"mouse(x={self.x}, y={self.y}, down={self.down})"
+
+
+keys, mouse = _Keys(), _Mouse()
+WIDTH, HEIGHT = 480, 360
+
+
+def _num(v, what):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise TypeError(f"{what} needs a number, not {v!r}")
+    if v != v or v in (float("inf"), float("-inf")):
+        raise ValueError(f"{what} needs a real number, not {v!r}")
+    return round(float(v), 2)
+
+
+def _col(c):
+    if isinstance(c, str):
+        return c[:40]
+    if isinstance(c, (tuple, list)) and len(c) in (3, 4) and all(isinstance(n, (int, float)) for n in c):
+        r, g, b = (max(0, min(255, int(n))) for n in c[:3])
+        a = max(0.0, min(1.0, float(c[3]))) if len(c) == 4 else 1.0
+        return f"rgba({r},{g},{b},{a})"
+    raise TypeError(f"a color is a word like 'red', a code like '#ff0000' or (255, 0, 0), not {c!r}")
+
+
+def _add(cmd):
+    if len(_cmds) >= MAX_DRAW:
+        raise RuntimeError(f"too many things drawn in one frame (the most is {MAX_DRAW})")
+    _cmds.append(cmd)
+
+
+def clear(color="black"):
+    """Fill the whole screen with one color."""
+    _cmds.clear()
+    _add(["x", _col(color)])
+
+
+background = clear
+
+
+def rect(x, y, w, h, color="white", outline=False):
+    """A rectangle with its top-left corner at x, y."""
+    _add(["r", _num(x, "x"), _num(y, "y"), _num(w, "w"), _num(h, "h"), _col(color), 1 if outline else 0])
+
+
+def circle(x, y, r, color="white", outline=False):
+    """A circle with its middle at x, y."""
+    _add(["c", _num(x, "x"), _num(y, "y"), abs(_num(r, "r")), _col(color), 1 if outline else 0])
+
+
+def polygon(points, color="white", outline=False):
+    """A shape through a list of (x, y) corners, like [(0, 0), (40, 0), (20, 30)]."""
+    try:
+        flat = [_num(v, "a corner") for pt in points for v in pt]
+        ok = all(len(pt) == 2 for pt in points)
+    except TypeError:
+        ok = False
+    if not ok or not 3 <= len(flat) // 2 <= 500:
+        raise TypeError("polygon() needs a list of 3 or more (x, y) corners")
+    _add(["p", flat, _col(color), 1 if outline else 0])
+
+
+def line(x1, y1, x2, y2, color="white", width=2):
+    _add(["l", _num(x1, "x1"), _num(y1, "y1"), _num(x2, "x2"), _num(y2, "y2"), _col(color), _num(width, "width")])
+
+
+def text(words, x, y, color="white", size=20, center=False):
+    """Words with their top-left at x, y (or their middle, with center=True)."""
+    _add(["t", str(words)[:200], _num(x, "x"), _num(y, "y"), _col(color), max(6, min(200, _num(size, "size"))), 1 if center else 0])
+
+
+def _pic(name):
+    key = str(name).strip().lower()
+    if key not in _pics:
+        have = ", ".join(repr(n) for n in sorted(_pics)) or "none yet"
+        raise ValueError(f"no picture called {name!r}. Pictures you can use: {have}")
+    return key
+
+
+def sprite(name, x, y, size=48, frame=0, flip=False, angle=0):
+    """One of your drawings (or a picture()) with its top-left at x, y, size pixels wide."""
+    key = _pic(name)
+    w, h, n = _pics[key]
+    _add(["s", key, _num(x, "x"), _num(y, "y"), abs(_num(size, "size")), int(_num(frame, "frame")) % n, 1 if flip else 0, _num(angle, "angle")])
+
+
+def pictures():
+    """The names of every picture this game can use."""
+    return sorted(_pics)
+
+
+def frames(name):
+    """How many frames a picture has."""
+    return _pics[_pic(name)][2]
+
+
+def picture(name, rows, colors):
+    """Make a picture from code: rows of letters, and a dict of what color each letter is.
+    A "." or a space is see-through."""
+    key = str(name).strip().lower()[:30]
+    if not key:
+        raise ValueError("a picture needs a name")
+    if isinstance(rows, str):
+        rows = [r for r in rows.strip("\n").split("\n")]
+    rows = [str(r) for r in rows]
+    if not rows or len(rows) > 64 or any(len(r) != len(rows[0]) for r in rows) or not 0 < len(rows[0]) <= 64:
+        raise ValueError("picture rows must all be the same length, at most 64 by 64")
+    if not isinstance(colors, dict):
+        raise TypeError("colors must be a dict, like {'g': 'green'}")
+    palette, out = {}, []
+    for r in rows:
+        line = []
+        for ch in r:
+            if ch in ". ":
+                line.append(-1)
+                continue
+            if ch not in colors:
+                raise ValueError(f"the letter {ch!r} in picture {name!r} has no color in the dict")
+            palette.setdefault(ch, len(palette))
+            line.append(palette[ch])
+        out.append(line)
+    pal = [None] * len(palette)
+    for ch, i in palette.items():
+        pal[i] = _col(colors[ch])
+    if len(_defs) > 300:
+        raise RuntimeError("too many pictures made")
+    _defs[key] = {"w": len(rows[0]), "h": len(rows), "palette": pal, "rows": out}
+    _pics[key] = (len(rows[0]), len(rows), 1)
+    return key
+
+
+def sound(name):
+    """Play a sound: coin, jump, hit, win, lose, laser, pop, boom, blip or power."""
+    if name not in SOUNDS:
+        raise ValueError(f"no sound called {name!r}. Sounds: {', '.join(SOUNDS)}")
+    if len(_sounds) < 6:
+        _sounds.append(name)
+
+
+_WAVES = ("square", "sine", "triangle", "sawtooth")
+_STEPS = {"C": -9, "D": -7, "E": -5, "F": -4, "G": -2, "A": 0, "B": 2}
+
+
+def tone(pitch, seconds=0.2, wave="square"):
+    """A note of your own: a number (440 is the A above middle C) or a name like "C4", "F#3" or "Bb5".
+    wave is square, sine, triangle or sawtooth. Play a few in one frame for a chord."""
+    if isinstance(pitch, str):
+        p = pitch.strip()
+        if len(p) < 2 or p[0].upper() not in _STEPS or not p[-1].isdigit():
+            raise ValueError(f"a note is a letter and a number, like 'C4' or 'F#3', not {pitch!r}")
+        step = _STEPS[p[0].upper()] + p[1:-1].count("#") - p[1:-1].count("b")
+        freq = 440 * 2 ** ((step + (int(p[-1]) - 4) * 12) / 12)
+    else:
+        freq = _num(pitch, "pitch")
+    if wave not in _WAVES:
+        raise ValueError(f"wave must be one of {', '.join(_WAVES)}")
+    if len(_sounds) < 6:
+        _sounds.append([round(max(30, min(4000, freq)), 2), max(0.02, min(2.0, _num(seconds, "seconds"))), wave])
+
+
+def pressed(key):
+    """True only in the one frame a key went down."""
+    return key in keys._new
+
+
+def overlap(a, b):
+    """True if two boxes touch. A box is an Actor or (x, y, w, h)."""
+    ax, ay, aw, ah = _box(a)
+    bx, by, bw, bh = _box(b)
+    return ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah
+
+
+def _box(v):
+    if isinstance(v, Actor):
+        return v.x, v.y, v.w, v.h
+    if isinstance(v, (tuple, list)) and len(v) == 4:
+        return v
+    raise TypeError(f"overlap() needs Actors or (x, y, w, h), not {v!r}")
+
+
+def distance(x1, y1, x2, y2):
+    return math.hypot(x2 - x1, y2 - y1)
+
+
+def game_over(score=None):
+    """End the game. With a score, it goes on the high-score table."""
+    if score is not None:
+        score = int(_num(score, "score"))
+    _state["over"] = {"score": score}
+
+
+SAVE_MAX = 4000
+_saved = {"in": None, "out": None}
+
+
+def save(value):
+    """Keep something for next time this player opens the game: a number, words, a list or a dict
+    (at most 4000 characters as JSON). save(None) forgets it."""
+    try:
+        text = json.dumps(value)
+    except (TypeError, ValueError):
+        raise TypeError("save() keeps numbers, words, True/False, None, and lists and dicts of those")
+    if len(text) > SAVE_MAX:
+        raise ValueError(f"that's too much to save ({len(text)} characters as JSON, the most is {SAVE_MAX})")
+    _saved["in"] = text
+    _saved["out"] = text
+
+
+def load(default=None):
+    """What this player last save()d in this game, or default the first time."""
+    return default if _saved["in"] is None or _saved["in"] == "null" else json.loads(_saved["in"])
+
+
+def time_now():
+    """Seconds since the game started."""
+    return _state["t"]
+
+
+def frame_count():
+    """Frames since the game started (30 a second)."""
+    return _state["frame"]
+
+
+class Actor:
+    """Something in your game: a picture (or a colored box) with x, y, w, h, vx and vy."""
+
+    def __init__(self, pic=None, x=0, y=0, size=48, color="white", w=None, h=None):
+        self.pic = _pic(pic) if pic is not None else None
+        self.x, self.y = x, y
+        if self.pic:
+            pw, ph, _ = _pics[self.pic]
+            self.w = w if w is not None else size
+            self.h = h if h is not None else size * ph / pw
+        else:
+            self.w, self.h = (w if w is not None else size), (h if h is not None else size)
+        self.color, self.frame, self.flip, self.angle = color, 0, False, 0
+        self.vx = self.vy = 0
+
+    def draw(self):
+        if self.pic:
+            sprite(self.pic, self.x, self.y, self.w, self.frame, self.flip, self.angle)
+        else:
+            rect(self.x, self.y, self.w, self.h, self.color)
+
+    def move(self):
+        self.x += self.vx
+        self.y += self.vy
+
+    def touching(self, other):
+        return overlap(self, other)
+
+    @property
+    def cx(self):
+        return self.x + self.w / 2
+
+    @property
+    def cy(self):
+        return self.y + self.h / 2
+
+    def on_screen(self):
+        return overlap(self, (0, 0, WIDTH, HEIGHT))
+
+    def __repr__(self):
+        return f"Actor({self.pic!r}, x={self.x}, y={self.y})"
+
+
+_KIT = {k: v for k, v in globals().items() if not k.startswith("_") and k not in ("sys", "json", "traceback", "types", "MAX_DRAW", "SOUNDS", "SAVE_MAX")}
+# What the kit's classes and the modules games use look like at the start, so one game that changes
+# them (Actor.draw = ..., math.pi = 3) can't break the next game played on this page.
+_FRESH = [(c, dict(vars(c))) for c in (Actor, _Keys, _Mouse)] + [(m, dict(vars(m))) for m in (math, random)]
+
+
+def _freshen():
+    for thing, was in _FRESH:
+        now = vars(thing)
+        for k in [k for k in now if k not in was]:
+            try:
+                delattr(thing, k)
+            except (AttributeError, TypeError):
+                pass
+        for k, v in was.items():
+            if now.get(k) is not v:
+                try:
+                    setattr(thing, k, v)
+                except (AttributeError, TypeError):
+                    pass
+_arcade = types.ModuleType("arcade")
+_arcade.__dict__.update(_KIT)
+sys.modules["arcade"] = _arcade
+_game = {"ns": None, "update": None, "draw": None, "on_key": None, "on_click": None, "dt": False}
+
+
+def _where(e):
+    """'Line 12: NameError: ...' with the line's code, from the game's own frames."""
+    tb = traceback.extract_tb(e.__traceback__)
+    mine = [f for f in tb if f.filename == "<game>"]
+    line = getattr(e, "lineno", None) if isinstance(e, SyntaxError) else (mine[-1].lineno if mine else None)
+    kind = "".join(traceback.TracebackException.from_exception(e).format_exception_only()).strip().splitlines()     # with its traceback, so a NameError can say "Did you mean"
+    kind = [k for k in kind if not k.lstrip().startswith(('File "<game>"', "^"))]
+    msg = kind[-1] if kind else type(e).__name__
+    if isinstance(e, SyntaxError):
+        msg = f"{type(e).__name__}: {e.msg}"
+    return {"text": msg, "line": line, "tip": _tip(e)}
+
+
+def _tip(e):
+    """What to try next, in plain words, under Python's own message."""
+    m = str(getattr(e, "msg", "") if isinstance(e, SyntaxError) else e)
+    if isinstance(e, IndentationError):
+        return "The spaces at the start of this line don't line up. Lines inside the same block need the same spaces, and the line after a : needs more."
+    if isinstance(e, SyntaxError):
+        if "expected ':'" in m:
+            return "This line needs a  :  at the end."
+        if "never closed" in m or "unmatched" in m or "does not match" in m:
+            return "A bracket here isn't closed, or is closed with the wrong one. Count the ( [ { and ) ] }."
+        if "unterminated string" in m:
+            return "A quote mark starts some words here but never ends them."
+        return "Python can't read this line. Look for a missing  :  bracket or quote mark, here or on the line just above."
+    if isinstance(e, UnboundLocalError):
+        name = m.split("'")[1] if "'" in m else "it"
+        return f"{name} is changed inside a def. Put  global {name}  as the first line of that def."
+    if isinstance(e, NameError):
+        name = m.split("'")[1] if "'" in m else "this"
+        return f"Python doesn't know {name} yet. Check the spelling (capitals count), or give it a value above this line."
+    if isinstance(e, TypeError):
+        if "can only concatenate" in m or "unsupported operand" in m:
+            return 'That mixes a number and words. str(n) turns a number into words: "Score: " + str(score)'
+        if "not callable" in m:
+            return "There are ( ) after something that isn't a function."
+        if "NoneType" in m:
+            return "Something here is None: maybe a function that doesn't return anything?"
+        if "argument" in m:
+            return "The number of values in the ( ) isn't what it wants. Count them."
+        return "Two things here don't go together. Check what each one is with print()."
+    if isinstance(e, AttributeError):
+        return "That isn't one of its parts. Check the spelling, or look in 📖 Game kit for what it has."
+    if isinstance(e, IndexError):
+        return "The list doesn't have that many things. Lists start at 0, so the last one is  a[len(a) - 1]  ."
+    if isinstance(e, KeyError):
+        return "That key isn't in the dict. Check the spelling, or use  d.get(key)  which gives None instead of stopping."
+    if isinstance(e, ZeroDivisionError):
+        return "Something is divided by 0. Make sure the number after the / is never 0."
+    if isinstance(e, RecursionError):
+        return "A function keeps calling itself and never stops."
+    if isinstance(e, ValueError) and "int()" in m:
+        return "int() can only turn digits like \"42\" into a number."
+    return ""
+
+
+def _loops(code):
+    """Every while loop: its line, and whether it sits in a def. A frozen game points at these."""
+    import ast
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return "[]"
+    out = []
+
+    def walk(node, in_def):
+        for child in ast.iter_child_nodes(node):
+            inside = in_def or isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
+            if isinstance(child, ast.While):
+                out.append({"line": child.lineno, "in_def": in_def})
+            walk(child, inside)
+    walk(tree, False)
+    return json.dumps(out[:20])
+
+
+def _start(code, pics, saved=None):
+    global WIDTH, HEIGHT
+    _saved["in"], _saved["out"] = (saved if isinstance(saved, str) and len(saved) <= SAVE_MAX else None), None
+    _pics.clear()
+    _defs.clear()
+    for name, (w, h, n) in json.loads(pics).items():
+        _pics[name] = (w, h, n)
+    _out.clear(); _cmds.clear(); _sounds.clear()
+    _state.update(over=None, frame=0, t=0.0)
+    _freshen()
+    random.seed()
+    ns = {"__name__": "__main__", "__builtins__": __builtins__}
+    ns.update(_KIT)
+    _game["ns"] = ns
+    try:
+        exec(compile(code, "<game>", "exec"), ns)
+    except BaseException as e:
+        return json.dumps({"error": _where(e), "print": _flush()})
+    w, h = ns.get("WIDTH", 480), ns.get("HEIGHT", 360)
+    w = int(w) if isinstance(w, (int, float)) and not isinstance(w, bool) else 480
+    h = int(h) if isinstance(h, (int, float)) and not isinstance(h, bool) else 360
+    WIDTH, HEIGHT = max(160, min(960, w)), max(120, min(720, h))
+    ns["WIDTH"], ns["HEIGHT"] = WIDTH, HEIGHT
+    for k in ("update", "draw", "on_key", "on_click"):
+        f = ns.get(k)
+        _game[k] = f if callable(f) else None
+    up = _game["update"]
+    code_ = getattr(up, "__code__", None)
+    _game["dt"] = bool(code_ and code_.co_argcount >= 1)
+    if not _game["update"] and not _game["draw"]:
+        return json.dumps({"error": {"text": "Your game needs a def update(): or a def draw(): so it has something to do every frame.", "line": None}, "print": _flush()})
+    out, _saved["out"] = _saved["out"], None
+    return json.dumps({"w": WIDTH, "h": HEIGHT, "print": _flush(), "defs": _take_defs(), "save": out})
+
+
+def _flush():
+    lines = list(_out)
+    _out.clear()
+    return lines
+
+
+def _take_defs():
+    d = dict(_defs)
+    _defs.clear()
+    return d
+
+
+def _tick(raw):
+    inp = json.loads(raw)
+    keys._down.clear(); keys._down.update(inp["keys"])
+    keys._new.clear(); keys._new.update(inp["new"])
+    mouse.x, mouse.y, mouse.down, mouse.clicked = inp["mx"], inp["my"], inp["md"], inp["mc"]
+    dt = inp["dt"]
+    _state["frame"] += 1
+    _state["t"] += dt
+    _cmds.clear(); _sounds.clear()
+    try:
+        if _game["on_key"]:
+            for k in inp["new"]:
+                _game["on_key"](k)
+        if _game["on_click"] and mouse.clicked:
+            _game["on_click"](mouse.x, mouse.y)
+        if _game["update"]:
+            _game["update"](dt) if _game["dt"] else _game["update"]()
+        if _game["draw"]:
+            _cmds.clear()
+            _game["draw"]()
+    except BaseException as e:
+        return json.dumps({"error": _where(e), "print": _flush()})
+    out, _saved["out"] = _saved["out"], None
+    return json.dumps({"cmds": _cmds, "sounds": _sounds, "print": _flush(), "over": _state["over"], "defs": _take_defs(), "save": out})
+</script>
+
+<script id="worker" type="text/plain">
+// The Worker: loads Python once, then runs one game at a time.
+// Python comes from the CDN. If a school's filter blocks it, from the class laptop's backup copy
+// (tools/get_pyodide.py), which the page says where to find.
+const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
+let py = null, tick = null, start = null;
+async function boot(kit, local) {
+  postMessage({t: "status", text: "Starting Python…"});
+  let base = PYODIDE;
+  try {
+    importScripts(PYODIDE + "pyodide.js");
+    py = await loadPyodide({indexURL: PYODIDE, stdout: () => {}, stderr: () => {}});
+  } catch (err) {
+    base = local;
+    postMessage({t: "status", text: "Starting Python from the class laptop…"});
+    if (typeof loadPyodide === "undefined") importScripts(local + "pyodide.js");
+    py = await loadPyodide({indexURL: local, stdout: () => {}, stderr: () => {}});
+  }
+  py.runPython(kit);
+  tick = py.globals.get("_tick");
+  start = py.globals.get("_start");
+}
+let booting = null;
+onmessage = async (e) => {
+  const m = e.data;
+  try {
+    if (m.t === "boot") { booting = booting || boot(m.kit, m.local); await booting; postMessage({t: "booted"}); return; }
+    await booting;
+    if (m.t === "start") {
+      // import numpy and the like: Pyodide fetches what the code imports first. pygame can't draw here.
+      if (/^\s*(import|from)\s+pygame\b/m.test(m.code)) {
+        postMessage({t: "started", r: JSON.stringify({error: {text: "pygame can't open a window here. The game kit does the same jobs: see 📖 Game kit.", line: null}, print: []})});
+        return;
+      }
+      try {
+        await py.loadPackagesFromImports(m.code, {messageCallback: (t) => postMessage({t: "status", text: String(t).slice(0, 120)})});
+      } catch (err) { /* a name Pyodide doesn't know: the import line says so when the code runs */ }
+      postMessage({t: "loops", r: py.globals.get("_loops")(m.code)});
+      postMessage({t: "started", r: start(m.code, m.pics, m.saved ?? null)});
+      return;
+    }
+    if (m.t === "tick") { postMessage({t: "frame", r: tick(m.inp)}); return; }
+  } catch (err) {
+    postMessage({t: "crash", text: String(err && err.message || err).slice(0, 400)});
+  }
+};
+</script>
+
+<script>
+"use strict";
+const canvas = document.getElementById("screen"), ctx = canvas.getContext("2d");
+const veil = document.getElementById("veil");
+const KIT = document.getElementById("kit").textContent;
+const WORKER_SRC = URL.createObjectURL(new Blob([document.getElementById("worker").textContent], {type: "text/javascript"}));
+const LETTERS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const FPS = 30, TICK_MS = 1000 / FPS;
+const START_LIMIT = 10000, TICK_LIMIT = 3000;    // longer than this and the game is stuck
+
+let worker = null, booted = false;
+let game = null;          // {code, pics} of the game running now
+let running = false, waiting = false, watchdog = 0, lastTick = 0, overNow = false;
+let pics = {};            // name -> {w, h, frames: [canvas…]}
+const down = new Set(), fresh = new Set();
+const mouse = {x: 0, y: 0, down: false, clicked: false};
+
+function tell(msg) { parent.postMessage(msg, "*"); }
+
+function showVeil(html) { veil.innerHTML = html; veil.hidden = false; }
+function hideVeil() { veil.hidden = true; }
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c])); }
+
+function newWorker() {
+  worker = new Worker(WORKER_SRC);
+  booted = false;
+  worker.onmessage = onWorker;
+  worker.onerror = (e) => {
+    const was = booted;
+    if (worker) worker.terminate();
+    worker = null; booted = false; running = false; waiting = false;
+    clearTimeout(watchdog);
+    const text = was ? "Python stopped: " + (e.message || "the game used too much memory") : "Python couldn't start. Is the internet on?";
+    tell({type: "error", text, line: null});
+    showVeil(`<b>😵 ${was ? "Python stopped" : "No Python"}</b><div class="small">${esc(text)}</div><div class="small">Press ▶ to try again.</div>`);
+  };
+  worker.postMessage({t: "boot", kit: KIT, local: new URL("/pixel/pyodide/", location.href).href});
+}
+
+let loops = [];           // [{line, in_def}] of every while loop in the game running now
+function kill(where) {
+  if (worker) worker.terminate();
+  worker = null; booted = false; running = false; waiting = false;
+  clearTimeout(watchdog);
+  const top = where === "the top of your code";
+  const near = loops.filter(l => l.in_def !== top);
+  const line = near.length === 1 ? near[0].line : null;       // only one it could be: say which
+  const maybe = line ? `Maybe the <code>while</code> loop on line ${line} never ends?`
+    : near.length ? `Maybe one of the <code>while</code> loops (lines ${near.map(l => l.line).join(", ")}) never ends?`
+    : "Maybe a loop that never ends, or one that's far too big?";
+  tell({type: "stuck", where, line, lines: near.map(l => l.line)});
+  showVeil(`<b>🧊 The game froze</b><div>It was still busy in <code>${esc(where)}</code> after ${(top ? START_LIMIT : TICK_LIMIT) / 1000} seconds.</div><div class="small">${maybe} Fix it and press ▶ Run again.</div>`);
+}
+
+function arm(ms, where) {
+  clearTimeout(watchdog);
+  watchdog = setTimeout(() => kill(where), ms);
+}
+
+// Every drawing becomes one small canvas per frame, drawn bigger with no blur.
+function makePics(list) {
+  pics = {};
+  const names = {};
+  for (const [name, d] of Object.entries(list || {})) {
+    const n = d.size, frames = [];
+    for (const f of d.frames) {
+      const c = document.createElement("canvas");
+      c.width = c.height = n;
+      const g = c.getContext("2d");
+      for (let i = 0; i < f.length; i++) {
+        const ch = f[i];
+        if (ch === ".") continue;
+        g.fillStyle = d.palette[LETTERS.indexOf(ch)] || "#f0f";
+        g.fillRect(i % n, Math.floor(i / n), 1, 1);
+      }
+      frames.push(c);
+    }
+    pics[name] = {w: n, h: n, frames};
+    names[name] = [n, n, frames.length];
+  }
+  return names;
+}
+
+function definePics(defs) {
+  for (const [name, d] of Object.entries(defs || {})) {
+    const c = document.createElement("canvas");
+    c.width = d.w; c.height = d.h;
+    const g = c.getContext("2d");
+    d.rows.forEach((row, y) => row.forEach((k, x) => {
+      if (k < 0) return;
+      g.fillStyle = d.palette[k];
+      g.fillRect(x, y, 1, 1);
+    }));
+    pics[name] = {w: d.w, h: d.h, frames: [c]};
+  }
+}
+
+function run(code, list, saved) {
+  running = false; waiting = false; overNow = false; drewSomething = false; loops = [];
+  clearTimeout(watchdog);
+  game = {code, names: makePics(list), saved: typeof saved === "string" ? saved : null};
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!worker) newWorker();
+  if (!booted) {
+    showVeil(`<div class="spin"></div><div>Starting Python…</div><div class="small">The first time takes a few seconds.</div>`);
+    return;     // "booted" starts it
+  }
+  begin();
+}
+
+function begin() {
+  showVeil(`<div class="spin"></div><div>Loading your game…</div>`);
+  waiting = true;
+  arm(START_LIMIT, "the top of your code");
+  worker.postMessage({t: "start", code: game.code, pics: JSON.stringify(game.names), saved: game.saved});
+}
+
+function onWorker(e) {
+  const m = e.data;
+  if (m.t === "status") { tell({type: "status", text: m.text}); if (waiting && !running) arm(START_LIMIT * 3, "the top of your code"); return; }
+  if (m.t === "booted") { booted = true; if (game) begin(); return; }
+  if (m.t === "loops") { try { loops = JSON.parse(m.r); } catch (_) { loops = []; } return; }
+  if (m.t === "crash") { clearTimeout(watchdog); running = false; waiting = false; tell({type: "error", text: m.text, line: null}); showVeil(`<b>😵 Python stopped</b><div class="small">${esc(m.text)}</div>`); return; }
+  clearTimeout(watchdog);
+  waiting = false;
+  const r = JSON.parse(m.r);
+  if (r.print && r.print.length) tell({type: "print", lines: r.print});
+  if (r.defs) definePics(r.defs);
+  if (r.error) {
+    running = false;
+    tell({type: "error", text: r.error.text, line: r.error.line, tip: r.error.tip || ""});
+    showVeil(`<b>🐞 ${r.error.line ? "Line " + r.error.line : "A mistake"}</b><div>${esc(r.error.text)}</div>${r.error.tip ? `<small>💡 ${esc(r.error.tip)}</small>` : ""}`);
+    return;
+  }
+  if (m.t === "started") {
+    if (typeof r.save === "string") { game.saved = r.save; tell({type: "save", data: r.save}); }
+    canvas.width = r.w; canvas.height = r.h;
+    fit();
+    tell({type: "started", w: r.w, h: r.h});
+    running = true;
+    lastTick = 0;
+    showVeil(`<b>▶ Click to play</b><div class="small">Then use the keys or the mouse. Esc stops it.</div>`);
+    veil.onclick = () => { hideVeil(); canvas.focus(); sfx(""); veil.onclick = null; };
+    return;
+  }
+  if (m.t === "frame") {
+    paint(r.cmds);
+    for (const s of r.sounds) sfx(s);
+    if (typeof r.save === "string") { game.saved = r.save; tell({type: "save", data: r.save}); }
+    if (r.over && !overNow) {
+      overNow = true; running = false;
+      tell({type: "over", score: r.over.score});
+      const s = r.over.score;
+      showVeil(`<b>🏁 Game over</b>${s !== null ? `<div style="font-size:24px">Score: ${s}</div>` : ""}<div class="small">Press ▶ to play again.</div>`);
+      veil.onclick = null;
+    }
+  }
+}
+
+function paint(cmds) {
+  if (cmds.length) drewSomething = true;
+  ctx.save();
+  for (const c of cmds) {
+    switch (c[0]) {
+      case "x": ctx.fillStyle = c[1]; ctx.fillRect(0, 0, canvas.width, canvas.height); break;
+      case "r": if (c[6]) { ctx.strokeStyle = c[5]; ctx.lineWidth = 2; ctx.strokeRect(c[1], c[2], c[3], c[4]); }
+                else { ctx.fillStyle = c[5]; ctx.fillRect(c[1], c[2], c[3], c[4]); } break;
+      case "c": ctx.beginPath(); ctx.arc(c[1], c[2], c[3], 0, Math.PI * 2);
+                if (c[5]) { ctx.strokeStyle = c[4]; ctx.lineWidth = 2; ctx.stroke(); } else { ctx.fillStyle = c[4]; ctx.fill(); } break;
+      case "p": ctx.beginPath(); ctx.moveTo(c[1][0], c[1][1]);
+                for (let i = 2; i < c[1].length; i += 2) ctx.lineTo(c[1][i], c[1][i + 1]);
+                ctx.closePath();
+                if (c[3]) { ctx.strokeStyle = c[2]; ctx.lineWidth = 2; ctx.stroke(); } else { ctx.fillStyle = c[2]; ctx.fill(); } break;
+      case "l": ctx.beginPath(); ctx.moveTo(c[1], c[2]); ctx.lineTo(c[3], c[4]); ctx.strokeStyle = c[5]; ctx.lineWidth = c[6]; ctx.stroke(); break;
+      case "t": ctx.fillStyle = c[4]; ctx.font = `bold ${c[5]}px system-ui, sans-serif`;
+                ctx.textBaseline = c[6] ? "middle" : "top"; ctx.textAlign = c[6] ? "center" : "left";
+                ctx.fillText(c[1], c[2], c[3]); break;
+      case "s": {
+        const p = pics[c[1]];
+        if (!p) break;
+        const img = p.frames[c[5] % p.frames.length], w = c[4], h = c[4] * p.h / p.w;
+        ctx.imageSmoothingEnabled = false;
+        if (c[6] || c[7]) {
+          ctx.save(); ctx.translate(c[2] + w / 2, c[3] + h / 2);
+          if (c[7]) ctx.rotate(c[7] * Math.PI / 180);
+          if (c[6]) ctx.scale(-1, 1);
+          ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
+        } else ctx.drawImage(img, c[2], c[3], w, h);
+        break;
+      }
+    }
+  }
+  ctx.restore();
+}
+
+// Sounds are made, not loaded: a few notes each.
+let audio = null, lastSfx = 0, muted = false;
+const SFX = {
+  coin: [[988, .05], [1319, .12]], jump: [[300, .04], [500, .04], [700, .06]], hit: [[160, .12, "sawtooth"]],
+  win: [[523, .08], [659, .08], [784, .08], [1047, .2]], lose: [[392, .12], [330, .12], [262, .25]],
+  laser: [[1400, .03, "square"], [900, .03, "square"], [500, .05, "square"]], pop: [[600, .05]],
+  boom: [[90, .25, "sawtooth"]], blip: [[880, .04, "square"]], power: [[400, .05], [600, .05], [800, .05], [1000, .08]],
+};
+function sfx(name) {
+  if (muted && name) return;
+  if (Array.isArray(name)) {                 // tone(): [frequency, seconds, wave]
+    try {
+      audio = audio || new AudioContext();
+      const [f, d, type] = name, t = audio.currentTime;
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = ["square", "sine", "triangle", "sawtooth"].includes(type) ? type : "square";
+      o.frequency.value = Math.max(30, Math.min(4000, +f || 440));
+      const len = Math.max(.02, Math.min(2, +d || .2));
+      g.gain.setValueAtTime(.08, t); g.gain.setValueAtTime(.08, t + len * .7); g.gain.exponentialRampToValueAtTime(.001, t + len);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+    } catch (e) { /* no sound is fine */ }
+    return;
+  }
+  try {
+    audio = audio || new AudioContext();
+    if (audio.state === "suspended") audio.resume();
+    const notes = SFX[name];
+    if (!notes) return;
+    const now = audio.currentTime;
+    if (now - lastSfx < .03) return;
+    lastSfx = now;
+    let t = now;
+    for (const [f, d, type] of notes) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = type || "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d);
+      t += d * .9;
+    }
+  } catch (e) { /* no sound is fine */ }
+}
+
+const KEY_NAMES = {ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", " ": "space",
+                   Enter: "enter", Shift: "shift", Tab: "tab", Backspace: "backspace", Control: "ctrl"};
+function keyName(e) {
+  if (KEY_NAMES[e.key]) return KEY_NAMES[e.key];
+  if (e.key.length === 1) return e.key.toLowerCase();
+  return e.key.toLowerCase();
+}
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { stop(); tell({type: "stopped"}); return; }
+  const k = keyName(e);
+  if (!down.has(k)) fresh.add(k);
+  down.add(k);
+  if (["left", "right", "up", "down", "space", "tab"].includes(k)) e.preventDefault();
+});
+addEventListener("keyup", (e) => { down.delete(keyName(e)); });
+addEventListener("blur", () => down.clear());
+function toCanvas(e) {
+  const r = canvas.getBoundingClientRect();
+  mouse.x = Math.round((e.clientX - r.left) * canvas.width / r.width);
+  mouse.y = Math.round((e.clientY - r.top) * canvas.height / r.height);
+}
+canvas.addEventListener("pointermove", toCanvas);
+canvas.addEventListener("pointerdown", (e) => { toCanvas(e); mouse.down = true; mouse.clicked = true; canvas.focus(); });
+addEventListener("pointerup", () => { mouse.down = false; });
+
+function fit() {
+  const s = Math.min(innerWidth / canvas.width, innerHeight / canvas.height);
+  canvas.style.width = Math.floor(canvas.width * s) + "px";
+  canvas.style.height = Math.floor(canvas.height * s) + "px";
+}
+addEventListener("resize", fit);
+fit();
+
+let lastDt = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!running || waiting || !veil.hidden || now - lastTick < TICK_MS - 2) return;
+  const dt = lastTick ? Math.min(.1, (now - lastTick) / 1000) : 1 / FPS;
+  lastTick = now;
+  waiting = true;
+  arm(TICK_LIMIT, "update() or draw()");
+  worker.postMessage({t: "tick", inp: JSON.stringify({keys: [...down], new: [...fresh], mx: mouse.x, my: mouse.y, md: mouse.down, mc: mouse.clicked, dt: Math.round(dt * 1000) / 1000})});
+  fresh.clear();
+  mouse.clicked = false;
+}
+requestAnimationFrame(loop);
+
+// A small picture of the game as it is now, for its card in the Class Arcade.
+let drewSomething = false;
+function snap() {
+  if (!drewSomething) return null;
+  const c = document.createElement("canvas");
+  c.width = 192; c.height = Math.round(192 * canvas.height / canvas.width);
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.drawImage(canvas, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", .72);
+}
+
+function stop() {
+  running = false;
+  clearTimeout(watchdog);
+  if (waiting && worker) { worker.terminate(); worker = null; booted = false; waiting = false; }    // mid-frame: start fresh next time
+  showVeil(`<b>⏹ Stopped</b><div class="small">Press ▶ to play again.</div>`);
+  veil.onclick = null;
+}
+
+addEventListener("message", (e) => {
+  if (e.source !== parent) return;
+  const m = e.data || {};
+  if (typeof m.muted === "boolean") muted = m.muted;
+  if (m.type === "run" && typeof m.code === "string") run(m.code.slice(0, 60000), m.pics, m.saved);
+  else if (m.type === "sleep") { stop(); if (worker) worker.terminate(); worker = null; booted = false; hideVeil(); }   // frees Python's memory when the Arcade closes
+  else if (m.type === "stop") stop();
+  else if (m.type === "warm" && !worker) newWorker();      // start Python early, while they read the code
+  else if (m.type === "ping") tell({type: "hello"});       // the page may have missed the first hello
+  else if (m.type === "snap") tell({type: "snap", data: snap()});
+});
+tell({type: "hello"});
+</script>
+</body>
+</html>

@@ -210,6 +210,7 @@ async function showView(name) {
   $("stageView").hidden = name !== "stage";
   $("lifeView").hidden = name !== "life";
   $("hangView").hidden = name !== "hang";
+  if (name === "arcade") { closeShelf(); Arcade.open(); } else Arcade.close();
   document.querySelectorAll(".draw-only").forEach(el => { el.hidden = name !== "draw"; });
   document.querySelectorAll(".stage-only").forEach(el => { el.hidden = name !== "stage"; });
   $("palPick").hidden = name !== "stage";
@@ -256,10 +257,19 @@ function maybeTalkNudge() {
   });
   setTimeout(() => card.remove(), 20000);
 }
+// 🕹️ The first time the Arcade opens for making games, say so once (on this computer).
+function arcadeHello() {
+  if (!S.arcade || !S.arcade.open || S.you.admin) return;
+  try { if (localStorage.getItem("pixelArcadeHello") === me) return; localStorage.setItem("pixelArcadeHello", me); } catch (_) { return; }
+  flashToast("🕹️ The Arcade is open! Make whole games in real Python and post them for the class.");
+  StageSFX.play("fanfare");
+}
 function missionsWord(n) { return `${n} more mission${n === 1 ? "" : "s"}`; }
 // The three steps along the top, and the one big button saying what's next.
 function paintSteps(name) {
   $("tabHang").textContent = S.hang.needs ? "🔒 Hang out" : "🎉 Hang out";
+  $("tabArcade").hidden = !(S.arcade && S.arcade.play);
+  arcadeHello();
   const go = $("goNext");
   // On Code it points at more code: nothing while a mission is unfinished, the next mission after
   // a win, and the Hang out only once every mission is done. The Hang out tab is always there too.
@@ -370,7 +380,7 @@ function askGuess() {
   const g = view.guess;
   $("caption").textContent = "Guess first, then watch!";
   verdict(`<p><b>🔮 Guess first!</b> ${fmt(g.ask)}</p><p class="next">${g.choices.map((c, i) =>
-    `<button class="btn main" data-guess="${i}">${esc(c)}</button>`).join(" ")} <button class="btn" data-guess="skip">Just show me</button></p>`);
+    `<button class="btn main" data-guess="${i}">${esc(c)}</button>`).join(" ")} <button class="btn" data-guess="skip">Just show me</button></p>`, "ask");
 }
 function guessLine(g) {
   return g.right ? `<p class="guess-said">🔮 You guessed right! +${view.guess.coins} 🪙</p>`
@@ -441,10 +451,15 @@ function paintYourTurn() {
   box.hidden = !view.best[0] || (t.done && !showFix);
   box.classList.toggle("on", remixOn || fixOn);
   box.classList.toggle("fix", showFix);
+  // The yellow box always says what to do now: kids kept reading the old job ("say two things")
+  // under a Your turn that wanted 3, and asked which one was right.
+  $("job").innerHTML = remixOn ? `🎨 Your turn: ${fmt(t.ask)}` : fixOn ? `🐞 Fix it: ${fmt(f.ask)}` : fmt(view.job);
+  $("job").classList.toggle("turn", remixOn);
+  $("job").classList.toggle("fix", fixOn);
   if (box.hidden) return;
   if (showFix) { box.innerHTML = fixCard(); return; }
   box.innerHTML = remixOn
-    ? `<p>🎨 Your turn: ${fmt(t.ask)}</p><p class="turn-hint">No guide this time. Change the code yourself, then press <b>▶ Show time!</b></p>` +
+    ? `<p class="turn-hint">☝️ No guide this time. Change the code yourself, then press <b>▶ Show time!</b></p>` +
       (remixHint ? `<p class="turn-hint">💡 ${fmt(t.hint)}</p>` : `<button class="btn" data-remix-hint="1">💡 Where do I change it?</button>`)
     : `<p>🎨 Your turn: ${fmt(t.ask)}</p><button class="btn main" data-remix="1">Try it! +${t.coins} 🪙</button>${gemStep()}`;
 }
@@ -485,9 +500,10 @@ function startRemix() {
 function remixButton() {
   return view.remix.done || remixOn ? "" : ` <button class="btn" data-remix="1" title="Your turn and Fix it win this mission's 💎">🎨 Your turn +${view.remix.coins} 🪙 · 💎</button>`;
 }
-// On the win card the button says the job itself, so it's plain how small it is.
+// On the win card the button says the job itself, so it's plain how small it is. It's the quiet
+// extra under Next mission → (one big thing to do at a time; ej's call, Dec 3): never main, no picture.
 function winTurnButton() {
-  return view.remix.done || remixOn ? "" : ` <button class="btn win-turn${view.try_first ? " main" : ""}" data-remix="1"><b>🎨 Your turn: +${view.remix.coins} 🪙 · 💎</b><small>${fmt(view.remix.ask)}</small>${prizeLine("remixed", true)}</button>`;
+  return view.remix.done || remixOn ? "" : ` <button class="btn win-turn" data-remix="1"><b>🎨 Your turn: +${view.remix.coins} 🪙 · 💎</b><small>${fmt(view.remix.ask)}</small>${prizeLine("remixed")}</button>`;
 }
 // 🎯 What doing this wins next, on the button that does it.
 function prizeLine(what, pic = false) {
@@ -504,7 +520,7 @@ let fixOn = false, fixHint = false;
 function fixCard() {
   const f = view.fix;
   if (!fixOn) return `<p>🐞 Fix it: ${fmt(f.ask)}</p><button class="btn main" data-fix="1">Fix Pip's code +${f.coins} 🪙${prizeLine("fixed")}</button>${gemStep()}`;
-  return `<p>🐞 Fix it: ${fmt(f.ask)}</p><p class="turn-hint">Find the bug in the code and fix it, then press <b>▶ Show time!</b></p>` +
+  return `<p class="turn-hint">☝️ Find the bug in the code and fix it, then press <b>▶ Show time!</b></p>` +
     (fixHint ? `<p class="turn-hint">💡 ${fmt(f.hint)}</p>` : `<button class="btn" data-fix-hint="1">💡 Where's the bug?</button>`) +
     ` <button class="btn" data-fix-reset="1">↩ Pip's code again</button>`;
 }
@@ -836,7 +852,7 @@ function paintType(box) {
   const names = [...lines.map((c, i) => `${EASE_ICON[easeAt(i)]}Line ${i + 1}`), "▶ Show time!"];
   if (done) {
     const won = !!view.best[0] && !guessWaiting && !running;
-    if (!won && !running) $("runButton").classList.add("nudge");
+    if (!won && !running && !guessWaiting) $("runButton").classList.add("nudge");
     box.innerHTML = stepList(names, won ? lines.length + 1 : lines.length) + (guessWaiting
       ? `<p class="coach-say">🔮 What will happen?</p><p class="coach-next">👉 Guess on the right.</p>`
       : running ? `<p class="coach-say">👀 Watch!</p><p class="coach-next">The lit-up line is happening now.</p>`
@@ -874,11 +890,15 @@ function paintCoach() {
   if (way === "build") paintBuild(box);
   else if (way === "type") paintType(box);
   const typing = way === "type" && !running && $("code").value !== coachTarget();
-  $("runButton").classList.toggle("wait", typing);
-  if (typing && $("caption").textContent === CAPTION_START) $("caption").textContent = CAPTION_TYPING;
-  else if (!typing && $("caption").textContent === CAPTION_TYPING) $("caption").textContent = CAPTION_START;
+  $("runButton").classList.toggle("wait", typing || guessWaiting);     // 🔮 the guess on the right comes first
+  // The line under the stage says the same thing as the card: it said "Type your code first"
+  // while 👀 Try it wanted a tap.
+  // Once something is typed it says "finish", not "type": a kid who has typed was told to type.
+  if ([CAPTION_START, CAPTION_TYPING, CAPTION_FINISH, CAPTION_TRY].includes($("caption").textContent))
+    $("caption").textContent = tryShowing() ? CAPTION_TRY : typing ? ($("code").value.trim() ? CAPTION_FINISH : CAPTION_TYPING) : CAPTION_START;
 }
-const CAPTION_START = "Press Show time! to see your code run.", CAPTION_TYPING = "👈 Type your code first.";
+const CAPTION_START = "Press Show time! to see your code run.", CAPTION_TYPING = "👈 Type your code first.",
+      CAPTION_FINISH = "👈 Finish the lines in the yellow box first.", CAPTION_TRY = "👈 Tap a choice, then watch your pal!";
 function coachSpeech() {
   const code = $("code").value;
   if (tryShowing() || pickShowing()) return [...$("coach").querySelectorAll(".coach-say, .coach-mem, .coach-oops")].map(p => p.textContent).join(" ");
@@ -1379,7 +1399,8 @@ function showHint() {
   hintsShown++;
   verdict(isCode
     ? `<p><b>Here's one way to do it:</b></p><pre style="margin:2px 0 0;font:14px/18px var(--mono);white-space:pre-wrap">${esc(text)}</pre><p class="next"><button class="btn" data-copy="1">Use this code</button></p>`
-    : `<p>${fmt(text)}</p>`);
+    : `<p>💡 ${fmt(text)}</p>`, "help");
+  $("verdict").scrollIntoView({block: "nearest"});     // 📱 one column: the help is further down the page
 }
 
 let toastTimer = 0;

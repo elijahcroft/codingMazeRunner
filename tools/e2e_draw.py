@@ -1591,7 +1591,8 @@ def section_calm(driver, report, data):
     report.check("🌿 Calm toggles on",
                  s["calm"] is True and s["calmPressed"] == "true" and s["bodyCalm"],
                  f"calm={s['calm']} pressed={s['calmPressed']} body={s['bodyCalm']}")
-    # The little pal in the corner must stop wobbling in Calm too.
+    # The little pal in the corner must stop wobbling in Calm too (after one frame to settle into stillness).
+    time.sleep(.3)
     frames = []
     for _ in range(6):
         frames.append(driver.js("return document.getElementById('preview').toDataURL()"))

@@ -4,6 +4,19 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: missions say one thing to do (Dec 2)
+
+Kids kept asking what a mission wanted. The rule now: **the yellow box always says what to do right now.**
+
+- 🎨 **Your turn** and 🐞 **Fix it** put their task in the yellow box (purple or orange). The old job
+  and its stars step aside, so nobody reads "say two things" while Your turn wants three.
+- 👀 **Try it** keeps the mission's job showing above the choices, so tapping has a reason.
+- The line under the stage matches the card ("👈 Tap a choice, then watch your pal!", not "Type your code first").
+- 🔮 **Guess first**: the guess box lights up, and Show time! goes pale until they guess.
+- **Help me**: the help box on the right flashes when the help arrives.
+- **The win card** has one big button, **Next mission →**. 🎨 Your turn is a quieter box under it, still saying
+  its task and what it wins (Dec 3).
+
 ## New: 🏝️ My island, 🐠 island creatures, and homes that are easier to get around (Dec 2)
 
 Made so there's a new long-term thing to work towards and show off, and because walking
@@ -28,6 +41,50 @@ the creatures on it only come from coding.
 
 **Also:** the 🏝️ Island button opens with ✏️ Make and 🎉 Party (after 9 missions) for students still opening the Hang out step by step. The ✨ New card now shows the island.
 
+## New: the 🕹️ Arcade, whole games in real Python (Dec 2)
+
+Made for a student who is far ahead and wants to show what he can do. The missions use a small,
+safe part of Python; the Arcade is **all of it**: classes, recursion, dicts, `random`, `math`, even
+`numpy`. Students write whole games, post them, and the class plays them.
+
+| What | Who | How it works |
+|---|---|---|
+| 🛠️ **My games** | Anyone with every mission done, or anyone you 🔓 open it for | The 🕹️ Arcade tab. Start from one of six games (🆕 Empty, ☄️ Dodge, ⭐ Catch, 🐍 Snake, 🚀 Space Blast with classes, 🧱 Platformer with a level drawn as strings, gravity and a scrolling camera) or a 🔁 Remix of a classmate's. Each starter opens with **🎯 Ideas, easy to hard** as # notes at the top (faster rocks, 3 lives, a BigAlien class, a double jump…), so there's always a next thing to change. A code box with colours, line numbers, Tab, auto-indent and Ctrl+Enter to run. Up to 8 games each, saved as they type |
+| 📖 **Game kit** | In the editor | `update()` and `draw()` run 30 times a second. `rect`, `circle`, `polygon`, `line`, `text`, `sprite("pal", x, y)` (any drawing by its name), `picture()` from code, `keys.left`, `pressed("space")`, `mouse`, `Actor` (things that move and bump, and that classes can extend), `sound("coin")`, `tone("C4")` for their own notes and tunes, `game_over(score)`, and `save()` / `load()` so a game remembers each player's progress for next time (clicker games, levels, upgrades). **⛶ Full screen** while playing |
+| 🐞 **Mistakes** | In the editor | Python's own message with its line (*Line 12: NameError: name 'scroe' is not defined. Did you mean: 'score'?*), the line marked in red and a **Go to line** button. A game frozen for 3 s (a `while` that never ends) is stopped and says so. `print()` shows under the game. Under it, a 💡 tip in plain words: *Python doesn't know z yet. Check the spelling (capitals count), or give it a value above this line.* Tips cover misspelt names, a missing `global`, mixing numbers and words, list and dict lookups, dividing by 0, and missing `:`, brackets or quotes. A level up waits until they leave the Arcade, so the 🎡 wheel never covers a game |
+| 📤 **Post to the Arcade** | The maker | Needs a name. The game's words (strings and # notes) go through the same check as names. A picture of the game goes on its card. Changing it later needs 📤 Update to reach the class. When a game crashes while a classmate plays it, its maker sees **🐛 Players hit this** (with the line and the 💡 tip) next time they open it, until they post a fixed version. If a change goes wrong, **↩ Back to posted** (two taps) brings back the version the class plays. 🕹️ **Game Maker** trophy for the first, a line on the projector, and a banner in the Hang out |
+| 🕹️ **Class Arcade** | Anyone with the Hang out, once one game is posted | The tab appears then. Play any posted game, get on its 🏆 high-score table (each player's best, top 10), ❤️ like it, 👀 read its code. Students who can't make games yet see "🔒 Make your own when every mission is done" |
+| 🪙 **Paid for making** | The maker | 3 🪙 each time someone new plays their game, at most 30 a day. Playing pays nothing, so there's no farming |
+
+**On the teacher page, the 🕹️ Arcade box:** who has it (with their game count), a **🕹️ Everyone with the Hang out
+can play posted games** box (untick it and only the makers see the Arcade, if a new tab would pull the class off their
+missions), **🔓 Open the Arcade** for one student early (and *Lock again*; a student who opens it gets a one-time *"🕹️ The Arcade is open!"*),
+and **👀 Look at the games**: games still being made (with their code, only you see them), and every posted game with its
+picture, plays, likes, top score and code, a **🎬 Big screen** button that puts it on the projector,
+playable with the projector's own keyboard and mouse, and **🏆 Its high scores** with a ✕ on each (scores come from the player's own browser, so a student who knows F12 could post a fake one: ✕ removes it, and they can play again for a real one), and **🗑 Take it down** (it stays in the
+maker's My games, so they can fix it and post it again).
+
+**Safety.** The games' code never runs on your laptop. It runs in each student's browser, inside a
+sealed box (a sandboxed frame with no origin of its own, served with a sandbox header too): a game
+can't read anyone's name, id, cookies or saved data, can't open pop-ups and can't change the page.
+Python itself comes from the Pyodide site on the internet, about 10 MB the first time (then it's
+cached), and takes 3 to 8 seconds to start. Leaving the Arcade frees its memory for the Hang out.
+
+**Before the first Arcade lesson (5 minutes):**
+
+- [ ] `python3 tools/get_pyodide.py` once, in the folder the class server runs from (the backup Python, ~12 MB). Then start `server.py` as usual.
+- [ ] On one Chromebook: open Pixel Pals as a student who has the Arcade, 🕹️ Arcade → ☄️ Dodge, click the game, dodge a few rocks. The first start takes a few seconds; after that it's quick.
+- [ ] Teacher page → 🕹️ Arcade: the student who finished every mission is under *Has it*. 🔓 Open it for anyone else ready for it.
+- [ ] Decide on **🕹️ Everyone with the Hang out can play posted games**: leave it ticked for the whole class to play, or untick it so only makers see the Arcade for now.
+
+**Starting him off:** "Everything you've done so far used a small, safe part of Python. This is all of it. Pick a starter, play it, then
+make it yours. When it's good, 📤 post it: everyone can play it, and you get coins when someone new does." The 🧱 Platformer
+and 🚀 Space Blast are the meatiest starters; 📖 Game kit lists everything. Good stretch goals: a second level, an enemy
+class, `save()` for unlockables, a boss.
+
+**Not covered:** scores played on the projector aren't kept. Kids' games can move fast or flash:
+🌿 Calm doesn't reach inside them. Lesson time locks the Arcade like everything else.
+
 ## New: the 🫙 Bug jar, 🎓 Pet school and calmer class tools (Dec 2)
 
 Made for a class where a red message can feel like failing, changes of activity are hard,
@@ -41,6 +98,7 @@ and pets are the favourite thing. Everything new still asks students to read or 
 | 🫧 **Breather** | 💻 Code, after 4 misses in a row | *"Lots of tries! A short break helps your brain."* Their own pal breathes in (grows) and out (shrinks) 3 times, while `for breath in range(3):` lights up line by line and shows what `breath` holds. About 30 seconds, no sound, Stop any time |
 | 🛠️ **Make a bug for the class** | In the 🫙 Bug jar, after 3 kinds | Up to 4 short lines that work, then 🔨 one line broken so the computer would stop. The game checks both, and turns away rude words. Each classmate who has met that code's ideas gets one made bug a day as an extra wild bug ("🛠️ Made by Ana"), never their own. A catch pays the maker 2 🪙. One each: a new one replaces the old. You see them all (with 🗑️) under ✏️ Names students typed |
 | 💛 **Check-in** | When a returning student opens Pixel Pals, once a day | *"How are you feeling today?"* Happy, Calm, Silly, Sleepy, Sad, Cross, each with its code: `feel("sad")`. Their pal shows it. Sad or Cross says that's OK and offers a 🫧 breather. Skip is always there. **Only you see the answers**: under 🙋 Needs you, the hard ones first. Untick 💛 Daily feelings check-in (🎉 Hang out box) to turn it off |
+| 🔮 **Pip's check** | Every few missions, before the next one opens | Three short questions about code the student already wrote: *what happens?* or *tap the line with the bug*. Nobody can fail: a wrong pick gets a 💡 hint (then the line glows) and another go; right first time pays coins. Untick 🔮 Pip's check before some missions (🎉 Hang out box) to open missions straight away. Turning it back on never locks a mission a student already reached |
 
 **On the teacher page:**
 

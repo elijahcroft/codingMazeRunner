@@ -184,6 +184,12 @@
   #raceWho { margin-top: 4px; font-size: clamp(12px, .85vw, 16px); font-weight: 700; }
   #jobs { display: grid; gap: 1px; font-size: clamp(12px, .85vw, 16px); }
   /* 🎬 Big screen: one student's Free stage show, full size, over the world. */
+  #arcadeShow { position: fixed; inset: 0; z-index: 51; display: flex; align-items: center; justify-content: center; padding: 14px; background: #1b1530dd; }
+  #arcadeShow .bigshow-body { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+  .arcade-show-stage { aspect-ratio: 4 / 3; background: #0d0b1a; }
+  .arcade-show-stage iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .arcade-show-side { font: 700 clamp(16px, 1.5vw, 24px)/1.4 system-ui, sans-serif; }
+  .arcade-show-side ol { margin: 6px 0 0; padding-left: 1.4em; }
   #bigShow { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 14px; background: #1b1530dd; }
   .bigshow-card { width: min(96vw, 1320px); max-height: 96vh; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; background: #fffdf6; border-radius: 22px; box-shadow: 0 18px 60px #0008; }
   .bigshow-bar { display: flex; align-items: center; gap: 10px; min-height: 52px; }
@@ -306,6 +312,19 @@
     <div class="bigshow-body">
       <div class="bigshow-stage" id="bigShowHost"><canvas id="bigShowStage" aria-label="The student's show on the theatre stage"></canvas></div>
       <div class="bigshow-code" id="bigShowCode" aria-label="The show's code. The line that is running is lit up."></div>
+    </div>
+  </div>
+</div>
+<div id="arcadeShow" hidden>
+  <div class="bigshow-card">
+    <div class="bigshow-bar">
+      <h2 id="arcadeShowTitle">🕹️ A game</h2>
+      <button id="arcadeShowAgain" type="button">▶ Play again</button>
+      <button id="arcadeShowClose" type="button">✕ Close</button>
+    </div>
+    <div class="bigshow-body">
+      <div class="bigshow-stage arcade-show-stage"><iframe id="arcadeShowFrame" sandbox="allow-scripts" src="/pixel/arcade/frame" title="The game"></iframe></div>
+      <div class="bigshow-code arcade-show-side" id="arcadeShowScores"></div>
     </div>
   </div>
 </div>
@@ -1491,6 +1510,55 @@ setInterval(() => {
 }, 1000);
 setInterval(refresh, 4000);
 refresh();
+
+// 🕹️ An Arcade game the teacher put up: it runs in the same sealed box as on students' pages,
+// and the projector's own keyboard and mouse play it. Scores played here aren't kept.
+let arcadeAfter = 0, arcadeGame = null, arcadeFrameReady = false, arcadeQueued = null;
+function arcadeToFrame(msg) {
+  const f = document.getElementById("arcadeShowFrame");
+  if (!arcadeFrameReady) { arcadeQueued = msg; f.contentWindow.postMessage({type: "ping"}, "*"); return; }
+  f.contentWindow.postMessage(msg, "*");
+}
+addEventListener("message", e => {
+  const f = document.getElementById("arcadeShowFrame");
+  if (!f || e.source !== f.contentWindow || !e.data) return;
+  if (e.data.type === "hello" && !arcadeFrameReady) {
+    arcadeFrameReady = true;
+    const q = arcadeQueued; arcadeQueued = null;
+    if (q) arcadeToFrame(q);
+  }
+});
+function arcadeScores(game) {
+  const rows = game.scores.map(r => `<li><b>${esc(r.name)}</b> ${r.score}</li>`).join("");
+  document.getElementById("arcadeShowScores").innerHTML = `<div>by <b>${esc(game.by)}</b></div><div>▶ ${game.plays} play${game.plays === 1 ? "" : "s"}</div>
+    <h3 style="margin:14px 0 0">🏆 High scores${game.low ? " (lowest wins)" : ""}</h3>${rows ? `<ol>${rows}</ol>` : "<p>No scores yet.</p>"}`;
+}
+function playArcade(game) {
+  arcadeGame = game;
+  arcadeAfter = Math.max(arcadeAfter, game.show_id);
+  document.getElementById("arcadeShowTitle").textContent = "🕹️ " + game.title;
+  arcadeScores(game);
+  document.getElementById("arcadeShow").hidden = false;
+  arcadeToFrame({type: "run", code: game.code, pics: game.pics});
+}
+function closeArcade() {
+  document.getElementById("arcadeShow").hidden = true;
+  arcadeToFrame({type: "stop"});
+}
+document.getElementById("arcadeShowClose").addEventListener("click", closeArcade);
+document.getElementById("arcadeShowAgain").addEventListener("click", () => { if (arcadeGame) arcadeToFrame({type: "run", code: arcadeGame.code, pics: arcadeGame.pics}); });
+async function pollArcade() {
+  const data = await fetch(`/pixel/arcade/show?after=${arcadeAfter}`).then(r => r.json()).catch(() => null);
+  if (!data) return;
+  if (typeof data.n === "number" && data.n < arcadeAfter) { arcadeAfter = 0; return; }   // the server restarted
+  if (data.show_id) playArcade(data);
+  else if (typeof data.n === "number") arcadeAfter = Math.max(arcadeAfter, data.n);
+}
+(async () => {
+  const first = await fetch("/pixel/arcade/show?after=999999999").then(r => r.json()).catch(() => null);
+  if (first && typeof first.n === "number") arcadeAfter = first.n;      // only games put up from now on
+  setInterval(pollArcade, 1500);
+})();
 </script>
 </body>
 </html>

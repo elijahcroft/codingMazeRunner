@@ -71,6 +71,17 @@ class Check(Room):
         self.assertEqual(server.pixel_state(self.mia)["check"], self.gate)
         self.assertTrue(server.pixel_is_open(self.e, pixel.LEVEL_ORDER[2]))     # done missions stay open
 
+    def test_the_teacher_can_turn_checks_off_and_on(self):
+        try:
+            self.assertEqual(server.pixel_teacher({"key": server.ADMIN_KEY, "action": "checks", "on": False}), {"ok": True})
+            self.assertTrue(server.pixel_is_open(self.e, self.gate))
+            self.assertIsNone(server.pixel_state(self.mia)["check"])
+            self.assertFalse(server.pixel_overview()["checks_on"])
+        finally:
+            server.pixel_teacher({"key": server.ADMIN_KEY, "action": "checks", "on": True})
+        self.assertTrue(server.pixel_is_open(self.e, self.gate))        # back on, it never locks a mission they reached
+        self.assertTrue(server.pixel_overview()["checks_on"])
+
     def test_a_wrong_pick_gets_a_hint_and_another_go(self):
         server.pixel_check(self.mia, {})
         q = self.qs()[1]                                     # the bug question

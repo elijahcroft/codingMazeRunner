@@ -3249,13 +3249,13 @@ const PalHang = (() => {
     box(g, x - 5, y - 5, w + 10, h + 10, 2.5, "#8a5a33");
     box(g, x - 3, y - 3, w + 6, h + 6, 1.5, "#6b4426");
     box(g, x - 1, y - 1, w + 2, h + 2, 0, "#1b1530");
-    box(g, x, y, w, h, 0, "#fffdf6");
+    box(g, x, y, w, h, 0, "#f6eedb");     // warm canvas, not bright white, so a bare board sits in the Park
     for (let row = 0; row < h / cell; row++) for (let col = 0; col < w / cell; col++) {
       const i = row * (w / cell) + col, ink = grid && grid[i];
       if (ink && ink !== ".") {
         const at = parseInt(ink, 16);
-        box(g, x + col * cell, y + row * cell, cell, cell, 0, colours[at] || "#fffdf6");
-      } else if ((row + col) % 2) box(g, x + col * cell, y + row * cell, cell, cell, 0, "#f4f0e4");
+        box(g, x + col * cell, y + row * cell, cell, cell, 0, colours[at] || "#f6eedb");
+      } else if ((row + col) % 2) box(g, x + col * cell, y + row * cell, cell, cell, 0, "#eee3cb");
     }
     // A little pot of paint on the ledge, so the board looks like it's being used.
     box(g, x + w - 16, y + h + 1, 8, 5, 1, "#8fd0c8");
@@ -3410,19 +3410,21 @@ const PalHang = (() => {
     board("← " + left, SIGN_TOP, -1);
     board(right + " →", SIGN_TOP + 10, 1);
   }
-  // A paper sign with a dark edge and a hard shadow, like the buttons on the rest of the page.
+  // A soft rounded label with a warm edge and a gentle shadow, so it sits in the world
+  // instead of floating over it like a white box.
   function sign(g, x, label, top = 88, size = 7) {
     g.font = `800 ${size}px ui-rounded, Nunito, system-ui, sans-serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     const wide = Math.ceil(g.measureText(label).width) + 10, tall = size + 5;
     const left = Math.round(Math.max(3, Math.min(W - wide - 4, x - wide / 2)));     // the whole sign stays on the screen
-    g.fillStyle = "#1b1530";
-    g.fillRect(left + 1, top + 1, wide, tall);
-    g.fillRect(left, top, wide, tall);
-    g.fillStyle = "#fffdf6";
-    g.fillRect(left + 1, top + 1, wide - 2, tall - 2);
-    g.fillStyle = "#1b1530";
+    const r = tall / 2;
+    g.fillStyle = "#2c535230";
+    g.beginPath(); g.roundRect(left, top + 1.2, wide, tall, r); g.fill();
+    g.fillStyle = "#fff8ea";
+    g.beginPath(); g.roundRect(left, top, wide, tall, r); g.fill();
+    g.strokeStyle = "#d9b98a"; g.lineWidth = .8; g.stroke();
+    g.fillStyle = "#3a3560";
     g.fillText(label, left + wide / 2, top + tall / 2 + .5);
   }
 
@@ -4125,7 +4127,7 @@ const PalHang = (() => {
       if (v >= 0 && !inside) {
         const man = state.snowman || {balls: 0, need: 30}, sx = v * W - cam + SNOWMAN_X, tx = v * W - cam + VILLAGE_TREE_X;
         if (onScreen(sx)) sign(g, sx, `⛄ ${man.balls} of ${man.need}: click to roll!`, 90, 6);
-        if (onScreen(tx)) sign(g, tx, `🎄 Class tree: ${(state.tree || []).length}`, 6, 6);
+        if (onScreen(tx)) sign(g, tx, `🎄 Class tree: ${(state.tree || []).length}`, 17, 6);     // under the place bar at the top
       }
       // 🪨 The cave door says how many stones are lit, and the Crystal cave says what's in it this week.
       const cave = !inside && !playing && state.cave, night = places.indexOf("night") * W - cam + CAVE_DOOR, den = places.indexOf("cavern");

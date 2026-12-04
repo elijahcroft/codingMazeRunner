@@ -85,6 +85,10 @@
     #posterGrid b { font-size: 20px; }
   }
   canvas.pal { width: 40px; height: 40px; margin-right: 8px; vertical-align: middle; image-rendering: pixelated; background: #f6f3fd; border-radius: 4px; }
+  .arcade-list { display: grid; gap: 8px; margin-top: 10px; }
+  .arcade-list article { padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px; background: #fffdf6; }
+  .arcade-list article > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .arcade-list pre { max-height: 320px; overflow: auto; margin: 6px 0 0; padding: 8px; border-radius: 8px; background: #1f1933; color: #f4efff; font-size: 13px; }
   .museum-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
   .museum-list figure { margin: 0; padding: 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fffdf6; display: grid; gap: 4px; }
   .museum-list canvas { width: 100%; height: auto; image-rendering: pixelated; border: 3px solid #8a5a33; }
@@ -251,6 +255,7 @@
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Before a new idea, students tap one part of some code and watch what changes. Before one line of a kind they know, they pick it by what it does. Labels under the keys say what each piece is for. No marks, no timer, and a Skip on each."><input type="checkbox" id="graspOn" checked> 💡 Help students see what code means</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Bolt hides in the Hang out each day and does what its student codes. After a high-five, two students can each code half of a handshake. At Night, three students light three stones with code to open the Crystal cave. At home, students code a doorbell. When off, these rest. Nothing is lost."><input type="checkbox" id="boltOn" checked> 🤖 Bolt, handshakes, doorbells and the cave</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Once a day, a student coming back taps how they feel (Happy, Calm, Silly, Sleepy, Sad, Cross). Only this page sees it, under 🙋 Needs you. Sad or Cross offers a 🫧 breather."><input type="checkbox" id="checkinOn" checked> 💛 Daily feelings check-in</label>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Every few missions, the next one opens after three short questions about code the student already wrote. Nobody can fail: a wrong pick gets a hint and another go. When off, missions open straight away. Turning it back on never locks a mission a student already reached."><input type="checkbox" id="checksOn" checked> 🔮 Pip's check before some missions</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="A student who finishes every mission of a chapter wins its magic: a trick their pal does in the Hang out, like growing giant. With every gem in the chapter it turns SUPER. When off, nobody can do magic or go on the Fun Park rides. Nothing is lost, titles stay, and coding still builds the park."><input type="checkbox" id="magicOn" checked> 🪄 Magic and rides in the Hang out</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Each new mission a student finishes washes a shell up on their own island (6 at most wait there). A shell opens into a creature for their island. When off, missions don't give shells. Shells already there and creatures stay."><input type="checkbox" id="shellsOn" checked> 🐚 Shells on islands after missions</label>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="A new student starts with 6 Hang out buttons (Games, Do, Say, Go to, Me, Unlock). Coding opens the rest two at a time: Home and Pets after 5 missions, Your turns or Fix its, Shop and Art after 7, Make and Party after 9. Students who were in the Hang out before keep everything. Turn this off to open every button for everyone right now."><input type="checkbox" id="tabsSteps" checked> 🔓 Hang out opens step by step as students code</label>
@@ -295,6 +300,22 @@
     <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">Students paint in 🖼️ Art → 🎨 Paint a picture. Taking a painting down removes it, and every copy friends bought, from everyone's homes.</p>
     <p id="museumNote" aria-live="polite" hidden></p>
     <div id="museumList" class="museum-list"></div>
+  </div>
+
+  <h2 id="t-arcade">🕹️ Arcade</h2>
+  <div class="card">
+    <p style="margin:0 0 8px">Students who finish every mission get the 🕹️ Arcade tab: whole games in real Python (classes, lists,
+      <code>random</code>, their own drawings as sprites) that they post for the class to play. Games run in each student's
+      browser, sealed off from Pixel Pals, so a game can't touch anyone's account.</p>
+    <div class="row"><label>Open it early for <select id="arcadeWho"></select></label>
+      <button class="btn" id="arcadeLetIn">🔓 Open the Arcade</button></div>
+    <p id="arcadeOpen" style="margin:8px 0 0"></p>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:700;margin-top:8px" title="On: once a game is posted, everyone with the Hang out gets the 🕹️ Arcade tab to play it. Off: only students who can make games see the Arcade."><input type="checkbox" id="arcadePlayOn" checked> 🕹️ Everyone with the Hang out can play posted games</label>
+    <div class="row" style="margin-top:8px"><button class="btn" id="arcadeLook">👀 Look at the games (posted, then ones still being made)</button></div>
+    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">🎬 Big screen puts a game on the projector, playable with the projector's keyboard and mouse.
+      Taking a game down leaves it in its maker's 🛠️ My games, so they can fix it and post it again.</p>
+    <p id="arcadeNote" aria-live="polite" hidden></p>
+    <div id="arcadeList" class="arcade-list"></div>
   </div>
 
   <h2>✏️ Names students typed</h2>
@@ -358,6 +379,7 @@ async function refresh() {
   fetch("/pixel/rush").then(r => r.json()).then(o => paintRush(o.left)).catch(() => {});
   $("page").hidden = false;
   $("address").textContent = data.address;
+  paintArcade(data.students);
   const meter = data.meter;
   $("classStars").textContent = `${meter.points} of ${meter.goal}`;
   $("classBar").style.width = Math.min(100, meter.points / meter.goal * 100) + "%";
@@ -429,6 +451,8 @@ async function refresh() {
   $("graspOn").checked = data.grasp_on !== false;
   $("boltOn").checked = data.bolt_on !== false;
   $("checkinOn").checked = data.checkin_on !== false;
+  $("checksOn").checked = data.checks_on !== false;
+  $("arcadePlayOn").checked = data.arcade_play_on !== false;
   $("magicOn").checked = data.magic_on !== false;
   $("shellsOn").checked = data.shells_on !== false;
   $("tabsSteps").checked = data.tabs_steps !== false;
@@ -497,6 +521,76 @@ async function showMuseum() {
   });
 }
 $("museumLook").addEventListener("click", showMuseum);
+// 🕹️ The Arcade: who has it, opening it early for someone, and every posted game.
+function paintArcade(students) {
+  const names = students.map(s => s.name).sort((a, b) => a.localeCompare(b));
+  const sel = $("arcadeWho");
+  if (sel.dataset.names !== names.join("\n")) {
+    const was = sel.value;
+    sel.innerHTML = names.map(n => `<option>${esc(n)}</option>`).join("");
+    if (names.includes(was)) sel.value = was;
+    sel.dataset.names = names.join("\n");
+  }
+  const open = students.filter(s => s.arcade && s.arcade.open);
+  $("arcadeOpen").innerHTML = open.length ? "Has it: " + open.map(s => `<b>${esc(s.name)}</b>${s.arcade.games ? ` (${s.arcade.games} game${s.arcade.games === 1 ? "" : "s"}${s.arcade.posted ? `, ${s.arcade.posted} posted` : ""})` : ""}${s.arcade.let_in ? ` <button class="btn" data-arcade-lock="${esc(s.name)}">Lock again</button>` : ""}`).join(", ")
+    : "Nobody has it yet.";
+}
+async function showArcade() {
+  const out = await call({action: "arcade_list"}).catch(() => null);
+  if (!out || out.error) { $("arcadeNote").hidden = false; $("arcadeNote").textContent = "Couldn't reach the server."; return; }
+  $("arcadeList").innerHTML = out.games.length ? out.games.map(g => g.draft ? `<article style="opacity:.85"><div>
+      <b>${esc(g.title)}</b> by ${esc(g.by)} · 🛠️ still making it, not posted</div>
+      <details><summary>👀 Its code</summary><pre>${esc(g.code)}</pre></details></article>` : `<article><div>
+      ${g.snap ? `<img src="${esc(g.snap)}" alt="" style="width:96px;border-radius:6px">` : ""}<b>${esc(g.title)}</b> by ${esc(g.by)} · ▶ ${g.plays} play${g.plays === 1 ? "" : "s"} by ${g.players} classmate${g.players === 1 ? "" : "s"}${g.likes ? ` · ❤️ ${g.likes}` : ""}${g.top[0] ? ` · 🏆 ${esc(g.top[0].name)} ${g.top[0].score}` : ""}
+      <span style="flex:1"></span>
+      <button class="btn" data-arcade-big="${esc(g.gid)}">🎬 Big screen</button>
+      <button class="btn" data-arcade-down="${esc(g.gid)}" data-title="${esc(g.title)}" data-by="${esc(g.by)}">🗑 Take it down</button></div>
+      ${g.scores.length ? `<details><summary>🏆 Its high scores</summary><ol>${g.scores.map(r => `<li>${esc(r.name)}: ${r.score}
+        <button class="btn" data-arcade-score="${esc(g.gid)}" data-pid="${esc(r.pid)}" data-name="${esc(r.name)}" title="Remove this score">✕</button></li>`).join("")}</ol></details>` : ""}
+      <details><summary>👀 Its code</summary><pre>${esc(g.code)}</pre></details></article>`).join("")
+    : `<p style="color:var(--soft)">No games posted yet.</p>`;
+}
+$("arcadeLook").addEventListener("click", showArcade);
+$("arcadeLetIn").addEventListener("click", async () => {
+  const name = $("arcadeWho").value;
+  if (!name) return;
+  const out = await call({action: "arcade_let_in", name, on: true}).catch(() => null);
+  $("arcadeNote").hidden = false;
+  $("arcadeNote").textContent = !out ? "Couldn't reach the server." : out.error || `🔓 ${name} has the 🕹️ Arcade now. It shows as a tab at the top of their page.`;
+  refresh();
+});
+document.addEventListener("click", async e => {
+  const lock = e.target.closest("[data-arcade-lock]");
+  if (lock) {
+    lock.disabled = true;
+    await call({action: "arcade_let_in", name: lock.dataset.arcadeLock, on: false}).catch(() => null);
+    refresh();
+    return;
+  }
+  const score = e.target.closest("[data-arcade-score]");
+  if (score) {
+    score.disabled = true;
+    const out = await call({action: "arcade_score_remove", gid: score.dataset.arcadeScore, pid: score.dataset.pid}).catch(() => null);
+    $("arcadeNote").hidden = false;
+    $("arcadeNote").textContent = !out ? "Couldn't reach the server." : out.error || `Removed ${score.dataset.name}'s score. They can play again for a new one.`;
+    showArcade();
+    return;
+  }
+  const big = e.target.closest("[data-arcade-big]");
+  if (big) {
+    const out = await call({action: "arcade_big", gid: big.dataset.arcadeBig}).catch(() => null);
+    $("arcadeNote").hidden = false;
+    $("arcadeNote").textContent = !out ? "Couldn't reach the server." : out.error || "🎬 It's on the projector (/pixel/show). Click the game there to play it.";
+    return;
+  }
+  const down = e.target.closest("[data-arcade-down]");
+  if (!down || !confirm(`Take down “${down.dataset.title}” by ${down.dataset.by}? It stays in their 🛠️ My games.`)) return;
+  down.disabled = true;
+  const out = await call({action: "arcade_remove", gid: down.dataset.arcadeDown}).catch(() => null);
+  $("arcadeNote").hidden = false;
+  $("arcadeNote").textContent = !out ? "Couldn't reach the server." : out.error || "Taken down.";
+  showArcade();
+});
 // 📣 A note for everyone on Pixel Pals right now: it shows on their screens within 15 s.
 async function sendAll(text) {
   const out = await call({action: "note_all", text}).catch(() => null);
@@ -904,6 +998,8 @@ $("magicOn").addEventListener("change", async e => { await call({action: "magic"
 $("shellsOn").addEventListener("change", async e => { await call({action: "shells", on: e.target.checked}); refresh(); });
 $("tabsSteps").addEventListener("change", async e => { await call({action: "tabs", on: e.target.checked}); refresh(); });
 $("checkinOn").addEventListener("change", async e => { await call({action: "checkin", on: e.target.checked}); refresh(); });
+$("checksOn").addEventListener("change", async e => { await call({action: "checks", on: e.target.checked}); refresh(); });
+$("arcadePlayOn").addEventListener("change", async e => { await call({action: "arcade_play", on: e.target.checked}); refresh(); });
 $("boltOn").addEventListener("change", async e => { await call({action: "bolt", on: e.target.checked}); refresh(); });
 $("memoryOn").addEventListener("change", async e => { await call({action: "memory", on: e.target.checked}); refresh(); });
 $("roomTyping").addEventListener("change", async e => { await call({action: "room_words", on: e.target.checked}); refresh(); });

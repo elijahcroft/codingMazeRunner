@@ -10,3 +10,6 @@ __pycache__/
 tools/shots/
 farm-e2e-shots*/
 .mainhunt-state.json*
+
+# 🕹️ The Arcade's backup copy of Python (tools/get_pyodide.py downloads it).
+pyodide/

@@ -115,6 +115,7 @@ import pixel_grasp
 import pixel_items
 import pixel_power
 import pixel_prop
+import pixel_arcade
 import planet
 import planet_farm
 import planet_predict
@@ -6018,6 +6019,7 @@ PIXEL_BADGES = {
     "master": ("💎", "Code Master", f"Master {pixel.MASTER_BADGE} missions: 3 stars, Your turn and Fix it"),
     "show": ("🎬", "Show Maker", "Make a show of your own on the Free stage, 5 steps or more"),
     "showtime": ("🎤", "Showtime", "Perform your Free stage show in the Hang out"),
+    "arcade": ("🕹️", "Game Maker", "Post a game to the 🕹️ Arcade"),
     "mural": ("🖼️", "Mural Maker", "Paint 10 squares on the class mural"),
     "gallery": ("🏛️", "Gallery Star", "Sell a copy of your painting at the Museum"),
     "hatch": ("🐣", "Pet Pal", "Hatch your first pet"),
@@ -8125,7 +8127,7 @@ def pixel_state(p):
                  "fixed": lv["key"] in entry["fixed"] if lv["fix"] else None,
                  "open": pixel.LEVEL_ORDER.index(lv["key"]) <= frontier}
                 for lv in pixel.LEVELS if lv["chapter"] == i]) for i, ch in enumerate(pixel.CHAPTERS)],
-            "current": pixel_current(entry, frontier), "free_open": pixel_free_open(entry),
+            "current": pixel_current(entry, frontier), "free_open": pixel_free_open(entry), "arcade": {"open": arcade_open(entry), "play": arcade_can_play(entry), "needs": arcade_needs(entry)},
             "stars": pixel_stars(entry), "max_stars": 3 * len(pixel.LEVELS),
             "badges": [dict(zip(("icon", "name", "how"), b), key=k, got=k in entry["badges"])
                        for k, b in PIXEL_BADGES.items()],
@@ -14241,6 +14243,8 @@ def pixel_overview():
                      "memory": entry.get("memory", 0), "mastered": sum(pixel_mastered(entry, k) for k in entry["solved"] if k in pixel.LEVEL_BY_KEY),
                      "quiz": pixel_quiz_teacher(entry), "grasp": pixel_grasp_row(entry),
                      "badges": len(entry["badges"]), "hang": not pixel_hang_needs(entry), "let_in": bool(entry.get("hang_let_in")), "move": bool(entry["move"]),
+                     "arcade": {"open": arcade_open(entry), "let_in": arcade_of(entry)["let_in"], "games": len(arcade_of(entry)["games"]),
+                                "posted": sum(1 for g in arcade_of(entry)["games"] if g.get("pub"))},
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
                      "jobs": sum(j["have"] >= j["need"] for j in day_jobs_view(entry)["list"]),
                      "chests": len(chests_today(entry)["open"]),
@@ -14271,7 +14275,7 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "prop_pool": len(pixel_class.get("prop_pool", [])), "memory": not pixel_class.get("memory_off"),
-            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
+            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "checks_on": not pixel_class.get("checks_off"), "arcade_play_on": not pixel_class.get("arcade_play_off"), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
                            "emoji": pixel_bugs.card(m["kind"])["emoji"]} for m in pixel_class.get("made_bugs", [])], "magic_on": not pixel_class.get("magic_off"), "shells_on": not pixel_class.get("shells_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
@@ -14453,6 +14457,53 @@ def pixel_teacher(data):
         return {"ok": True, "open": museum_open(), "works": museum_teacher_list(), "paint": paint_kit()}
     if action == "museum_remove":
         return {"ok": True, "removed": museum_remove(data.get("key"))}
+    if action == "arcade_let_in":      # 🕹️ open the Arcade for one student before their missions are done
+        kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
+        if not kids:
+            return {"error": "No student with that name."}
+        for q in kids:
+            arcade_of(pixel_entry(q))["let_in"] = bool(data.get("on"))
+        arcade_changed()
+        return {"ok": True}
+    if action == "arcade_list":        # every posted game, with whose it is and its code
+        rows = []
+        for q in players.values():
+            if q.get("pixel"):
+                for g in (q["pixel"].get("arcade") or {}).get("games", []):
+                    if g.get("pub"):
+                        rows.append(dict(arcade_row(q, g), by=q["name"], code=g["pub"]["code"],
+                                         scores=[{"name": (players.get(r["pid"]) or {}).get("name", r["name"]), "score": r["score"], "pid": r["pid"]}
+                                                 for r in g["pub"]["scores"]]))
+                    else:               # 🛠️ one still being made: only the teacher sees these
+                        rows.append({"gid": g["gid"], "title": g["title"] or "Untitled game", "by": q["name"], "draft": True,
+                                     "code": g["code"], "at": g["at"]})
+        rows.sort(key=lambda r: (bool(r.get("draft")), -r["at"]))
+        return {"ok": True, "games": rows}
+    if action == "arcade_remove":      # 🗑️ out of the Arcade. The maker keeps the game in My games
+        q, g = arcade_find(data.get("gid"))
+        if not g or not g.get("pub"):
+            return {"error": "That game isn't in the Arcade any more."}
+        g.pop("pub", None)
+        if pixel_arcade_show["game"] and pixel_arcade_show["game"]["gid"] == g["gid"]:
+            pixel_arcade_show["game"] = None
+        arcade_changed()
+        return {"ok": True}
+    if action == "arcade_score_remove":    # ✕ a score that can't be right (scores come from the player's own browser)
+        q, g = arcade_find(data.get("gid"))
+        if not g or not g.get("pub"):
+            return {"error": "That game isn't in the Arcade any more."}
+        table = g["pub"]["scores"]
+        table[:] = [r for r in table if r["pid"] != data.get("pid")]
+        pixel_save_soon()
+        arcade_changed()
+        return {"ok": True}
+    if action == "arcade_big":         # 🎬 a posted game, playable on the projector
+        q, g = arcade_find(data.get("gid"))
+        if not g or not g.get("pub"):
+            return {"error": "That game isn't in the Arcade any more."}
+        pixel_arcade_show["n"] += 1
+        pixel_arcade_show["game"] = {"show_id": pixel_arcade_show["n"], "gid": g["gid"]}
+        return {"ok": True}
     if action == "prop_pool_clear":     # the look-alikes made from students' disguises
         pixel_class["prop_pool"] = []
         pixel_save_soon()
@@ -14555,8 +14606,17 @@ def pixel_teacher(data):
         pixel_class["made_bugs"] = [m for m in pixel_class.get("made_bugs", []) if m["id"] != data.get("bug")]
         pixel_save_soon()
         return {"ok": True}
+    if action == "arcade_play":        # 🕹️ everyone with the Hang out plays posted games, or only the makers have the Arcade
+        pixel_class["arcade_play_off"] = not data.get("on")
+        pixel_save_soon()
+        arcade_changed()
+        return {"ok": True}
     if action == "checkin":            # 💛 the daily check-in, on or off
         pixel_class["checkin_off"] = not data.get("on")
+        pixel_save_soon()
+        return {"ok": True}
+    if action == "checks":             # 🔮 Pip's check before some missions, on or off
+        pixel_class["checks_off"] = not data.get("on")
         pixel_save_soon()
         return {"ok": True}
     if action == "bolt":               # 🤖 Bolt and new handshakes, on or off
@@ -14725,6 +14785,318 @@ def pixel_teacher(data):
     return {"error": "Unknown action."}
 
 
+# ---- 🕹️ The Arcade: whole games in real Python, posted for the class to play ----------------
+# A game's code never runs here: each player's browser runs it in pixel_arcade_frame.html,
+# sealed off from the page. The server keeps the games, who played them and the high scores.
+# A game lives in its maker's entry: entry["arcade"]["games"] = [{gid, title, code, at, pub?}],
+# and "pub" is the copy the class plays: {title, code, pics, low, at, plays, players, scores}.
+pixel_arcade_show = {"n": 0, "game": None}     # 🎬 the game the teacher put on the projector, in memory only
+pixel_arcade_seq = {"n": 1}       # goes up whenever the class's games, plays, scores or likes change, in memory only
+
+
+def arcade_changed():
+    pixel_arcade_seq["n"] += 1
+ARCADE_FEED_GAP = 600                         # seconds between "posted a game" lines for one student
+
+
+def arcade_of(entry):
+    a = entry.setdefault("arcade", {})
+    for key, value in (("games", []), ("won", False), ("let_in", False), ("pay_day", ["", 0]), ("fed", 0), ("saves", {})):
+        a.setdefault(key, value)
+    if not a["won"] and (entry["solved"].get(pixel.LEVEL_ORDER[-1]) or [False])[0]:
+        a["won"] = True             # kept, so a chapter added later never locks it again
+    return a
+
+
+def arcade_open(entry):
+    a = arcade_of(entry)
+    return bool(entry.get("admin") or a["let_in"] or a["won"])
+
+
+def arcade_needs(entry):
+    """Missions left before the Arcade opens by itself."""
+    if arcade_open(entry):
+        return 0
+    return sum(1 for key in pixel.LEVEL_ORDER if not (entry["solved"].get(key) or [False])[0])
+
+
+def arcade_find(gid):
+    """(maker, game) for a game id, or (None, None)."""
+    if not pixel_arcade.gid_ok(gid):
+        return None, None
+    for q in players.values():
+        if q.get("pixel"):
+            for g in (q["pixel"].get("arcade") or {}).get("games", []):
+                if g["gid"] == gid:
+                    return q, g
+    return None, None
+
+
+def arcade_row(q, g, pid=None):
+    pub = g["pub"]
+    return {"gid": g["gid"], "title": pub["title"], "by": hang_name(q), "mine": q["id"] == pid,
+            "plays": pub["plays"], "players": len(pub["players"]), "low": pub["low"], "at": pub["at"],
+            "snap": pub.get("snap"), "likes": len(pub.get("likes", [])), "liked": pid in pub.get("likes", []),
+            "top": [{"name": arcade_name(r), "score": r["score"]} for r in pub["scores"][:3]]}
+
+
+def arcade_name(row):
+    """The name on a score row as it should show now: hidden if they've since hidden their name."""
+    q = players.get(row["pid"])
+    return hang_name(q) if q else row["name"]
+
+
+def arcade_list(pid=None):
+    rows = [arcade_row(q, g, pid) for q in players.values() if q.get("pixel")
+            for g in (q["pixel"].get("arcade") or {}).get("games", []) if g.get("pub")]
+    rows.sort(key=lambda r: -r["at"])
+    return rows
+
+
+def arcade_pictures(p, entry, code=None):
+    names = pixel_arcade.picture_names(entry["drawings"], pixel_pal(entry)["key"])
+    return pixel_arcade.pictures_for(names, pixel.PIP, code)
+
+
+def arcade_mine(g):
+    pub = g.get("pub")
+    return {"gid": g["gid"], "title": g["title"], "code": g["code"], "at": g["at"],
+            "posted": bool(pub), "changed": bool(pub and (pub["code"] != g["code"] or pub["title"] != g["title"])),
+            "plays": pub["plays"] if pub else 0, "players": len(pub["players"]) if pub else 0,
+            "bugs": list(pub.get("bugs", [])) if pub else []}
+
+
+def arcade_can_play(entry):
+    """Playing the class's games: anyone who can make them, or who has the Hang out once a game is posted."""
+    return arcade_open(entry) or (not pixel_class.get("arcade_play_off") and not pixel_hang_needs(entry) and any(
+        g.get("pub") for q in players.values() if q.get("pixel") for g in (q["pixel"].get("arcade") or {}).get("games", [])))
+
+
+def arcade_view(p, since=None):
+    """since: the n of the page's last look. Nothing changed since then: just {"same": True}, so a
+    page asking every 20 s doesn't fetch every card picture again."""
+    if since == pixel_arcade_seq["n"]:
+        return {"same": True, "n": since}
+    entry = pixel_entry(p)
+    a = arcade_of(entry)
+    if not arcade_open(entry):
+        return {"n": pixel_arcade_seq["n"], "open": False, "play": arcade_can_play(entry), "needs": arcade_needs(entry),
+                "class": arcade_list(p["id"]) if arcade_can_play(entry) else [], "mine": []}
+    return {"n": pixel_arcade_seq["n"], "open": True, "play": True, "mine": [arcade_mine(g) for g in a["games"]], "class": arcade_list(p["id"]),
+            "saves": {g["gid"]: a["saves"][g["gid"]] for g in a["games"] if g["gid"] in a["saves"]},
+            "pics": arcade_pictures(p, entry), "starters": pixel_arcade.STARTERS,
+            "max_games": pixel_arcade.MAX_GAMES, "max_code": pixel_arcade.MAX_CODE, "title_max": pixel_arcade.TITLE_MAX,
+            "maker_pay": pixel_arcade.MAKER_PAY}
+
+
+def arcade_game(p, gid):
+    """A posted game, ready to play: its code, its maker's pictures, and its high scores."""
+    q, g = arcade_find(gid)
+    if not g or not g.get("pub"):
+        return {"error": "That game isn't in the Arcade any more."}
+    if p is not None and not arcade_can_play(pixel_entry(p)):
+        return {"error": "🔒 The Arcade opens with the Hang out."}
+    pub = g["pub"]
+    return {"gid": gid, "title": pub["title"], "by": hang_name(q), "mine": q is p, "code": pub["code"], "pics": pub["pics"],
+            "likes": len(pub.get("likes", [])), "liked": bool(p) and p["id"] in pub.get("likes", []),
+            "saved": arcade_of(pixel_entry(p))["saves"].get(gid) if p else None,
+            "low": pub["low"], "plays": pub["plays"], "scores": [{"name": arcade_name(r), "score": r["score"], "me": r["pid"] == (p or {}).get("id")} for r in pub["scores"]]}
+
+
+def arcade_words_bad(code):
+    """The line of the first words the class shouldn't see, or None. Classmates can read the whole game
+    (👀 Code), so strings, # notes and names all count. Strings and notes are checked as text; a name
+    is checked a piece at a time, so is_hit or has_hit (where "shit" hides across two words) are fine."""
+    import io
+    import tokenize
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(code).readline))
+    except (tokenize.TokenError, SyntaxError, IndentationError):
+        tokens = None
+    if tokens is None:                       # code that doesn't tokenize: check its strings and notes line by line
+        for n, text in enumerate(code.split("\n"), 1):
+            if any(not pixel.made_name_ok(m) for m in SHOW_STRING.findall(text)):
+                return n
+        return None
+    texts = {tokenize.STRING, tokenize.COMMENT} | {getattr(tokenize, k) for k in ("FSTRING_MIDDLE", "TSTRING_MIDDLE") if hasattr(tokenize, k)}
+    for tok in tokens:
+        if tok.type in texts:
+            for k, line in enumerate(tok.string.split("\n")):
+                if not pixel.made_name_ok(line):
+                    return tok.start[0] + k
+        elif tok.type == tokenize.NAME:
+            if any(part and not pixel.made_name_ok(part) for part in re.split(r"[^A-Za-z]+", tok.string)):
+                return tok.start[0]
+    return None
+
+
+def arcade_do(p, data):
+    entry = pixel_entry(p)
+    a = arcade_of(entry)
+    action = data.get("action")
+    if action == "keep":                     # 💾 a game's save() for this player: their own games, or any they can play
+        q, g = arcade_find(data.get("gid"))
+        text = data.get("data")
+        if not g or not (q is p or (g.get("pub") and arcade_can_play(entry))):
+            return {"error": "That game isn't in the Arcade any more."}
+        if not isinstance(text, str) or len(text) > pixel_arcade.SAVE_MAX:
+            return {"error": "bad"}
+        saves = a["saves"]
+        saves.pop(g["gid"], None)
+        if text != "null":
+            saves[g["gid"]] = text
+            while len(saves) > pixel_arcade.SAVES_KEPT:          # the oldest goes first
+                saves.pop(next(iter(saves)))
+        pixel_save_soon()
+        return {"ok": True}
+    if action == "crash":                    # 🐛 a player's run hit a mistake: the maker sees it next time they open the game
+        q, g = arcade_find(data.get("gid"))
+        if not g or not g.get("pub") or not arcade_can_play(entry):
+            return {"error": "That game isn't in the Arcade any more."}
+        text, line, tip = data.get("text"), data.get("line"), data.get("tip", "")
+        if not isinstance(text, str) or not text.strip() or not (line is None or type(line) is int) or not isinstance(tip, str):
+            return {"error": "bad"}
+        bugs = g["pub"].setdefault("bugs", [])
+        text = text.strip()[:200]
+        same = next((b for b in bugs if b["text"] == text and b["line"] == line), None)
+        if same:
+            same["count"] += 1
+        elif len(bugs) < pixel_arcade.BUGS_KEPT:
+            bugs.append({"text": text, "line": line, "count": 1, **({"tip": tip.strip()[:240]} if tip.strip() else {})})     # 💡 the plain words the player saw
+        pixel_save_soon()
+        return {"ok": True}
+    if action in ("play", "score", "like"):  # playing someone's game is open to anyone who can see it
+        q, g = arcade_find(data.get("gid"))
+        if not g or not g.get("pub"):
+            return {"error": "That game isn't in the Arcade any more."}
+        if not arcade_can_play(entry):
+            return {"error": "🔒 The Arcade opens with the Hang out."}
+        if action == "like":                 # ❤️ one each, and a second tap takes it back. Not for your own
+            likes = g["pub"].setdefault("likes", [])
+            if q is p:
+                return {"error": "That's your own game!"}
+            if p["id"] in likes:
+                likes.remove(p["id"])
+            else:
+                likes.append(p["id"])
+            pixel_save_soon()
+            return {"ok": True, "likes": len(likes), "liked": p["id"] in likes}
+        return arcade_played(p, q, g, data) if action == "play" else arcade_scored(p, g, data)
+    if not arcade_open(entry):
+        return {"error": f"🔒 The Arcade opens when every mission is done."}
+    games = a["games"]
+    if action == "new":
+        if len(games) >= pixel_arcade.MAX_GAMES:
+            return {"error": f"You have {pixel_arcade.MAX_GAMES} games. Delete one to start another."}
+        start = pixel_arcade.STARTER_BY_KEY.get(data.get("starter"))
+        title, code = "", ""
+        if start:
+            title, code = start["name"].split(" ", 1)[1], start["code"]
+        elif data.get("remix"):             # 🔁 a copy of a posted game, to read and change
+            q, g = arcade_find(data.get("remix"))
+            if not g or not g.get("pub"):
+                return {"error": "That game isn't in the Arcade any more."}
+            title, code = pixel_arcade.clean_title(f"{g['pub']['title']} remix"), g["pub"]["code"]
+            if q is not p:
+                code = f"# 🔁 A remix of {g['pub']['title']} by {hang_name(q)}\n" + code
+        else:
+            code = pixel_arcade.BLANK
+        gid = pixel_arcade.new_gid({g["gid"] for q in players.values() if q.get("pixel")
+                                    for g in (q["pixel"].get("arcade") or {}).get("games", [])})
+        games.insert(0, {"gid": gid, "title": title, "code": pixel_arcade.clean_code(code), "at": int(time.time())})
+        pixel_save_soon()
+        return {"ok": True, "gid": gid, "mine": [arcade_mine(g) for g in games]}
+    g = next((g for g in games if g["gid"] == data.get("gid")), None)
+    if not g:
+        return {"error": "That game isn't there any more."}
+    if action == "save":
+        if "title" in data:
+            g["title"] = pixel_arcade.clean_title(data.get("title"))
+        if "code" in data:
+            g["code"] = pixel_arcade.clean_code(data.get("code"))
+        g["at"] = int(time.time())
+        pixel_save_soon()
+        return {"ok": True, "game": arcade_mine(g)}
+    if action == "delete":
+        games.remove(g)
+        pixel_save_soon()
+        return {"ok": True, "mine": [arcade_mine(g) for g in games]}
+    if action == "revert":             # ↩ back to the version the class plays, after a change went wrong
+        if not g.get("pub"):
+            return {"error": "This game isn't posted, so there's no posted version to go back to."}
+        g["code"], g["title"], g["at"] = g["pub"]["code"], g["pub"]["title"], int(time.time())
+        pixel_save_soon()
+        return {"ok": True, "game": arcade_mine(g)}
+    if action == "unpost":
+        g.pop("pub", None)
+        pixel_save_soon()
+        return {"ok": True, "game": arcade_mine(g)}
+    if action == "post":
+        if not g["title"]:
+            return {"error": "Give your game a name first."}
+        if not pixel.made_name_ok(g["title"]):
+            return {"error": "Pick a different name: that one isn't OK for the class."}
+        if not g["code"].strip():
+            return {"error": "Your game has no code yet."}
+        bad = arcade_words_bad(g["code"])
+        if bad:
+            return {"error": f"Some words on line {bad} aren't OK for the class. Change them, then post again.", "line": bad}
+        old = g.get("pub") or {"plays": 0, "players": [], "scores": [], "likes": []}
+        first = not any(x.get("pub") for x in games)
+        g["pub"] = {"title": g["title"], "code": g["code"], "pics": arcade_pictures(p, entry, g["code"]),
+                    "low": pixel_arcade.low_wins(g["code"]), "at": int(time.time()),
+                    "plays": old["plays"], "players": old["players"], "scores": old["scores"], "likes": old.get("likes", []),
+                    "snap": pixel_arcade.clean_snap(data.get("snap")) or old.get("snap")}
+        earned = []
+        pixel_badge(p, "arcade", earned)
+        if time.time() - a["fed"] > ARCADE_FEED_GAP:
+            a["fed"] = int(time.time())
+            pixel_feed_add(f"🕹️ {hang_name(p)} {'updated their game' if 'at' in old else 'posted a new game'}: {g['title']}!")
+            room_event("arcade", by=hang_name(p), title=g["title"], new="at" not in old,       # a banner for everyone in the Hang out
+                       play=not pixel_class.get("arcade_play_off"))
+        pixel_save_soon()
+        return {"ok": True, "game": arcade_mine(g), "badges": earned, "first": first}
+    return {"error": "bad"}
+
+
+def arcade_played(p, q, g, data):
+    pub, now = g["pub"], time.time()
+    last = pixel_arcade_plays.get((p["id"], g["gid"]), 0)
+    pixel_arcade_plays[(p["id"], g["gid"])] = now
+    if now - last < pixel_arcade.PLAY_GAP:
+        return {"ok": True}
+    pub["plays"] += 1
+    paid = 0
+    if q is not p and p["id"] not in pub["players"]:
+        pub["players"].append(p["id"])
+        a = arcade_of(pixel_entry(q))
+        today = pixel_day_name()
+        if a["pay_day"][0] != today:
+            a["pay_day"] = [today, 0]
+        paid = max(0, min(pixel_arcade.MAKER_PAY, pixel_arcade.MAKER_PAY_DAY - a["pay_day"][1]))
+        if paid:
+            a["pay_day"][1] += paid
+            pixel_pay(q, paid, play=False)
+    pixel_save_soon()
+    return {"ok": True, "paid": paid}
+
+
+def arcade_scored(p, g, data):
+    score = data.get("score")
+    if type(score) is not int or abs(score) > pixel_arcade.MAX_SCORE:
+        return {"error": "bad"}
+    pub = g["pub"]
+    best = pixel_arcade.score_add(pub["scores"], p["id"], hang_name(p), score, pub["low"])
+    pixel_save_soon()
+    rank = next((i + 1 for i, r in enumerate(pub["scores"]) if r["pid"] == p["id"]), None)
+    return {"ok": True, "best": best, "rank": rank,
+            "scores": [{"name": arcade_name(r), "score": r["score"], "me": r["pid"] == p["id"]} for r in pub["scores"]]}
+
+
+pixel_arcade_plays = {}       # (player, game) -> when they last pressed ▶ Play, in memory only
+
+
+
 def pixel_get(path, query):
     if path == "/pixel/room":               # waits for news, so a tap reaches every screen at once
         try:
@@ -14796,9 +15168,27 @@ def pixel_get(path, query):
             if not recap or recap["recap_id"] <= after:
                 return {"n": pixel_recap["n"]}
             return recap
+        if path == "/pixel/arcade/show":    # and for the next 🕹️ Arcade game on the big screen
+            try:
+                after = int(query.get("after", ["0"])[0])
+            except ValueError:
+                after = 0
+            show = pixel_arcade_show["game"]
+            if not show or show["show_id"] <= after:
+                return {"n": pixel_arcade_show["n"]}
+            out = arcade_game(None, show["gid"])
+            return dict(out, show_id=show["show_id"]) if "code" in out else {"n": pixel_arcade_show["n"]}
         p = players.get(query.get("id", [""])[0])
         if not p:
             return {"you": None}
+        if path == "/pixel/arcade":
+            try:
+                since = int(query.get("since", [""])[0])
+            except ValueError:
+                since = None
+            return arcade_view(p, since)
+        if path == "/pixel/arcade/game":
+            return arcade_game(p, query.get("gid", [""])[0])
         if path == "/pixel/state":
             return pixel_state(p)
         if path == "/pixel/level":
@@ -14825,6 +15215,11 @@ def pixel_post(path, data):
         entry = pixel_entry(p)
         if path == "/pixel/bugmake":       # 🛠️ a bug of their own for the class to catch
             return bug_make(p, data)
+        if path == "/pixel/arcade":        # 🕹️ make, save, post, play and score Arcade games
+            out = arcade_do(p, data)
+            if out.get("ok") and data.get("action") not in ("save", "keep", "new", "crash"):
+                arcade_changed()            # what the class sees may have changed: pages asking get it all again
+            return out
         if path == "/pixel/checkin":       # 💛 how a student feels today, for the teacher's eyes only
             feel = data.get("feel")
             if feel not in pixel.CHECKIN_FEELS:
@@ -15402,6 +15797,7 @@ PAGES = {
     "/pixel/teacher": ("pixel_teacher.html", "text/html; charset=utf-8"),
     "/pixel/book": ("pixel_book.html", "text/html; charset=utf-8"),
     "/pixel/show": ("pixel_show.html", "text/html; charset=utf-8"),
+    "/pixel/arcade/frame": ("pixel_arcade_frame.html", "text/html; charset=utf-8"),
     "/pixel/art.js": ("pixel_art.js", "text/javascript; charset=utf-8"),
     "/pixel/items.js": ("pixel_items.js", "text/javascript; charset=utf-8"),
     "/pixel/rig.js": ("pixel_rig.js", "text/javascript; charset=utf-8"),
@@ -15425,6 +15821,7 @@ PAGES = {
     "/pixel/bolt.js": ("pixel_bolt.js", "text/javascript; charset=utf-8"),
     "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
     "/pixel/bugs.js": ("pixel_bugs.js", "text/javascript; charset=utf-8"),
+    "/pixel/arcade.js": ("pixel_arcade.js", "text/javascript; charset=utf-8"),
     "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),
     "/pixel/timer.js": ("pixel_timer.js", "text/javascript; charset=utf-8"),
     "/pixel/checkin.js": ("pixel_checkin.js", "text/javascript; charset=utf-8"),
@@ -15436,6 +15833,8 @@ PAGES = {
     "/admin": ("admin.html", "text/html; charset=utf-8"),
 }
 STATIC = {p: load(f) for p, (f, _) in PAGES.items()}
+PYODIDE_CACHE = {}         # name -> (bytes, gzipped bytes) of the Arcade's backup Python, read on first ask
+SANDBOXED = {"/pixel/arcade/frame"}     # served with a CSP sandbox, so they never share the class's origin
 # Each page squeezed once, and a tag for it, so a reload with nothing new downloads nothing.
 STATIC_GZ = {p: gzip.compress(body, 9) for p, body in STATIC.items()}
 STATIC_TAG = {p: '"' + hashlib.sha1(body).hexdigest()[:16] + '"' for p, body in STATIC.items()}
@@ -15446,7 +15845,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass  # keep the console quiet
 
-    def _send(self, code, body, ctype="application/json", squeezed=None, tag=None):
+    def _send(self, code, body, ctype="application/json", squeezed=None, tag=None, sandbox=False):
         if isinstance(body, (dict, list)):
             body = json.dumps(body, separators=(",", ":")).encode()
         elif isinstance(body, str):
@@ -15458,6 +15857,8 @@ class Handler(BaseHTTPRequestHandler):
             body = squeezed
         self.send_response(code)
         self.send_header("Content-Type", ctype)
+        if sandbox:         # 🕹️ an Arcade game's box: no origin of its own, even opened on its own
+            self.send_header("Content-Security-Policy", "sandbox allow-scripts")
         if gz and squeezed is not None:
             self.send_header("Content-Encoding", "gzip")
         self.send_header("Vary", "Accept-Encoding")
@@ -15481,15 +15882,48 @@ class Handler(BaseHTTPRequestHandler):
             return {}
         return data if isinstance(data, dict) else {}   # every route reads an object
 
+    def pyodide_get(self, name):
+        """A file of the backup Python, to the sealed game box (which has no origin of its own, so it
+        needs the CORS header). Read and squeezed once, then kept in memory."""
+        if name not in pixel_arcade.PYODIDE_FILES:
+            self._send(404, {"error": "not found"})
+            return
+        if name not in PYODIDE_CACHE:
+            try:
+                with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pyodide", name), "rb") as f:
+                    raw = f.read()
+            except OSError:
+                self._send(404, {"error": "No backup Python here. Run: python3 tools/get_pyodide.py"})
+                return
+            PYODIDE_CACHE[name] = (raw, gzip.compress(raw, 6))
+        raw, squeezed = PYODIDE_CACHE[name]
+        gz = "gzip" in self.headers.get("Accept-Encoding", "")
+        body = squeezed if gz else raw
+        self.send_response(200)
+        self.send_header("Content-Type", pixel_arcade.PYODIDE_TYPES[os.path.splitext(name)[1]])
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", "public, max-age=86400")
+        if gz:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def do_GET(self):
         path = self.path.split("?")[0]
         if path in PAGES:
             if self.headers.get("If-None-Match") == STATIC_TAG[path]:
                 self.send_response(304)
                 self.send_header("ETag", STATIC_TAG[path])
+                if path in SANDBOXED:
+                    self.send_header("Content-Security-Policy", "sandbox allow-scripts")
                 self.end_headers()
                 return
-            self._send(200, STATIC[path], PAGES[path][1], squeezed=STATIC_GZ[path], tag=STATIC_TAG[path])
+            self._send(200, STATIC[path], PAGES[path][1], squeezed=STATIC_GZ[path], tag=STATIC_TAG[path],
+                       sandbox=path in SANDBOXED)
             return
         if path == "/state":
             pid = self.path.split("id=")[-1] if "id=" in self.path else ""
@@ -15639,6 +16073,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path.startswith("/cake/"):
             self.cake_get(path, parse_qs(urlsplit(self.path).query))
+            return
+        if path.startswith("/pixel/pyodide/"):     # 🕹️ the Arcade's backup copy of Python (tools/get_pyodide.py)
+            self.pyodide_get(path[len("/pixel/pyodide/"):])
             return
         if path.startswith("/pixel/"):
             self._send(200, pixel_get(path, parse_qs(urlsplit(self.path).query)))

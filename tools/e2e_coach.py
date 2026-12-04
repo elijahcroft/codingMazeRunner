@@ -311,7 +311,29 @@ def open_mission(driver, key):
     if driver.js("return document.querySelector(arguments[0]).disabled", selector):
         raise WebDriverError(f"mission {key} is still locked")
     driver.click(selector)
+    pass_check(driver, key)
     wait_mission_ready(driver, key)
+
+
+def pass_check(driver, key=None):
+    """🔮 Pip's check: some missions open after three questions. Answer like a kid would: try, and try again."""
+    try:      # the check loads its questions first: wait for it, or for the mission itself
+        driver.wait("return !!document.querySelector('.check-sheet .quiz-card h3') || (typeof mode !== 'undefined' && mode === %s)" % json.dumps(key), 8, "")
+    except WebDriverError:
+        pass
+    for _ in range(60):
+        time.sleep(.35)
+        if not driver.exists(".check-sheet"):
+            return
+        if driver.exists(".check-sheet [data-cdo='go']"):
+            driver.click(".check-sheet [data-cdo='go']")
+            continue
+        if driver.exists(".check-sheet [data-cdo='next']"):
+            driver.click(".check-sheet [data-cdo='next']")
+            continue
+        driver.js("const b = [...document.querySelectorAll('.check-sheet [data-cpick]:not([disabled]), .check-sheet [data-cline]:not([disabled])')]"
+                  ".find(b => !b.dataset.tried); if (b) { b.dataset.tried = 1; b.click(); }")
+    raise WebDriverError("Pip's check never finished")
 
 
 def focus_code(driver):
@@ -487,6 +509,8 @@ def record(report, name, mission, ok, screen, detail=""):
 def probe_a1(driver, report):
     """Show time! early, a wrong key, a capital letter, Backspace."""
     s = driver.state()
+    if "Copy this line" in s["coach"]:          # 📋 the first missions copy a whole line (pixel_grasp): their own checks
+        return probe_a1_copy(driver, report)
     # Show time! early: the editor is empty, and nothing may run.
     driver.click("#runButton")
     time.sleep(.3)
@@ -526,6 +550,22 @@ def probe_a1(driver, report):
     ok = s["code"] == ""
     record(report, "Backspace", "a1", ok, s["coach"].strip(),
            f"after Backspace the editor is {s['code']!r}")
+
+
+def probe_a1_copy(driver, report):
+    """📋 Copy this line: Show time! early, then a capital letter in the copied line."""
+    driver.click("#runButton")
+    time.sleep(.3)
+    s = driver.state()
+    record(report, "Show time! pressed early", "a1", s["running"] is False and s["code"] == "" and "Type your code first" in s["caption"],
+           s["caption"], "nothing ran; the caption says to type first")
+    focus_code(driver)
+    driver.send("#code", 'Say("Hello")' + ENTER)
+    time.sleep(.5)
+    s = driver.state()
+    record(report, "a capital letter in a copied line", "a1", "big and small letters" in s["coach"] and "Finish the lines" in s["caption"],
+           s["coach"].strip()[:400], "the card says which letter; the caption agrees with it")
+    driver.js("const c = document.getElementById('code'); c.value = ''; c.dispatchEvent(new Event('input'))")
 
 
 def probe_b1(driver, report):
@@ -677,7 +717,7 @@ def do_your_turn_and_fix(driver, report):
     driver.wait("return typeof fixOn !== 'undefined' && fixOn", 10, "Fix it mode")
     s = driver.state()
     buggy = s["code"]
-    ok = (not s["coaching"] and "Fix it" in s["yourTurn"])
+    ok = (not s["coaching"] and "Fix it" in s["yourTurn"] + s["job"])       # the yellow #job box says the task (Dec 2 clarity pass)
     record(report, "Fix Pip's code loads Pip's code", "a2", ok, s["yourTurn"][:500],
            f"the editor holds {buggy!r}")
     driver.click("#yourTurn [data-fix-hint='1']")
@@ -785,6 +825,7 @@ def main():
 
             try:
                 if preopened == key:
+                    pass_check(driver, key)
                     wait_mission_ready(driver, key)
                 else:
                     open_mission(driver, key)
@@ -799,9 +840,10 @@ def main():
                 step = None
                 if not args.skip_extras and key == "a1":
                     probe_a1(driver, report)
-                if not args.skip_extras and key == "b1":
+                keys_guide = "Copy this line" not in driver.state()["coach"]     # 📋 copy-a-line missions take any key: these probes are for the key-by-key guide
+                if not args.skip_extras and key == "b1" and keys_guide:
                     step = probe_b1(driver, report)
-                if not args.skip_extras and key == "c2":
+                if not args.skip_extras and key == "c2" and keys_guide:
                     step = probe_c2(driver, report)
                 if step is not None and not step["ok"]:
                     entry["result"] = "STUCK"

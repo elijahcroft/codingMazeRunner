@@ -301,14 +301,16 @@
   .mission { padding: 8px 10px; }
   @media (max-height: 640px) {     /* Your turn and Fix it pushed Show time off the screen: the intro and the stars they've already won make way */
     .mission { min-height: 0; overflow-y: auto; }
-    .mission:has([data-remix], [data-fix], #yourTurn.on) #pipSays, .mission:has(#yourTurn.on) #goals { display: none; }
+    .mission:has([data-remix], [data-fix]) #pipSays { display: none; }
     .mission:has([data-remix], [data-fix]) #goals:not(:has(li:not(.got))) { display: none; }     /* all three won; a star still to win stays */
     .side:has(#yourTurn.on) #chips { max-height: 46px; }
     .side:has([data-remix], [data-fix]) #chips { max-height: 60px; }
     #yourTurn.on { font-size: 15px; }
     #yourTurn .btn { padding: 3px 10px; font-size: 15px; }
   }
-  @media (max-height: 585px) { .mission:has([data-remix], [data-fix], #yourTurn.on) #job { display: none; } }     /* what to do now is in the card */
+  @media (max-height: 585px) { .mission:has([data-remix], [data-fix]) #job { display: none; } }     /* the offer card says what it is; once it's on, the yellow box is the job */
+  /* 🎨 Your turn and 🐞 Fix it: the yellow box is the job now, so the old intro and the stars already won step aside */
+  .mission:has(#yourTurn.on) #pipSays, .mission:has(#yourTurn.on) #goals { display: none; }
   .mission:has(.show-row) { min-height: 0; overflow-y: auto; }     /* the Free stage with shows kept: it scrolls, so Show time is never pushed off the screen */
   .mission-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .mission h2 { margin: 0; font-size: 18px; font-weight: 900; line-height: 1.15; }
@@ -317,6 +319,8 @@
   .read-out:hover { background: var(--plum-soft); }
   #pipSays { margin: 4px 0 0; font-size: 14px; line-height: 1.3; }
   #job { margin: 5px 0 0; padding: 4px 8px; background: #fff6cf; border: 2px solid var(--ink); border-radius: 6px; font-size: 14px; font-weight: 800; }
+  #job.turn { background: #f3ecff; border-color: #7a3fe4; font-size: 17px; }
+  #job.fix { background: #fff3df; border-color: #d97a00; font-size: 17px; }
   #goals { list-style: none; margin: 5px 0 0; padding: 0; display: grid; gap: 1px; font-size: 13px; }
   #goals li { display: flex; gap: 5px; color: var(--ink-soft); }
   #goals li i { font-style: normal; color: #a9a4b8; font-size: 15px; line-height: 17px; }
@@ -383,6 +387,10 @@
   #verdict { flex: none; min-height: 92px; max-height: 150px; overflow: auto; padding: 6px 10px; font-size: 15px; }
   #verdict.bad { background: #ffe9ed; }
   #verdict.good { background: #e5fbf0; }
+  #verdict.ask { background: #fff8d6; outline: 4px solid var(--sun); outline-offset: 1px; }     /* 🔮 the thing to do now is here, not Show time */
+  #verdict.help { background: #fff8d6; animation: help-in .9s ease-out; }     /* 💡 Help me lands across the screen from its button */
+  @keyframes help-in { 0%, 40% { outline: 4px solid var(--sun); } 100% { outline: 4px solid transparent; } }
+  body.calm #verdict.help { animation: none; }
   #verdict p { margin: 0; }
   #yourTurn .show-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
   #yourTurn .show-row .btn { padding: 3px 9px; font-size: 14px; }
@@ -395,6 +403,7 @@
   #verdict .next { margin-top: 5px; }
   .toast { position: fixed; right: 16px; top: 66px; z-index: 45; max-width: 480px; padding: 8px 16px; background: var(--sun); border: 2px solid var(--ink); border-radius: 10px; box-shadow: var(--hard); font-weight: 900; text-align: center; pointer-events: none; }
   body:has(#drawView:not([hidden])) .toast { right: auto; left: 222px; top: 64px; }
+  body:has(#arcadeView:not([hidden])) .toast { top: auto; bottom: 18px; }     /* 🕹️ not over the game's buttons */
 
   /* Missions, trophies, word book */
   .sheet { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(27, 21, 48, .55); }
@@ -537,7 +546,7 @@
   .hang-screen .bubble { border: 0; border-radius: 16px; box-shadow: 0 3px 12px #2c535240; }
   .hang-screen .bubble::after { border: 0; }
   #roomTip { margin: 6px 0 0; flex: none; font-size: 16px; font-weight: 800; text-align: center; color: #27484a; }
-  #hangBanner { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 6px 18px; background: #fffdf6f2; border-radius: 18px; font-size: clamp(15px, 1.7vw, 22px); font-weight: 800; text-align: center; text-wrap: balance; pointer-events: none; box-shadow: 0 4px 16px #2c535233; animation: drop-in .3s ease-out; }
+  #hangBanner { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 6px 18px; background: linear-gradient(#fffdf6, #fff4e0); border: 2px solid #f0d6a4; border-radius: 20px; font-size: clamp(15px, 1.7vw, 22px); font-weight: 800; text-align: center; text-wrap: balance; pointer-events: none; box-shadow: 0 4px 0 #e8c88a66, 0 10px 24px #2c53522e; animation: drop-in .3s ease-out; }
   /* 🎉 An open house: a little banner in the home, with the door for the host. */
   #openHouseBar { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); z-index: 25; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; max-width: 94%; padding: 4px 12px; border-radius: 999px; background: #fff3c4f2; color: #5a4208; font-size: clamp(13px, 1.4vw, 17px); font-weight: 800; line-height: 1.25; text-align: center; box-shadow: 0 3px 12px #2c535233; }
   #openHouseBar b { color: #a8642c; }
@@ -573,7 +582,7 @@
   @keyframes plan-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.2deg); } 75% { transform: rotate(1.2deg); } }
   body.calm .plan-room.picked { animation: none; }
   #roomHost:has(> #openHouseBar:not([hidden])) > #hangBanner { top: calc(6% + 40px); }     /* 🏠 below the open house bar, not on it */
-  #hangBanner.big { top: 6%; padding: 8px 24px; text-align: center; font-size: clamp(18px, min(2.4vw, 3.6vh), 34px); font-weight: 900; color: #d9477e; animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
+  #hangBanner.big { top: 6%; padding: 8px 24px; background: linear-gradient(#fffdf8, #ffeef4); border-color: #ffc3d7; box-shadow: 0 4px 0 #ff9fc055, 0 10px 26px #d9477e2e; text-align: center; font-size: clamp(18px, min(2.4vw, 3.6vh), 34px); font-weight: 900; color: #d9477e; animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
   #hangBanner small { display: block; font-size: max(.42em, 15px); color: #2c5352; font-weight: 800; }
   #hangBanner:not(.big) small { font-size: .75em; }     /* .42em is for the big banners; on a small one it was too tiny to read */
   /* 💒 The wedding card: who to marry, the one-tap invite, and "not now". */
@@ -1214,8 +1223,9 @@
   .gift-open small { font-size: 15px; font-weight: 700; color: #4d6f68; }
   .win-do { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .win-do:empty { display: none; }
-  .win-turn { order: 1; flex: 1 1 100%; display: grid; gap: 2px; white-space: normal; line-height: 1.2; background: #efe6ff; }
-  .win-turn small { font-size: 15px; font-weight: 700; }
+  .win-turn { order: 1; flex: 1 1 100%; display: grid; gap: 1px; padding: 6px 12px; white-space: normal; line-height: 1.2; background: #f6f1ff; font-size: 15px; box-shadow: none; }
+  .win-turn small { font-size: 13px; font-weight: 700; }
+  .win-turn .win-prize { font-size: 13px; }
   .win-prize { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 900; color: #2f6f2e; }
   .main:not(.win-turn) .win-prize { color: inherit; }
   .win-prize canvas { max-height: 30px; image-rendering: pixelated; }
@@ -1379,7 +1389,7 @@
   body.coaching:not(.building) #readOut { display: none; }     /* the guide has its own 🔈, next to the words */
   body.trying .editor { visibility: hidden; }
   .try-row ~ .coach-row .btn { padding: 5px 14px; font-size: 17px; }
-  body.one-thing #job, body.one-thing #runButton, body.one-thing #levelWhere { display: none; }     /* a card is the one thing to look at */
+  body.one-thing #runButton, body.one-thing #levelWhere { display: none; }     /* a card is the one thing to do; the job stays up, so kids know what it's for */
   .try-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .try-row .btn { padding: 4px 12px; font-size: 16px; }
   .try-row .btn.on { background: var(--sun); }
@@ -1704,6 +1714,87 @@
   @media (max-height: 640px) { .park-ride canvas { width: 56px; height: 42px; } .park-ride { grid-template-columns: 56px minmax(0, 1fr); padding: 2px 8px 2px 2px; } .park-card { gap: 3px; } .quest-show { width: min(100%, 66vh); }
     .win-card:has(.win-quest) { padding: 10px 22px; } .win-card:has(.win-quest) h2 { font-size: 26px; } .win-card:has(.win-quest) .win-stars { font-size: 34px; margin: 0; }
     .win-card:has(.win-quest) .gift-box { padding: 2px 12px; font-size: 15px; } .win-card:has(.win-quest) .gift-box span { font-size: 40px; } .win-quest, .win-egg, .win-mycard { margin-bottom: 3px !important; font-size: 15px !important; } .win-card:has(.win-quest) .win-do { margin-top: 4px; } }
+
+  /* ---- 🕹️ The Arcade: an editor, a game box and the class's games ---- */
+  .arcade-view { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 10px; padding: 10px; min-height: 0; }
+  .arc-locked { grid-column: 1 / -1; justify-self: center; align-self: center; max-width: 520px; text-align: center; padding: 24px; }
+  .arc-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
+  .arc-side h2 { margin: 4px 0 0; font-size: 17px; }
+  .arc-list { display: flex; flex-direction: column; gap: 6px; }
+  .arc-card { display: grid; gap: 1px; text-align: left; padding: 7px 9px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); }
+  .arc-card:hover { background: var(--plum-soft); }
+  .arc-card.on { background: var(--sun); }
+  .arc-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 5px; margin-bottom: 4px; image-rendering: pixelated; background: #0d0b1a; }
+  .arc-card b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .arc-card small { font-size: 13px; color: var(--ink-soft); }
+  .arc-empty { margin: 0; font-size: 14px; color: var(--ink-soft); }
+  .arc-main { display: grid; gap: 10px; min-height: 0; min-width: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(110px, 34%);
+    grid-template-areas: "top top" "edit stage" "edit out"; }
+  .arc-top { grid-area: top; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .arc-top:empty { display: none; }
+  .arc-top .gap { flex: 1; }
+  .arc-top input { min-width: 0; width: 240px; padding: 7px 10px; border: 2px solid var(--ink); border-radius: 8px; }
+  .arc-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .arc-title small { font-size: 14px; color: var(--ink-soft); }
+  #arcSaved { font-size: 14px; color: var(--ink-soft); }
+  .arc-home { grid-area: 1 / 1 / -1 / -1; overflow: auto; padding: 18px 22px; }
+  .arc-home h2 { margin: 0 0 8px; }
+  .arc-home p { max-width: 760px; font-weight: 600; }
+  .arc-small { font-size: 14px; color: var(--ink-soft); }
+  .arc-starters { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 14px 0; }
+  .arc-starter { display: grid; gap: 4px; text-align: left; padding: 12px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); box-shadow: var(--hard); }
+  .arc-starter:hover { background: var(--plum-soft); }
+  .arc-starter b { font-size: 18px; }
+  .arc-starter span { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+  .arc-editor { grid-area: edit; display: grid; grid-template-columns: auto minmax(0, 1fr); padding: 0; overflow: hidden; background: #1f1933; min-height: 0; }
+  .arc-gutter-wrap { overflow: hidden; background: #171327; }
+  .arc-gutter { margin: 0; padding: 8px 8px 8px 10px; min-width: 42px; text-align: right; color: #7d7499; font: 15px/21px var(--mono); }
+  .arc-gutter b { color: #fff; background: #e8294f; border-radius: 4px; padding: 0 3px; }
+  .arc-code-wrap { position: relative; overflow: hidden; }
+  .arc-hl, #arcCode { margin: 0; padding: 8px 10px; font: 15px/21px var(--mono); tab-size: 4; white-space: pre; border: 0; }
+  .arc-hl { position: absolute; top: 0; left: 0; min-width: 100%; color: #f4efff; pointer-events: none; }
+  #arcCode { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; outline: none; overflow: auto;
+    background: transparent; color: transparent; caret-color: #fff; }
+  #arcCode::selection { background: #6a3de899; color: transparent; }
+  .arc-hl .kw { color: #ff8fc7; } .arc-hl .st { color: #a8e890; } .arc-hl .cm { color: #8a82a6; font-style: italic; }
+  .arc-hl .nu { color: #ffd23f; } .arc-hl .fn { color: #7fd8ff; } .arc-hl .kit { color: #7fe3c8; } .arc-hl .bi { color: #c9a8ff; }
+  .arc-read { margin: 0; padding: 8px; border-radius: 8px; background: #1f1933; color: #f4efff; font: 13px/19px var(--mono); white-space: pre; overflow: auto; }
+  .arc-read .kw { color: #ff8fc7; } .arc-read .st { color: #a8e890; } .arc-read .cm { color: #8a82a6; } .arc-read .nu { color: #ffd23f; }
+  .arc-read .fn { color: #7fd8ff; } .arc-read .kit { color: #7fe3c8; } .arc-read .bi { color: #c9a8ff; }
+  .arc-stage { grid-area: stage; min-height: 0; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; background: #0d0b1a; box-shadow: var(--hard); }
+  .arc-stage:fullscreen { border: 0; border-radius: 0; background: #000; }
+  .arc-stage iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .arc-out { grid-area: out; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; }
+  .arc-console { flex: 1; min-height: 0; overflow: auto; font: 14px/20px var(--mono); }
+  .arc-line { padding: 1px 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .arc-line.info { color: var(--ink-soft); font-family: var(--ui); font-weight: 700; }
+  .arc-line.bad { color: #b0123f; font-family: var(--ui); font-weight: 800; }
+  .arc-error { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px; background: #ffe3ea; border-radius: 8px; }
+  .arc-error .btn { padding: 3px 9px; font-size: 14px; }
+  .arc-tip { margin: 4px 0 2px; padding: 6px 8px; background: #fff6cc; border-radius: 8px; font-family: var(--ui); font-weight: 700; color: var(--ink); }
+  .arc-scores { min-height: 0; overflow: auto; }
+  .arc-out[data-show="console"] .arc-scores { display: none; }
+  .arc-out:not([data-show="console"]) .arc-console { flex: 0 0 auto; max-height: 72px; }
+  .arc-out:not([data-show="console"]) .arc-scores { flex: 1; }
+  .arc-scores h3 { margin: 2px 0 6px; }
+  .arc-table { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+  .arc-table li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; padding: 4px 8px; border-radius: 6px; background: #f6f3ff; }
+  .arc-table li:first-child { background: #fff1b8; }
+  .arc-table li.me { outline: 2px solid var(--plum); }
+  .arc-table b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .arc-table i { font-style: normal; font-weight: 900; }
+  .arc-main[data-mode="home"] > :not(.arc-home):not(.arc-top) { visibility: hidden; position: absolute; width: 1px; height: 1px; }
+  .arc-main:not([data-mode="home"]) .arc-home { display: none; }
+  .arc-main[data-mode="play"] { grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr); grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "top top" "stage out"; }
+  .arc-main[data-mode="play"] .arc-editor { display: none; }
+  .arc-help-sheet { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: #1b153088; padding: 16px; }
+  .arc-help { position: relative; width: min(820px, 100%); max-height: 92vh; overflow: auto; padding: 16px 22px; font-weight: 600; }
+  .arc-help h2 { margin: 0 0 6px; } .arc-help h3 { margin: 14px 0 4px; }
+  .arc-help pre { margin: 0; padding: 8px 10px; border-radius: 8px; background: #1f1933; color: #f4efff; font: 14px/20px var(--mono); overflow: auto; }
+  .arc-help code { font-family: var(--mono); background: var(--plum-soft); padding: 0 4px; border-radius: 4px; }
+  #arcHelpClose { position: sticky; top: 0; float: right; }
   /* ---- 📱 A tablet held upright (or any screen under 900 wide): one column, and the page scrolls ---- */
   @media (max-width: 900px) {
     .app { min-width: 0; height: auto; min-height: 100vh; grid-template-rows: auto auto; }
@@ -1739,6 +1830,7 @@
       <button data-view="draw" class="on">🎨 Draw</button>
       <button data-view="stage">💻 Code</button>
       <button data-view="hang" id="tabHang">🎉 Hang out</button>
+      <button data-view="arcade" id="tabArcade" hidden>🕹️ Arcade</button>
     </nav>
     <button id="lvBadge" class="lv-badge" hidden><b>1</b><i aria-hidden="true">🎡</i></button>
     <span id="timerChip" class="timer-chip" role="timer" hidden><i aria-hidden="true">⏱️</i><b>0:00</b></span>
@@ -1951,6 +2043,43 @@
     </section>
   </div>
 
+
+<div id="arcadeView" class="arcade-view" hidden>
+  <section id="arcLocked" class="panel arc-locked" hidden>
+    <h2>🕹️ The Arcade</h2>
+    <p>Make whole games in real Python and post them for the class to play.</p>
+    <p id="arcLockedNote"></p>
+  </section>
+  <aside id="arcSide" class="panel arc-side">
+    <h2>🕹️ Class Arcade</h2>
+    <div id="arcClass" class="arc-list"></div>
+    <h2>🛠️ My games</h2>
+    <div id="arcMine" class="arc-list"></div>
+    <button class="btn main" id="arcNew">➕ New game</button>
+  </aside>
+  <section id="arcMain" class="arc-main" data-mode="home">
+    <div id="arcTop" class="arc-top"></div>
+    <div id="arcHome" class="panel arc-home"></div>
+    <div class="arc-editor panel">
+      <div class="arc-gutter-wrap"><pre id="arcGutter" class="arc-gutter" aria-hidden="true"></pre></div>
+      <div class="arc-code-wrap">
+        <pre id="arcHl" class="arc-hl" aria-hidden="true"></pre>
+        <textarea id="arcCode" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Your game's code"></textarea>
+      </div>
+    </div>
+    <div class="arc-stage"><iframe id="arcFrame" sandbox="allow-scripts" src="/pixel/arcade/frame" title="The game"></iframe></div>
+    <div id="arcOut" class="panel arc-out" data-show="console">
+      <div id="arcScores" class="arc-scores"></div>
+      <div id="arcConsole" class="arc-console" role="log" aria-live="polite"></div>
+    </div>
+  </section>
+  <div id="arcHelpSheet" class="arc-help-sheet" hidden>
+    <div class="panel arc-help" role="dialog" aria-label="The game kit">
+      <button class="btn" id="arcHelpClose">✕ Close</button>
+      <div id="arcHelpBody"></div>
+    </div>
+  </div>
+</div>
   <div id="hangView" class="hang-view" hidden>
     <section class="hang-main">
       <div class="hang-meter"><span>🎉 Class party</span><div class="track"><i id="meterBar"></i></div><span id="meterWords"></span><span id="meterNext"></span></div>
@@ -2188,6 +2317,7 @@
 <script src="/pixel/breather.js"></script>
 <script src="/pixel/timer.js"></script>
 <script src="/pixel/checkin.js"></script>
+<script src="/pixel/arcade.js"></script>
 <script src="/pixel/page.js"></script>
 <script>
 // 👑 ej powers: only on the teacher's own computer (the server checks too).
