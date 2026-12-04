@@ -3,6 +3,7 @@
 The games themselves run in the browser (pixel_arcade_frame.html), so these tests are about
 what the server keeps: who can get in, saving and posting, plays, coins and high scores."""
 import json
+import time
 import unittest
 from unittest.mock import patch
 
@@ -211,6 +212,14 @@ class Posting(Base):
         gid = self.posted(code="LOW_SCORE_WINS = True   # it's a race\ndef draw():\n    clear()\n")
         self.assertTrue(server.arcade_game(self.mia, gid)["low"])
 
+    def test_two_games_can_have_the_same_title(self):
+        a = self.posted(title="Same name")
+        b = self.posted(title="Same name")
+        rows = server.arcade_list()
+        self.assertEqual(len(rows), 2)
+        self.assertEqual({row["gid"] for row in rows}, {a, b})
+        self.assertEqual({row["title"] for row in rows}, {"Same name"})
+
     def test_unpost_and_the_teacher_removing_it(self):
         gid = self.posted()
         self.assertFalse(self.do(self.leo, "unpost", gid=gid)["game"]["posted"])
@@ -225,6 +234,8 @@ class Posting(Base):
         self.assertEqual(server.arcade_list(), [])
         self.assertIsNone(server.pixel_arcade_show["game"])
         self.assertEqual(len(server.arcade_view(self.leo)["mine"]), 2)     # the maker keeps it
+        self.assertTrue(self.do(self.leo, "post", gid=gid)["ok"])           # and can post it again
+        self.assertEqual([g["gid"] for g in server.arcade_list()], [gid])
 
 
 class Playing(Base):
@@ -246,6 +257,19 @@ class Playing(Base):
         for i in range(20):
             paid += self.do(self.kid(f"Kid{i}"), "play", gid=gid)["paid"]
         self.assertEqual(paid, pixel_arcade.MAKER_PAY_DAY)
+
+    def test_replays_count_once_a_minute_even_when_they_keep_playing(self):
+        gid = self.posted()
+        key = ("id-Mia", gid)
+        self.do(self.mia, "play", gid=gid)
+        server.pixel_arcade_plays[key] = time.time() - pixel_arcade.PLAY_GAP - 1
+        self.do(self.mia, "play", gid=gid)
+        self.assertEqual(server.arcade_game(self.mia, gid)["plays"], 2)
+        server.pixel_arcade_plays[key] = time.time() - pixel_arcade.PLAY_GAP / 2
+        self.do(self.mia, "play", gid=gid)                       # too soon: not counted
+        server.pixel_arcade_plays[key] -= pixel_arcade.PLAY_GAP / 2 + 1
+        self.do(self.mia, "play", gid=gid)                       # a minute after the last count: counted
+        self.assertEqual(server.arcade_game(self.mia, gid)["plays"], 3)
 
     def test_high_scores_keep_each_players_best(self):
         gid = self.posted()
@@ -322,6 +346,22 @@ class Playing(Base):
         self.assertIn("isn't in the Arcade", self.do(self.mia, "play", gid=gid)["error"])
         self.assertIn("isn't in the Arcade", server.arcade_game(self.mia, "nope")["error"])
 
+    def test_a_score_after_a_take_down_is_not_kept(self):
+        gid = self.posted()
+        self.do(self.mia, "play", gid=gid)
+        self.assertTrue(server.pixel_teacher({"action": "arcade_big", "gid": gid})["ok"])
+        self.assertTrue(server.pixel_teacher({"action": "arcade_remove", "gid": gid})["ok"])
+        self.assertIn("isn't in the Arcade", self.do(self.mia, "score", gid=gid, score=5)["error"])
+        self.assertEqual(server.pixel_arcade_show["game"], None)
+
+    def test_equal_scores_keep_the_one_that_got_there_first(self):
+        gid = self.posted()
+        self.do(self.mia, "score", gid=gid, score=50)
+        ivy = self.kid("Ivy")
+        self.do(ivy, "score", gid=gid, score=50)
+        self.assertEqual([(r["name"], r["score"]) for r in server.arcade_game(self.leo, gid)["scores"]],
+                         [("Mia", 50), ("Ivy", 50)])
+
     def test_the_projector_gets_the_game_the_teacher_picked(self):
         gid = self.posted()
         self.assertNotIn("code", server.pixel_get("/pixel/arcade/show", {"after": ["0"]}))
@@ -329,6 +369,10 @@ class Playing(Base):
         show = server.pixel_get("/pixel/arcade/show", {"after": ["0"]})
         self.assertEqual((show["title"], show["by"]), ("Space Dodge", "Leo"))
         self.assertNotIn("code", server.pixel_get("/pixel/arcade/show", {"after": [str(show["show_id"])]}))
+        other = self.posted(title="Second")
+        self.assertTrue(server.pixel_teacher({"action": "arcade_big", "gid": other})["ok"])
+        second = server.pixel_get("/pixel/arcade/show", {"after": [str(show["show_id"])]})
+        self.assertEqual((second["title"], second["show_id"] > show["show_id"]), ("Second", True))
 
 
 class Refresh(Base):
@@ -382,6 +426,15 @@ class Extras(Base):
                     "data:image/jpeg;base64," + "A" * pixel_arcade.SNAP_MAX, 5):
             self.do(self.leo, "post", gid=gid, snap=bad)
             self.assertEqual(server.arcade_list()[0]["snap"], good, bad)       # a bad one leaves the last good one
+
+
+class Restarts(unittest.TestCase):
+    def test_arcade_counters_start_from_the_clock_so_an_old_page_is_never_ahead(self):
+        # A page (or the projector) keeps the last number across a server restart. If the new server
+        # started again at 0 or 1, a new show or change could have the same number and be missed.
+        now = int(time.time() * 1000)
+        self.assertGreater(server.pixel_arcade_seq["n"], now - 120000)
+        self.assertGreater(server.pixel_arcade_show["n"], now - 120000)
 
 
 class Backup(unittest.TestCase):
@@ -713,6 +766,22 @@ class Saves(Base):
         self.assertEqual(server.arcade_view(self.leo)["saves"], {gid: "7"})     # the maker testing their own
         self.do(self.mia, "keep", gid=gid, data="null")                          # save(None) forgets
         self.assertIsNone(server.arcade_game(self.mia, gid)["saved"])
+
+    def test_one_player_keeps_a_save_for_each_game(self):
+        a = self.posted(title="A")
+        b = self.posted(title="B")
+        self.do(self.leo, "keep", gid=a, data='{"level": 3}')
+        self.do(self.leo, "keep", gid=b, data='{"level": 7}')
+        self.assertEqual(server.arcade_view(self.leo)["saves"], {a: '{"level": 3}', b: '{"level": 7}'})
+        self.assertEqual(server.arcade_game(self.leo, a)["saved"], '{"level": 3}')
+        self.assertEqual(server.arcade_game(self.leo, b)["saved"], '{"level": 7}')
+
+    def test_a_full_save_is_kept(self):
+        gid = self.posted()
+        full = json.dumps("x" * (pixel_arcade.SAVE_MAX - 2))       # exactly SAVE_MAX characters
+        self.assertEqual(len(full), pixel_arcade.SAVE_MAX)
+        self.assertTrue(self.do(self.mia, "keep", gid=gid, data=full)["ok"])
+        self.assertEqual(server.arcade_game(self.mia, gid)["saved"], full)
 
     def test_saves_have_limits(self):
         gid = self.posted()

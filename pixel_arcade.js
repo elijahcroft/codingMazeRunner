@@ -12,8 +12,8 @@ const Arcade = (() => {
   let gid = null;                 // the game open in edit
   let playing = null;             // the class game open in play (GET /pixel/arcade/game)
   let frameReady = false, queued = null, running = false, played = false, lastError = null;
-  let saveTimer = 0, dirty = false, saving = null, refreshTimer = 0, sureDelete = 0, sureRevert = 0;
-  let stepWas = null, sureStep = 0, cheer = null;   // cheer: {k, until}: ✅ Step k done! for a few seconds      // 📘 the step showing last time (to cheer when it moves on); two taps for Do it for me
+  let saveTimer = 0, dirty = false, saving = null, refreshTimer = 0, openRetry = 0, sureDelete = 0, sureRevert = 0;
+  let stepWas = null, sureStep = 0, cheer = null;   // 📘 the step showing last time (to cheer when it moves on); two taps for Do it for me; cheer: {k, until}
 
   const el = id => document.getElementById(id);
   const frame = () => el("arcFrame");
@@ -116,14 +116,24 @@ const Arcade = (() => {
     toFrame({type: "run", code, pics, saved: typeof saved === "string" ? saved : null, muted: StageSFX.muted});
   }
   // 💾 What the game save()d, kept for this player: sent a moment after the last save, not every frame.
-  let keepTimer = 0, keepWhat = null;
+  // One waiting save per game, and a failed one is tried again: the Wi-Fi, or the server, may come back.
+  const keepWhat = new Map(), keepTimers = new Map();
   function keep(gidNow, text) {
-    keepWhat = {gid: gidNow, text};
-    clearTimeout(keepTimer);
-    keepTimer = setTimeout(() => {
-      const k = keepWhat; keepWhat = null;
-      if (k) post("/pixel/arcade", {id: me, action: "keep", gid: k.gid, data: k.text}).catch(() => {});
-    }, 600);
+    keepWhat.set(gidNow, text);
+    clearTimeout(keepTimers.get(gidNow));
+    keepTimers.set(gidNow, setTimeout(() => sendKeep(gidNow), 600));
+  }
+  async function sendKeep(gidNow) {
+    keepTimers.delete(gidNow);
+    if (!keepWhat.has(gidNow)) return;
+    const text = keepWhat.get(gidNow);
+    keepWhat.delete(gidNow);
+    const r = await post("/pixel/arcade", {id: me, action: "keep", gid: gidNow, data: text}).catch(() => null);
+    if (r && r.ok) return;
+    if (r && /isn't in the Arcade/.test(r.error || "")) return;    // taken down: nothing to save it to
+    if (!keepWhat.has(gidNow)) keepWhat.set(gidNow, text);         // a newer save of this game wins over this one
+    clearTimeout(keepTimers.get(gidNow));
+    keepTimers.set(gidNow, setTimeout(() => sendKeep(gidNow), 5000));
   }
   function stop() { toFrame({type: "stop"}); running = false; paintTop(); }
 
@@ -138,7 +148,12 @@ const Arcade = (() => {
 
   async function open() {
     el("arcadeView").hidden = false;
-    if (!await load()) return;
+    clearTimeout(openRetry);
+    if (!await load()) {         // the server may be restarting: keep trying, so the Arcade isn't left blank
+      openRetry = setTimeout(() => { if (!el("arcadeView").hidden) open(); }, 5000);
+      return;
+    }
+    if (el("arcadeView").hidden) return;      // they left while it was loading
     if (mode === "edit" && !mine()) mode = "home";
     paint();
     toFrame({type: "warm"});
@@ -147,12 +162,16 @@ const Arcade = (() => {
       if (el("arcadeView").hidden || mode === "edit" && dirty) return;
       const was = data;
       const got = await load(was && was.n);
-      if (got === true) { data.mine = mode === "edit" ? was.mine : data.mine; paintLists(); }
+      if (got !== true) return;
+      const different = !was || was.open !== data.open || was.play !== data.play
+        || mode === "edit" && !data.mine.some(g => g.gid === gid);
+      if (different) paint(); else paintLists();     // a teacher's switch (or a gone game) changes the whole view
     }, 20000);
   }
 
   async function close() {
     if (el("arcadeView").hidden) return;
+    clearTimeout(openRetry);
     stop();
     toFrame({type: "sleep"});       // Python's memory goes back to the rest of Pixel Pals (a Chromebook needs it)
     clearInterval(refreshTimer);
@@ -166,6 +185,18 @@ const Arcade = (() => {
   }
 
   function paint() {
+    if (mode === "edit" && (!data.open || !data.mine.some(g => g.gid === gid))) {
+      stop();                               // the teacher locked it, or another tab deleted the game
+      const locked = !data.open;
+      mode = "home"; gid = null; playing = null;
+      el("arcTop").innerHTML = "";
+      el("arcCode").dataset.gid = "";
+      flashToast(locked ? "🔒 The Arcade is locked again." : "That game isn't there any more.");
+    } else if (!data.play) {
+      stop();
+      mode = "home"; gid = null; playing = null;
+      el("arcTop").innerHTML = "";
+    }
     el("arcMain").dataset.mode = mode;
     el("arcLocked").hidden = data.play;
     el("arcSide").hidden = !data.play;
@@ -507,11 +538,21 @@ const Arcade = (() => {
     if (!dirty || !g || mode !== "edit") return;
     dirty = false;
     const code = el("arcCode").value, title = el("arcTitle") ? el("arcTitle").value : g.title;
-    saving = post("/pixel/arcade", {id: me, action: "save", gid: g.gid, code, title}).then(r => {
+    const wasGid = g.gid;
+    saving = post("/pixel/arcade", {id: me, action: "save", gid: g.gid, code, title}).then(async r => {
       if (r && r.ok) {
         Object.assign(g, r.game);
         if (el("arcSaved")) el("arcSaved").textContent = "✓ Saved";
         paintLists(); paintTop();
+      } else if (r && /isn't there|isn't in the Arcade|Arcade opens/.test(r.error || "")) {
+        dirty = false;                    // no point trying again: it was deleted, taken down or locked
+        if (el("arcSaved")) el("arcSaved").textContent = "";
+        flashToast(/Arcade opens/.test(r.error) ? "🔒 The Arcade is locked again." : "That game isn't there any more.");
+        if (gid === wasGid) {             // unless they've already opened another game
+          await load();
+          mode = "home"; gid = null; el("arcTop").innerHTML = ""; el("arcCode").dataset.gid = "";
+          paint();
+        }
       } else { dirty = true; retry(); if (el("arcSaved")) el("arcSaved").textContent = "Not saved yet"; }
     }).catch(() => { dirty = true; retry(); if (el("arcSaved")) el("arcSaved").textContent = "Not saved: is the internet on?"; })
       .finally(() => { saving = null; });
@@ -620,7 +661,11 @@ const Arcade = (() => {
 
   async function sendScore(score) {
     const r = await post("/pixel/arcade", {id: me, action: "score", gid: playing.gid, score}).catch(() => null);
-    if (!r || !r.ok) return;
+    if (!r || !r.ok) {
+      if (r && r.error === "bad") flashToast("That score is too big for the table.");
+      else if (r && r.error && r.error !== "join") flashToast(r.error);
+      return;
+    }
     paintScores(r.scores);
     refreshLists();
     if (r.best && r.rank === 1) { flashToast(`🏆 ${score}! You're top of ${playing.title}!`); StageSFX.play("fanfare"); }

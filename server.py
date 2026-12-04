@@ -14790,8 +14790,10 @@ def pixel_teacher(data):
 # sealed off from the page. The server keeps the games, who played them and the high scores.
 # A game lives in its maker's entry: entry["arcade"]["games"] = [{gid, title, code, at, pub?}],
 # and "pub" is the copy the class plays: {title, code, pics, low, at, plays, players, scores}.
-pixel_arcade_show = {"n": 0, "game": None}     # 🎬 the game the teacher put on the projector, in memory only
-pixel_arcade_seq = {"n": 1}       # goes up whenever the class's games, plays, scores or likes change, in memory only
+# Both counters start from the clock, not 0: after a restart the projector's page (or an Arcade page
+# open across it) still has the old number, and a new show or change must be a bigger number than it.
+pixel_arcade_show = {"n": int(time.time() * 1000), "game": None}     # 🎬 the game the teacher put on the projector, in memory only
+pixel_arcade_seq = {"n": int(time.time() * 1000)}       # goes up whenever the class's games, plays, scores or likes change, in memory only
 
 
 def arcade_changed():
@@ -15063,9 +15065,9 @@ def arcade_do(p, data):
 def arcade_played(p, q, g, data):
     pub, now = g["pub"], time.time()
     last = pixel_arcade_plays.get((p["id"], g["gid"]), 0)
+    if now - last < pixel_arcade.PLAY_GAP:       # starting again this soon isn't another play...
+        return {"ok": True}                      # ...and doesn't move the clock, or a quick replay loop never counts
     pixel_arcade_plays[(p["id"], g["gid"])] = now
-    if now - last < pixel_arcade.PLAY_GAP:
-        return {"ok": True}
     pub["plays"] += 1
     paid = 0
     if q is not p and p["id"] not in pub["players"]:
