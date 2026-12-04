@@ -922,6 +922,7 @@ const Arcade = (() => {
       <div class="kit-row"><pre>def draw():</pre><p>Runs after each <code>update()</code>. Start with <code>clear()</code>, then draw everything where it is now.</p></div>
       <div class="kit-row"><pre>def on_key(key):</pre><p>Runs once each time a key goes down. <code>key</code> is its name: <code>"left"</code>, <code>"space"</code>, <code>"a"</code>…</p></div>
       <div class="kit-row"><pre>def on_click(x, y):</pre><p>Runs once each time the game is clicked. <code>x, y</code> is where.</p></div>
+      <div class="kit-row"><pre>global score</pre><p>The first line inside <code>update()</code> when it changes a variable made at the top, like <code>score</code>. Without it, Python says it doesn't know <code>score</code> yet.</p></div>
       <div class="kit-row"><pre>def update(dt):</pre><p>Like <code>update()</code>, and <code>dt</code> is the seconds since the last frame.</p></div>
       <div class="kit-row"><pre>WIDTH = 640
 HEIGHT = 480</pre><p>At the top, these change the game's size. It starts 480 wide and 360 tall.</p></div>

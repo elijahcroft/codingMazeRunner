@@ -76,10 +76,13 @@ Reply with JSON only, like this:
              "example": "a tiny pattern of at most 3 lines that shows the idea"}}]}}
 
 Rules:
-- {STEPS_MIN} to {STEPS_MAX} steps. Step 1 gets something on the screen that moves with the keys or the mouse.
+- {STEPS_MIN} to {STEPS_MAX} steps. Step 1 puts the main thing of THIS game on the screen, working with the keys, the
+  mouse or typing: whatever this game is about (a typing game starts with one word to type, not a moving pal).
   After every step the game still runs. The last step ends the game with game_over(score) or a goal.
 - Plain words, short sentences, no jargon. A 10-year-old who learned the basics last week must understand every step.
 - The example is a pattern, not their answer: use other names or numbers than their game, and never more than 3 lines.
+  It must be correct Python that does what the step says (in a `for thing in things:` loop, use thing.y, not a
+  different variable). Use the kit's real names.
   Never write the whole program or a whole step.
 - If the idea is huge (an open world, online, 3D, a copy of a famous game), plan a small first version and say so
   in "say", kindly.
