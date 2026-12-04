@@ -1765,6 +1765,21 @@
   .arc-stage { grid-area: stage; min-height: 0; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; background: #0d0b1a; box-shadow: var(--hard); }
   .arc-stage:fullscreen { border: 0; border-radius: 0; background: #000; }
   .arc-stage iframe { display: block; width: 100%; height: 100%; border: 0; }
+  /* 📘 First game, step by step: the yellow box is what to do now */
+  .arc-main.stepping { grid-template-rows: auto minmax(0, 1fr) minmax(150px, 56%); }
+  @media (max-height: 680px) { .arc-main.stepping { grid-template-rows: auto minmax(0, 1fr) minmax(150px, 66%); } .arc-step-do { font-size: 14px; } }
+  .arc-step { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px;
+    background: #fff6cc; font-weight: 600; font-size: 14px; line-height: 1.3; }
+  .arc-step p, .arc-step ul { margin: 3px 0; }
+  .arc-step .arc-read { margin: 2px 0 4px; padding: 4px 8px; font-size: 13px; line-height: 17px; }
+  .arc-step-then { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .arc-step-then .btn { padding: 4px 10px; font-size: 14px; }
+  .arc-step-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  .arc-step-dots { color: var(--plum); letter-spacing: 2px; white-space: nowrap; }
+  .arc-step-do { font-weight: 800; font-size: 15px; }
+  .arc-step-yay { color: #1d7a3a; font-weight: 800; white-space: nowrap; }
+  .arc-step code { font-family: var(--mono); background: var(--plum-soft); padding: 0 4px; border-radius: 4px; }
+  .arc-step:not([hidden]) ~ .arc-console { min-height: 48px; }
   .arc-out { grid-area: out; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; }
   .arc-console { flex: 1; min-height: 0; overflow: auto; font: 14px/20px var(--mono); }
   .arc-line { padding: 1px 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -2069,6 +2084,7 @@
     </div>
     <div class="arc-stage"><iframe id="arcFrame" sandbox="allow-scripts" src="/pixel/arcade/frame" title="The game"></iframe></div>
     <div id="arcOut" class="panel arc-out" data-show="console">
+      <div id="arcStep" class="arc-step" role="status" hidden></div>
       <div id="arcScores" class="arc-scores"></div>
       <div id="arcConsole" class="arc-console" role="log" aria-live="polite"></div>
     </div>

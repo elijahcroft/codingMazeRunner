@@ -14885,6 +14885,7 @@ def arcade_view(p, since=None):
     return {"n": pixel_arcade_seq["n"], "open": True, "play": True, "mine": [arcade_mine(g) for g in a["games"]], "class": arcade_list(p["id"]),
             "saves": {g["gid"]: a["saves"][g["gid"]] for g in a["games"] if g["gid"] in a["saves"]},
             "pics": arcade_pictures(p, entry), "starters": pixel_arcade.STARTERS,
+            "steps": pixel_arcade.STEPS, "steps_mark": pixel_arcade.STEPS_MARK,
             "max_games": pixel_arcade.MAX_GAMES, "max_code": pixel_arcade.MAX_CODE, "title_max": pixel_arcade.TITLE_MAX,
             "maker_pay": pixel_arcade.MAKER_PAY}
 

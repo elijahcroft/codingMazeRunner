@@ -501,7 +501,108 @@ def draw():
     text(f"Score {score}", 10, 10, "navy")
 '''
 
+# ---- 📘 First game, step by step ------------------------------------------------------
+# A starter for students new to the Arcade. The page shows one step at a time under the game.
+# Which step is showing is worked out from the code each time (the first step whose checks
+# don't all match yet), so nothing extra is saved. Checks are regexes used by both Python (re.M)
+# and the browser (RegExp "m"), so keep them to syntax both understand.
+STEPS_MARK = "# 📘 First game"
+
+STEPS_START = """# 📘 First game, step by step: follow the yellow box.
+
+x = 200
+y = 280
+
+def update():
+    pass
+
+def draw():
+    clear("midnightblue")
+    sprite("pal", x, y, 64)
+"""
+
+_S1 = STEPS_START.replace("""    pass
+""", """    global x
+    if keys.left:
+        x -= 6
+    if keys.right:
+        x += 6
+""")
+_S2 = _S1.replace("""def update():""", """import random
+star_x = 240
+star_y = 0
+
+def update():""").replace("""    sprite("pal", x, y, 64)
+""", """    sprite("pal", x, y, 64)
+    circle(star_x, star_y, 12, "gold")
+""")
+_S3 = _S2.replace("    global x\n", "    global x, star_x, star_y\n").replace("""        x += 6
+""", """        x += 6
+    star_y += 4
+    if star_y > HEIGHT:
+        star_y = 0
+        star_x = random.randint(20, WIDTH - 20)
+""")
+_S4 = _S3.replace("star_y = 0\n\ndef update", "star_y = 0\nscore = 0\n\ndef update").replace(
+    "    global x, star_x, star_y\n", "    global x, star_x, star_y, score\n").replace("""    circle(star_x, star_y, 12, "gold")
+""", """    circle(star_x, star_y, 12, "gold")
+    text(f"Score: {score}", 10, 10, "gold")
+""")
+_S4b = _S4.replace("""        star_x = random.randint(20, WIDTH - 20)
+""", """        star_x = random.randint(20, WIDTH - 20)
+    if distance(x + 32, y + 32, star_x, star_y) < 40:
+        score += 1
+        sound("coin")
+        star_y = 0
+        star_x = random.randint(20, WIDTH - 20)
+""", 1)
+_S5 = _S4b.replace("""    if star_y > HEIGHT:
+""", """    if star_y > HEIGHT:
+        game_over(score)
+""")
+
+# Each step: what to do (one sentence), where, the lines to type, what to try after, the checks,
+# and the whole program once the step is done (for 🙋 Do this step for me).
+STEPS = [
+    {"title": "Move your pal", "do": "Make the arrow keys move your pal.",
+     "where": "Inside `update()`, in place of `pass`, type:",
+     "lines": "    global x\n    if keys.left:\n        x -= 6\n    if keys.right:\n        x += 6",
+     "then": "▶ Run, click the game, and press ← and →.",
+     "checks": [r"^\s*global\s+x\b", r"keys\.left", r"keys\.right", r"x\s*-=", r"x\s*\+="], "full": _S1},
+    {"title": "Add a star", "do": "Put a gold star at the top of the game.",
+     "where": "Above `def update():`, add:",
+     "lines": "import random\nstar_x = 240\nstar_y = 0",
+     "where2": "and at the end of `draw()`:",
+     "lines2": "    circle(star_x, star_y, 12, \"gold\")",
+     "then": "▶ Run: a star sits at the top.",
+     "checks": [r"^import random", r"^star_x\s*=", r"^star_y\s*=", r"circle\(\s*star_x\s*,\s*star_y"], "full": _S2},
+    {"title": "Make it fall", "do": "Make the star fall, then start again at the top in a random place.",
+     "where": "Change `global x` to `global x, star_x, star_y`. Then at the end of `update()`, add:",
+     "lines": "    star_y += 4\n    if star_y > HEIGHT:\n        star_y = 0\n        star_x = random.randint(20, WIDTH - 20)",
+     "then": "▶ Run: stars keep falling.",
+     "checks": [r"^\s*global[^\n]*\bstar_y\b", r"^\s*global[^\n]*\bstar_x\b", r"star_y\s*\+=", r"random\.randint"], "full": _S3},
+    {"title": "Keep score", "do": "Show a score at the top of the game.",
+     "where": "Under `star_y = 0` at the top, add:",
+     "lines": "score = 0",
+     "where2": "Add `, score` to the end of the `global` line. Then at the end of `draw()`, add:",
+     "lines2": "    text(f\"Score: {score}\", 10, 10, \"gold\")",
+     "then": "▶ Run: Score: 0 shows at the top.",
+     "checks": [r"^score\s*=\s*0", r"^\s*global[^\n]*\bscore\b", r"text\([^\n]*score"], "full": _S4},
+    {"title": "Catch it", "do": "When your pal touches the star, get a point.",
+     "where": "At the end of `update()`, add:",
+     "lines": "    if distance(x + 32, y + 32, star_x, star_y) < 40:\n        score += 1\n        sound(\"coin\")\n        star_y = 0\n        star_x = random.randint(20, WIDTH - 20)",
+     "then": "▶ Run and catch some stars.",
+     "checks": [r"distance\(", r"score\s*\+="], "full": _S4b},
+    {"title": "Miss one and it's over", "do": "Make the game end when a star gets past you.",
+     "where": "Inside `if star_y > HEIGHT:`, add this as its first line:",
+     "lines": "        game_over(score)",
+     "then": "▶ Run and miss a star on purpose. Your score goes on the 🏆 table when it's posted.",
+     "checks": [r"game_over\(\s*score\s*\)"], "full": _S5},
+]
+
+
 STARTERS = [
+    {"key": "steps", "name": "📘 First game, step by step", "about": "New to the Arcade? Start here: 6 small steps, then post it.", "code": STEPS_START},
     {"key": "blank", "name": "🆕 Empty game", "about": "Move your pal with the arrow keys. Build anything from here.", "code": BLANK},
     {"key": "dodge", "name": "☄️ Dodge", "about": "Lists, random and game_over(score).", "code": DODGE},
     {"key": "catch", "name": "⭐ Catch", "about": "The mouse, and a picture() made from code.", "code": CATCH},
@@ -510,3 +611,4 @@ STARTERS = [
     {"key": "platformer", "name": "🧱 Platformer", "about": "A level made of strings, gravity, a scrolling camera.", "code": PLATFORMER},
 ]
 STARTER_BY_KEY = {s["key"]: s for s in STARTERS}
+

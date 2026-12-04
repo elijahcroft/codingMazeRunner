@@ -583,3 +583,63 @@ class Starters(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FirstGameSteps(unittest.TestCase):
+    """📘 First game, step by step: the page shows the first step whose checks don't all match."""
+
+    def step_at(self, code):
+        import re
+        for i, st in enumerate(pixel_arcade.STEPS):
+            if not all(re.search(c, code, re.M) for c in st["checks"]):
+                return i
+        return len(pixel_arcade.STEPS)
+
+    def test_it_is_the_first_starter_and_starts_at_step_one(self):
+        self.assertEqual(pixel_arcade.STARTERS[0]["key"], "steps")
+        self.assertTrue(pixel_arcade.STEPS_START.startswith(pixel_arcade.STEPS_MARK))
+        self.assertEqual(self.step_at(pixel_arcade.STEPS_START), 0)
+
+    def test_each_step_done_moves_on_to_the_next(self):
+        for i, st in enumerate(pixel_arcade.STEPS):
+            self.assertEqual(self.step_at(st["full"]), i + 1, st["title"])
+            self.assertTrue(st["full"].startswith(pixel_arcade.STEPS_MARK))
+
+    def test_the_lines_to_type_are_in_the_step_done(self):
+        for st in pixel_arcade.STEPS:
+            for key in ("lines", "lines2"):
+                if key in st:
+                    self.assertIn(st[key], st["full"], st["title"])
+
+    def test_every_step_runs_in_the_kit(self):
+        for st in [{"full": pixel_arcade.STEPS_START, "title": "start"}] + pixel_arcade.STEPS:
+            out = kit_play(st["full"], """
+            for i in range(120):
+                tick(["left"] if i % 30 < 15 else ["right"])
+            say("OK")
+            """)
+            self.assertIn("OK", out, st["title"] + out)
+
+    def test_the_finished_game_scores_and_ends(self):
+        out = kit_play(pixel_arcade.STEPS[-1]["full"], """
+        caught = 0
+        for i in range(2000):
+            sx = ns["star_x"]
+            r = tick(["left"] if ns["x"] + 32 > sx + 4 else ["right"] if ns["x"] + 32 < sx - 4 else [])
+            if r["over"]:
+                break
+        say("score", ns["score"] > 3)
+        for i in range(400):
+            r = tick()
+            if r["over"]:
+                say("over", r["over"]["score"])
+                break
+        """)
+        self.assertIn("score True", out)
+        self.assertIn("over", out)
+
+    def test_the_server_sends_the_steps(self):
+        import json
+        json.dumps(pixel_arcade.STEPS)      # the page gets them as JSON
+        for st in pixel_arcade.STEPS:
+            self.assertLessEqual(len(st["do"]), 70, st["title"])

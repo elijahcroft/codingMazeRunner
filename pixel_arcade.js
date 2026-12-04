@@ -13,6 +13,7 @@ const Arcade = (() => {
   let playing = null;             // the class game open in play (GET /pixel/arcade/game)
   let frameReady = false, queued = null, running = false, played = false, lastError = null;
   let saveTimer = 0, dirty = false, saving = null, refreshTimer = 0, sureDelete = 0, sureRevert = 0;
+  let stepWas = null, sureStep = 0, cheer = null;   // cheer: {k, until}: ✅ Step k done! for a few seconds      // 📘 the step showing last time (to cheer when it moves on); two taps for Do it for me
 
   const el = id => document.getElementById(id);
   const frame = () => el("arcFrame");
@@ -178,6 +179,7 @@ const Arcade = (() => {
     if (mode === "home") paintHome();
     if (mode === "edit") paintEditor();
     if (mode === "play") paintScores();
+    paintStep();
   }
 
   function card(g, kind) {
@@ -351,6 +353,82 @@ const Arcade = (() => {
       }
     }
     repaintCode();
+    paintStep();
+  }
+
+  // ---- 📘 First game, step by step -------------------------------------------------------
+  // Shown while the code starts with the 📘 line. The step is the first one whose checks don't all
+  // match yet (worked out from the code each time, so nothing is saved). After the code steps: post it.
+  function stepAt(code) {
+    const steps = data.steps || [];
+    for (let i = 0; i < steps.length; i++)
+      if (!steps[i].checks.every(c => new RegExp(c, "m").test(code))) return i;
+    return steps.length;
+  }
+
+  const ticks = t => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>");     // `code` in a step's words
+
+  function paintStep() {
+    const box = el("arcStep"), g = mine();
+    const code = el("arcCode").value;
+    const on = mode === "edit" && g && data.steps && code.startsWith(data.steps_mark);
+    el("arcMain").classList.toggle("stepping", !!on);
+    if (!on) { box.hidden = true; stepWas = null; return; }
+    const steps = data.steps, n = steps.length + 1, i = stepAt(code);
+    if (stepWas !== null && i > stepWas) {
+      StageSFX.play("pop");
+      cheer = {k: i, until: Date.now() + 6000};
+      setTimeout(paintStep, 6100);
+    }
+    stepWas = i;
+    const done = cheer && cheer.k === i && cheer.until > Date.now();
+    box.hidden = false;
+    const head = (k, title) => `<div class="arc-step-head"><b>📘 Step ${k + 1} of ${n}: ${esc(title)}</b>
+      ${done ? `<span class="arc-step-yay">✅ Step ${k} done!</span>` : `<span class="arc-step-dots" aria-hidden="true">${"●".repeat(k)}${"○".repeat(n - k)}</span>`}</div>`;
+    if (i < steps.length) {
+      const st = steps[i];
+      box.innerHTML = head(i, st.title) + `
+        <p class="arc-step-do">${esc(st.do)}</p>
+        <p>${ticks(st.where)}</p><pre class="arc-read">${highlight(st.lines)}</pre>
+        ${st.lines2 ? `<p>${ticks(st.where2)}</p><pre class="arc-read">${highlight(st.lines2)}</pre>` : ""}
+        <div class="arc-step-then"><p>${esc(st.then)}</p>
+        <button class="btn" id="arcStepDo">${sureStep > Date.now() ? "🙋 Sure? It changes your code" : "🙋 Do this step for me"}</button></div>`;
+    } else if (!g.posted) {
+      box.innerHTML = head(steps.length, "Post it") + `
+        <p class="arc-step-do">Your game works! Give it a name in the box at the top, then press 📤 Post to the Arcade.</p>
+        <p>Then the class can play it, and you get coins when someone new does.</p>`;
+    } else {
+      box.innerHTML = `<div class="arc-step-head"><b>🎉 You made a game and posted it!</b></div>
+        <p class="arc-step-do">Now make it yours. Try one:</p>
+        <ul><li>Change the 4 in <code>star_y += 4</code> to make stars faster.</li>
+          <li>Change "gold" and "midnightblue" to other colours.</li>
+          <li>Make the stars fall faster as the score goes up.</li></ul>
+        <p>Press 📤 Update to send the new version to the class.</p>
+        <button class="btn" id="arcStepAway">✕ Put this box away</button>`;
+    }
+  }
+
+  function stepForMe() {
+    if (sureStep < Date.now()) { sureStep = Date.now() + 4000; paintStep(); setTimeout(paintStep, 4100); return; }
+    sureStep = 0;
+    const st = data.steps[stepAt(el("arcCode").value)];
+    if (!st) return;
+    const box = el("arcCode");
+    box.focus();
+    box.select();
+    insert(st.full);
+    box.setSelectionRange(0, 0);
+    box.scrollTop = 0;
+    changed();
+    say("🙋 Done! Read the new lines, then ▶ Run.", "info");
+  }
+
+  function stepAway() {                // takes the 📘 line off the top, which puts the box away
+    const box = el("arcCode"), first = box.value.indexOf("\n");
+    box.focus();
+    box.setSelectionRange(0, first < 0 ? box.value.length : first + 1);
+    insert("");
+    changed();
   }
 
   function lineStart(text, i) { return text.lastIndexOf("\n", i - 1) + 1; }
@@ -408,6 +486,7 @@ const Arcade = (() => {
     dirty = true;
     repaintCode();
     paintTop();
+    paintStep();
     el("arcSaved").textContent = "";
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveNow, 1200);
@@ -460,7 +539,7 @@ const Arcade = (() => {
     StageSFX.play("fanfare");
     if (r.badges && r.badges.length) showRewards({badges: r.badges});
     await load();
-    paintLists(); paintTop();
+    paintLists(); paintTop(); paintStep();
   }
 
   function goToLine(n) {
@@ -704,6 +783,8 @@ LOW_SCORE_WINS = True    # at the top: smallest score is best (a race time)</pre
       case "arcHelpClose": el("arcHelpSheet").hidden = true; return;
       case "arcDelete": return deleteMine();
       case "arcRevert": return revertMine();
+      case "arcStepDo": return stepForMe();
+      case "arcStepAway": return stepAway();
       case "arcFull": {
         const stage = document.querySelector(".arc-stage");
         if (stage.requestFullscreen) stage.requestFullscreen().then(() => frame().focus()).catch(() => {});
