@@ -21,6 +21,8 @@ class TheChapters(unittest.TestCase):
         self.assertEqual(len(pixel.LEVELS), 69)
         self.assertEqual(pixel.CHAPTER_EGGS["x"], "golden")
         self.assertEqual([pixel_magic.SPELLS[k]["title"] for k in "qix"], ["Shortcut Pro", "Team Captain", "Challenge Champ"])
+        for key in ("rockethat", "speedgoggles", "zipspark", "captaincap", "teamband", "teamspark", "checkcap", "champshades", "finishspark"):
+            self.assertIn(key, pixel.BOX_GIFTS)
 
     def test_only_the_big_challenge_starts_with_the_guide_off(self):
         self.assertEqual([k for k in pixel.LEVEL_ORDER if pixel.LEVEL_BY_KEY[k].get("own")], ["x1", "x2", "x3"])
@@ -50,8 +52,8 @@ class Shortcuts(unittest.TestCase):
         out = run("q1", 'pets = ["frog", "cat"]\nif "cat" in pets:\n    cheer()\nif "frog" in pets:\n    jump()')
         self.assertTrue(all(out["stars"]), out["reply"])
 
-    def test_break_outside_the_if_is_called_out(self):
-        out = run("q2", pixel.FIXES["q2"][1])
+    def test_saying_before_the_if_is_called_out(self):
+        out = run("q2", 'snacks = ["cake", "pie", "broccoli", "jelly"]\nfor s in snacks:\n    say(s)\n    if s == "broccoli":\n        break\nsay("Yuck!")')
         self.assertFalse(out["stars"][0])
         self.assertIn("broccoli", out["reply"])
 

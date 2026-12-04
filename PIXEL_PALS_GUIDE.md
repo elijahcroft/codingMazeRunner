@@ -18,12 +18,13 @@ now). The first two each teach one new thing. The last mixes ideas from earlier 
 🏁 **Big Challenge starts with the guide off.** The student writes the code themselves.
 Help me still gives hints, and 🖐 Show me brings the step-by-step guide back for anyone who is stuck.
 
-The Fix its: `"cat" in "pets"` (the word, not the list), `say(s)` before the `if` (broccoli gets
-said), `range(2, 10, 2)` (never gets to 10), the cards put in quotes (`["ana", "ben"]`), `total =`
+The Fix its: `"cat" in "pets"` (the word, not the list), stopping at `"jelly"` instead of
+`"broccoli"`, `range(2, 10, 2)` (never gets to 10), the cards put in quotes (`["ana", "ben"]`), `total =`
 instead of `total +=`, `<` instead of `>`, `say(best)` pushed into the loop, `letter == "aeiou"`
 instead of `in`, and `mood_for` given the name instead of the stars.
 
-Magic: 🌠 Shooting stars (Shortcut Pro), 🎈 Balloons (Team Captain) and 🎆 Fireworks (Challenge Champ).
+Magic: 🌠 Zoom stars (Shortcut Pro), 🎉 Balloons (Team Captain) and 🎆 Fireworks (Challenge Champ).
+Nine new box gifts too: Rocket hat, Speed goggles, Captain's cap, Team face paint, Checkered cap, Champ shades and three sparkles.
 The golden egg moves to the last chapter, and ⏩ Shortcuts gives a spotty one.
 
 ## New: the Arcade, ready for its first lesson (Dec 4)
