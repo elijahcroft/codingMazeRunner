@@ -55,7 +55,24 @@ class Island(Fun):
         self.assertEqual(self.entry(self.mia)["coins"], 100 - pixel_island.PARTS["palm"]["price"])
         part = self.isle(self.mia)["parts"][0]
         self.assertEqual(pixel_island.spots(1)[part["at"]][1], "small")
-        self.assertIn("already", self.island(self.mia, do="buy", key="palm")["error"])
+        self.assertIn("no small spot", self.island(self.mia, do="buy", key="palm")["error"])
+
+    def test_decorations_can_be_bought_again_but_homes_and_legends_are_one_each(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="grow")
+        self.assertTrue(self.island(self.mia, do="buy", key="palm")["ok"])
+        self.assertTrue(self.island(self.mia, do="buy", key="palm")["ok"])
+        self.assertEqual([x["key"] for x in self.isle(self.mia)["parts"]], ["palm", "palm"])
+        self.assertTrue(self.island(self.mia, do="buy", key="meadow")["ok"])
+        self.assertIn("already", self.island(self.mia, do="buy", key="meadow")["error"])
+        self.assertTrue(pixel_island.one_only("rainbow") and pixel_island.one_only("trophies") and not pixel_island.one_only("bench"))
+
+    def test_some_pieces_open_at_an_island_level(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="grow")
+        self.assertIn("Sunny isle", self.island(self.mia, do="buy", key="carousel")["error"])
+        self.isle(self.mia)["level"] = 4
+        self.assertTrue(self.island(self.mia, do="buy", key="carousel")["ok"])
 
     def test_no_coins_no_piece(self):
         self.rich(self.mia, 10)
@@ -166,9 +183,10 @@ class Island(Fun):
         self.assertTrue(self.island(self.mia, do="paint", part="roof", colour="blue")["ok"])
         self.assertTrue(self.island(self.mia, do="paint", part="wall", colour="pink")["ok"])
         self.assertEqual(self.island(self.mia, do="paint", part="roof", colour="plaid")["error"], "bad")
-        self.assertEqual(self.island(self.mia, do="paint", part="door", colour="blue")["error"], "bad")
+        self.assertEqual(self.island(self.mia, do="paint", part="window", colour="blue")["error"], "bad")
+        self.assertTrue(self.island(self.mia, do="paint", part="door", colour="pink")["ok"])
         house = self.view(self.mia)["island"]["house"]
-        self.assertEqual((house["wall"], house["roof"]), ("pink", "blue"))
+        self.assertEqual((house["wall"], house["roof"], house["door"]), ("pink", "blue", "pink"))
 
     def test_the_house_grows_with_the_rooms_in_the_home(self):
         self.go_island(self.mia)
@@ -261,6 +279,109 @@ class Island(Fun):
             self.assertTrue(all(len(c) == 2 and all(re.fullmatch(r"#[0-9a-f]{6}", x) for x in c) for c in colours.values()))
         self.assertEqual(pixel_island.house_tier(1), 0)
         self.assertEqual(pixel_island.house_tier(100), len(pixel_island.HOUSE_TIERS) - 1)
+
+    def test_a_pink_island_is_free_from_the_start(self):
+        self.go_island(self.mia)
+        self.assertEqual(self.view(self.mia)["island"]["look"], {"sky": "day", "sea": "blue", "sand": "gold", "grass": "green"})
+        for part in ("sky", "sea", "sand", "grass"):
+            self.assertTrue(self.island(self.mia, do="look", part=part, key="pink")["ok"])
+        self.assertEqual(self.view(self.mia)["island"]["look"], {"sky": "pink", "sea": "pink", "sand": "pink", "grass": "pink"})
+        self.assertTrue(self.island(self.mia, do="look", part="sand", key="gold")["ok"])      # back to how it started
+        self.assertIsNone(self.isle(self.mia)["look"]["sand"])
+        self.assertEqual(self.island(self.mia, do="look", part="sand", key="plaid")["error"], "bad")
+        self.assertEqual(self.island(self.mia, do="look", part="roof", key="pink")["error"], "bad")
+
+    def test_special_looks_open_at_island_levels(self):
+        self.go_island(self.mia)
+        self.assertIn("Sunny isle", self.island(self.mia, do="look", part="sky", key="night")["error"])
+        self.isle(self.mia)["level"] = 4
+        self.assertTrue(self.island(self.mia, do="look", part="sky", key="night")["ok"])
+        for part, looks in pixel_island.LOOKS.items():
+            first = next(iter(looks.values()))
+            self.assertNotIn("level", first)
+            self.assertIn("pink" if part != "sky" or "pink" in looks else "day", looks)
+            self.assertTrue(all(0 <= look.get("level", 0) < len(pixel_island.LEVELS) for look in looks.values()))
+            self.assertTrue(all(re.fullmatch(r"#[0-9a-f]{6}", c) for look in looks.values() for c in look["c"]))
+            self.assertEqual({len(look["c"]) for look in looks.values()}, {len(first["c"])})
+
+    def test_a_piece_can_be_painted_and_flipped(self):
+        self.go_island(self.mia)
+        self.rich(self.mia)
+        self.island(self.mia, do="buy", key="palm")
+        at = self.isle(self.mia)["parts"][0]["at"]
+        self.assertTrue(self.island(self.mia, do="edit", **{"from": at, "paint": 3})["ok"])
+        self.assertTrue(self.island(self.mia, do="edit", **{"from": at, "flip": True})["ok"])
+        self.assertEqual(self.view(self.mia)["island"]["parts"][0], {"key": "palm", "x": pixel_island.spots(1)[at][0], "at": at, "paint": 3, "flip": True})
+        self.assertEqual(self.island(self.mia, do="edit", **{"from": at, "paint": 8})["error"], "bad")
+        self.assertEqual(self.island(self.mia, do="edit", **{"from": 99, "paint": 1})["error"], "bad")
+
+    def test_a_piece_put_away_goes_back_out_free(self):
+        self.go_island(self.mia)
+        self.rich(self.mia, 200)
+        self.island(self.mia, do="buy", key="pool")
+        at = self.isle(self.mia)["parts"][0]["at"]
+        self.assertTrue(self.island(self.mia, do="store", **{"from": at})["ok"])
+        self.assertEqual((self.isle(self.mia)["parts"], self.isle(self.mia)["stored"]), ([], {"pool": 1}))
+        self.assertEqual(self.view(self.mia)["island"]["stored"], {"pool": 1})
+        coins = self.entry(self.mia)["coins"]
+        self.assertTrue(self.island(self.mia, do="buy", key="pool")["ok"])
+        self.assertEqual(self.entry(self.mia)["coins"], coins)
+        self.assertEqual(self.isle(self.mia)["stored"], {"pool": 0})
+        self.assertIn("already", self.island(self.mia, do="buy", key="pool")["error"])
+
+    def test_a_shell_asks_for_a_put_away_home_back_out(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="buy", key="pool")
+        self.island(self.mia, do="store", **{"from": self.isle(self.mia)["parts"][0]["at"]})
+        self.isle(self.mia)["shells"] = 1
+        self.go_island(self.mia)
+        self.assertIn("back out", self.island(self.mia, do="shell")["error"])
+        self.assertEqual(self.isle(self.mia)["parts"], [])
+
+    def test_two_of_a_kind_move_by_their_spot(self):
+        self.rich(self.mia)
+        self.island(self.mia, do="grow")
+        self.island(self.mia, do="buy", key="palm")
+        self.island(self.mia, do="buy", key="palm")
+        first, second = [x["at"] for x in self.isle(self.mia)["parts"]]
+        free = next(n for n, (_, kind) in enumerate(pixel_island.spots(2)) if kind == "small" and n not in (first, second))
+        self.assertTrue(self.island(self.mia, do="move", **{"from": second, "at": free})["ok"])
+        self.assertEqual(sorted(x["at"] for x in self.isle(self.mia)["parts"]), sorted([first, free]))
+
+    def test_island_goals_pay_once_when_done(self):
+        self.go_island(self.mia)
+        self.assertIn("Not yet", self.island(self.mia, do="goal", key="name")["error"])
+        self.island(self.mia, do="name", name="Shell Island")
+        goal = next(g for g in self.view(self.mia)["island"]["goals"] if g["key"] == "name")
+        self.assertEqual((goal["done"], goal["got"]), (True, False))
+        coins = self.entry(self.mia)["coins"]
+        self.assertTrue(self.island(self.mia, do="goal", key="name")["ok"])
+        self.assertEqual(self.entry(self.mia)["coins"], coins + goal["coins"])
+        self.assertIn("already", self.island(self.mia, do="goal", key="name")["error"])
+        self.assertEqual(self.island(self.mia, do="goal", key="nope")["error"], "bad")
+        counts = server.island_goal_counts(self.isle(self.mia))
+        self.assertEqual({g[3] for g in pixel_island.GOALS} - set(counts), set())
+        self.assertTrue(all(g[4] or g[3] in server.ISLE_GOAL_ALL for g in pixel_island.GOALS))
+
+    def test_bottles_count_for_a_goal(self):
+        self.go_island(self.mia)
+        self.island(self.mia, do="bottle")
+        self.assertEqual(server.island_goal_counts(self.isle(self.mia))["bottles"], 1)
+
+    def test_bug_friends_live_in_the_butterfly_garden(self):
+        self.assertEqual(pixel_island.HABITATS["bug"]["part"], "garden")
+        self.assertEqual(pixel_island.pick_creature(["bug"], 0, .9), ("ladybug", False))
+        self.assertTrue(all(len([c for c in pixel_island.CREATURES.values() if c[2] == h]) == 6 for h in pixel_island.HABITATS))
+        self.assertTrue(all(pixel_island.PARTS[h["part"]].get("habitat") for h in pixel_island.HABITATS.values()))
+
+    def test_an_old_island_save_still_loads(self):
+        entry = self.entry(self.mia)
+        entry["island"] = {"id": 999, "size": 2, "parts": [{"key": "palm", "at": 0}], "shells": 0, "creatures": {}, "hearts": [],
+                           "show": [], "level": 1, "paint": {"wall": "pink", "roof": "blue"}}
+        isle = server.island_of(entry)
+        self.assertEqual((isle["paint"]["door"], isle["stored"], isle["look"], isle["goals"], isle["bottles"]), ("wood", {}, {}, [], 0))
+        view = server.island_view(self.mia, self.mia)
+        self.assertEqual(view["parts"][0]["paint"], 0)
 
     def test_the_island_button_opens_with_the_other_late_ones(self):
         self.assertEqual(server.HANG_TABS["island"], server.HANG_TABS["make"])

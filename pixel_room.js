@@ -2086,7 +2086,8 @@ function goToRoom(n) {
 }
 
 // ---- 🏝️ My island (pixel_island.py, drawn by pixel_island.js) ------------------------------
-let isleMoving = null;      // ✋ the piece being moved: {key, spot}
+let isleMoving = null;      // 🖌️ changing things: {from: the picked piece's spot (-1: none yet), key, spot: its kind}
+let isleTab = "build";      // which part of the 🏝️ Island pane: build, looks, goals or book
 async function goIsland(how) {
   const out = await tap("home", Object.assign({island: true}, how));
   if (out && out.error) { tipFor(out.error, 4500); return; }
@@ -2097,13 +2098,19 @@ function islandClick(x, y) {
   const isle = roomInfo.island, info = S.hang.isle;
   if (isleMoving && myIsland()) {
     const picked = PalIsle.partAt(isle, x, y);
-    if (picked && picked.key !== isleMoving.key) { isleMoving = {key: picked.key, spot: info.parts[picked.key].spot}; paintIsleMoving(); return true; }
-    if (!isleMoving.key) { tipFor("✋ Click one of the things on your island first.", 4000); return true; }
+    if (picked && picked.at !== isleMoving.from) {
+      isleMoving = {from: picked.at, key: picked.key, spot: info.parts[picked.key].spot}; isleTab = "build"; roomPane = "island"; paintIsleMoving();
+      const tools = $("roomButtons").querySelector(".isle-edit");
+      if (tools) tools.scrollIntoView({block: "nearest", behavior: "smooth"});
+      PalStage.SFX.play("click"); tipFor(`🖌️ The ${info.parts[picked.key].name.toLowerCase()}! Change it in 🏝️ Island, or click a dashed ring to move it.`, 4500);
+      return true;
+    }
+    if (isleMoving.from < 0) { tipFor("🖌️ Click one of the things on your island first.", 4000); return true; }
     const at = PalIsle.spotNear(isle, x, isleMoving.spot);
-    if (at < 0) { tipFor(`Click a dashed ring for the ${info.parts[isleMoving.key].name.toLowerCase()}.`, 4000); return true; }
-    const key = isleMoving.key;
-    isleMoving = null; paintIsleMoving();
-    islandDo({do: "move", key, at});
+    if (at < 0 || at === isleMoving.from) { if (!picked) tipFor(`Click a dashed ring to move the ${info.parts[isleMoving.key].name.toLowerCase()} there.`, 4000); return true; }
+    const from = isleMoving.from;
+    isleMoving.from = at; paintIsleMoving();      // still picked, in its new spot
+    islandDo({do: "move", from, at}).then(out => { if (out && out.ok) PalStage.SFX.play("pop"); });
     return true;
   }
   if (PalIsle.onDoor(info, x, y)) { tap("home", {house: true}).then(out => { if (out && out.error) tipFor(out.error); else PalStage.SFX.play("whoosh"); }); return true; }
@@ -2131,15 +2138,16 @@ function islandClick(x, y) {
   }
   const part = PalIsle.partAt(isle, x, y);
   if (part) {
-    roomStage.state.isleInfo.poke = {key: part.key, at: now};
+    roomStage.state.isleInfo.poke = {spot: part.at, at: now};
     PalStage.SFX.play({volcano: "drum", waterfall: "whoosh", pool: "pop", lava: "pop", lighthouse: "ding", balloon: "whoosh", windmill: "whoosh",
-                       rainbow: "chime", trophies: "chime", nest: "peep", meadow: "boing", campfire: "click"}[part.key] || "boing");
+                       rainbow: "chime", trophies: "chime", nest: "peep", meadow: "boing", campfire: "click", fountain: "pop", chest: "chime", cake: "yay",
+                       hearts: "chime", ship: "drum", rocket: "whoosh", ferris: "whoosh", crystal: "chime", dragon: "drum", fairy: "chime", pond: "ribbit", dino: "roar", snowman: "blip"}[part.key] || "boing");
     return true;
   }
   const free = myIsland() ? PalIsle.freeSpotAt(isle, x, y) : -1;
   if (free >= 0) {       // ＋ an empty spot: what could go there, in the 🏝️ Island pane
     const kind = isle.spots[free][1];
-    roomPane = "island"; buildRoomButtons();
+    roomPane = "island"; isleTab = "build"; buildRoomButtons();
     const fits = [...$("roomButtons").querySelectorAll("[data-isle-buy]")].filter(b => info.parts[b.dataset.isleBuy].spot === kind && !b.disabled);
     fits.forEach(b => b.classList.add("fits"));
     (fits[0] || $("roomButtons").querySelector(".isle-parts") || $("roomButtons")).scrollIntoView({block: "center", behavior: "smooth"});
@@ -2186,6 +2194,7 @@ async function openShell(n) {
     setTimeout(() => islandCheers(out), out.grew ? 2500 : 0);
   }, 700);
 }
+const isleOne = part => !!(part.habitat || part.legend || part.one);     // pixel_island.one_only
 function buildIslandPane(box) {
   const info = S.hang.isle, isle = onIsland() ? roomInfo.island : null, coins = S.hang.coins || 0;
   const friends = ((roomInfo && roomInfo.people) || []).filter(m => m.seat !== roomInfo.you);
@@ -2196,13 +2205,20 @@ function buildIslandPane(box) {
       `<button class="wide" data-isle-go="1"><span>🏝️</span>Go to my island<small>Your house is on it! Build it up and find creatures.</small></button>` + visit;
     return;
   }
-  const own = new Set(isle.parts.map(p => p.key)), book = isle.book || {};
+  const stored = isle.stored || {}, count = {};
+  isle.parts.forEach(p => { count[p.key] = (count[p.key] || 0) + 1; });
+  const own = new Set([...isle.parts.map(p => p.key), ...Object.keys(stored)]), book = isle.book || {}, levelName = n => info.levels[n][1];
+  const goals = isle.goals || [], ready = goals.filter(g => g.done && !g.got);
   const grow = isle.grow ? `<button class="wide" data-isle-grow="1" ${coins < isle.grow ? "disabled" : ""}><span>🗺️</span>Grow my island<small>🪙 ${isle.grow} · more room to build${coins < isle.grow ? ` · you need ${isle.grow - coins} more` : ""}</small></button>` : `<p class="me-note">🗺️ Your island is as big as it gets!</p>`;
   const spotsFree = kind => isle.spots.some(([, k], n) => k === kind && !isle.parts.some(p => p.at === n));
+  const locked = part => (part.level || 0) > isle.level;
   const tile = ([key, part]) => {
-    const have = own.has(key), need = part.needs && !own.has(part.needs), short = part.price - coins;
-    return `<button class="isle-part${have ? " have" : !need && short <= 0 && spotsFree(part.spot) ? " afford" : ""}" data-isle-buy="${key}" ${have || need ? "disabled" : ""}><i>${part.icon}</i><b>${esc(part.name)}</b>` +
-      `<small>${have ? "✅ On your island" : need ? `Needs a ${esc(info.parts[part.needs].name.toLowerCase())}` : `🪙 ${part.price}${short > 0 ? ` · ${short} more` : !spotsFree(part.spot) ? " · 🗺️ no room" : ""}`}</small></button>`;
+    const away = stored[key] || 0, have = !away && isleOne(part) && own.has(key), need = part.needs && !own.has(part.needs), lock = !away && locked(part), short = part.price - coins;
+    const word = have ? "✅ On your island" : need ? `Needs a ${esc(info.parts[part.needs].name.toLowerCase())}` : lock ? `🔒 At ${esc(levelName(part.level))}`
+      : away ? `📦 Put away · free${!spotsFree(part.spot) ? " · 🗺️ no room" : ""}`
+      : `🪙 ${part.price}${short > 0 ? ` · ${short} more` : !spotsFree(part.spot) ? " · 🗺️ no room" : ""}${count[key] ? ` · you have ${count[key]}` : ""}`;
+    return `<button class="isle-part${have ? " have" : lock ? " locked" : !need && (away || short <= 0) && spotsFree(part.spot) ? " afford" : ""}" data-isle-buy="${key}" ${have || need || lock ? "disabled" : ""}><i>${part.icon}</i><b>${esc(part.name)}</b>` +
+      `<small>${word}</small></button>`;
   };
   const parts = Object.entries(info.parts), homes = parts.filter(([, p]) => p.habitat), legends = parts.filter(([, p]) => p.legend && !p.habitat), things = parts.filter(([, p]) => !p.habitat && !p.legend);
   const page = h => {
@@ -2213,46 +2229,111 @@ function buildIslandPane(box) {
   const earned = (S.badges || []).filter(b => b.got), showing = new Set((isle.show || []).map(b => b.key));
   // 👉 The one thing to do next, in a bright card at the top.
   const room = kind => isle.spots.filter(([, k], n) => k === kind && !isle.parts.some(p => p.at === n)).length;
-  const canBuild = parts.filter(([k, p]) => !own.has(k) && !(p.needs && !own.has(p.needs)) && room(p.spot) && p.price <= coins).sort((a, b) => b[1].price - a[1].price);
-  const wanted = parts.filter(([k, p]) => !own.has(k) && !(p.needs && !own.has(p.needs))).sort((a, b) => a[1].price - b[1].price)[0];
+  const fresh = parts.filter(([k, p]) => !own.has(k) && !(p.needs && !own.has(p.needs)) && !locked(p));
+  const canBuild = fresh.filter(([, p]) => room(p.spot) && p.price <= coins).sort((a, b) => b[1].price - a[1].price);
+  const wanted = fresh.sort((a, b) => a[1].price - b[1].price)[0];
   const next = isle.shells ? `🐚 Tap a shell on your beach to open it!<small>A creature is hiding inside.</small>`
     : isle.bottle ? `🍾 A message in a bottle washed up!<small>Tap it on your beach for a note and ${info.bottle_coins} 🪙. A new one comes every day.</small>`
+    : ready.length ? `🎯 You finished a goal!<small>Get your coins in 🎯 Goals.</small><button class="isle-code" data-isle-tab="goals">🎯 Goals</button>`
     : canBuild.length ? `${canBuild[0][1].icon} You can build a ${esc(canBuild[0][1].name.toLowerCase())}!<small>Tap a yellow ➕ on your island, or pick below.</small>`
     : isle.grow && !room("small") && !room("big") && coins >= isle.grow ? `🗺️ Your island is full. Grow it for more room!<small>Press Grow my island below.</small>`
     : wanted ? `🪙 ${Math.max(1, (isle.grow && !room(wanted[1].spot) ? isle.grow : wanted[1].price) - coins)} more coins for ${isle.grow && !room(wanted[1].spot) ? "more island" : `a ${esc(wanted[1].name.toLowerCase())}`}!<small>Each new mission also washes up a 🐚 shell.</small><button class="isle-code" data-isle-code="1">💻 Do a mission</button>`
-    : `🌟 Your island has everything! Find every creature for your 📖 book.`;
+    : `🌟 Your island has one of everything! Find every creature for your 📖 book.`;
   const lv = info.levels, from = lv[isle.level][0], to = isle.next || from, pct = isle.next ? Math.round(100 * (isle.points - from) / Math.max(1, to - from)) : 100;
-  const house = isle.house || {}, swatch = (part, colours) => Object.entries(colours).map(([k, [c, c2]]) =>
-    `<button class="isle-swatch" data-isle-paint="${part}:${k}" aria-pressed="${house[part] === k}" style="--c:${c};--c2:${c2}" aria-label="${k}"></button>`).join("");
-  const nextHouse = [2, 4, 8].find(n => n > (house.rooms || 1));
-  box.innerHTML = `<div class="isle-card"><b>🏝️ ${esc(isle.title || "My island")} · ${esc(isle.level_name)}</b><span>${isle.points} points${isle.next ? ` · next level at ${isle.next}` : " · the top level!"} · ❤️ ${isle.hearts}</span>` +
+  const tabs = [["build", "🌴", "Build"], ["looks", "🎨", "Looks"], ["goals", "🎯", `Goals${ready.length ? ` <b class="isle-dot">${ready.length}</b>` : ""}`], ["book", "📖", "Book"]];
+  let html = `<div class="isle-card"><b>🏝️ ${esc(isle.title || "My island")} · ${esc(isle.level_name)}</b><span>${isle.points} points${isle.next ? ` · next level at ${isle.next}` : " · the top level!"} · ❤️ ${isle.hearts}</span>` +
     `<i class="isle-bar"><i style="width:${pct}%"></i></i></div>` +
     `<div class="isle-next">${next}</div>` +
-    `<div class="isle-name"><b>✏️ My island's name</b><input id="isleName" maxlength="${info.name_max}" placeholder="Type a name" value="${esc(isle.title || "")}" autocomplete="off">` +
-    `<button data-isle-idea="1" title="An idea">🎲</button><button class="main" data-isle-name="1">Save</button></div>` +
-    (isleMoving ? `<button class="wide" data-isle-stopmove="1" aria-pressed="true"><span>✋</span>${isleMoving.key ? `Moving the ${esc(info.parts[isleMoving.key].name.toLowerCase())}<small>Click a dashed ring on the island. Press here to stop.</small>` : "Moving things<small>Click a thing on your island. Press here to stop.</small>"}</button>`
-      : isle.parts.length > 1 ? `<button class="wide" data-isle-move="1"><span>✋</span>Move things around<small>Then click a thing on your island</small></button>` : "") +
-    grow +
-    `<h4>🏠 My house <small>${esc(house.home || "")} · ${house.rooms || 1} room${house.rooms === 1 ? "" : "s"}</small></h4>` +
-    `<p class="me-note">${nextHouse ? `🔨 Get ${nextHouse - (house.rooms || 1)} more room${nextHouse - (house.rooms || 1) === 1 ? "" : "s"} in 🛍️ Shop and your house gets bigger!` : "🏰 Your house is as big as it gets!"} Tap the door to go in.</p>` +
-    `<div class="isle-paint"><b>Walls</b>${swatch("wall", info.walls || {})}</div><div class="isle-paint"><b>Roof</b>${swatch("roof", info.roofs || {})}</div>` +
-    `<h4>🐾 Homes for creatures</h4><div class="isle-parts">${homes.map(tile).join("")}</div>` +
-    `<h4>🌴 Things to build</h4><div class="isle-parts">${things.map(tile).join("")}</div>` +
-    `<h4>👑 Legendary</h4><div class="isle-parts">${legends.map(tile).join("")}</div>` +
-    `<h4>📖 Creature book</h4>${Object.keys(info.habitats).map(page).join("")}` +
-    `<h4>🏆 Trophy pier <small>${own.has("trophies") ? `pick up to ${info.show_max}` : "build the trophy pier to show them"}</small></h4>` +
-    (earned.length ? `<div class="isle-trophies">${earned.map(b => `<button data-isle-show="${b.key}" aria-pressed="${showing.has(b.key)}" title="${esc(b.how)}" ${own.has("trophies") ? "" : "disabled"}>${b.icon} ${esc(b.name)}</button>`).join("")}</div>` : `<p class="me-note">Win trophies by coding and playing!</p>`) +
-    visit;
+    `<div class="shop-tabs isle-tabs" role="tablist">${tabs.map(([k, icon, word]) => `<button role="tab" data-isle-tab="${k}" aria-selected="${isleTab === k}"><span>${icon}</span><br>${word}</button>`).join("")}</div>`;
+  if (isleTab === "looks") {       // 🎨 the island's sky, sea, sand and grass, and the house's paint
+    const looks = isle.look || {}, grad = (part, c) => part === "grass" ? `${c[1]}, ${c[0]}` : part === "sand" ? `${c[0]}, ${c[1]}` : `${c[0]}, ${c[1]}, ${c[2]}`;
+    const house = isle.house || {}, swatch = (part, colours) => Object.entries(colours).map(([k, [c, c2]]) =>
+      `<button class="isle-swatch" data-isle-paint="${part}:${k}" aria-pressed="${house[part] === k}" style="--c:${c};--c2:${c2}" aria-label="${k}" title="${k}"></button>`).join("");
+    html += `<p class="me-note">🎨 Make your island look how YOU like. It's free! The 🔒 ones open as your island grows up.</p>` +
+      Object.entries(info.look_parts).map(([part, title]) => `<h4>${title}</h4><div class="isle-looks">` + Object.entries(info.looks[part]).map(([k, look]) => {
+        const lock = (look.level || 0) > isle.level;
+        return `<button class="isle-look${lock ? " locked" : ""}" data-isle-look="${part}:${k}" aria-pressed="${looks[part] === k}" ${lock ? "disabled" : ""}>` +
+          `<i style="background:linear-gradient(${part === "sky" || part === "sea" ? "180deg" : "135deg"}, ${grad(part, look.c)})">${lock ? "🔒" : look.rainbow ? "🌈" : look.sparkle ? "✨" : look.night ? "⭐" : ""}</i>` +
+          `<b>${esc(look.name)}</b>${lock ? `<small>${esc(levelName(look.level))}</small>` : ""}</button>`;
+      }).join("") + `</div>`).join("") +
+      `<h4>🏠 My house <small>${esc(house.home || "")} · ${house.rooms || 1} room${house.rooms === 1 ? "" : "s"}</small></h4>` +
+      `<div class="isle-paint"><b>Walls</b>${swatch("wall", info.walls || {})}</div><div class="isle-paint"><b>Roof</b>${swatch("roof", info.roofs || {})}</div>` +
+      `<div class="isle-paint"><b>Door</b>${swatch("door", info.doors || {})}</div>`;
+  } else if (isleTab === "goals") {
+    const row = g => {
+      const word = g.got ? "✔ Done" : g.done ? `🎁 Get 🪙 ${g.coins}!` : `${g.have} of ${g.need} · 🪙 ${g.coins}`;
+      return `<button class="goal-row${g.done && !g.got ? " ready" : ""}${g.got ? " got" : ""}" data-isle-goal="${g.key}" ${g.done && !g.got ? "" : "disabled"}>` +
+        `<span>${g.icon}</span>${esc(g.words)}<small>${word}</small>${g.done ? "" : `<i class="goal-bar"><i style="width:${Math.round(g.have / g.need * 100)}%"></i></i>`}</button>`;
+    };
+    const going = goals.filter(g => !g.done).sort((a, b) => b.have / b.need - a.have / a.need), got = goals.filter(g => g.got);
+    html += `<p class="me-note">🎯 Do these on your island to win coins! When one is done, press it to get them.</p>` +
+      (ready.length ? `<h4>🎁 Done! Press to get your coins</h4>` + ready.map(row).join("") : "") +
+      (going.length ? `<h4>🎯 Goals to work on</h4>` + going.map(row).join("") : "") +
+      `<h4>🏝️ Island levels</h4><div class="isle-levels">${lv.map(([need, name], n) => `<span class="${n <= isle.level ? "got" : ""}">${n <= isle.level ? "✅" : "🔒"} ${esc(name)}<small>${need} points</small></span>`).join("")}</div>` +
+      `<h4>🏆 Trophy pier <small>${own.has("trophies") ? `pick up to ${info.show_max}` : "build the trophy pier to show them"}</small></h4>` +
+      (earned.length ? `<div class="isle-trophies">${earned.map(b => `<button data-isle-show="${b.key}" aria-pressed="${showing.has(b.key)}" title="${esc(b.how)}" ${own.has("trophies") ? "" : "disabled"}>${b.icon} ${esc(b.name)}</button>`).join("")}</div>` : `<p class="me-note">Win trophies by coding and playing!</p>`) +
+      (got.length ? `<h4>✔ Done</h4>` + got.map(row).join("") : "");
+  } else if (isleTab === "book") {
+    html += `<h4>📖 Creature book <small>${Object.keys(book).length} of ${Object.keys(info.creatures).length}</small></h4>${Object.keys(info.habitats).map(page).join("")}` +
+      `<p class="me-note">🐚 Every new mission washes up a shell. Build homes for creatures in 🌴 Build so more kinds can come!</p>`;
+  } else {
+    const picked = isleMoving && isleMoving.from >= 0 ? isle.parts.find(p => p.at === isleMoving.from) : null;
+    const awayKeys = Object.keys(stored).filter(k => stored[k] > 0);
+    html += (picked ? `<div class="isle-edit"><canvas data-islepic="${picked.key}:${picked.paint}:${picked.flip ? 1 : 0}"></canvas><b>${info.parts[picked.key].icon} ${esc(info.parts[picked.key].name)}</b>` +
+          `<small>Click a dashed ring on the island to move it there.</small>` +
+          `<div class="isle-paints">${[...Array(info.part_paints).keys()].map(n => `<button data-isle-tint="${n}" aria-pressed="${picked.paint === n}" title="Colour ${n + 1}"><canvas data-islepic="${picked.key}:${n}:${picked.flip ? 1 : 0}"></canvas></button>`).join("")}</div>` +
+          `<div class="isle-edit-row"><button data-isle-flip="1"><span>↔️</span> Flip</button><button data-isle-store="1"><span>📦</span> Put away</button><button class="main" data-isle-stopmove="1"><span>✅</span> Done</button></div></div>`
+        : isleMoving ? `<button class="wide" data-isle-stopmove="1" aria-pressed="true"><span>🖌️</span>Click a thing on your island<small>Then paint it, flip it, move it or put it away. Press here to stop.</small></button>`
+        : isle.parts.length ? `<button class="wide" data-isle-move="1"><span>🖌️</span>Change things<small>Paint, flip, move or put away the things on your island</small></button>` : "") +
+      `<div class="isle-name"><b>✏️ My island's name</b><input id="isleName" maxlength="${info.name_max}" placeholder="Type a name" value="${esc(isle.title || "")}" autocomplete="off">` +
+      `<button data-isle-idea="1" title="An idea">🎲</button><button class="main" data-isle-name="1">Save</button></div>` +
+      grow +
+      (awayKeys.length ? `<h4>📦 Put away <small>free to put back out</small></h4><div class="isle-parts">${awayKeys.map(k => tile([k, info.parts[k]])).join("")}</div>` : "") +
+      `<h4>🐾 Homes for creatures</h4><div class="isle-parts">${homes.map(tile).join("")}</div>` +
+      `<h4>🌴 Things to build <small>buy as many as you like</small></h4><div class="isle-parts">${things.map(tile).join("")}</div>` +
+      `<h4>👑 Legendary</h4><div class="isle-parts">${legends.map(tile).join("")}</div>` +
+      `<p class="me-note">🏠 ${(() => { const house = isle.house || {}, nextHouse = [2, 4, 8].find(n => n > (house.rooms || 1)); return nextHouse ? `Get ${nextHouse - (house.rooms || 1)} more room${nextHouse - (house.rooms || 1) === 1 ? "" : "s"} in 🛍️ Shop and your house gets bigger!` : "Your house is as big as it gets!"; })()} Paint it in 🎨 Looks.</p>`;
+  }
+  box.innerHTML = html + visit;
+  box.querySelectorAll("canvas[data-islepic]").forEach(cv => {       // 🖼️ the picked thing, in each colour
+    const [key, paint, flip] = cv.dataset.islepic.split(":"), pic = PalIsle.partPicture(key, +paint, flip === "1");
+    cv.width = pic.width; cv.height = pic.height; cv.getContext("2d").drawImage(pic, 0, 0);
+  });
 }
 $("roomButtons").addEventListener("keydown", e => {      // ✏️ Enter in the island's name box saves it
   if (e.key === "Enter" && e.target.id === "isleName") { e.preventDefault(); e.target.parentNode.querySelector("[data-isle-name]").click(); }
 });
 $("roomButtons").addEventListener("click", async e => {
-  const b = e.target.closest("[data-isle-go], [data-isle-visit], [data-isle-heart], [data-isle-grow], [data-isle-buy], [data-isle-move], [data-isle-stopmove], [data-isle-show], [data-isle-paint], [data-isle-code], [data-isle-idea], [data-isle-name]");
+  const b = e.target.closest("[data-isle-go], [data-isle-visit], [data-isle-heart], [data-isle-grow], [data-isle-buy], [data-isle-move], [data-isle-stopmove], [data-isle-show], [data-isle-paint], [data-isle-code], [data-isle-idea], [data-isle-name], " +
+                             "[data-isle-tab], [data-isle-look], [data-isle-goal], [data-isle-tint], [data-isle-flip], [data-isle-store]");
   if (!b) return;
   PalStage.SFX.wake();
   const d = b.dataset;
   if (d.isleCode) { goCode(); return; }
+  if (d.isleTab) { isleTab = d.isleTab; PalStage.SFX.play("click"); buildRoomButtons(); $("roomButtons").scrollTop = 0; return; }
+  if (d.isleLook) {         // 🎨 free: the island changes straight away
+    const [part, key] = d.isleLook.split(":");
+    const out = await islandDo({do: "look", part, key});
+    if (out && out.ok) PalStage.SFX.play("pop");
+    return;
+  }
+  if (d.isleGoal) {
+    const out = await islandDo({do: "goal", key: d.isleGoal});
+    if (out && out.ok) { PalStage.SFX.play("coin"); Joy.burst(14); tipFor("🎯 Goal done! Your coins are in. 🪙", 4000); }
+    return;
+  }
+  if (d.isleTint || d.isleFlip || d.isleStore) {      // 🖌️ the picked thing: a colour, a flip, or 📦 away
+    const part = isleMoving && roomInfo.island.parts.find(p => p.at === isleMoving.from);
+    if (!part) return;
+    if (d.isleStore) {
+      const out = await islandDo({do: "store", from: part.at});
+      if (out && out.ok) { isleMoving = {from: -1, key: "", spot: ""}; paintIsleMoving(); PalStage.SFX.play("whoosh"); tipFor(`📦 Put away! It's under 📦 Put away in 🏝️ Island, free to put back out.`, 4500); }
+      return;
+    }
+    const out = await islandDo(d.isleFlip ? {do: "edit", from: part.at, flip: !part.flip} : {do: "edit", from: part.at, paint: +d.isleTint});
+    if (out && out.ok) PalStage.SFX.play("pop");
+    return;
+  }
   if (d.isleIdea) { const ideas = S.hang.isle.name_ideas; $("isleName").value = ideas[Math.floor(Math.random() * ideas.length)]; PalStage.SFX.play("click"); return; }
   if (d.isleName) {
     const out = await islandDo({do: "name", name: $("isleName").value});
@@ -2270,10 +2351,11 @@ $("roomButtons").addEventListener("click", async e => {
   else if (d.isleHeart) { const out = await islandDo({do: "heart"}); if (out && out.ok) { PalStage.SFX.play("chime"); tipFor("❤️ You gave the island a heart!"); } }
   else if (d.isleGrow) { const out = await islandDo({do: "grow"}); if (out && out.ok) { banner("🗺️ Your island grew bigger!<small>Walk right to see the new land</small>", 4000, true); PalStage.SFX.play("fanfare"); } }
   else if (d.isleBuy) {
+    const away = ((roomInfo.island && roomInfo.island.stored) || {})[d.isleBuy];
     const out = await islandDo({do: "buy", key: d.isleBuy});
-    if (out && out.ok) { const part = S.hang.isle.parts[d.isleBuy]; PalStage.SFX.play("ding"); tipFor(`${part.icon} You built a ${part.name.toLowerCase()}!${part.habitat ? " Creatures from your 🐚 shells can live here now." : ""}`, 5000); if (!onIsland()) goIsland({}); }
+    if (out && out.ok) { const part = S.hang.isle.parts[d.isleBuy]; PalStage.SFX.play("ding"); tipFor(`${part.icon} ${away ? "You put the" : "You built a"} ${part.name.toLowerCase()}${away ? " back out" : ""}!${part.habitat ? " Creatures from your 🐚 shells can live here now." : " Paint it with 🖌️ Change things."}`, 5000); if (!onIsland()) goIsland({}); }
   }
-  else if (d.isleMove) { tipFor("✋ Click a thing on your island to move it.", 5000); isleMoving = {key: "", spot: ""}; paintIsleMoving(); }
+  else if (d.isleMove) { tipFor("🖌️ Click a thing on your island.", 5000); isleMoving = {from: -1, key: "", spot: ""}; paintIsleMoving(); }
   else if (d.isleStopmove) { isleMoving = null; paintIsleMoving(); }
   else if (d.isleShow) {
     const keys = new Set(((roomInfo.island && roomInfo.island.show) || []).map(x => x.key));
