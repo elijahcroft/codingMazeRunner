@@ -344,7 +344,8 @@ const Arcade = (() => {
     if (!box || mode !== "edit") return;
     const n = box.value.split("\n").length, bad = lastError && lastError.line;
     let html = "";
-    for (let i = 1; i <= n; i++) html += i === bad ? `<b>${i}</b>\n` : i + "\n";
+    const here = stepLines(box.value);
+    for (let i = 1; i <= n; i++) html += i === bad ? `<b>${i}</b>\n` : here.has(i) ? `<i>${i}</i>\n` : i + "\n";
     el("arcGutter").innerHTML = html;
     syncScroll();
   }
@@ -402,6 +403,41 @@ const Arcade = (() => {
 
   const ticks = t => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>");     // `code` in a step's words
 
+  // Where a part of a step goes, as {n: line number, how: "" | "above" | "after"}, or null.
+  // "on:RE" that line, "above:RE", "after:RE", "end:NAME" the last line of def NAME().
+  function placeOf(code, at) {
+    const lines = code.split("\n"), cut = at.indexOf(":"), how = at.slice(0, cut), what = at.slice(cut + 1);
+    if (how === "end") {
+      const d = lines.findIndex(l => new RegExp(`^def ${what}\\b`).test(l));
+      if (d < 0) return null;
+      let last = d;
+      for (let i = d + 1; i < lines.length && (!lines[i].trim() || /^\s/.test(lines[i])); i++) if (lines[i].trim()) last = i;
+      return {n: last + 1, how: "after"};
+    }
+    const i = lines.findIndex(l => new RegExp(what).test(l));
+    return i < 0 ? null : {n: i + 1, how: how === "on" ? "" : how};
+  }
+
+  // The lines the 📍s point at, for the gutter.
+  function stepLines(code) {
+    const steps = data.steps || [];
+    if (mode !== "edit" || !steps.length || !code.startsWith(data.steps_mark)) return new Set();
+    const st = steps[stepAt(code)];
+    return new Set(st ? st.parts.map(p => placeOf(code, p.at)).filter(Boolean).map(p => p.n) : []);
+  }
+
+  // One part of a step: where (with its 📍 line), then each line to type with what it means under it.
+  function stepPart(code, p) {
+    const at = placeOf(code, p.at);
+    const pin = at ? `<span class="arc-step-pin">📍 ${at.how ? at.how + " " : ""}line ${at.n}</span>` : "";
+    const rows = p.lines.split("\n").map((line, j) => {
+      const pad = line.length - line.trimStart().length;
+      return `<div class="arc-step-line"><code>${highlight(line).trimEnd()}</code>
+        <span class="arc-step-says" style="margin-left:${pad}ch">↳ ${esc(p.says[j] || "")}</span></div>`;
+    }).join("");
+    return `<p class="arc-step-where">${pin}${ticks(p.where)}</p><div class="arc-step-code">${rows}</div>`;
+  }
+
   function paintStep() {
     const box = el("arcStep"), g = mine();
     const code = el("arcCode").value;
@@ -424,8 +460,8 @@ const Arcade = (() => {
       const fix = lastError ? `<p class="arc-step-fix">🐞 First fix the mistake${lastError.line ? ` on line ${lastError.line}` : ""} (the red box below says how), then ▶ Run.</p>` : "";
       box.innerHTML = head(i, st.title) + fix + `
         <p class="arc-step-do">${esc(st.do)}</p>
-        <p>${ticks(st.where)}</p><pre class="arc-read">${highlight(st.lines)}</pre>
-        ${st.lines2 ? `<p>${ticks(st.where2)}</p><pre class="arc-read">${highlight(st.lines2)}</pre>` : ""}
+        <p class="arc-step-why">💡 ${ticks(st.why)}</p>
+        ${st.parts.map(p => stepPart(code, p)).join("")}
         <div class="arc-step-then"><p>${esc(st.then)}</p>
         <button class="btn" id="arcStepDo">${sureStep > Date.now() ? "🙋 Sure? It changes your code" : "🙋 Do this step for me"}</button></div>`;
     } else if (!g.posted) {
@@ -744,65 +780,94 @@ const Arcade = (() => {
   }
 
   // ---- 📖 The game kit card ----------------------------------------------------------
-  // 📖 The game kit, one tab at a time (the whole list at once was a wall of text).
+  // 📖 The game kit, one tab at a time: each thing on its own row, the code and what it does.
   const HELP = [
     {key: "frame", label: "🎬 Every frame", html: `
-    <p>Your game is real Python. All of this works with no <code>import</code>.</p>
-    <pre>def update():        # move things, check keys, keep score
-def draw():          # draw everything, starting with clear()
-def on_key(key):     # once when a key goes down: "left", "space", "a"…
-def on_click(x, y):  # once when the game is clicked</pre>
-    <p>30 frames a second. <code>def update(dt):</code> gets the seconds since the last frame.
-       <code>WIDTH = 640</code> and <code>HEIGHT = 480</code> at the top change the size (it's 480 × 360).</p>`},
+    <p class="kit-intro">Your game is real Python. The Arcade runs these functions for you: you fill them in. No <code>import</code> needed.</p>
+    <div class="kit-rows">
+      <div class="kit-row"><pre>def update():</pre><p>Runs 30 times a second. Move things, check keys and change the score here.</p></div>
+      <div class="kit-row"><pre>def draw():</pre><p>Runs after each <code>update()</code>. Start with <code>clear()</code>, then draw everything where it is now.</p></div>
+      <div class="kit-row"><pre>def on_key(key):</pre><p>Runs once each time a key goes down. <code>key</code> is its name: <code>"left"</code>, <code>"space"</code>, <code>"a"</code>…</p></div>
+      <div class="kit-row"><pre>def on_click(x, y):</pre><p>Runs once each time the game is clicked. <code>x, y</code> is where.</p></div>
+      <div class="kit-row"><pre>def update(dt):</pre><p>Like <code>update()</code>, and <code>dt</code> is the seconds since the last frame.</p></div>
+      <div class="kit-row"><pre>WIDTH = 640
+HEIGHT = 480</pre><p>At the top, these change the game's size. It starts 480 wide and 360 tall.</p></div>
+    </div>`},
     {key: "draw", label: "🎨 Drawing", html: `
-    <pre>clear("black")                     # fill the screen (background("black") is the same)
-rect(x, y, w, h, "red")            # top-left corner at x, y
-rect(x, y, w, h, "red", outline=True)
-circle(x, y, r, "gold")            # middle at x, y
-line(x1, y1, x2, y2, "white", width=2)
-polygon([(0, 0), (40, 0), (20, 30)], "lime")
-text("Score: 5", x, y, "white", size=20)
-text("GAME OVER", WIDTH / 2, HEIGHT / 2, center=True, size=40)</pre>
-    <p>Colours: <code>"tomato"</code>, <code>"#ff8800"</code> or <code>(255, 136, 0)</code>.
-       <code>(255, 0, 0, 0.5)</code> is see-through.</p>`},
+    <p class="kit-intro">Use these inside <code>draw()</code>. Each one draws on top of what's already there. <code>x</code> is how far from the left, <code>y</code> is how far from the top.</p>
+    <div class="kit-xy" aria-label="x goes right, y goes down">
+      <span class="kit-xy-tl">(0, 0)</span><span class="kit-xy-x">x grows →</span>
+      <span class="kit-xy-y">y grows ↓</span><span class="kit-xy-br">(480, 360)</span><i></i><span class="kit-xy-dot">(290, 200)</span></div>
+    <div class="kit-rows">
+      <div class="kit-row"><pre>clear("black")</pre><p>Fills the whole game with one colour. Do it first, or old drawings stay. (<code>background()</code> is the same.)</p></div>
+      <div class="kit-row"><pre>rect(x, y, w, h, "red")</pre><p>A box. <code>x, y</code> is its top-left corner, <code>w</code> is how wide, <code>h</code> is how tall.</p></div>
+      <div class="kit-row"><pre>rect(x, y, w, h, "red", outline=True)</pre><p>Just the edge of a box.</p></div>
+      <div class="kit-row"><pre>circle(x, y, r, "gold")</pre><p>A circle. <code>x, y</code> is its middle, <code>r</code> is how far the edge is from the middle.</p></div>
+      <div class="kit-row"><pre>line(x1, y1, x2, y2, "white", width=2)</pre><p>A line from one spot to another. <code>width</code> is how thick.</p></div>
+      <div class="kit-row"><pre>polygon([(0, 0), (40, 0), (20, 30)], "lime")</pre><p>Joins the spots into a shape. These three make a triangle.</p></div>
+      <div class="kit-row"><pre>text("Score: 5", x, y, "white", size=20)</pre><p>Writes words, with their top-left at <code>x, y</code>.</p></div>
+      <div class="kit-row"><pre>text("GAME OVER", WIDTH / 2, HEIGHT / 2, center=True, size=40)</pre><p><code>center=True</code> puts the middle of the words at <code>x, y</code>.</p></div>
+    </div>
+    <p>Colours: a name like <code>"tomato"</code>, <code>"#ff8800"</code>, or <code>(255, 136, 0)</code> for red, green, blue.
+       <code>(255, 0, 0, 0.5)</code> is half see-through.</p>`},
     {key: "pics", label: "🖼️ Pictures", html: `
-    <pre>sprite("pal", x, y, size=48, frame=0, flip=False, angle=0)
-frames("pal")                      # how many frames it has
-pictures()                         # the names of every picture you can use
-picture("gem", [
+    <p class="kit-intro">Draw pictures instead of shapes.</p>
+    <div class="kit-rows">
+      <div class="kit-row"><pre>sprite("pal", x, y, 48)</pre><p>Draws a picture 48 big, with its top-left at <code>x, y</code>. <code>"pal"</code> is your pal, <code>"pip"</code> is Pip. Every name you can use: <span id="arcPicNames"></span></p></div>
+      <div class="kit-row"><pre>sprite("pal", x, y, 48, flip=True, angle=90)</pre><p><code>flip=True</code> faces the other way. <code>angle=90</code> turns it.</p></div>
+      <div class="kit-row"><pre>sprite("pal", x, y, 48, frame=1)</pre><p>Some pictures have more than one frame: this picks one. <code>frames("pal")</code> says how many.</p></div>
+      <div class="kit-row"><pre>print(pictures())</pre><p>Shows the name of every picture you can use.</p></div>
+      <div class="kit-row"><pre>picture("gem", [
     ".bb.",
     "bwwb",
     ".bb.",
-], {"b": "blue", "w": "white"})    # then sprite("gem", x, y, 32)</pre>
-    <p><code>"pal"</code> is your pal, <code>"pip"</code> is Pip. Your drawings, by name: <span id="arcPicNames"></span></p>`},
+], {"b": "blue", "w": "white"})</pre><p>Makes your own picture from letters. Each letter is a colour and <code>.</code> is see-through. Then <code>sprite("gem", x, y, 32)</code> draws it.</p></div>
+    </div>`},
     {key: "keys", label: "⌨️ Keys & mouse", html: `
-    <pre>keys.left  keys.right  keys.up  keys.down  keys.space   # True while held
-"a" in keys                        # any letter or number
-pressed("space")                   # True only on the frame it went down
-mouse.x  mouse.y  mouse.down  mouse.clicked</pre>`},
+    <p class="kit-intro">Check these in <code>update()</code>, then move things.</p>
+    <div class="kit-rows">
+      <div class="kit-row"><pre>keys.left</pre><p>True while ← is held down. There's also <code>keys.right</code>, <code>keys.up</code>, <code>keys.down</code> and <code>keys.space</code>.</p></div>
+      <div class="kit-row"><pre>"a" in keys</pre><p>True while the A key is held down. Any letter or number works.</p></div>
+      <div class="kit-row"><pre>pressed("space")</pre><p>True only on the frame the key went down. Good for a jump or a shot: holding it doesn't repeat.</p></div>
+      <div class="kit-row"><pre>mouse.x, mouse.y</pre><p>Where the mouse is over the game.</p></div>
+      <div class="kit-row"><pre>mouse.down</pre><p>True while the mouse button is held down.</p></div>
+      <div class="kit-row"><pre>mouse.clicked</pre><p>True only on the frame it was clicked.</p></div>
+    </div>`},
     {key: "actors", label: "🧍 Actors", html: `
-    <p>Things that move and bump.</p>
-    <pre>hero = Actor("pal", 100, 100, size=48)   # or Actor(None, x, y, w=20, h=10, color="cyan")
-hero.vx = 3                                # hero.move() adds vx and vy to x and y
-hero.draw()
-hero.touching(enemy)                       # True if their boxes overlap
-overlap(hero, (x, y, w, h))                # the same, for an Actor and a box
-distance(x1, y1, x2, y2)                   # how far apart two points are
-hero.cx, hero.cy, hero.w, hero.h, hero.frame, hero.flip, hero.on_screen()
-class Boss(Actor): ...                     # make your own kinds</pre>`},
+    <p class="kit-intro">An Actor is one thing in your game: a player, an enemy, a coin. It remembers its own spot, size and speed, so lots of them are easy.</p>
+    <div class="kit-rows">
+      <div class="kit-row"><pre>hero = Actor("pal", 100, 100, size=48)</pre><p>Makes one: its picture, <code>x</code>, <code>y</code> and size. Make it at the top, not inside <code>update()</code>.</p></div>
+      <div class="kit-row"><pre>wall = Actor(None, 0, 300, w=200, h=20, color="cyan")</pre><p>A plain coloured box instead of a picture.</p></div>
+      <div class="kit-row"><pre>hero.x += 3</pre><p><code>hero.x</code> and <code>hero.y</code> are where it is. Change them to move it.</p></div>
+      <div class="kit-row"><pre>hero.vx = 3
+hero.move()</pre><p><code>vx</code> and <code>vy</code> are its speed. <code>move()</code> adds them to <code>x</code> and <code>y</code>: call it in <code>update()</code>.</p></div>
+      <div class="kit-row"><pre>hero.draw()</pre><p>Draws it. Call it in <code>draw()</code>.</p></div>
+      <div class="kit-row"><pre>hero.touching(enemy)</pre><p>True if the two are overlapping. Use it with <code>if</code>.</p></div>
+      <div class="kit-row"><pre>overlap(hero, (x, y, w, h))</pre><p>The same, for an Actor and a box.</p></div>
+      <div class="kit-row"><pre>distance(x1, y1, x2, y2)</pre><p>How far apart two spots are.</p></div>
+      <div class="kit-row"><pre>hero.cx, hero.cy</pre><p>Its middle. <code>hero.w</code> and <code>hero.h</code> are its size. <code>hero.on_screen()</code> is True if any of it is in the game.</p></div>
+      <div class="kit-row"><pre>hero.flip = True</pre><p>Faces the other way. <code>hero.frame</code> picks a picture frame.</p></div>
+      <div class="kit-row"><pre>class Boss(Actor):
+    pass</pre><p>Makes your own kind of Actor, with your own functions.</p></div>
+    </div>`},
     {key: "sound", label: "🔊 Sound & the end", html: `
-    <pre>sound("coin")      # coin jump hit win lose laser pop boom blip power
-tone("C4")         # a note; tone(440, 0.5, "sine") is 440 Hz for half a second
-tone("E4"); tone("G4")   # a few in one frame make a chord
-time_now()         # seconds since the game started
-frame_count()      # frames since it started
-game_over(score)   # ends it; the score goes on the 🏆 table
-LOW_SCORE_WINS = True    # at the top: smallest score is best (a race time)</pre>`},
+    <p class="kit-intro">Sounds, time, and ending the game.</p>
+    <div class="kit-rows">
+      <div class="kit-row"><pre>sound("coin")</pre><p>Plays a sound. Try coin, jump, hit, win, lose, laser, pop, boom, blip, power.</p></div>
+      <div class="kit-row"><pre>tone("C4")</pre><p>Plays a note. <code>tone(440, 0.5, "sine")</code> plays 440 Hz for half a second.</p></div>
+      <div class="kit-row"><pre>tone("E4"); tone("G4")</pre><p>A few notes in the same frame make a chord.</p></div>
+      <div class="kit-row"><pre>time_now()</pre><p>Seconds since the game started.</p></div>
+      <div class="kit-row"><pre>frame_count()</pre><p>Frames since it started (30 a second).</p></div>
+      <div class="kit-row"><pre>game_over(score)</pre><p>Ends the game. The score goes on the 🏆 table.</p></div>
+      <div class="kit-row"><pre>LOW_SCORE_WINS = True</pre><p>Put this at the top when the smallest score is best, like a race time.</p></div>
+    </div>`},
     {key: "save", label: "💾 Save", html: `
-    <p>Kept for each player, for next time (up to 4000 characters).</p>
-    <pre>save({"coins": 40, "level": 3})
-best = load({"coins": 0, "level": 1})   # their last save, or this if there isn't one
-save(None)         # forget it</pre>`},
+    <p class="kit-intro">Remember things for each player until next time they play (up to 4000 characters).</p>
+    <div class="kit-rows">
+      <div class="kit-row"><pre>save({"coins": 40, "level": 3})</pre><p>Keeps this for the player. A dict holds lots of things, each with a name.</p></div>
+      <div class="kit-row"><pre>best = load({"coins": 0, "level": 1})</pre><p>Gets their last save. If they have none yet, you get the dict you gave.</p></div>
+      <div class="kit-row"><pre>save(None)</pre><p>Forgets it.</p></div>
+    </div>`},
     {key: "tips", label: "💡 Tips", html: `
     <ul><li><code>print()</code> shows under the game.</li>
       <li>A mistake shows its line: <b>Go to line</b> jumps there.</li>
@@ -824,6 +889,7 @@ save(None)         # forget it</pre>`},
       <div class="arc-help-tabs" role="tablist">${HELP.map(t => `
         <button class="btn${t.key === tab.key ? " on" : ""}" role="tab" aria-selected="${t.key === tab.key}" data-help-tab="${t.key}">${t.label}</button>`).join("")}
       </div>${tab.html}`;
+    for (const pre of el("arcHelpBody").querySelectorAll(".kit-row pre")) pre.innerHTML = highlight(pre.textContent).trimEnd();
     const names = el("arcPicNames");
     if (names) names.textContent = Object.keys(data.pics || {}).sort().map(n => `"${n}"`).join(", ");
   }

@@ -41,6 +41,16 @@ def append(d, text):
     d.js(EDIT, None, 0, "\n" + text)
 
 
+# Tall enough (768): the whole step shows. Shorter: what to do, why, the 📍 and the first line to type do.
+FITS = """const s = document.getElementById('arcStep'), c = s.querySelector('.arc-step-code');
+if (s.scrollHeight <= s.clientHeight + 2) return true;
+return arguments[0] && !!c && c.getBoundingClientRect().top + 24 <= s.getBoundingClientRect().bottom;"""
+
+
+def fits(d, args):
+    return args.width < 1000 or d.js(FITS, args.height < 700)
+
+
 def card(d):
     return d.js("const s = document.getElementById('arcStep'); return s.hidden ? '' : s.innerText")
 
@@ -74,11 +84,15 @@ def main():
         ava.wait("return /Running/.test(document.getElementById('arcConsole').innerText)", 60, "first run")
         r.check("step 1 shows: Move your pal", "Step 1 of 7: Move your pal" in card(ava), card(ava))
         r.check("…with the lines to type", "keys.left" in card(ava), card(ava))
+        r.check("each line to type says what it does", ava.js("return document.querySelectorAll('#arcStep .arc-step-says').length") == 5, card(ava))
+        r.check("📍 points at line 7 (pass), in the box and the line numbers",
+                "line 7" in card(ava) and ava.js("return [...document.querySelectorAll('#arcGutter i')].map(e => e.textContent).join()") == "7",
+                ava.js("return document.getElementById('arcGutter').innerHTML.slice(0, 200)"))
         r.check("only the step box is showing (one thing to do)", ava.js("return document.querySelectorAll('#arcStep .arc-step-do').length") == 1)
         ava.shot(f"{args.shots}/1-step1.png")
 
         # Step 1, as its words say: in place of pass
-        replace(ava, "    pass", S[0]["lines"])
+        replace(ava, "    pass", S[0]["parts"][0]["lines"])
         time.sleep(.3)
         r.check("typing step 1 moves the box to step 2", "Step 2 of 7: Add a star" in card(ava) and "Step 1 done" in card(ava), card(ava))
         ava.click("#arcRun")
@@ -99,38 +113,38 @@ def main():
         r.check("…and stops once it runs", ok, card(ava))
 
         # Step 2: above def update(), and at the end of draw()
-        insert_before(ava, "def update():", S[1]["lines"] + "\n\n")
-        append(ava, S[1]["lines2"])
+        insert_before(ava, "def update():", S[1]["parts"][0]["lines"] + "\n\n")
+        append(ava, S[1]["parts"][1]["lines"])
         time.sleep(.3)
         r.check("step 2 done → Make it fall", "Step 3 of 7: Make it fall" in card(ava), card(ava))
         ava.shot(f"{args.shots}/2-step3.png")
 
         # Step 3: change the global line, then the end of update()
         replace(ava, "    global x\n", "    global x, star_x, star_y\n")
-        insert_before(ava, "\n\ndef draw", "\n" + S[2]["lines"])
+        insert_before(ava, "\n\ndef draw", "\n" + S[2]["parts"][1]["lines"])
         time.sleep(.3)
         r.check("step 3 done → Keep score", "Step 4 of 7: Keep score" in card(ava), card(ava))
         ava.shot(f"{args.shots}/2b-step4.png")
-        r.check("the Keep score box fits without scrolling", args.width < 1000 or ava.js("const s = document.getElementById('arcStep'); return s.scrollHeight <= s.clientHeight + 2"),
+        r.check("the Keep score box fits (short screens: its first code line shows without scrolling)", fits(ava, args),
                 ava.js("const s = document.getElementById('arcStep'); return [s.scrollHeight, s.clientHeight]"))
 
         # Step 4: score = 0 under star_y = 0, score on the global line, end of draw()
-        replace(ava, "star_y = 0\n\n", "star_y = 0\n" + S[3]["lines"] + "\n\n")
+        replace(ava, "star_y = 0\n\n", "star_y = 0\n" + S[3]["parts"][0]["lines"] + "\n\n")
         replace(ava, "global x, star_x, star_y\n", "global x, star_x, star_y, score\n")
-        append(ava, S[3]["lines2"])
+        append(ava, S[3]["parts"][2]["lines"])
         time.sleep(.3)
         r.check("step 4 done → Catch it", "Step 5 of 7: Catch it" in card(ava), card(ava))
         ava.shot(f"{args.shots}/2c-step5.png")
-        r.check("the Catch it box fits without scrolling", args.width < 1000 or ava.js("const s = document.getElementById('arcStep'); return s.scrollHeight <= s.clientHeight + 2"),
+        r.check("the Catch it box fits (short screens: its first code line shows without scrolling)", fits(ava, args),
                 ava.js("const s = document.getElementById('arcStep'); return [s.scrollHeight, s.clientHeight]"))
 
         # Step 5: end of update()
-        insert_before(ava, "\n\ndef draw", "\n" + S[4]["lines"])
+        insert_before(ava, "\n\ndef draw", "\n" + S[4]["parts"][0]["lines"])
         time.sleep(.3)
         r.check("step 5 done → Miss one and it's over", "Step 6 of 7: Miss one" in card(ava), card(ava))
 
         # Step 6: first line inside if star_y > HEIGHT:
-        replace(ava, "    if star_y > HEIGHT:\n", "    if star_y > HEIGHT:\n" + S[5]["lines"] + "\n")
+        replace(ava, "    if star_y > HEIGHT:\n", "    if star_y > HEIGHT:\n" + S[5]["parts"][0]["lines"] + "\n")
         time.sleep(.3)
         r.check("step 6 done → Post it", "Step 7 of 7: Post it" in card(ava), card(ava))
         r.check("following the words gives the same program as the answer", code(ava).strip() == S[5]["full"].strip(),

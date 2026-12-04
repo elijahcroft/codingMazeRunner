@@ -1758,6 +1758,7 @@
   .arc-gutter-wrap { overflow: hidden; background: #171327; }
   .arc-gutter { margin: 0; padding: 8px 8px 8px 10px; min-width: 42px; text-align: right; color: #7d7499; font: 15px/21px var(--mono); }
   .arc-gutter b { color: #fff; background: #e8294f; border-radius: 4px; padding: 0 3px; }
+  .arc-gutter i { font-style: normal; color: var(--ink); background: var(--sun); border-radius: 4px; padding: 0 3px; }
   .arc-code-wrap { position: relative; overflow: hidden; }
   .arc-hl, #arcCode { margin: 0; padding: 8px 10px; font: 15px/21px var(--mono); tab-size: 4; white-space: pre; border: 0; }
   .arc-hl { position: absolute; top: 0; left: 0; min-width: 100%; color: #f4efff; pointer-events: none; }
@@ -1773,21 +1774,31 @@
   .arc-stage:fullscreen { border: 0; border-radius: 0; background: #000; }
   .arc-stage iframe { display: block; width: 100%; height: 100%; border: 0; }
   /* 📘 First game, step by step: the yellow box is what to do now */
-  .arc-main.stepping { grid-template-rows: auto minmax(0, 1fr) minmax(150px, 56%); }
-  @media (max-height: 680px) { .arc-main.stepping { grid-template-rows: auto minmax(0, 1fr) minmax(150px, 66%); } .arc-step-do { font-size: 14px; } }
-  .arc-step { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px;
-    background: #fff6cc; font-weight: 600; font-size: 14px; line-height: 1.3; }
-  .arc-step p, .arc-step ul { margin: 3px 0; }
-  .arc-step .arc-read { margin: 2px 0 4px; padding: 4px 8px; font-size: 13px; line-height: 17px; }
+  .arc-main.stepping { grid-template-rows: auto minmax(0, 1fr) minmax(150px, 70%); }
+  @media (max-height: 680px) { .arc-main.stepping { grid-template-rows: auto minmax(0, 1fr) minmax(150px, 64%); } }
+  .arc-step { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 10px;
+    background: #fff6cc; font-weight: 600; font-size: 15px; line-height: 1.35; }
+  .arc-step p, .arc-step ul { margin: 4px 0; }
+  .arc-step-why { color: #4a4262; }
+  .arc-step-where { margin-top: 10px !important; font-weight: 800; }
+  .arc-step-pin { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 99px; background: var(--sun); border: 2px solid var(--ink); font-size: 13px; }
+  .arc-step-code { margin: 4px 0 6px; padding: 4px 8px; border-radius: 8px; background: #1f1933; }
+  .arc-step-line { padding: 1px 0; }
+  .arc-step-line + .arc-step-line { border-top: 1px solid #ffffff14; }
+  .arc-step .arc-step-line code { display: block; padding: 0; background: none; color: #f4efff; font: 14px/20px var(--mono); white-space: pre; overflow-x: auto; scrollbar-width: thin; }
+  .arc-step-line code .kw { color: #ff8fc7; } .arc-step-line code .st { color: #a8e890; } .arc-step-line code .nu { color: #ffd23f; }
+  .arc-step-line code .fn { color: #7fd8ff; } .arc-step-line code .kit { color: #7fe3c8; } .arc-step-line code .bi { color: #c9a8ff; }
+  .arc-step-line .arc-step-says { display: block; color: #ffd98a; font: italic 600 13px/17px system-ui, sans-serif; }
   .arc-step-then { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .arc-step-then .btn { padding: 4px 10px; font-size: 14px; }
   .arc-step-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
   .arc-step-dots { color: var(--plum); letter-spacing: 2px; white-space: nowrap; }
-  .arc-step-do { font-weight: 800; font-size: 15px; }
+  .arc-step-do { font-weight: 800; font-size: 17px; }
   .arc-step-fix { padding: 4px 8px; border-radius: 6px; background: #ffe3ea; color: #b0123f; font-weight: 800; }
   .arc-step-yay { color: #1d7a3a; font-weight: 800; white-space: nowrap; }
   .arc-step code { font-family: var(--mono); background: var(--plum-soft); padding: 0 4px; border-radius: 4px; }
-  .arc-step:not([hidden]) ~ .arc-console { min-height: 48px; }
+  .arc-step:not([hidden]) ~ .arc-console { flex: 0 0 auto; min-height: 44px; max-height: 44px; }
+  .arc-step:not([hidden]) ~ .arc-console:has(.arc-error) { min-height: 0; max-height: 140px; }
   .arc-out { grid-area: out; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; }
   .arc-console { flex: 1; min-height: 0; overflow: auto; font: 14px/20px var(--mono); }
   .arc-line { padding: 1px 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -1821,12 +1832,28 @@
   .arc-help-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
   .arc-help-tabs .btn { padding: 4px 10px; font-size: 14px; }
   .arc-help-tabs .btn.on { background: var(--sun); }
+  .kit-intro { margin: 0 0 10px; font-size: 16px; }
+  .kit-rows { display: grid; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; }
+  .kit-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: stretch; background: #fff; }
+  .kit-row + .kit-row { border-top: 1px solid #e4def4; }
+  .arc-help .kit-row pre { height: 100%; padding: 9px 12px; border-radius: 0; font-size: 15px; white-space: pre-wrap; }
+  .kit-row pre .kw { color: #ff8fc7; } .kit-row pre .st { color: #a8e890; } .kit-row pre .nu { color: #ffd23f; }
+  .kit-row pre .fn { color: #7fd8ff; } .kit-row pre .kit { color: #7fe3c8; } .kit-row pre .bi { color: #c9a8ff; } .kit-row pre .cm { color: #8a82a6; }
+  .kit-row p { margin: 0; padding: 8px 12px; font-size: 15px; line-height: 1.35; }
+  @media (max-width: 700px) { .kit-row { grid-template-columns: minmax(0, 1fr); } }
+  .kit-xy { position: relative; width: 240px; height: 150px; margin: 0 auto 12px; border: 2px solid var(--ink); border-radius: 6px;
+    background: #1f1933; color: #ffd98a; font: 700 13px var(--mono); }
+  .kit-xy span { position: absolute; }
+  .kit-xy-tl { top: 4px; left: 6px; } .kit-xy-br { bottom: 4px; right: 6px; }
+  .kit-xy-x { top: 4px; left: 50%; transform: translateX(-50%); } .kit-xy-y { top: 50%; left: 6px; transform: translateY(-50%); }
+  .kit-xy i { position: absolute; left: 60.4%; top: 55.6%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #ffd23f; }
+  .kit-xy-dot { left: calc(60.4% + 10px); top: calc(55.6% - 8px); }
   /* 🕹️ Narrow Chromebooks: keep the editor, game and buttons on one screen instead of a long scroll. */
   @media (max-width: 900px) {
     .app:has(#arcadeView:not([hidden])) { height: 100vh; min-height: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
     #arcadeView { grid-template-columns: 190px minmax(0, 1fr); overflow: hidden; }
     #arcadeView .arc-main:not([data-mode="play"]) { grid-template-rows: auto minmax(0, 1fr) minmax(90px, 28%); }
-    #arcadeView .arc-main.stepping:not([data-mode="play"]) { grid-template-rows: auto minmax(0, 1fr) minmax(150px, 62%); }
+    #arcadeView .arc-main.stepping:not([data-mode="play"]) { grid-template-rows: auto minmax(0, 1fr) minmax(150px, 58%); }
     #arcadeView .arc-top input { flex: 1 1 100%; width: auto; }
     #arcadeView .arc-top .btn { padding: 6px 8px; font-size: 15px; }
   }

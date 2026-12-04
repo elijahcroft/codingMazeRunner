@@ -523,6 +523,7 @@ class HelpExamples(unittest.TestCase):
                 x2 = y2 = 20
                 score = 5
                 enemy = Actor(None, 200, 200, w=10, h=10, color="cyan")
+                hero = Actor("pal", 100, 100, size=48)
                 """)
             code = setup + "\ndef update():\n" + textwrap.indent(block, "    ") + "\n"
             with self.subTest(example=i, first=block.splitlines()[0]):
@@ -889,9 +890,27 @@ class FirstGameSteps(unittest.TestCase):
 
     def test_the_lines_to_type_are_in_the_step_done(self):
         for st in pixel_arcade.STEPS:
-            for key in ("lines", "lines2"):
-                if key in st:
-                    self.assertIn(st[key], st["full"], st["title"])
+            for part in st["parts"]:
+                self.assertIn(part["lines"], st["full"], st["title"])
+
+    def test_every_line_to_type_says_what_it_does(self):
+        for st in pixel_arcade.STEPS:
+            self.assertTrue(st["why"], st["title"])
+            for part in st["parts"]:
+                self.assertEqual(len(part["lines"].split("\n")), len(part["says"]), part["lines"])
+                self.assertTrue(all(part["says"]), part["lines"])
+
+    def test_each_part_points_at_a_line_in_the_code_before_it(self):
+        import re
+        # the code a kid has when the step shows: the step before's whole program
+        before = [pixel_arcade.STEPS_START] + [st["full"] for st in pixel_arcade.STEPS]
+        for i, st in enumerate(pixel_arcade.STEPS):
+            lines = before[i].split("\n")
+            for part in st["parts"]:
+                how, what = part["at"].split(":", 1)
+                self.assertIn(how, ("on", "above", "after", "end"), part["at"])
+                pat = rf"^def {what}\b" if how == "end" else what
+                self.assertTrue(any(re.search(pat, l) for l in lines), (st["title"], part["at"]))
 
     def test_step_one_accepts_the_long_way_to_move(self):
         full = pixel_arcade.STEPS[0]["full"]
