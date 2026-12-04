@@ -1079,6 +1079,173 @@ class ChangeItMissions(Base):
         self.assertIsNone(next(g for g in out["mine"] if g["gid"] == out["gid"])["starter"])
 
 
+class IdeaHelper(Base):
+    """💭 A kid types a game idea and gets a plan from DeepSeek (faked here: no internet in tests)."""
+
+    PLAN = {"ok": True, "title": "Fish Catch", "say": "A great first game!", "steps": [
+        {"title": "Move the cat", "do": "Move your pal with the arrow keys.", "why": "update() runs 30 times a second.",
+         "kit": ["sprite", "keys", "teleport"], "example": "if keys.right:\n    hero_x += 5"},
+        {"title": "A falling fish", "do": "Make a fish fall.", "why": "Bigger y is lower.", "kit": ["circle"], "example": "fish_y += 3"},
+        {"title": "Catch it", "do": "Score when you touch it.", "why": "distance() says how close.", "kit": ["distance"],
+         "example": "this is not python at all"},
+        {"title": "Game over", "do": "End when one gets past.", "why": "game_over() ends it.", "kit": ["game_over"],
+         "example": "a = 1\nb = 2\nc = 3\nd = 4"}]}
+
+    def setUp(self):
+        super().setUp()
+        for target, value in ((server.arcade_ai, "key"), ):
+            k = patch.object(server.arcade_ai, "key", return_value="test-key")
+            k.start(); self.addCleanup(k.stop)
+        was = dict(server.pixel_class)
+        self.addCleanup(lambda: (server.pixel_class.clear(), server.pixel_class.update(was)))
+        server.pixel_class["arcade_ideas_on"] = True
+        self.posted()                       # the helper unlocks after a first posted game
+        self.asked = []
+
+    def ai(self, *replies):
+        replies = list(replies)
+        def ask(system, user):
+            self.asked.append((system, user))
+            r = replies.pop(0) if replies else self.PLAN
+            if isinstance(r, Exception):
+                raise r
+            return r
+        p = patch.object(server.arcade_ai, "ask", side_effect=ask)
+        p.start(); self.addCleanup(p.stop)
+
+    def idea(self, text="A cat that catches falling fish", p=None):
+        return server.pixel_post("/pixel/arcade/ai", {"id": (p or self.leo)["id"], "action": "idea", "text": text})
+
+    def test_an_idea_makes_a_new_game_with_the_plan_checked(self):
+        self.ai()
+        out = self.idea()
+        self.assertTrue(out.get("ok"), out)
+        g = next(g for g in out["mine"] if g["gid"] == out["gid"])
+        self.assertEqual(g["title"], "Fish Catch")
+        self.assertEqual(g["code"], pixel_arcade.clean_code(server.arcade_ai.START))
+        self.assertNotIn("keys", g["code"])                                   # step 1 is theirs to write
+        plan = g["plan"]
+        self.assertEqual((plan["idea"], plan["at"], len(plan["steps"])), ("A cat that catches falling fish", 0, 4))
+        self.assertEqual(plan["steps"][0]["kit"], ["sprite", "keys"])            # a made-up kit name is dropped
+        self.assertEqual(plan["steps"][2]["example"], "")                        # an example that isn't Python is dropped
+        self.assertEqual(plan["steps"][3]["example"], "")                        # so is one longer than 3 lines
+        self.assertEqual(plan["steps"][0]["example"], "if keys.right:\n    hero_x += 5")
+
+    def test_only_the_idea_is_sent_no_names(self):
+        self.ai()
+        self.idea("Leo's frog hops over cars")
+        system, user = self.asked[0]
+        self.assertEqual(user, "The student's game idea: Leo's frog hops over cars")
+        self.assertNotIn("id-Leo", system + user)
+
+    def test_a_not_ok_idea_gets_a_kinder_one_and_no_game(self):
+        self.ai({"ok": False, "say": "How about a knight who saves dragon eggs?", "steps": []})
+        games = len(server.arcade_of(server.pixel_entry(self.leo))["games"])
+        out = self.idea("something not ok")
+        self.assertEqual(out.get("kinder"), "How about a knight who saves dragon eggs?")
+        self.assertEqual(len(server.arcade_of(server.pixel_entry(self.leo))["games"]), games)
+
+    def test_a_bad_reply_is_asked_again_then_gives_up_kindly(self):
+        self.ai({"nonsense": 1}, self.PLAN)
+        self.assertTrue(self.idea().get("ok"))
+        self.ai({"nonsense": 1}, {"steps": "no"})
+        out = self.idea()
+        self.assertIn("didn't answer", out["error"])
+
+    def test_no_internet_says_so_and_doesnt_use_up_an_idea(self):
+        self.ai(server.arcade_ai.Unavailable("URLError"))
+        self.assertIn("didn't answer", self.idea()["error"])
+        self.assertEqual(server.arcade_ai_day(server.arcade_of(server.pixel_entry(self.leo)))["ideas"], 0)
+
+    def test_five_ideas_a_day(self):
+        self.ai()
+        for i in range(5):
+            self.assertTrue(self.idea(f"idea number {i}").get("ok"))
+        self.assertIn("5 ideas today", self.idea()["error"])
+
+    def test_off_locked_rude_or_empty_ideas_are_turned_away_before_asking(self):
+        self.ai()
+        self.assertIn("Tell me a bit more", self.idea("hi")["error"])
+        self.assertIn("aren't OK", self.idea("a game about a stupid idiot")["error"])
+        server.arcade_of(server.pixel_entry(self.mia))["let_in"] = True
+        self.assertIn("Post a game first", self.idea(p=self.mia)["error"])
+        server.pixel_class["arcade_ideas_on"] = False
+        self.assertIn("off right now", self.idea()["error"])
+        self.assertEqual(self.asked, [])
+
+    def test_an_empty_planned_game_cannot_be_posted(self):
+        self.ai()
+        gid = self.idea()["gid"]
+        self.assertIn("still empty", self.do(self.leo, "post", gid=gid)["error"])
+
+    def test_the_kid_moves_through_the_steps(self):
+        self.ai()
+        gid = self.idea()["gid"]
+        out = self.do(self.leo, "plan_step", gid=gid, at=1)
+        self.assertEqual(out["plan"]["at"], 1)
+        self.assertEqual(self.do(self.leo, "plan_step", gid=gid, at=99)["plan"]["at"], 1)   # out of range: unchanged
+
+    def test_im_stuck_sends_the_step_and_code_and_returns_one_hint(self):
+        self.ai(self.PLAN, {"hint": "Put global fish_y at the top of update().", "line": 7, "example": ""})
+        gid = self.idea()["gid"]
+        self.do(self.leo, "save", gid=gid, code="x = 1\ndef update():\n    fish_y += 3\n")
+        out = server.pixel_post("/pixel/arcade/ai", {"id": "id-Leo", "action": "stuck", "gid": gid, "error": "UnboundLocalError"})
+        self.assertEqual(out["hint"], "Put global fish_y at the top of update().")
+        self.assertIsNone(out["line"])                       # line 7 doesn't exist in 3 lines of code
+        system, user = self.asked[-1]
+        self.assertIn("  3|     fish_y += 3", user)
+        self.assertIn("Move the cat", user)
+        self.assertIn("UnboundLocalError", user)
+
+    def test_the_lock_is_free_while_deepseek_thinks(self):
+        seen = []
+        def ask(system, user):
+            seen.append(server.lock.locked())
+            return self.PLAN
+        p = patch.object(server.arcade_ai, "ask", side_effect=ask); p.start(); self.addCleanup(p.stop)
+        self.assertTrue(self.idea().get("ok"))
+        self.assertEqual(seen, [False])
+
+    def test_the_teacher_sees_every_idea(self):
+        self.ai()
+        self.idea("A frog that hops over cars")
+        out = server.pixel_teacher({"action": "arcade_ideas_list"})
+        self.assertEqual(out["ideas"][0]["idea"], "A frog that hops over cars")
+        self.assertEqual(out["ideas"][0]["name"], server.hang_name(self.leo))
+
+
+class IdeaHelperCall(unittest.TestCase):
+    """The real HTTP call, against tools/fake_deepseek.py on a spare port."""
+
+    def test_a_plan_comes_back_through_http_with_the_key(self):
+        import os
+        import socket
+        import subprocess
+        import sys
+        import tempfile
+        import time
+        here = os.path.dirname(os.path.abspath(__file__))
+        with socket.socket() as sk:
+            sk.bind(("127.0.0.1", 0)); port = sk.getsockname()[1]
+        log = tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False).name
+        proc = subprocess.Popen([sys.executable, os.path.join(here, "tools", "fake_deepseek.py"), "--port", str(port), "--log", log])
+        self.addCleanup(lambda: (proc.kill(), proc.wait()))
+        for _ in range(50):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.2).close(); break
+            except OSError:
+                time.sleep(0.1)
+        env = patch.dict(os.environ, {"DEEPSEEK_API_KEY": "test-key", "PIXEL_AI_URL": f"http://127.0.0.1:{port}/chat/completions"})
+        env.start(); self.addCleanup(env.stop)
+        out = server.arcade_ai.plan("A cat that catches falling fish")
+        self.assertEqual(out["title"], "Fish Catch")
+        self.assertFalse(server.arcade_ai.plan("lots of blood")["ok"])
+        import json
+        sent = json.loads(open(log).readline())
+        self.assertEqual(sent["model"], "deepseek-chat")
+        self.assertEqual(sent["messages"][1]["content"], "The student's game idea: A cat that catches falling fish")
+
+
 class PostOnlyChanged(Base):
     """Posting a starter (or a classmate's game) with nothing changed is turned away."""
 

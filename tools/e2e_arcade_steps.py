@@ -196,7 +196,8 @@ def main():
         ben.click('[data-starter="dodge"]')
         ben.wait("return document.getElementById('arcMain').dataset.mode === 'edit'", 10, "dodge")
         time.sleep(.5)
-        r.check("other starters have no step box", ben.js("return document.getElementById('arcStep').hidden"))
+        r.check("other starters show their 🎯 missions, not the 📘 steps",
+                "Make it yours" in card(ben) and "Step 1 of" not in card(ben), card(ben))
         for who, d in (("Ava", ava), ("Ben", ben)):
             bad = [l for l in d.logs() if l.get("level") == "SEVERE"]
             r.check(f"no console errors for {who}", not bad, bad[:3])

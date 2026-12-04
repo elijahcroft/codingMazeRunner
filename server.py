@@ -117,6 +117,7 @@ import pixel_items
 import pixel_power
 import pixel_prop
 import pixel_arcade
+import arcade_ai
 import planet
 import planet_farm
 import planet_predict
@@ -14383,7 +14384,7 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "prop_pool": len(pixel_class.get("prop_pool", [])), "memory": not pixel_class.get("memory_off"),
-            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "checks_on": not pixel_class.get("checks_off"), "arcade_play_on": not pixel_class.get("arcade_play_off"), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
+            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "checks_on": not pixel_class.get("checks_off"), "arcade_play_on": not pixel_class.get("arcade_play_off"), "arcade_ideas_on": bool(pixel_class.get("arcade_ideas_on")), "arcade_ai_ready": arcade_ai.ready(), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
                            "emoji": pixel_bugs.card(m["kind"])["emoji"]} for m in pixel_class.get("made_bugs", [])], "magic_on": not pixel_class.get("magic_off"), "shells_on": not pixel_class.get("shells_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
@@ -14714,6 +14715,16 @@ def pixel_teacher(data):
         pixel_class["made_bugs"] = [m for m in pixel_class.get("made_bugs", []) if m["id"] != data.get("bug")]
         pixel_save_soon()
         return {"ok": True}
+    if action == "arcade_ideas":       # 💭 the idea helper (DeepSeek), on or off for the class
+        pixel_class["arcade_ideas_on"] = bool(data.get("on"))
+        pixel_save_soon()
+        arcade_changed()
+        return {"ok": True}
+    if action == "arcade_ideas_list":  # 💭 every idea students typed, and what came back
+        rows = [dict(i, name=hang_name(q)) for q in players.values() if q.get("pixel")
+                for i in (q["pixel"].get("arcade") or {}).get("ideas", [])]
+        return {"ok": True, "on": bool(pixel_class.get("arcade_ideas_on")), "ready": arcade_ai.ready(),
+                "ideas": sorted(rows, key=lambda r: -r["at"])[:60]}
     if action == "arcade_play":        # 🕹️ everyone with the Hang out plays posted games, or only the makers have the Arcade
         pixel_class["arcade_play_off"] = not data.get("on")
         pixel_save_soon()
@@ -14970,7 +14981,7 @@ def arcade_pictures(p, entry, code=None):
 
 def arcade_mine(g):
     pub = g.get("pub")
-    return {"gid": g["gid"], "title": g["title"], "code": g["code"], "at": g["at"], "starter": g.get("starter"),
+    return {"gid": g["gid"], "title": g["title"], "code": g["code"], "at": g["at"], "starter": g.get("starter"), "plan": g.get("plan"),
             "posted": bool(pub), "changed": bool(pub and (pub["code"] != g["code"] or pub["title"] != g["title"])),
             "plays": pub["plays"] if pub else 0, "players": len(pub["players"]) if pub else 0,
             "bugs": list(pub.get("bugs", [])) if pub else []}
@@ -14997,7 +15008,110 @@ def arcade_view(p, since=None):
             "pics": arcade_pictures(p, entry), "starters": pixel_arcade.STARTERS,
             "steps": pixel_arcade.STEPS, "steps_mark": pixel_arcade.STEPS_MARK, "missions": pixel_arcade.MISSIONS_VIEW,
             "max_games": pixel_arcade.MAX_GAMES, "max_code": pixel_arcade.MAX_CODE, "title_max": pixel_arcade.TITLE_MAX,
-            "maker_pay": pixel_arcade.MAKER_PAY}
+            "maker_pay": pixel_arcade.MAKER_PAY, "ideas": arcade_ideas_state(a), "kit_tabs": arcade_ai.KIT_TABS}
+
+
+# ---- 💭 The idea helper ------------------------------------------------------------------
+IDEAS_A_DAY, HINTS_A_DAY, IDEAS_KEPT = 5, 20, 10
+
+
+def arcade_ideas_unlocked(a):
+    """A kid plans their own game after posting one (the 📘 First game teaches the kit first)."""
+    return any(g.get("pub") for g in a["games"])
+
+
+def arcade_ai_day(a):
+    day = a.get("ai_day")
+    if not day or day.get("day") != pixel_day_name():
+        day = a["ai_day"] = {"day": pixel_day_name(), "ideas": 0, "hints": 0}
+    return day
+
+
+def arcade_ideas_state(a):
+    day = arcade_ai_day(a)
+    return {"on": bool(pixel_class.get("arcade_ideas_on")) and arcade_ai.ready(), "unlocked": arcade_ideas_unlocked(a),
+            "left": max(0, IDEAS_A_DAY - day["ideas"]), "hints_left": max(0, HINTS_A_DAY - day["hints"])}
+
+
+def arcade_ai_text_bad(text):
+    return bool(arcade_words_bad(text.replace('"', " ")))
+
+
+def arcade_ai_post(data):
+    """💭 action "idea" (text): a plan, and a new game that starts from 🆕 with the plan in its yellow box.
+    action "stuck" (gid, error): one hint for the step the kid is on. Checks and counting happen under the lock,
+    the call to DeepSeek outside it (it can take 10 s), and the result is kept under the lock again."""
+    action = data.get("action")
+    with lock:
+        p = players.get(data.get("id")) if isinstance(data.get("id"), str) else None
+        if not p:
+            return {"error": "join"}
+        entry = pixel_entry(p)
+        a = arcade_of(entry)
+        if not arcade_open(entry):
+            return {"error": "🔒 The Arcade opens when every mission is done."}
+        if not pixel_class.get("arcade_ideas_on") or not arcade_ai.ready():
+            return {"error": "💭 The idea helper is off right now. Ask your teacher."}
+        if not arcade_ideas_unlocked(a):
+            return {"error": "💭 Post a game first (📘 First game is a good one), then plan your own."}
+        day = arcade_ai_day(a)
+        if action == "idea":
+            idea = " ".join(str(data.get("text") or "").split())
+            if len(idea) < 4:
+                return {"error": "Tell me a bit more about your game idea."}
+            if len(idea) > arcade_ai.IDEA_MAX:
+                return {"error": f"Keep it under {arcade_ai.IDEA_MAX} letters: the main idea is enough."}
+            if arcade_ai_text_bad(idea):
+                return {"error": "Some words in that aren't OK for the class. Try saying it another way."}
+            if len(a["games"]) >= pixel_arcade.MAX_GAMES:
+                return {"error": f"You have {pixel_arcade.MAX_GAMES} games. Delete one to start another."}
+            if day["ideas"] >= IDEAS_A_DAY:
+                return {"error": f"That's {IDEAS_A_DAY} ideas today! Build one of them, and plan more tomorrow."}
+            day["ideas"] += 1
+        elif action == "stuck":
+            g = next((g for g in a["games"] if g["gid"] == data.get("gid")), None)
+            if not g or not g.get("plan"):
+                return {"error": "That game isn't there any more."}
+            if day["hints"] >= HINTS_A_DAY:
+                return {"error": "That's all the hints for today. Try the 📖 Game kit, or ask a friend or your teacher."}
+            plan = g["plan"]
+            step = plan["steps"][min(plan.get("at", 0), len(plan["steps"]) - 1)]
+            idea, code = plan["idea"], g["code"][:pixel_arcade.MAX_CODE]
+            error = str(data.get("error") or "")[:240]
+            day["hints"] += 1
+        else:
+            return {"error": "bad"}
+    try:
+        if action == "idea":
+            got = arcade_ai.plan(idea, arcade_ai_text_bad)
+        else:
+            got = arcade_ai.stuck(idea, step, code, error, arcade_ai_text_bad)
+    except arcade_ai.Unavailable:
+        with lock:
+            day = arcade_ai_day(a)
+            day["ideas" if action == "idea" else "hints"] = max(0, day["ideas" if action == "idea" else "hints"] - 1)
+        return {"error": "💭 The idea helper didn't answer. Try again in a minute, or use the 📖 Game kit."}
+    with lock:
+        if action == "stuck":
+            g["plan"]["hints"] = g["plan"].get("hints", 0) + 1
+            pixel_save_soon()
+            return dict(got, ok=True)
+        ideas = a.setdefault("ideas", [])
+        ideas.insert(0, {"idea": idea, "at": int(time.time()), "ok": got["ok"], "title": got["title"], "say": got["say"],
+                         "steps": [s["title"] for s in got["steps"]]})
+        del ideas[IDEAS_KEPT:]
+        if not got["ok"]:
+            pixel_save_soon()
+            return {"ok": True, "kinder": got["say"]}
+        if len(a["games"]) >= pixel_arcade.MAX_GAMES:
+            return {"error": f"You have {pixel_arcade.MAX_GAMES} games. Delete one to start another."}
+        gid = pixel_arcade.new_gid({g["gid"] for q in players.values() if q.get("pixel")
+                                    for g in (q["pixel"].get("arcade") or {}).get("games", [])})
+        a["games"].insert(0, {"gid": gid, "title": pixel_arcade.clean_title(got["title"]),
+                              "code": pixel_arcade.clean_code(arcade_ai.START), "at": int(time.time()),
+                              "plan": {"idea": idea, "say": got["say"], "steps": got["steps"], "at": 0}})
+        pixel_save_soon()
+        return {"ok": True, "gid": gid, "mine": [arcade_mine(g) for g in a["games"]], "ideas": arcade_ideas_state(a)}
 
 
 def arcade_game(p, gid):
@@ -15121,6 +15235,16 @@ def arcade_do(p, data):
     g = next((g for g in games if g["gid"] == data.get("gid")), None)
     if not g:
         return {"error": "That game isn't there any more."}
+    if action == "plan_step":          # 💭 ✓ I did this step / ↩ back a step / ✕ put the plan away (or back)
+        plan, at = g.get("plan"), data.get("at")
+        if not plan:
+            return {"error": "bad"}
+        if type(at) is int and 0 <= at <= len(plan["steps"]):
+            plan["at"] = at
+        if isinstance(data.get("hidden"), bool):
+            plan["hidden"] = data["hidden"]
+        pixel_save_soon()
+        return {"ok": True, "plan": plan}
     if action == "save":
         if "title" in data:
             g["title"] = pixel_arcade.clean_title(data.get("title"))
@@ -15156,6 +15280,8 @@ def arcade_do(p, data):
         same = pixel_arcade.unchanged_from(g["code"], [(f"{h['pub']['title']} by {hang_name(q)}", h["pub"]["code"])
                                                        for q in players.values() if q is not p and q.get("pixel")
                                                        for h in (q["pixel"].get("arcade") or {}).get("games", []) if h.get("pub")])
+        if g.get("plan") and pixel_arcade._plain(g["code"]) == pixel_arcade._plain(arcade_ai.START):
+            return {"error": "Your game is still empty. Do step 1 of your plan (the yellow box) first."}
         if g.get("starter") and not g.get("pub") and pixel_arcade.needs_mission(g["code"], g["starter"]):
             return {"error": "Finish one 🎯 mission first: the yellow box shows 3 ways to make this game yours."}
         if same and not g.get("pub"):
@@ -15326,6 +15452,8 @@ def pixel_post(path, data):
             out = pixel_teacher(data)
             save_state()
             return out
+    if path == "/pixel/arcade/ai":         # 💭 the idea helper: DeepSeek is asked without holding the class's lock
+        return arcade_ai_post(data)
     with lock:
         pid = data.get("id")
         p = players.get(pid) if isinstance(pid, str) else None

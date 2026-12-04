@@ -13,6 +13,7 @@ const Arcade = (() => {
   let playing = null;             // the class game open in play (GET /pixel/arcade/game)
   let frameReady = false, queued = null, running = false, played = false, lastError = null;
   let saveTimer = 0, dirty = false, saving = null, refreshTimer = 0, openRetry = 0, sureDelete = 0, sureRevert = 0;
+  let planPick = {}, hintFor = {}, planBusy = false, ideaBusy = false;   // 💭 the plan step open in each game; the last 🆘 hint
   let missionPick = {}, missionsWas = {};   // 🎯 which mission is open in each game; how many were done last time (to cheer)
   const missionsAway = new Set(JSON.parse(localStorage.getItem("arcMissionsAway") || "[]"));
   let stepWas = null, sureStep = 0, cheer = null;   // 📘 the step showing last time (to cheer when it moves on); two taps for Do it for me; cheer: {k, until}
@@ -236,7 +237,46 @@ const Arcade = (() => {
     el("arcNew").title = el("arcNew").disabled ? `You have ${data.max_games} games. Delete one to start another.` : "";
   }
 
+  // 💭 Type your own idea, get a plan of small steps. Off unless the teacher turned it on.
+  const IDEA_EGS = ["A cat that catches falling fish", "Dodge the lava and jump to the top", "A car race that avoids cones"];
+  function ideaSection() {
+    const st = data.ideas || {};
+    if (!st.on) return "";
+    if (!st.unlocked) return `<h3>💭 Or plan your own game</h3><p class="arc-small">🔒 Post a game first (📘 is a good one). Then tell us your own idea and get a plan.</p>`;
+    return `<h3>💭 Or plan your own game</h3>
+      <div class="arc-idea">
+        <label for="arcIdea"><b>What game do you want to make?</b> Say what you move, and how you win or lose.</label>
+        <textarea id="arcIdea" rows="2" maxlength="200" placeholder="A frog that hops over cars. Get hit 3 times and it's over."></textarea>
+        <div class="arc-idea-egs">Like: ${IDEA_EGS.map(t => `<button class="btn" data-idea-eg="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+        <div class="arc-idea-go"><button class="btn main" id="arcIdeaGo"${ideaBusy || !st.left ? " disabled" : ""}>${ideaBusy ? "✨ Making your plan… (about 10 seconds)" : "✨ Plan it with me"}</button>
+          <span class="arc-small">${st.left} left today. You write the code: the plan shows the steps.</span></div>
+        <p id="arcIdeaSay" role="status"></p>
+      </div>`;
+  }
+
+  async function planIdea() {
+    const text = el("arcIdea").value.trim();
+    if (text.length < 4) { el("arcIdeaSay").textContent = "Tell me a bit more about your game idea."; return; }
+    ideaBusy = true; paintHome();
+    const r = await post("/pixel/arcade/ai", {id: me, action: "idea", text}).catch(() => null);
+    ideaBusy = false; paintHome();
+    if (el("arcIdea")) el("arcIdea").value = text;
+    const say = m => { if (el("arcIdeaSay")) el("arcIdeaSay").textContent = m; };
+    if (!r) return say("That didn't reach the server. Try again?");
+    if (r.error) return say(r.error);
+    if (r.kinder) return say("💭 " + r.kinder);
+    data.mine = r.mine;
+    if (r.ideas) data.ideas = r.ideas;
+    await edit(r.gid);
+  }
+
   function paintHome() {
+    const typed = el("arcIdea") && el("arcIdea").value, focused = document.activeElement === el("arcIdea");
+    paintHomeNow();
+    if (typed && el("arcIdea")) { el("arcIdea").value = typed; if (focused) el("arcIdea").focus(); }
+  }
+
+  function paintHomeNow() {
     if (!data.open) {
       el("arcHome").innerHTML = `
         <h2>🕹️ The Class Arcade</h2>
@@ -254,6 +294,7 @@ const Arcade = (() => {
     el("arcHome").innerHTML = `
       <h2>🕹️ Make a game in real Python. Post it for the class.</h2>
       ${group("start", "New here? Start with this")}
+      ${ideaSection()}
       ${group("easy", "Easier games to change")}
       ${group("hard", "Harder games to change")}
       <p class="arc-small">You get ${data.maker_pay} 🪙 when someone new plays your posted game.</p>`;
@@ -444,6 +485,55 @@ const Arcade = (() => {
     return i < 0 ? 0 : i;
   }
 
+  // ---- 💭 A plan for the kid's own idea: one step at a time, they write the code ------------------
+  const codeRows = text => `<div class="arc-step-code">${text.split("\n").map(l => `<div class="arc-step-line"><code>${highlight(l).trimEnd()}</code></div>`).join("")}</div>`;
+  function paintPlan(box, g) {
+    const P = g.plan, n = P.steps.length, at = Math.min(P.at || 0, n);
+    const picked = Number.isInteger(planPick[g.gid]), open = picked ? planPick[g.gid] : Math.min(at, n - 1), st = P.steps[open];
+    const hint = hintFor[g.gid] && hintFor[g.gid].step === open ? hintFor[g.gid] : null;
+    const tabs = data.kit_tabs || {}, left = (data.ideas || {}).hints_left;
+    const yay = cheer && cheer.k === "p" + g.gid && cheer.until > Date.now();
+    box.innerHTML = `<div class="arc-step-head"><b>💭 Your plan: ${at < n ? `step ${at + 1} of ${n}` : "every step done!"}</b>
+        ${yay ? `<span class="arc-step-yay">✅ Step done!</span>` : ""}</div>
+      <p class="arc-small arc-plan-idea">Your idea: ${esc(P.idea)}</p>
+      <div class="arc-missions">${P.steps.map((x, j) => `<button class="btn${j === open ? " on" : ""}" data-plan-step="${j}">${j < at ? "✅" : j === at ? "👉" : "⬜"} ${esc(x.title)}</button>`).join("")}</div>
+      ${at >= n && !picked ? `<p class="arc-step-do">🎉 You built your own game! Give it a name and 📤 Post it. Then add ideas of your own.</p>` : `
+      <p class="arc-step-do">${open < at ? "✅ " : ""}${esc(st.do)}</p>
+      <p class="arc-step-why">💡 ${esc(st.why)}</p>
+      ${st.kit.length ? `<div class="arc-kit-chips">Use: ${st.kit.map(k => `<button class="btn" data-kit-tab="${esc(tabs[k] || "frame")}">📖 ${esc(k)}</button>`).join("")}</div>` : ""}
+      ${st.example ? `<p class="arc-step-where">An example of the idea (yours will look different):</p>${codeRows(st.example)}` : ""}
+      ${hint ? `<div class="arc-plan-hint"><p>🆘 ${esc(hint.hint)}</p>
+        ${hint.line ? `<button class="btn" data-line="${hint.line}">📍 Look at line ${hint.line}</button>` : ""}
+        ${hint.example ? codeRows(hint.example) : ""}</div>` : ""}
+      <div class="arc-step-then">
+        ${open === at ? `<button class="btn main" id="arcPlanDone"${planBusy ? " disabled" : ""}>✓ I did it, and it runs</button>
+          <button class="btn" id="arcPlanStuck"${planBusy || !left ? " disabled" : ""}>${planBusy ? "🆘 Thinking…" : "🆘 I'm stuck"}</button>`
+        : open < at ? `<button class="btn" id="arcPlanUndo">↩ Not done yet</button>` : `<p>Do step ${at + 1} first.</p>`}
+      </div>`}`;
+  }
+
+  async function planMove(at) {
+    const g = mine();
+    const r = await post("/pixel/arcade", {id: me, action: "plan_step", gid: g.gid, at}).catch(() => null);
+    if (!r || r.error) { flashToast("That didn't save. Try again?"); return; }
+    if (at > (g.plan.at || 0)) { StageSFX.play("pop"); cheer = {k: "p" + g.gid, until: Date.now() + 5000}; setTimeout(paintStep, 5100); }
+    g.plan = r.plan;
+    delete planPick[g.gid];
+    paintStep();
+  }
+
+  async function planStuck() {
+    const g = mine();
+    await saveNow();                        // the helper looks at the code as it is now
+    planBusy = true; paintStep();
+    const r = await post("/pixel/arcade/ai", {id: me, action: "stuck", gid: g.gid, error: lastError ? lastError.text : ""}).catch(() => null);
+    planBusy = false;
+    if (!r || r.error) { paintStep(); flashToast(r && r.error || "That didn't reach the server. Try again?"); return; }
+    if (data.ideas) data.ideas.hints_left = Math.max(0, (data.ideas.hints_left || 1) - 1);
+    hintFor[g.gid] = Object.assign({step: Math.min(g.plan.at || 0, g.plan.steps.length - 1)}, r);
+    paintStep();
+  }
+
   function paintMissions(box, g, code) {
     const ms = missionsOf(g), done = ms.map(m => passes(code, m.checks)), n = done.filter(Boolean).length;
     const was = missionsWas[g.gid];
@@ -482,8 +572,10 @@ const Arcade = (() => {
     const code = el("arcCode").value;
     const on = mode === "edit" && g && data.steps && code.startsWith(data.steps_mark);
     const mission = mode === "edit" && !on && missionsOf(g);
-    el("arcMain").classList.toggle("stepping", !!(on || mission));
+    const plan = mode === "edit" && !on && g && g.plan;
+    el("arcMain").classList.toggle("stepping", !!(on || mission || plan));
     if (mission) { box.hidden = false; stepWas = null; return paintMissions(box, g, code); }
+    if (plan) { box.hidden = false; stepWas = null; return paintPlan(box, g); }
     if (!on) { box.hidden = true; stepWas = null; return; }
     const steps = data.steps, n = steps.length + 1, i = stepAt(code);
     if (stepWas !== null && i > stepWas) {
@@ -944,6 +1036,9 @@ hero.move()</pre><p><code>vx</code> and <code>vy</code> are its speed. <code>mov
     if (t.dataset.play) return play(t.dataset.play);
     if (t.dataset.starter) return newGame({starter: t.dataset.starter});
     if (t.dataset.helpTab) { helpTab = t.dataset.helpTab; return paintHelp(); }
+    if (t.dataset.ideaEg) { el("arcIdea").value = t.dataset.ideaEg; return el("arcIdea").focus(); }
+    if (t.dataset.planStep) { planPick[mine().gid] = Number(t.dataset.planStep); return paintStep(); }
+    if (t.dataset.kitTab) { helpTab = t.dataset.kitTab; return openHelp(); }
     if (t.dataset.mission) { missionPick[mine().gid] = Number(t.dataset.mission); paintStep(); return paintGutter(); }
     if (t.dataset.line) return goToLine(Number(t.dataset.line));
     if (t.hasAttribute("data-arc-home")) return home();
@@ -958,6 +1053,10 @@ hero.move()</pre><p><code>vx</code> and <code>vy</code> are its speed. <code>mov
       case "arcRevert": return revertMine();
       case "arcStepDo": return stepForMe();
       case "arcStepAway": return stepAway();
+      case "arcIdeaGo": return planIdea();
+      case "arcPlanDone": return planMove((mine().plan.at || 0) + 1);
+      case "arcPlanUndo": return planMove(planPick[mine().gid]);
+      case "arcPlanStuck": return planStuck();
       case "arcMissionsAway":
         missionsAway.add(mine().gid);
         localStorage.setItem("arcMissionsAway", JSON.stringify([...missionsAway].slice(-60)));

@@ -310,7 +310,11 @@
       <button class="btn" id="arcadeLetIn">🔓 Open the Arcade</button></div>
     <p id="arcadeOpen" style="margin:8px 0 0"></p>
     <label style="display:flex;gap:6px;align-items:center;font-weight:700;margin-top:8px" title="On: once a game is posted, everyone with the Hang out gets the 🕹️ Arcade tab to play it. Off: only students who can make games see the Arcade."><input type="checkbox" id="arcadePlayOn" checked> 🕹️ Everyone with the Hang out can play posted games</label>
-    <div class="row" style="margin-top:8px"><button class="btn" id="arcadeLook">👀 Look at the games</button></div>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:700;margin-top:8px" title="Students who have posted a game type their own game idea and get a plan of small steps from DeepSeek. Only the idea's words and, for 🆘, their code are sent: no names."><input type="checkbox" id="arcadeIdeasOn"> 💭 Idea helper: plan your own game (DeepSeek)</label>
+    <p id="arcadeAiNote" style="margin:2px 0 0;font-size:14px;color:var(--soft)"></p>
+    <div class="row" style="margin-top:8px"><button class="btn" id="arcadeLook">👀 Look at the games</button>
+      <button class="btn" id="arcadeIdeasLook">💭 Ideas students typed</button></div>
+    <div id="arcadeIdeas" class="arcade-list"></div>
     <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">🎬 Big screen: play it on the projector. 🗑️ Take it down: it stays in its maker's games to fix.</p>
     <p id="arcadeNote" aria-live="polite" hidden></p>
     <div id="arcadeList" class="arcade-list"></div>
@@ -451,6 +455,10 @@ async function refresh() {
   $("checkinOn").checked = data.checkin_on !== false;
   $("checksOn").checked = data.checks_on !== false;
   $("arcadePlayOn").checked = data.arcade_play_on !== false;
+  $("arcadeIdeasOn").checked = !!data.arcade_ideas_on;
+  $("arcadeIdeasOn").disabled = !data.arcade_ai_ready && !data.arcade_ideas_on;
+  $("arcadeAiNote").textContent = data.arcade_ai_ready ? "Max 5 ideas and 20 🆘 hints a student a day. Only the idea's words and their code are sent, no names."
+    : "Needs a DeepSeek key: put it in ~/.config/pixel-pals/deepseek_key and restart the server.";
   $("magicOn").checked = data.magic_on !== false;
   $("shellsOn").checked = data.shells_on !== false;
   $("tabsSteps").checked = data.tabs_steps !== false;
@@ -998,6 +1006,14 @@ $("tabsSteps").addEventListener("change", async e => { await call({action: "tabs
 $("checkinOn").addEventListener("change", async e => { await call({action: "checkin", on: e.target.checked}); refresh(); });
 $("checksOn").addEventListener("change", async e => { await call({action: "checks", on: e.target.checked}); refresh(); });
 $("arcadePlayOn").addEventListener("change", async e => { await call({action: "arcade_play", on: e.target.checked}); refresh(); });
+$("arcadeIdeasOn").addEventListener("change", async e => { await call({action: "arcade_ideas", on: e.target.checked}); refresh(); });
+$("arcadeIdeasLook").addEventListener("click", async () => {
+  const out = await call({action: "arcade_ideas_list"}).catch(() => null);
+  if (!out || out.error) { $("arcadeIdeas").textContent = "Couldn't reach the server."; return; }
+  $("arcadeIdeas").innerHTML = out.ideas.length ? out.ideas.map(i => `<article><div><span><b>${esc(i.name)}</b>: “${esc(i.idea)}”</span></div>
+    ${i.ok ? `<div><span>→ <b>${esc(i.title)}</b>: ${i.steps.map(esc).join(" · ")}</span></div>` : `<div><span>→ 💭 Not planned. Suggested instead: ${esc(i.say)}</span></div>`}</article>`).join("")
+    : "<p>No ideas typed yet.</p>";
+});
 $("boltOn").addEventListener("change", async e => { await call({action: "bolt", on: e.target.checked}); refresh(); });
 $("memoryOn").addEventListener("change", async e => { await call({action: "memory", on: e.target.checked}); refresh(); });
 $("roomTyping").addEventListener("change", async e => { await call({action: "room_words", on: e.target.checked}); refresh(); });
