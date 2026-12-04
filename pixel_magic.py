@@ -32,6 +32,9 @@ SPELLS = {
     "f": {"icon": "🃏", "name": "Card trick", "say": "Cards fly out and spin round you!", "ms": 7000, "title": "Fact Finder"},
     "y": {"icon": "⛲", "name": "Number fountain", "say": "Numbers spray up all round you!", "ms": 7000, "title": "Data Wizard"},
     "z": {"icon": "🧲", "name": "Magnet", "say": "Stars zoom in to you from everywhere!", "ms": 6500, "title": "Super Sleuth"},
+    "q": {"icon": "🌠", "name": "Shooting stars", "say": "Shooting stars zip past you!", "ms": 6000, "title": "Shortcut Pro"},
+    "i": {"icon": "🎈", "name": "Balloons", "say": "Balloons float up all round you!", "ms": 7000, "title": "Team Captain"},
+    "x": {"icon": "🎆", "name": "Fireworks", "say": "Fireworks burst over you!", "ms": 7000, "title": "Challenge Champ"},
 }
 GAP = 5                    # seconds after one trick ends before the next
 SUPER_MORE = 1.4           # SUPER magic lasts this much longer

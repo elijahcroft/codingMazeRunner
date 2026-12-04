@@ -8205,7 +8205,7 @@ def pixel_level(entry, key):
             "chapter_new": [c for x in pixel.LEVELS if x["chapter"] == lv["chapter"] for c in x["adds"]],
             "python": sorted({w for x in pixel.LEVELS[:pixel.LEVEL_ORDER.index(key) + 1] for w in x["python"]}),
             "fresh_python": lv["python"], "number": lv["chapter"],
-            "code": entry["code"].get(key, ""), "coach": lv["coach"], "build": lv.get("build", False),
+            "code": entry["code"].get(key, ""), "coach": lv["coach"], "build": lv.get("build", False), "own": lv.get("own", False),
             "ease": pixel_ease(entry, key), "try_first": None, "pick": None, "grasp": False, **pixel_meaning(entry, key),
             "remix": {"ask": lv["remix"][0], "hint": lv["remix"][2], "done": key in entry["remixed"],
                       "coins": pixel.REMIX_COINS},

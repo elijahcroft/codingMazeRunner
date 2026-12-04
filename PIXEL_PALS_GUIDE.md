@@ -4,6 +4,28 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: nine more missions at the end (Dec 4)
+
+Two students had finished all 60 missions, so three chapters go after 🔍 Find It (69 missions
+now). The first two each teach one new thing. The last mixes ideas from earlier chapters.
+
+| Chapter | Missions | What they write |
+|---|---|---|
+| ⏩ Shortcuts | Is it in?, Stop right there, Count by twos | `if "cat" in pets:` (no loop needed), `break` to stop a loop early, `range(2, 11, 2)` |
+| 👥 Team Cards | Team cards, Add them up, Top of the team | A list of cards: `for buddy in [ana, ben]:` with `buddy["name"]`, adding up `total += buddy["stars"]`, keeping the top card |
+| 🏁 Big Challenge | Vote winner, Count the vowels, Star moods | Nothing new: count votes on a card and then find the winner, count a word's vowels with `in` and jump that many times, and a `def` that hands back a mood, used on a list of cards |
+
+🏁 **Big Challenge starts with the guide off.** The student writes the code themselves.
+Help me still gives hints, and 🖐 Show me brings the step-by-step guide back for anyone who is stuck.
+
+The Fix its: `"cat" in "pets"` (the word, not the list), `say(s)` before the `if` (broccoli gets
+said), `range(2, 10, 2)` (never gets to 10), the cards put in quotes (`["ana", "ben"]`), `total =`
+instead of `total +=`, `<` instead of `>`, `say(best)` pushed into the loop, `letter == "aeiou"`
+instead of `in`, and `mood_for` given the name instead of the stars.
+
+Magic: 🌠 Shooting stars (Shortcut Pro), 🎈 Balloons (Team Captain) and 🎆 Fireworks (Challenge Champ).
+The golden egg moves to the last chapter, and ⏩ Shortcuts gives a spotty one.
+
 ## New: the Arcade, ready for its first lesson (Dec 4)
 
 | What | How it works |
@@ -513,7 +535,7 @@ it never pulls a student out of a mission halfway. The 🎉 Hang out tab is alwa
 
 ## The missions
 
-60 missions and 180 stars. The first star opens the next mission, and the other two are
+69 missions and 207 stars. The first star opens the next mission, and the other two are
 for going further.
 
 | Chapter | Missions | What it teaches |
@@ -540,6 +562,9 @@ for going further.
 | 🗂️ Fact Cards | Pet card, Change the card, Weather card | Dictionaries: `card["name"]` reads a fact, `card["mood"] = ...` changes one, `moods[sky]` looks one up |
 | 🧮 Count It Up | Every fact, Count the votes, Big scores | `for key in card:`, counting with `votes[snack] += 1`, and an `if` on each fact |
 | 🔍 Find It | Biggest one, Only the big ones, Is it there? | Loop patterns: keep the biggest, keep only some, remember you found it |
+| ⏩ Shortcuts | Is it in?, Stop right there, Count by twos | `in`, `break`, and `range()` counting in steps |
+| 👥 Team Cards | Team cards, Add them up, Top of the team | A list of cards: read each one, add them up, find the top one |
+| 🏁 Big Challenge | Vote winner, Count the vowels, Star moods | Mixes earlier chapters, with the guide off to start |
 
 The last thirty-six come after My Move on purpose, so a student who has already made their
 move doesn't have it locked behind new missions. They start easy (one new command each)

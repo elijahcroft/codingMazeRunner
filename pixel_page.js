@@ -124,6 +124,10 @@ const PYTHON = {
   biggest: ["keep the biggest", "if s > best:\n    best = s", "In a loop: if this one is bigger than the best so far, it's the new best."],
   filter: ["keep only some", "if s > 5:\n    big.append(s)", "In a loop: add only the ones you want to a new list that starts empty."],
   flag: ["found = True", "found = True", "A True or False variable that remembers if something turned up in a loop."],
+  isin: ["in", 'if "cat" in pets:\n    ', "Asks if something is in a list. No loop needed!"],
+  break: ["break", "break", "Stops the loop right away, even if there's more to go."],
+  step: ["count in steps", "for n in range(2, 11, 2):\n    ", "range's third number is the step: 2, 4, 6, 8, 10."],
+  cardlist: ["list of cards", "for buddy in team:\n    ", "A list can hold cards. The loop gives one card at a time: buddy[\"name\"]."],
   cardloop: ["for key in card", "for key in card:\n    ", "Goes through a card. key is one fact's name each time round, and card[key] is its fact."],
 };
 const ALL_PYTHON = Object.keys(PYTHON);
@@ -355,7 +359,7 @@ async function openMission(key) {
   fixOn = false;
   fixHint = false;
   deletingShow = false;
-  coachWay = data.free ? "own" : null;
+  coachWay = data.free || data.own ? "own" : null;      // 🏁 a Big Challenge starts with the guide off
   coachOops = "";
   coachEarly = false;
   memReset();

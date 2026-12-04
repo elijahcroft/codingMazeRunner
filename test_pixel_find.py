@@ -11,15 +11,13 @@ def run(key, code=None):
 
 
 class TheChapter(unittest.TestCase):
-    def test_it_comes_last(self):
-        self.assertEqual(pixel.CHAPTERS[-1], {"key": "z", "name": "Find It", "icon": "🔍"})
-        self.assertEqual(pixel.LEVEL_ORDER[-3:], ["z1", "z2", "z3"])
-        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[-3:]}, {len(pixel.CHAPTERS) - 1})
-        self.assertEqual(len(pixel.LEVELS), 60)
+    def test_it_comes_after_count_it_up(self):
+        self.assertEqual(pixel.CHAPTERS[22], {"key": "z", "name": "Find It", "icon": "🔍"})     # ⏩ Shortcuts comes after it
+        self.assertEqual(pixel.LEVEL_ORDER[57:60], ["z1", "z2", "z3"])
+        self.assertEqual({lv["chapter"] for lv in pixel.LEVELS[57:60]}, {22})
         self.assertEqual(pixel_magic.SPELLS["z"]["title"], "Super Sleuth")
         for key in ("detectivehat", "magnifier", "findspark"):
             self.assertIn(key, pixel.BOX_GIFTS)
-        self.assertEqual(pixel.CHAPTER_EGGS["z"], "golden")
 
     def test_each_reference_earns_all_three_stars(self):
         for key in ("z1", "z2", "z3"):

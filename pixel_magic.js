@@ -270,6 +270,16 @@ const PalMagic = (() => {
     z: {
       over: (g, c) => magnet(g, c),
     },
+    q: {
+      over: (g, c) => zips(g, c),
+    },
+    i: {
+      under: (g, c) => balloons(g, c, false), over: (g, c) => balloons(g, c, true),
+    },
+    x: {
+      under(g, c) { glow(g, c.x, 40, 90, c.big ? "#b98af0" : "#4aa8f0", env(c) * .35); },
+      over: (g, c) => fireworks(g, c),
+    },
     g: {
       under(g, c) { glow(g, c.x, c.base - 30, 60, c.big ? "#b98af0" : "#ff8f3f", env(c) * .6); },
       over(g, c) {
@@ -365,6 +375,47 @@ const PalMagic = (() => {
     }
     g.restore();
   }
+  // 🌠 stars zip across past the pal, each with a fading tail, on their own loops
+  function zips(g, c) {
+    const n = c.big ? 14 : 8, life = c.calm ? 2400 : 1100, k = env(c);
+    g.save();
+    for (let i = 0; i < n; i++) {
+      const u = (c.t + i * life / n) % life / life, way = i % 2 ? 1 : -1, y = c.base - 10 - rnd(i * 7 + c.seed) * 90;
+      const x = c.x + way * (-170 + u * 340), ink = c.big ? RAIN[i % 6] : GOLD[i % 3];
+      for (let j = 0; j < 8; j++) { g.globalAlpha = k * (1 - j / 8) * .7; box(g, x - way * j * 6, y + j * .6, 5, 2, ink); }
+      g.globalAlpha = k; star(g, x, y, 3, ink);
+    }
+    g.restore();
+  }
+  // 🎈 balloons on strings float up round the pal; the front ones are drawn over it
+  function balloons(g, c, front) {
+    const n = c.big ? 12 : 7, k = env(c);
+    g.save();
+    for (let i = 0; i < n; i++) {
+      if ((i % 2 === 0) !== front) continue;
+      const rise = ((c.calm ? .35 : 1) * c.t / 3200 + rnd(i + c.seed)) % 1, x = c.x + (rnd(i * 3 + c.seed) - .5) * (c.big ? 200 : 130) + Math.sin(c.t / 600 + i) * 4;
+      const y = c.base + 10 - rise * (c.base + 40), ink = RAIN[(i + c.seed) % 6];
+      g.globalAlpha = k * Math.min(1, (1 - rise) * 4);
+      g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y + 9); g.lineTo(x + Math.sin(c.t / 300 + i) * 2, y + 24); g.stroke();
+      oval(g, x, y, 8, 10, "#1b1530"); oval(g, x, y, 7, 9, ink); oval(g, x - 3, y - 4, 2, 3, "#ffffff");
+      shape(g, [[x - 2, y + 9], [x + 2, y + 9], [x, y + 12]], ink);
+    }
+    g.restore();
+  }
+  // 🎆 rockets go up over the pal and burst into rings of stars
+  function fireworks(g, c) {
+    const n = c.big ? 5 : 3, life = c.calm ? 3000 : 1600, k = env(c);
+    g.save();
+    for (let i = 0; i < n; i++) {
+      const at = c.t + i * life / n, round = Math.floor(at / life), u = at % life / life;
+      const x = c.x + (rnd(i * 13 + round * 7 + c.seed) - .5) * (c.big ? 220 : 150), top = 20 + rnd(i * 5 + round * 3) * 50, ink = RAIN[(i + round) % 6];
+      if (u < .35) { g.globalAlpha = k; box(g, x, c.base - (c.base - top) * u / .35, 2, 5, "#fff2a6"); continue; }
+      const b = (u - .35) / .65, r = (c.big ? 46 : 32) * ease(Math.min(1, b * 1.6));
+      g.globalAlpha = k * (1 - b);
+      for (let j = 0; j < 12; j++) { const a = j * Math.PI / 6; star(g, x + Math.cos(a) * r, top + Math.sin(a) * r + b * 10, b < .5 ? 2 : 1, j % 2 ? ink : "#ffffff"); }
+    }
+    g.restore();
+  }
   function fountain(g, c) {          // ⛲ digits shoot up out of the pal and fall back down, like a fountain
     const n = c.big ? 30 : 18, life = c.calm ? 2600 : 1400, k = env2(c, 500);      // always n in the air, each on its own loop
     g.save(); g.font = `900 ${c.big ? 16 : 14}px ui-rounded, Nunito, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
@@ -393,7 +444,7 @@ const PalMagic = (() => {
   }
   const dragon = c => PalItems.ride(c.big ? "gemdragon" : "dragonride", c.calm ? 0 : Math.floor(c.t / 150) % Math.max(1, (PalItems.RIDES[c.big ? "gemdragon" : "dragonride"] || {}).frames || 1));
 
-  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime", o: "whoosh", z: "ding"};
+  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime", o: "whoosh", z: "ding", q: "whoosh", i: "yay", x: "fanfare"};
   const MOVE = {a: "cheer", v: "cheer", l: "dance", u: "dance", d: "dance", g: "cheer", j: "cheer", m: "cheer"};     // what the pal does as it starts
   /** Draws `pal` (a function that paints it at its spot) with a trick on it. */
   function draw(g, key, c, pal) {

@@ -828,6 +828,7 @@ class Director(Brain):
         self.named = {n.id for n in ast.walk(self.tree)
                       if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
         self.named |= {n.name for n in ast.walk(self.tree) if isinstance(n, ast.FunctionDef)}
+        self.loop_names = {n.target.id for n in ast.walk(self.tree) if isinstance(n, ast.For) and isinstance(n.target, ast.Name)}
         self.named |= {a.arg for n in ast.walk(self.tree) if isinstance(n, ast.FunctionDef)
                        for a in n.args.args}
         # Where each name sits, so a mistake with it can be told in its own words.
@@ -995,6 +996,10 @@ class Director(Brain):
             target = self.eval(node.value, frame)
             if isinstance(target, dict) and not isinstance(node.slice, ast.Slice):
                 return target[self.card_key(target, node.slice, frame, name=getattr(node.value, "id", "card"))]
+            if isinstance(target, str) and isinstance(node.value, ast.Name) and node.value.id in self.loop_names \
+                    and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str):
+                raise BotError(f'{node.value.id} is the word "{target[:20]}" here, not a card. If the list has the cards '
+                               f'in quotes, like  ["ana", "ben"]  , take the quotes off:  [ana, ben]')      # 👥 a list of names, not cards
             return self.item(target, node.slice, frame)
         if isinstance(node, ast.JoinedStr):
             self.tick()
@@ -1488,6 +1493,20 @@ class Report:
                               and isinstance(self.values.get(n.iter.id), dict))                         # for key in card:
         self.lookup_ifs = sum(1 for n in nodes if isinstance(n, ast.If) and any(
             isinstance(m, ast.Subscript) and isinstance(m.slice, ast.Name) and held_card(m) for m in ast.walk(n.test)))
+        # ⏩ Shortcuts: in asks if something is in a list, break stops a loop, range(2, 11, 2) counts by twos.
+        self.ins = sum(1 for n in nodes if isinstance(n, ast.If) for m in ast.walk(n.test)
+                       if isinstance(m, ast.Compare) and any(isinstance(o, ast.In) for o in m.ops))
+        self.breaks = sum(1 for f, i in loop_ifs for b in i.body if isinstance(b, ast.Break))
+        self.range_steps = sum(1 for n in nodes if isinstance(n, ast.For) and isinstance(n.iter, ast.Call)
+                               and isinstance(n.iter.func, ast.Name) and n.iter.func.id == "range" and len(n.iter.args) == 3)
+        # 👥 Team Cards: a loop through a list of cards, like  for friend in team:  or  for friend in [ana, ben]:
+        teams = [t for n in nodes if isinstance(n, ast.For) for t in [self.held_list(n.iter)]
+                 if len(t) >= 2 and all(isinstance(c, dict) for c in t)]
+        self.team = teams[0] if teams else []
+        self.card_lists = len(teams)
+        self.adds_to = {n.target.id for n in nodes if isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name)}
+        self.card_adds = sum(1 for n in nodes if isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name)
+                             and isinstance(n.value, ast.Subscript) and held_card(n.value))      # total += friend["stars"]
         self.lines = len(tree.body) if tree else 0
         self.code_lines = sum(1 for line in code.split("\n")
                               if line.strip() and not line.strip().startswith("#"))
@@ -1503,6 +1522,24 @@ class Report:
                 stack.extend((child, deep) for child in ast.iter_child_nodes(node))
             return deepest
         self.loop_depth = depth(tree) if tree else 0
+
+    def held_list(self, node):
+        """The list a for loop goes through, as it was at the end, or []."""
+        if isinstance(node, ast.Name):
+            held = self.values.get(node.id)
+            return held if isinstance(held, list) else []
+        if not isinstance(node, ast.List):
+            return []
+        out = []
+        for e in node.elts:
+            if isinstance(e, ast.Name):
+                out.append(self.values.get(e.id))
+                continue
+            try:
+                out.append(ast.literal_eval(e))
+            except (ValueError, TypeError, SyntaxError, RecursionError):
+                return []
+        return out
 
     def n(self, name):
         return self.counts[name]
@@ -1629,6 +1666,9 @@ CHAPTERS = [
     {"key": "f", "name": "Fact Cards", "icon": "🗂️"},
     {"key": "y", "name": "Count It Up", "icon": "🧮"},
     {"key": "z", "name": "Find It", "icon": "🔍"},
+    {"key": "q", "name": "Shortcuts", "icon": "⏩"},
+    {"key": "i", "name": "Team Cards", "icon": "👥"},
+    {"key": "x", "name": "Big Challenge", "icon": "🏁"},
 ]
 
 # The teacher page's "Where the class is" strip has one tile per chapter, so
@@ -1640,6 +1680,7 @@ CHAPTER_SHORT = {
     "r": "Surprise!", "k": "Click Me!", "c": "Keep Going", "j": "My List",
     "s": "Keep Score", "n": "Loop in Loop", "u": "Music", "p": "Word Play",
     "g": "Give Back", "o": "And Or Not", "f": "Fact Cards", "y": "Count It Up", "z": "Find It",
+    "q": "Shortcuts", "i": "Team Cards", "x": "Challenge",
 }
 
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
@@ -2776,6 +2817,224 @@ LEVELS = [
      "hints": ['Start with  found = False  . In the loop,  if p == "cat":  then  found = True  . After the loop,  if found:  cheer.',
                'pets = ["dog", "fish", "cat"]\nfound = False\nfor p in pets:\n    if p == "cat":\n        found = True\nif found:\n    cheer()'],
      "reference": 'pets = ["dog", "fish", "cat"]\nfound = False\nfor p in pets:\n    if p == "cat":\n        found = True\nif found:\n    cheer()'},
+    # ⏩ Shortcuts: in asks if something is in a list (no loop needed), break stops a loop early,
+    # and a third number in range() counts in steps.
+    {"key": "q1", "chapter": 23, "name": "Is it in?", "adds": [], "python": ["isin", "if", "list"],
+     "pip": "In Find It you looked for the cat with a whole loop. Here's a shortcut: the word in asks if something is in a list!",
+     "job": "Ask if cat is in the pets list, and cheer if it is. Then ask about frog, and jump if frog is in.",
+     "coach": [
+               ('pets = ["dog", "fish", "cat"]', "Three pets."),
+               ('if "cat" in pets:', "Is cat in the list?"),
+               ('    cheer()', "Yes! Cheer."),
+               ('if "frog" in pets:', "Is frog in the list?"),
+               ('    jump()', "No frog, so no jump."),
+     ],
+     "goals": [("Your pal cheers for the cat", lambda r: r.ins >= 1 and "cat" in _the_list(r) and r.n("cheer") == 1,
+                lambda r: 'Ask with  if "cat" in pets:  and push  cheer()  in under it.' if r.ins < 1
+                else f"Your pal cheered {r.n('cheer')} times. Cheer once, when cat is in the list."),
+               ("The frog question uses in too, and only jumps if frog is there", lambda r: r.ins >= 2
+                and r.n("jump") == int("frog" in _the_list(r)),
+                'Add  if "frog" in pets:  with  jump()  pushed in under it.'),
+               ("No loop needed: in does the looking", lambda r: r.ins >= 2 and r.fors == 0,
+                "Take the for loop out. in looks through the list by itself.")],
+     "hints": ['Write  if "cat" in pets:  and push in  cheer()  . Then the same for frog with  jump()  .',
+               'pets = ["dog", "fish", "cat"]\nif "cat" in pets:\n    cheer()\nif "frog" in pets:\n    jump()'],
+     "reference": 'pets = ["dog", "fish", "cat"]\nif "cat" in pets:\n    cheer()\nif "frog" in pets:\n    jump()'},
+
+    {"key": "q2", "chapter": 23, "name": "Stop right there", "adds": [], "python": ["for", "if", "break"],
+     "pip": "break stops a loop right away, even if there's more to go. Your pal says each snack, but stops at the yucky one!",
+     "job": "Go through cake, pie, broccoli and jelly. Say each snack, but break out of the loop at broccoli. Then say Yuck!",
+     "coach": [
+               ('snacks = ["cake", "pie", "broccoli", "jelly"]', "Four snacks. One is yucky!"),
+               ('for s in snacks:', "Look at each snack."),
+               ('    if s == "broccoli":', "Is it the yucky one?"),
+               ('        break', "Yes? Stop the loop right now!"),
+               ('    say(s)', "Not yucky? Say it."),
+               ('say("Yuck!")', "After the loop, say Yuck."),
+     ],
+     "goals": [("Your pal says the snacks before broccoli, then Yuck!", lambda r: _before_stop(r) is not None
+                and r.said == _before_stop(r) + ["Yuck!"] and r.breaks >= 1,
+                lambda r: 'Stop the loop with  break  pushed in under  if s == "broccoli":' if r.breaks < 1
+                else f"Your pal said {r.said[:5]}. Say each snack under the if, then  say(\"Yuck!\")  after the loop."),
+               ("break is inside the if, inside the loop", lambda r: r.breaks >= 1,
+                'Under  if s == "broccoli":  , push in  break  .'),
+               ("jelly never gets said: the loop stopped", lambda r: r.breaks >= 1 and "broccoli" in _the_list(r)
+                and not any(s in r.said for s in _the_list(r)[_the_list(r).index("broccoli"):]),
+                "Put  say(s)  under the if, so broccoli is checked before it's said.")],
+     "hints": ['In the loop:  if s == "broccoli":  then  break  pushed in. Under the if, not pushed in as far,  say(s)  .',
+               'snacks = ["cake", "pie", "broccoli", "jelly"]\nfor s in snacks:\n    if s == "broccoli":\n        break\n    say(s)\nsay("Yuck!")'],
+     "reference": 'snacks = ["cake", "pie", "broccoli", "jelly"]\nfor s in snacks:\n    if s == "broccoli":\n        break\n    say(s)\nsay("Yuck!")'},
+
+    {"key": "q3", "chapter": 23, "name": "Count by twos", "adds": [], "python": ["for", "step"],
+     "pip": "range can skip numbers! A third number says how big each step is. range(2, 11, 2) counts 2, 4, 6, 8, 10.",
+     "job": "Count by twos from 2 to 10. Say each number and jump each time. Then cheer once at the end.",
+     "coach": [
+               ('for n in range(2, 11, 2):', "Start at 2, stop before 11, step 2."),
+               ('    say(n)', "Say the number."),
+               ('    jump()', "Jump each time."),
+               ('cheer()', "Cheer once, at the end!"),
+     ],
+     "goals": [("Your pal says 2, 4, 6, 8, 10", lambda r: r.said[:5] == ["2", "4", "6", "8", "10"] and r.range_steps >= 1,
+                lambda r: "Count in steps with three numbers:  for n in range(2, 11, 2):" if r.range_steps < 1
+                else f"Your pal said {r.said[:6]}. range stops before the middle number, so use 11 to get to 10."),
+               ("Your pal jumps once for each number", lambda r: len(r.said) >= 5 and r.n("jump") == len(r.said),
+                "Push  jump()  in under the for line, next to  say(n)  ."),
+               ("One cheer, after the loop", lambda r: r.n("cheer") == 1 and bool(r.log) and r.log[-1][0] == "cheer",
+                "Put  cheer()  at the bottom, not pushed in.")],
+     "hints": ['Write  for n in range(2, 11, 2):  and push in  say(n)  and  jump()  . Then  cheer()  at the bottom.',
+               'for n in range(2, 11, 2):\n    say(n)\n    jump()\ncheer()'],
+     "reference": 'for n in range(2, 11, 2):\n    say(n)\n    jump()\ncheer()'},
+    # 👥 Team Cards: a list that holds cards, gone through with a loop. Read each card, add them up, find the top one.
+    {"key": "i1", "chapter": 24, "name": "Team cards", "adds": [], "python": ["card", "cardlist", "for"],
+     "pip": "A list can hold cards! Each card is one friend. A loop hands you one card at a time.",
+     "job": "Make a card for Ana with a cat and Ben with a dog. Put them in a team list. Loop through it and say Ana has a cat, then Ben has a dog.",
+     "coach": [
+               ('ana = {"name": "Ana", "pet": "cat"}', "Ana's card."),
+               ('ben = {"name": "Ben", "pet": "dog"}', "Ben's card."),
+               ('team = [ana, ben]', "A list with both cards in it."),
+               ('for buddy in team:', "Take one card at a time."),
+               ('    say(buddy["name"] + " has a " + buddy["pet"])', "Read two facts from this card."),
+     ],
+     "goals": [("Your pal says Ana has a cat, then Ben has a dog", lambda r: bool(r.team)
+                and r.said[:len(r.team)] == [f'{c.get("name")} has a {c.get("pet")}' for c in r.team],
+                lambda r: "Loop through the list of cards:  for buddy in team:" if not r.team
+                else f'Your pal said {r.said[:3]}. Say  buddy["name"] + " has a " + buddy["pet"]  .'),
+               ("The loop goes through the team list", lambda r: r.card_lists >= 1,
+                "Put both cards in a list,  team = [ana, ben]  , then  for buddy in team:"),
+               ("Each card's facts are read with buddy[...]", lambda r: r.card_lists >= 1 and {"name", "pet"} <= r.card_keys_read,
+                'Inside the loop, read  buddy["name"]  and  buddy["pet"]  .')],
+     "hints": ['Write  team = [ana, ben]  , then  for buddy in team:  and push in the say line.',
+               'ana = {"name": "Ana", "pet": "cat"}\nben = {"name": "Ben", "pet": "dog"}\nteam = [ana, ben]\nfor buddy in team:\n    say(buddy["name"] + " has a " + buddy["pet"])'],
+     "reference": 'ana = {"name": "Ana", "pet": "cat"}\nben = {"name": "Ben", "pet": "dog"}\nteam = [ana, ben]\nfor buddy in team:\n    say(buddy["name"] + " has a " + buddy["pet"])'},
+
+    {"key": "i2", "chapter": 24, "name": "Add them up", "adds": [], "python": ["cardlist", "change"],
+     "pip": "Each friend won some stars. Add them all up! Start total at 0, then add each card's stars.",
+     "job": "Ana won 3 stars and Ben won 5. Loop through their cards, add up the stars in total, then say total.",
+     "coach": [
+               ('ana = {"name": "Ana", "stars": 3}', "Ana won 3 stars."),
+               ('ben = {"name": "Ben", "stars": 5}', "Ben won 5 stars."),
+               ('total = 0', "No stars added up yet."),
+               ('for buddy in [ana, ben]:', "Take one card at a time."),
+               ('    total += buddy["stars"]', "Add this friend's stars."),
+               ('say(total)', "After the loop, say the total."),
+     ],
+     "goals": [("Your pal says 8", lambda r: _star_total(r) is not None and r.said == [str(_star_total(r))] and r.card_adds >= 1,
+                lambda r: 'Add each card\'s stars in the loop:  total += buddy["stars"]' if r.card_adds < 1
+                else f"Your pal said {r.said[:4]}. Say total once, after the loop: not pushed in."),
+               ("total starts at 0, above the loop", lambda r: any(isinstance(r.starts.get(k), ast.Constant)
+                and r.starts[k].value == 0 for k in r.adds_to),
+                "Put  total = 0  on its own line, above the for line."),
+               ("The loop adds each card's stars with +=", lambda r: r.card_adds >= 1 and r.card_lists >= 1,
+                'Loop through the cards,  for buddy in [ana, ben]:  , and push in  total += buddy["stars"]')],
+     "hints": ['Start with  total = 0  . In the loop,  total += buddy["stars"]  . Say total at the end.',
+               'ana = {"name": "Ana", "stars": 3}\nben = {"name": "Ben", "stars": 5}\ntotal = 0\nfor buddy in [ana, ben]:\n    total += buddy["stars"]\nsay(total)'],
+     "reference": 'ana = {"name": "Ana", "stars": 3}\nben = {"name": "Ben", "stars": 5}\ntotal = 0\nfor buddy in [ana, ben]:\n    total += buddy["stars"]\nsay(total)'},
+
+    {"key": "i3", "chapter": 24, "name": "Top of the team", "adds": [], "python": ["cardlist", "biggest"],
+     "pip": "Who won the most stars? Keep the top card so far, like in Biggest one. Then say its name!",
+     "job": "Ana has 3 stars, Ben has 7, Cy has 5. Loop through their cards, keep the one with the most stars in top, then say its name.",
+     "coach": [
+               ('ana = {"name": "Ana", "stars": 3}', "Ana won 3 stars."),
+               ('ben = {"name": "Ben", "stars": 7}', "Ben won 7 stars."),
+               ('cy = {"name": "Cy", "stars": 5}', "Cy won 5 stars."),
+               ('top = ana', "Start with Ana as the top."),
+               ('for buddy in [ana, ben, cy]:', "Look at each card."),
+               ('    if buddy["stars"] > top["stars"]:', "More stars than the top so far?"),
+               ('        top = buddy', "Yes? This card is the new top."),
+               ('say(top["name"])', "After the loop, say the top name."),
+     ],
+     "goals": [("Your pal says Ben", lambda r: _top_name(r) is not None and r.said == [_top_name(r)] and bool(r.keeps),
+                lambda r: 'Keep the top card in the loop:  if buddy["stars"] > top["stars"]:  then  top = buddy  .' if not r.keeps
+                else f'Your pal said {r.said[0]}, but {_top_name(r)} has the most stars. Check the if: more stars is  >  .'
+                if len(r.said) == 1 and _top_name(r) else f'Your pal said {r.said[:4]}. Say  top["name"]  once, after the loop.'),
+               ("top starts as a card, above the loop", lambda r: any(k in r.starts for k in r.keeps),
+                "Put  top = ana  on its own line, above the for line."),
+               ("The loop goes through all the cards", lambda r: bool(r.keeps) and r.card_lists >= 1 and len(r.team) >= 3,
+                "Loop through all three cards:  for buddy in [ana, ben, cy]:")],
+     "hints": ['Start with  top = ana  . In the loop,  if buddy["stars"] > top["stars"]:  then  top = buddy  .',
+               'ana = {"name": "Ana", "stars": 3}\nben = {"name": "Ben", "stars": 7}\ncy = {"name": "Cy", "stars": 5}\ntop = ana\nfor buddy in [ana, ben, cy]:\n    if buddy["stars"] > top["stars"]:\n        top = buddy\nsay(top["name"])'],
+     "reference": 'ana = {"name": "Ana", "stars": 3}\nben = {"name": "Ben", "stars": 7}\ncy = {"name": "Cy", "stars": 5}\ntop = ana\nfor buddy in [ana, ben, cy]:\n    if buddy["stars"] > top["stars"]:\n        top = buddy\nsay(top["name"])'},
+    # 🏁 Big Challenge: nothing new, but each mixes ideas from different chapters, and the guide
+    # starts off ("own"): the student writes it. 🖐 Show me still brings the guide back, and Help me helps.
+    {"key": "x1", "chapter": 25, "name": "Vote winner", "adds": [], "python": [], "own": True,
+     "pip": "🏁 Challenge! No guide this time: you write it. Count the votes on a card, then find the winner with a loop. Stuck? Press Help me.",
+     "job": "The class voted cake, pie, cake, jelly, cake. Count the votes on a card. Then loop through the card and say the snack with the most votes.",
+     "coach": [
+               ('votes = {"cake": 0, "pie": 0, "jelly": 0}', "Every snack starts at 0."),
+               ('for v in ["cake", "pie", "cake", "jelly", "cake"]:', "Go through each vote."),
+               ('    votes[v] += 1', "Count this vote."),
+               ('best = "cake"', "Start with cake as the winner."),
+               ('for snack in votes:', "Look at each snack on the card."),
+               ('    if votes[snack] > votes[best]:', "More votes than the winner so far?"),
+               ('        best = snack', "Yes? It's the new winner."),
+               ('say(best)', "After the loop, say the winner."),
+     ],
+     "goals": [("Your pal says cake", lambda r: _winner(r) is not None and r.said == [_winner(r)] and r.card_counts >= 1 and bool(r.keeps),
+                lambda r: "First count the votes in a loop:  votes[v] += 1" if r.card_counts < 1
+                else "Then find the winner with a second loop:  if votes[snack] > votes[best]:  and  best = snack" if not r.keeps
+                else f"Your pal said {r.said[0]}, but {_winner(r)} has the most votes. Check the if: more votes is  >  ."
+                if len(r.said) == 1 and _winner(r) else f"Your pal said {r.said[:4]}. Say best once, after the loop."),
+               ("The votes are counted in a loop with += 1", lambda r: r.card_counts >= 1 and r.fors >= 1,
+                "Go through the votes and push in  votes[v] += 1  ."),
+               ("A loop through the card finds the winner", lambda r: bool(r.keeps) and r.card_loops >= 1,
+                "Loop through the card,  for snack in votes:  , and keep the biggest in best.")],
+     "hints": ['Two loops! The first counts:  votes[v] += 1  . The second finds the winner, like Biggest one:  if votes[snack] > votes[best]:',
+               'votes = {"cake": 0, "pie": 0, "jelly": 0}\nfor v in ["cake", "pie", "cake", "jelly", "cake"]:\n    votes[v] += 1\nbest = "cake"\nfor snack in votes:\n    if votes[snack] > votes[best]:\n        best = snack\nsay(best)'],
+     "reference": 'votes = {"cake": 0, "pie": 0, "jelly": 0}\nfor v in ["cake", "pie", "cake", "jelly", "cake"]:\n    votes[v] += 1\nbest = "cake"\nfor snack in votes:\n    if votes[snack] > votes[best]:\n        best = snack\nsay(best)'},
+
+    {"key": "x2", "chapter": 25, "name": "Count the vowels", "adds": [], "python": [], "own": True,
+     "pip": "🏁 Challenge! No guide this time. Count the a, e, i, o and u letters in a word. Then jump once for each one!",
+     "job": "Go through the letters of banana. Count each letter that is in \"aeiou\". Say the count, then jump that many times.",
+     "coach": [
+               ('word = "banana"', "The word to check."),
+               ('count = 0', "None counted yet."),
+               ('for letter in word:', "Look at each letter."),
+               ('    if letter in "aeiou":', "Is it a, e, i, o or u?"),
+               ('        count += 1', "Yes? Count it."),
+               ('say(count)', "After the loop, say the count."),
+               ('for i in range(count):', "Then go round once for each one."),
+               ('    jump()', "Jump!"),
+     ],
+     "goals": [("Your pal says 3", lambda r: len(_word(r)) >= 4 and r.said[:1] == [str(_vowels(r))] and r.ins >= 1 and r.adds >= 1,
+                lambda r: 'Ask about each letter with  if letter in "aeiou":  in the loop.' if r.ins < 1
+                else "Count with  count += 1  under the if." if r.adds < 1
+                else f"Your pal said {r.said[:4]}. Say count once, after the loop."),
+               ("count starts at 0, above the loop", lambda r: any(isinstance(r.starts.get(k), ast.Constant)
+                and r.starts[k].value == 0 for k in r.adds_to),
+                "Put  count = 0  on its own line, above the for line."),
+               ("Your pal jumps once for each vowel", lambda r: _vowels(r) >= 1 and r.n("jump") == _vowels(r) and r.range_name,
+                "Jump with a second loop:  for i in range(count):  and push in  jump()  .")],
+     "hints": ['Start with  count = 0  . In the loop,  if letter in "aeiou":  then  count += 1  . After it, say count and jump with  range(count)  .',
+               'word = "banana"\ncount = 0\nfor letter in word:\n    if letter in "aeiou":\n        count += 1\nsay(count)\nfor i in range(count):\n    jump()'],
+     "reference": 'word = "banana"\ncount = 0\nfor letter in word:\n    if letter in "aeiou":\n        count += 1\nsay(count)\nfor i in range(count):\n    jump()'},
+
+    {"key": "x3", "chapter": 25, "name": "Star moods", "adds": [], "python": [], "own": True,
+     "pip": "🏁 The last challenge! Make your own command that hands back a mood, then use it on a whole team of cards.",
+     "job": "Make mood_for(n): more than 4 stars hands back happy, or else sad. Ana has 6 stars and Ben has 2. Loop through their cards, say each name and feel mood_for their stars.",
+     "coach": [
+               ('def mood_for(n):', "Your own command. It needs a number."),
+               ('    if n > 4:', "More than 4 stars?"),
+               ('        return "happy"', "Hand back happy."),
+               ('    return "sad"', "Not enough? Hand back sad."),
+               ('ana = {"name": "Ana", "stars": 6}', "Ana won 6 stars."),
+               ('ben = {"name": "Ben", "stars": 2}', "Ben won 2 stars."),
+               ('for buddy in [ana, ben]:', "Take one card at a time."),
+               ('    say(buddy["name"])', "Say whose card it is."),
+               ('    feel(mood_for(buddy["stars"]))', "Feel the mood for their stars."),
+     ],
+     "goals": [("Your pal says Ana and feels happy, then Ben and feels sad", lambda r: bool(r.team) and r.return_values >= 2
+                and r.said[:len(r.team)] == [str(c.get("name")) for c in r.team]
+                and _feels(r)[:len(r.team)] == ["happy" if isinstance(c.get("stars"), int) and c["stars"] > 4 else "sad" for c in r.team],
+                lambda r: "Make  def mood_for(n):  with a  return  for happy and one for sad." if r.return_values < 2
+                else "Loop through the cards:  for buddy in [ana, ben]:" if not r.team
+                else f"Your pal said {r.said[:3]} and felt {_feels(r)[:3]}. Say each name, then  feel(mood_for(buddy[\"stars\"]))  ."),
+               ("mood_for hands back a mood with return", lambda r: r.return_values >= 2 and any(r.call_in_call[d] for d in r.defs),
+                'Use it inside feel:  feel(mood_for(buddy["stars"]))'),
+               ("The loop goes through a list of cards", lambda r: r.card_lists >= 1 and {"name", "stars"} <= r.card_keys_read,
+                'In the loop, read  buddy["name"]  and  buddy["stars"]  .')],
+     "hints": ['First the def, with  if n > 4:  and  return "happy"  , then  return "sad"  . Then loop through the cards.',
+               'def mood_for(n):\n    if n > 4:\n        return "happy"\n    return "sad"\nana = {"name": "Ana", "stars": 6}\nben = {"name": "Ben", "stars": 2}\nfor buddy in [ana, ben]:\n    say(buddy["name"])\n    feel(mood_for(buddy["stars"]))'],
+     "reference": 'def mood_for(n):\n    if n > 4:\n        return "happy"\n    return "sad"\nana = {"name": "Ana", "stars": 6}\nben = {"name": "Ben", "stars": 2}\nfor buddy in [ana, ben]:\n    say(buddy["name"])\n    feel(mood_for(buddy["stars"]))'},
 ]
 
 # "Your turn": after a mission, one change for the student to make with the guide off.
@@ -2928,6 +3187,34 @@ REMIXES = {
     "y3": ('Add a new friend to the card: "Dee" has 9.',
            lambda r: r.said == ["Ben", "Cy", "Dee"] and r.n("cheer") == 3 and r.lookup_ifs >= 1,
            'Inside the { }, add  , "Dee": 9  . The loop does the rest!'),
+    "q1": ('Add "frog" to the pets list. Now your pal jumps too!',
+           lambda r: "frog" in _the_list(r) and r.n("jump") == 1 and r.n("cheer") == 1 and r.ins >= 2,
+           'Inside the [ ], add  , "frog"  at the end.'),
+    "q2": ('Put "apple" in the list, just before broccoli. Your pal says it too.',
+           lambda r: "apple" in r.said and _before_stop(r) is not None and r.said == _before_stop(r) + ["Yuck!"] and r.breaks >= 1,
+           'Inside the [ ], add  "apple",  just before "broccoli".'),
+    "q3": ("Keep counting by twos all the way to 20.",
+           lambda r: r.said[:10] == [str(n) for n in range(2, 21, 2)] and r.range_steps >= 1,
+           "Change only the middle number in range: it stops just before it."),
+    "i1": ('Add a third card: Cy has a frog. Put it in the team too.',
+           lambda r: len(r.team) >= 3 and r.said[:len(r.team)] == [f'{c.get("name")} has a {c.get("pet")}' for c in r.team],
+           'Add  cy = {"name": "Cy", "pet": "frog"}  , then  , cy  inside the [ ].'),
+    "i2": ("Add Cy with 4 stars. Make the card and put it in the loop's list.",
+           lambda r: len(r.team) >= 3 and _star_total(r) is not None and _star_total(r) >= 12 and r.said == [str(_star_total(r))] and r.card_adds >= 1,
+           'Add  cy = {"name": "Cy", "stars": 4}  , then  , cy  inside the [ ] of the for line.'),
+    "i3": ("Add Dee with 9 stars. Put the card in the loop's list too.",
+           lambda r: len(r.team) >= 4 and _top_name(r) is not None and r.said == [_top_name(r)] and max(c["stars"] for c in r.team) >= 8 and bool(r.keeps),
+           'Add  dee = {"name": "Dee", "stars": 9}  , then  , dee  inside the [ ] of the for line.'),
+    "x1": ("Add 3 more votes for pie at the end of the list. Now pie wins!",
+           lambda r: r.said == ["pie"] and _winner(r) == "pie" and r.card_counts >= 1 and bool(r.keeps),
+           'Inside the [ ] of the first for line, add  , "pie", "pie", "pie"  .'),
+    "x2": ('Use a longer word, like "watermelon". Your pal counts its vowels by itself.',
+           lambda r: len(_word(r)) >= 7 and _word(r) != "banana" and r.said[:1] == [str(_vowels(r))] and r.n("jump") == _vowels(r) and r.ins >= 1,
+           'Change only the first line, like  word = "watermelon"'),
+    "x3": ("Add Cy with 5 stars. 5 is more than 4, so Cy is happy.",
+           lambda r: len(r.team) >= 3 and _feels(r)[:len(r.team)] == ["happy" if isinstance(c.get("stars"), int) and c["stars"] > 4 else "sad" for c in r.team]
+           and _feels(r).count("happy") >= 2 and r.return_values >= 2,
+           'Add  cy = {"name": "Cy", "stars": 5}  , then  , cy  inside the [ ] of the for line.'),
 }
 # "Guess first": before the first run of the guide's code, one question about what it will do.
 # (question, choices, the right choice). test_pixel_turn.py checks each answer against a real run.
@@ -2992,6 +3279,15 @@ GUESSES = {
     "y1": ("What will your pal say first?", ["trick is spin", "kind is kitten", "kitten is kind"], 1),
     "y2": ("What number will your pal say first?", ["1", "3", "2"], 2),
     "y3": ("Whose name will your pal say first?", ["Ben", "Ana", "Cy"], 0),
+    "q1": ("What will your pal do?", ["Cheer and jump", "Only cheer", "Only jump"], 1),
+    "q2": ("What will your pal say last?", ["jelly", "Yuck!", "broccoli"], 1),
+    "q3": ("What number will your pal say last?", ["11", "10", "8"], 1),
+    "i1": ("What will your pal say first?", ["Ben has a dog", "Ana has a cat", "name has a pet"], 1),
+    "i2": ("What will your pal say?", ["3", "35", "8"], 2),
+    "i3": ("Whose name will your pal say?", ["Ana", "Cy", "Ben"], 2),
+    "x1": ("What will your pal say?", ["pie", "cake", "3"], 1),
+    "x2": ("What number will your pal say?", ["6", "3", "2"], 1),
+    "x3": ("How will your pal feel at the end?", ["Happy", "Sad", "Silly"], 1),
 }
 # "Fix it": after a mission, Pip's code for it with one bug in it, to find and fix.
 # (what went wrong, the code with the bug, check that it's fixed, a hint that says where to look).
@@ -3160,6 +3456,33 @@ FIXES = {
     "y3": ("Pip's pal says the scores, not the names!", 'scores = {"Ana": 3, "Ben": 7, "Cy": 5}\nfor name in scores:\n    if scores[name] > 4:\n        say(scores[name])\n        cheer()',
            lambda r: r.said == ["Ben", "Cy"] and r.lookup_ifs >= 1,
            "Look at line 4.  scores[name]  is the score. To say who it is, use  say(name)  ."),
+    "q1": ("Pip's pal never cheers, but the cat is right there!", 'pets = ["dog", "fish", "cat"]\nif "cat" in "pets":\n    cheer()\nif "frog" in pets:\n    jump()',
+           lambda r: r.n("cheer") == 1 and r.n("jump") == 0 and r.ins >= 2,
+           'Look at line 2.  "pets"  in quotes is only the word pets. Take the quotes off to look in the list.'),
+    "q2": ("Pip's pal says broccoli before it stops!", 'snacks = ["cake", "pie", "broccoli", "jelly"]\nfor s in snacks:\n    say(s)\n    if s == "broccoli":\n        break\nsay("Yuck!")',
+           lambda r: r.said == ["cake", "pie", "Yuck!"] and r.breaks >= 1,
+           "Look at line 3. It says each snack before the if checks it. Move  say(s)  under the if."),
+    "q3": ("Pip's pal never gets to 10!", 'for n in range(2, 10, 2):\n    say(n)\n    jump()\ncheer()',
+           lambda r: r.said[:5] == ["2", "4", "6", "8", "10"] and r.range_steps >= 1,
+           "Look at line 1. range stops before the middle number, so 10 never comes. Make it 11."),
+    "i1": ("Pip's team has no cards in it, so the show stops!", 'ana = {"name": "Ana", "pet": "cat"}\nben = {"name": "Ben", "pet": "dog"}\nteam = ["ana", "ben"]\nfor buddy in team:\n    say(buddy["name"] + " has a " + buddy["pet"])',
+           lambda r: r.said[:2] == ["Ana has a cat", "Ben has a dog"] and r.card_lists >= 1,
+           'Look at line 3.  "ana"  in quotes is only a word. Take the quotes off to put the cards in.'),
+    "i2": ("Pip's total is only Ben's stars!", 'ana = {"name": "Ana", "stars": 3}\nben = {"name": "Ben", "stars": 5}\ntotal = 0\nfor buddy in [ana, ben]:\n    total = buddy["stars"]\nsay(total)',
+           lambda r: r.said == ["8"] and r.card_adds >= 1,
+           "Look at line 5.  =  keeps only this card's stars. Use  +=  to add them."),
+    "i3": ("Pip's pal picks the friend with the fewest stars!", 'ana = {"name": "Ana", "stars": 3}\nben = {"name": "Ben", "stars": 7}\ncy = {"name": "Cy", "stars": 5}\ntop = ana\nfor buddy in [ana, ben, cy]:\n    if buddy["stars"] < top["stars"]:\n        top = buddy\nsay(top["name"])',
+           lambda r: r.said == ["Ben"] and bool(r.keeps),
+           "Look at line 6.  <  looks for fewer stars. Use  >  for more."),
+    "x1": ("Pip's pal says lots of snacks, not just the winner!", 'votes = {"cake": 0, "pie": 0, "jelly": 0}\nfor v in ["cake", "pie", "cake", "jelly", "cake"]:\n    votes[v] += 1\nbest = "cake"\nfor snack in votes:\n    if votes[snack] > votes[best]:\n        best = snack\n    say(best)',
+           lambda r: r.said == ["cake"] and bool(r.keeps),
+           "Look at the last line.  say(best)  is pushed in, so it runs every time round. Move it back out."),
+    "x2": ("Pip's pal finds no vowels in banana!", 'word = "banana"\ncount = 0\nfor letter in word:\n    if letter == "aeiou":\n        count += 1\nsay(count)\nfor i in range(count):\n    jump()',
+           lambda r: r.said[:1] == ["3"] and r.n("jump") == 3 and r.ins >= 1,
+           'Look at line 4.  ==  asks if the letter is all of "aeiou". Use  in  to ask if it is one of them.'),
+    "x3": ("Pip gave mood_for the name, not the stars, so the show stops!", 'def mood_for(n):\n    if n > 4:\n        return "happy"\n    return "sad"\nana = {"name": "Ana", "stars": 6}\nben = {"name": "Ben", "stars": 2}\nfor buddy in [ana, ben]:\n    say(buddy["name"])\n    feel(mood_for(buddy["name"]))',
+           lambda r: _feels(r)[:2] == ["happy", "sad"] and r.return_values >= 2,
+           'Look at the last line. mood_for needs the stars:  buddy["stars"]  .'),
 }
 for _lv in LEVELS:
     _lv["remix"] = REMIXES[_lv["key"]]
@@ -3500,6 +3823,39 @@ def _loop_numbers(r):
 
 def _feels(r):
     return [args[0] for name, args in r.log if name == "feel" and args]
+
+
+def _before_stop(r):
+    """⏩ The snacks before broccoli, when there's something after it for break to skip; else None."""
+    items = _the_list(r)
+    if "broccoli" not in items or items.index("broccoli") == len(items) - 1:
+        return None
+    return [str(s) for s in items[:items.index("broccoli")]]
+
+
+def _star_total(r):
+    """👥 All the stars on the cards the loop goes through, or None."""
+    stars = [c.get("stars") for c in r.team]
+    return sum(stars) if len(stars) >= 2 and all(type(s) is int for s in stars) else None
+
+
+def _top_name(r):
+    """👥 The name on the card with the most stars (the first, if two tie), or None."""
+    if len(r.team) < 3 or not all(type(c.get("stars")) is int for c in r.team):
+        return None
+    return str(max(r.team, key=lambda c: c["stars"]).get("name"))
+
+
+def _winner(r):
+    """🏁 The snack with the most votes on the counted card (the first, if two tie), or None."""
+    cards = [v for v in r.values.values() if isinstance(v, dict) and len(v) >= 2
+             and all(type(n) is int for n in v.values()) and sum(v.values()) >= 3]
+    return max(cards[0], key=cards[0].get) if cards else None
+
+
+def _vowels(r):
+    """🏁 How many a, e, i, o and u letters the word has."""
+    return sum(1 for ch in _word(r) if ch in "aeiou")
 
 
 def _nums(r):
