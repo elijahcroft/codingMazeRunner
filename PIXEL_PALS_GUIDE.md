@@ -4,6 +4,16 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: the Arcade, ready for its first lesson (Dec 4)
+
+| What | How it works |
+|---|---|
+| 📘 **First game, step by step** | The first card in the Arcade. A yellow box under the game shows one step at a time (move your pal, add a star, make it fall, keep score, catch it, game over, post it). It moves on by itself when the code is right. 🙋 **Do this step for me** (two taps) for anyone stuck; Ctrl+Z undoes it |
+| 🏓 💥 🗝️ 🍪 **Four new games to start from** | Pong (two players, one keyboard), Brick break (nested loops), Maze quest (a map made of strings; fewest steps wins), Cookie clicker (dicts, `save()`/`load()`) |
+| 🧹 **Less to read** | The Arcade's first page is now three short rows (Start here, Easier, Harder). 📖 Game kit shows one tab at a time |
+| 🐞 **Plainer mistakes** | Kit mistakes name the function and the value: *rect() color needs a colour word… Did you mean 'blue'?*, *keys.spcae isn't a key. Did you mean keys.space?* |
+| 🔓 **Lock and unlock reach them** | Opening or locking the Arcade reaches a student who is already in it within 20 seconds |
+
 ## New: missions say one thing to do (Dec 2)
 
 Kids kept asking what a mission wanted. The rule now: **the yellow box always says what to do right now.**
@@ -49,7 +59,7 @@ safe part of Python; the Arcade is **all of it**: classes, recursion, dicts, `ra
 
 | What | Who | How it works |
 |---|---|---|
-| 🛠️ **My games** | Anyone with every mission done, or anyone you 🔓 open it for | The 🕹️ Arcade tab. Start from one of six games (🆕 Empty, ☄️ Dodge, ⭐ Catch, 🐍 Snake, 🚀 Space Blast with classes, 🧱 Platformer with a level drawn as strings, gravity and a scrolling camera) or a 🔁 Remix of a classmate's. Each starter opens with **🎯 Ideas, easy to hard** as # notes at the top (faster rocks, 3 lives, a BigAlien class, a double jump…), so there's always a next thing to change. A code box with colours, line numbers, Tab, auto-indent and Ctrl+Enter to run. Up to 8 games each, saved as they type |
+| 🛠️ **My games** | Anyone with every mission done, or anyone you 🔓 open it for | The 🕹️ Arcade tab. Start from 📘 First game, step by step, one of ten games (easier: 🆕 Empty, ☄️ Dodge, ⭐ Catch, 🏓 Pong, 🍪 Cookie clicker; harder: 🐍 Snake, 🚀 Space Blast, 🧱 Platformer, 💥 Brick break, 🗝️ Maze quest) or a 🔁 Remix of a classmate's. Each starter opens with **🎯 Ideas, easy to hard** as # notes at the top (faster rocks, 3 lives, a BigAlien class, a double jump…), so there's always a next thing to change. A code box with colours, line numbers, Tab, auto-indent and Ctrl+Enter to run. Up to 8 games each, saved as they type |
 | 📖 **Game kit** | In the editor | `update()` and `draw()` run 30 times a second. `rect`, `circle`, `polygon`, `line`, `text`, `sprite("pal", x, y)` (any drawing by its name), `picture()` from code, `keys.left`, `pressed("space")`, `mouse`, `Actor` (things that move and bump, and that classes can extend), `sound("coin")`, `tone("C4")` for their own notes and tunes, `game_over(score)`, and `save()` / `load()` so a game remembers each player's progress for next time (clicker games, levels, upgrades). **⛶ Full screen** while playing |
 | 🐞 **Mistakes** | In the editor | Python's own message with its line (*Line 12: NameError: name 'scroe' is not defined. Did you mean: 'score'?*), the line marked in red and a **Go to line** button. A game frozen for 3 s (a `while` that never ends) is stopped and says so. `print()` shows under the game. Under it, a 💡 tip in plain words: *Python doesn't know z yet. Check the spelling (capitals count), or give it a value above this line.* Tips cover misspelt names, a missing `global`, mixing numbers and words, list and dict lookups, dividing by 0, and missing `:`, brackets or quotes. A level up waits until they leave the Arcade, so the 🎡 wheel never covers a game |
 | 📤 **Post to the Arcade** | The maker | Needs a name. The game's words (strings and # notes) go through the same check as names. A picture of the game goes on its card. Changing it later needs 📤 Update to reach the class. When a game crashes while a classmate plays it, its maker sees **🐛 Players hit this** (with the line and the 💡 tip) next time they open it, until they post a fixed version. If a change goes wrong, **↩ Back to posted** (two taps) brings back the version the class plays. 🕹️ **Game Maker** trophy for the first, a line on the projector, and a banner in the Hang out |

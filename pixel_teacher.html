@@ -304,16 +304,14 @@
 
   <h2 id="t-arcade">🕹️ Arcade</h2>
   <div class="card">
-    <p style="margin:0 0 8px">Students who finish every mission get the 🕹️ Arcade tab: whole games in real Python (classes, lists,
-      <code>random</code>, their own drawings as sprites) that they post for the class to play. Games run in each student's
-      browser, sealed off from Pixel Pals, so a game can't touch anyone's account.</p>
+    <p style="margin:0 0 8px">Students who finish every mission make games in real Python here and post them for the class.
+      Games run sealed off in each student's browser.</p>
     <div class="row"><label>Open it early for <select id="arcadeWho"></select></label>
       <button class="btn" id="arcadeLetIn">🔓 Open the Arcade</button></div>
     <p id="arcadeOpen" style="margin:8px 0 0"></p>
     <label style="display:flex;gap:6px;align-items:center;font-weight:700;margin-top:8px" title="On: once a game is posted, everyone with the Hang out gets the 🕹️ Arcade tab to play it. Off: only students who can make games see the Arcade."><input type="checkbox" id="arcadePlayOn" checked> 🕹️ Everyone with the Hang out can play posted games</label>
-    <div class="row" style="margin-top:8px"><button class="btn" id="arcadeLook">👀 Look at the games (posted, then ones still being made)</button></div>
-    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">🎬 Big screen puts a game on the projector, playable with the projector's keyboard and mouse.
-      Taking a game down leaves it in its maker's 🛠️ My games, so they can fix it and post it again.</p>
+    <div class="row" style="margin-top:8px"><button class="btn" id="arcadeLook">👀 Look at the games</button></div>
+    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">🎬 Big screen: play it on the projector. 🗑️ Take it down: it stays in its maker's games to fix.</p>
     <p id="arcadeNote" aria-live="polite" hidden></p>
     <div id="arcadeList" class="arcade-list"></div>
   </div>
