@@ -86,6 +86,18 @@ def main():
         in_frame(ava, lambda: ava.click("#veil"))
         r.check("step 1 runs with no mistake", not ava.exists(".arc-error"), console(ava))
 
+        # A mistake: the box says to fix it first, and stops saying so once it runs
+        replace(ava, "clear(\"midnightblue\")", "clear(midnightblue)")
+        ava.click("#arcRun")
+        ava.wait("return /Running|Line/.test(document.getElementById('arcConsole').innerText)", 20, "run with a mistake")
+        in_frame(ava, lambda: ava.exists("#veil") and ava.click("#veil"))
+        ok = ava.wait("return /First fix the mistake on line/.test(document.getElementById('arcStep').innerText)", 20)
+        r.check("a mistake: the step box says to fix it first, with its line", ok, card(ava))
+        replace(ava, "clear(midnightblue)", "clear(\"midnightblue\")")
+        ava.click("#arcRun")
+        ok = ava.wait("return !/First fix/.test(document.getElementById('arcStep').innerText)", 20)
+        r.check("…and stops once it runs", ok, card(ava))
+
         # Step 2: above def update(), and at the end of draw()
         insert_before(ava, "def update():", S[1]["lines"] + "\n\n")
         append(ava, S[1]["lines2"])

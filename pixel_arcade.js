@@ -44,7 +44,7 @@ const Arcade = (() => {
     if (m.type === "started") {
       running = true;
       lastError = null;
-      paintGutter();
+      paintGutter(); paintStep();
       say(mode === "edit" ? "▶ Running. Click the game to play it. Esc stops it." : "", "info");
       if (mode === "play" && playing && !played) {
         played = true;
@@ -60,7 +60,7 @@ const Arcade = (() => {
       running = false;
       lastError = {text: String(m.text || "Something went wrong."), line: Number.isInteger(m.line) ? m.line : null, tip: String(m.tip || "")};
       if (mode === "edit") showError(); else { say(`🐞 This game hit a mistake: ${lastError.text}. Its maker will see it.`, "bad"); report(); }
-      paintGutter(); paintTop();
+      paintGutter(); paintTop(); paintStep();
       return;
     }
     if (m.type === "stuck") {
@@ -421,7 +421,8 @@ const Arcade = (() => {
       ${done ? `<span class="arc-step-yay">✅ Step ${k} done!</span>` : `<span class="arc-step-dots" aria-hidden="true">${"●".repeat(k)}${"○".repeat(n - k)}</span>`}</div>`;
     if (i < steps.length) {
       const st = steps[i];
-      box.innerHTML = head(i, st.title) + `
+      const fix = lastError ? `<p class="arc-step-fix">🐞 First fix the mistake${lastError.line ? ` on line ${lastError.line}` : ""} (the red box below says how), then ▶ Run.</p>` : "";
+      box.innerHTML = head(i, st.title) + fix + `
         <p class="arc-step-do">${esc(st.do)}</p>
         <p>${ticks(st.where)}</p><pre class="arc-read">${highlight(st.lines)}</pre>
         ${st.lines2 ? `<p>${ticks(st.where2)}</p><pre class="arc-read">${highlight(st.lines2)}</pre>` : ""}
