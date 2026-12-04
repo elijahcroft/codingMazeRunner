@@ -14,6 +14,20 @@ your own character do something fun, and show the class.
 | 🐞 **Plainer mistakes** | Kit mistakes name the function and the value: *rect() color needs a colour word… Did you mean 'blue'?*, *keys.spcae isn't a key. Did you mean keys.space?* |
 | 🔓 **Lock and unlock reach them** | Opening or locking the Arcade reaches a student who is already in it within 20 seconds |
 
+## New: make your island your own (Dec 4)
+
+Islands can now be dressed up as much as homes, and there is more to work towards.
+
+| What | Where | How it works |
+|---|---|---|
+| 🎨 **Island looks** | 🏝️ Island → 🎨 Looks | Pick the island's sky, sea, sand and grass, free. Pink, lilac, mint, peach, sunset and more are open from the start (a whole pink island costs nothing). Special looks open at island levels: golden sky, volcano sand, starry night, glowing sea, rainbow sky, star sand, candy grass, northern lights, rainbow sand |
+| 🚪 **House door** | 🏝️ Island → 🎨 Looks | A door colour, as well as the walls and roof |
+| 🌴 **41 things to build** | 🏝️ Island → 🌴 Build | 24 new: bench, lanterns, beach umbrella, mushrooms, snowman, tent, blossom tree, slide, ice cream stand, fountain, treasure chest, giant cake, lily pond, heart arch, dino bones, pirate ship, and at island levels a unicorn statue, carousel, ferris wheel, rocket and fairy castle. 👑 Two more legendary ones: crystal tower and sleeping dragon. **Decorations can be bought more than once**; homes for creatures, the trophy pier and legendary things stay one each |
+| 🖌️ **Change things** | 🏝️ Island → 🌴 Build → Change things, then click a thing | Paint it one of 8 colours, flip it, move it (click a dashed ring), or 📦 put it away to put back out free later |
+| 🐞 **Bug friends** | 🌺 Butterfly garden (🪙 110) | A fifth home for creatures: ladybug, bumblebee, caterpillar, butterfly, cricket, beetle. The creature book is now 30 |
+| 🎯 **Island goals** | 🏝️ Island → 🎯 Goals | 19 goals that pay coins once (build 3/8/16 things, grow, name the island, change a look, paint a thing, find creatures, open 7 bottles, get hearts, reach levels, build a legend). Press a finished one to collect |
+| 🗺️ **Bigger islands, more levels** | 🏝️ Island | Islands grow to 6 screens (🪙 700 and 1000 for the last two). Three more levels after Paradise: Rainbow isle, Star isle, Legend isle |
+
 ## New: missions say one thing to do (Dec 2)
 
 Kids kept asking what a mission wanted. The rule now: **the yellow box always says what to do right now.**
