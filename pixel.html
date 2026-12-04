@@ -347,6 +347,14 @@
   .chip { position: relative; padding: 2px 7px; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); font: 700 13px/18px var(--mono); }
   .chip:hover { background: var(--plum-soft); }
   .chip.py { background: #e6fbf6; }
+  /* A chip is a little card: the code big on top, what it does underneath. */
+  .chip.card { display: inline-flex; flex-direction: column; align-items: flex-start; padding: 2px 8px 3px; text-align: left; }
+  .chip.card b { font: 800 15px/18px var(--mono); }
+  .chip.card small { font: 700 11px/13px var(--ui); color: var(--ink-soft); white-space: nowrap; }
+  .chip.pick { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px; max-width: 100%; padding: 4px 6px; }
+  .chip.pick button { padding: 0 4px; border: 2px solid var(--ink); border-radius: 99px; background: #fff3fa; font: 800 12px/16px var(--ui); white-space: nowrap; }
+  .chip.pick button:hover { background: var(--sun); }
+  .chip.pick:hover { background: var(--paper); }
   .chip.fresh::after { content: "new"; position: absolute; top: -8px; right: -4px; padding: 0 3px; font: 800 9px/11px var(--ui); color: #fff; background: var(--pop-deep); border-radius: 3px; }
   .do-row { display: flex; align-items: center; gap: 8px; flex: none; }
   #runButton { font-size: 17px; padding: 6px 16px; }

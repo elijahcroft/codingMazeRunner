@@ -462,6 +462,7 @@ class Show:
 
     def c_pet_trick(self, name, *args):
         word = args[0].strip().lower() if len(args) == 1 and isinstance(args[0], str) else ""
+        word = {"hug": "love"}.get(word, word)        # the jobs say "hug", so pet_trick("hug") works too
         if not self.pet:
             raise BotError('There\'s no pet on stage yet. Bring one first, like  pet("puppy")')
         if word not in PET_TRICKS:

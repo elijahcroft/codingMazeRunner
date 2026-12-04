@@ -77,6 +77,24 @@ const WORDS = {
 };
 const SAMPLE = {pet: 'pet("puppy")', pet_trick: 'pet_trick("hop")', scene: 'scene("beach")', sound: 'sound("tada")', note: 'note("C", 2)', friend: 'friend("cat")', friend_say: 'friend_say("Hi!")', say: 'say("Hello!")', right: "right(3)", left: "left(3)", wait: "wait(2)", feel: 'feel("happy")', look: 'look("left")'};
 const sample = name => SAMPLE[name] || name + "()";
+// The short line under each chip: what it does, in a few plain words, so nobody has to hover.
+const SHORT = {
+  wave: "👋 waves", dance: "💃 dances", cheer: "🙌 cheers", feel: "🙂 changes its face", say: "💬 talks",
+  right: "➡️ walks right", left: "⬅️ walks left", jump: "⬆️ jumps", spin: "🌀 spins", wait: "⏳ waits",
+  hearts: "💗 hearts", stars: "⭐ stars", confetti: "🎉 confetti", grow: "🔼 gets bigger", shrink: "🔽 gets smaller",
+  shake: "〰️ wobbles", look: "👀 moves its eyes", clicks: "🖱️ how many clicks", x: "📍 where it stands",
+  scene: "🏞️ changes the place", sound: "🔔 plays a sound", note: "🎵 sings a note", wear: "👑 puts something on",
+  rain: "🌧️ rain", snow: "❄️ snow", friend: "🐱 brings a friend", friend_say: "💬 friend talks",
+  friend_jump: "⬆️ friend jumps", bye: "👋 friend leaves", hide: "🫥 disappears", appear: "✨ comes back",
+  pet: "🐶 brings a pet", pet_trick: "🐾 pet does a trick",
+};
+// Commands whose word in quotes isn't easy to guess get a button for every choice. Tap one to write that line.
+const CHOICES = {
+  pet_trick: [["hop", "🦘 hop"], ["spin", "🌀 spin"], ["fetch", "🎾 fetch"], ["nap", "💤 nap"], ["love", "💕 love = hug"]],
+};
+// A word in the job that matches a choice gets the same picture, so the two are easy to link up.
+const JOB_PICS = [[/\b(hugs?)\b/gi, "$1 💕"]];
+const jobFmt = text => JOB_PICS.reduce((t, [re, to]) => t.replace(re, to), fmt(text));
 const PYTHON = {
   for: ["for loop", "for i in range(3):\n    ", "Repeats the lines pushed in under it."],
   list: ["list", 'for name in ["Ana", "Ben"]:\n    ', "Visits each thing in the [ ] list, one at a time."],
@@ -346,7 +364,7 @@ async function openMission(key) {
   const n = S.chapters.flatMap(c => c.levels).findIndex(l => l.key === key) + 1;
   $("levelWhere").textContent = data.free ? "No stars, no rules" : `Mission ${n} of ${S.max_stars / 3}`;
   $("pipSays").innerHTML = fmt(data.pip);
-  $("job").innerHTML = fmt(data.job);
+  $("job").innerHTML = jobFmt(data.job);
   $("job").hidden = false;
   $("goals").hidden = !!data.free;
   $("hint").hidden = false;
@@ -452,7 +470,7 @@ function paintYourTurn() {
   box.classList.toggle("fix", showFix);
   // The yellow box always says what to do now: kids kept reading the old job ("say two things")
   // under a Your turn that wanted 3, and asked which one was right.
-  $("job").innerHTML = remixOn ? `🎨 Your turn: ${fmt(t.ask)}` : fixOn ? `🐞 Fix it: ${fmt(f.ask)}` : fmt(view.job);
+  $("job").innerHTML = remixOn ? `🎨 Your turn: ${fmt(t.ask)}` : fixOn ? `🐞 Fix it: ${fmt(f.ask)}` : jobFmt(view.job);
   $("job").classList.toggle("turn", remixOn);
   $("job").classList.toggle("fix", fixOn);
   if (box.hidden) return;
@@ -565,10 +583,14 @@ function turnLater() {
 // A chip writes the whole line.
 function buildChips(commands, fresh, python, freshPython) {
   const cmds = commands.filter(c => WORDS[c]);
+  const card = c => CHOICES[c]
+    ? `<span class="chip card pick${fresh.includes(c) ? " fresh" : ""}" title="${esc(WORDS[c])}"><b>${esc(c)}(</b>` +
+      CHOICES[c].map(([w, label]) => `<button data-chip="${esc(`${c}("${w}")`)}" title="${esc(`${c}("${w}")`)}">${esc(label)}</button>`).join("") + `<b>)</b></span>`
+    : `<button class="chip card${fresh.includes(c) ? " fresh" : ""}" data-chip="${esc(sample(c))}" title="${esc(WORDS[c])}"><b>${esc(sample(c))}</b><small>${esc(SHORT[c] || "")}</small></button>`;
   $("chips").innerHTML =
-    cmds.map(c => `<button class="chip${fresh.includes(c) ? " fresh" : ""}" data-chip="${esc(sample(c))}" title="${esc(WORDS[c])}">${esc(sample(c))}</button>`).join("") +
+    cmds.map(card).join("") +
     ALL_PYTHON.filter(k => python.includes(k)).map(k =>
-      `<button class="chip py${freshPython.includes(k) ? " fresh" : ""}" data-chip="${esc(PYTHON[k][1])}" title="${esc(PYTHON[k][2])}">${esc(PYTHON[k][0])}</button>`).join("");
+      `<button class="chip card py${freshPython.includes(k) ? " fresh" : ""}" data-chip="${esc(PYTHON[k][1])}" title="${esc(PYTHON[k][2])}"><b>${esc(PYTHON[k][1].split("\n")[0].trim())}</b><small>${esc(PYTHON[k][0])}</small></button>`).join("");
   const entry = (chip, label, words) =>
     `<div><dt><button class="chip" data-chip="${esc(chip)}">${esc(label)}</button></dt><dd style="margin:0">${esc(words)}</dd></div>`;
   $("book").innerHTML =
