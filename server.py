@@ -15063,6 +15063,15 @@ def arcade_ai_post(data):
                 return {"error": f"Keep it under {arcade_ai.IDEA_MAX} letters: the main idea is enough."}
             if arcade_ai_text_bad(idea):
                 return {"error": "Some words in that aren't OK for the class. Try saying it another way."}
+            if arcade_ai.personal(idea):
+                return {"error": arcade_ai.PRIVATE}
+            if arcade_ai.theme_bad(idea):       # 🛡️ never sent: a kind redirect, and the teacher sees it was typed
+                ideas = a.setdefault("ideas", [])
+                ideas.insert(0, {"idea": idea, "at": int(time.time()), "ok": False, "title": "", "say": arcade_ai.REDIRECT,
+                                 "steps": [], "stopped": True})
+                del ideas[IDEAS_KEPT:]
+                pixel_save_soon()
+                return {"ok": True, "kinder": arcade_ai.REDIRECT}
             if len(a["games"]) >= pixel_arcade.MAX_GAMES:
                 return {"error": f"You have {pixel_arcade.MAX_GAMES} games. Delete one to start another."}
             if day["ideas"] >= IDEAS_A_DAY:

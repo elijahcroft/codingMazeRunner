@@ -1011,7 +1011,7 @@ $("arcadeIdeasLook").addEventListener("click", async () => {
   const out = await call({action: "arcade_ideas_list"}).catch(() => null);
   if (!out || out.error) { $("arcadeIdeas").textContent = "Couldn't reach the server."; return; }
   $("arcadeIdeas").innerHTML = out.ideas.length ? out.ideas.map(i => `<article><div><span><b>${esc(i.name)}</b>: “${esc(i.idea)}”</span></div>
-    ${i.ok ? `<div><span>→ <b>${esc(i.title)}</b>: ${i.steps.map(esc).join(" · ")}</span></div>` : `<div><span>→ 💭 Not planned. Suggested instead: ${esc(i.say)}</span></div>`}</article>`).join("")
+    ${i.ok ? `<div><span>→ <b>${esc(i.title)}</b>: ${i.steps.map(esc).join(" · ")}</span></div>` : `<div><span>→ 🛡️ ${i.stopped ? "Stopped before sending (not a school topic)" : "Not planned"}. Suggested instead: ${esc(i.say)}</span></div>`}</article>`).join("")
     : "<p>No ideas typed yet.</p>";
 });
 $("boltOn").addEventListener("change", async e => { await call({action: "bolt", on: e.target.checked}); refresh(); });

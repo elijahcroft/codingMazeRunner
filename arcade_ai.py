@@ -86,8 +86,10 @@ Rules:
   Never write the whole program or a whole step.
 - If the idea is huge (an open world, online, 3D, a copy of a famous game), plan a small first version and say so
   in "say", kindly.
-- If the idea isn't OK for school (blood, gore, real weapons, hurting real people or animals, scary or adult or hateful
-  things, real people's names), reply {{"ok": false, "say": "one kind sentence with a school-friendly version of the
+- Everything must be right for a 9-year-old at school: no blood or gore, no guns or knives or real weapons, no hurting
+  people or animals, no horror or jump scares, no romance or dating, no drugs, alcohol or smoking, no mean jokes,
+  nothing about real people. Cartoon action is fine (zapping space slimes, a knight and a friendly dragon).
+- If the idea isn't OK for school (any of the above, or real people's names or personal details), reply {{"ok": false, "say": "one kind sentence with a school-friendly version of the
   idea", "steps": []}}. Cartoon action is fine: zapping space slimes, dodging lava, a knight and a dragon.
 - Don't use brand or famous game names in the title."""
 
@@ -100,6 +102,47 @@ Give ONE hint: what to look at, or the next small thing to try. Kind and short: 
 If one line is wrong, say which line number. Don't write their code for them. You may add an example pattern
 of at most 3 lines that uses other names than theirs.
 Reply with JSON only: {{"hint": "...", "line": a line number or null, "example": "at most 3 lines, or empty"}}"""
+
+
+import re
+
+# 🛡️ Ideas about these never go to DeepSeek: the kid gets a kind redirect from us instead.
+THEMES = re.compile(r"\b(?:blood\w*|gor[ey]|guns?|gunshot|pistols?|rifles?|shotguns?|knife|knives|stab\w*|murder\w*|"
+                    r"kill(?:s|ing|ed|er)?|dead\s+bod\w*|suicid\w*|die\s+in\s+real|shoot\w*\s+(?:people|kids?|person|"
+                    r"humans?|teachers?|students?|schools?)|school\s+shoot\w*|terroris\w*|bombs?\s+(?:people|school)|"
+                    r"nazi\w*|hitler|drugs?|weed|cocaine|beer|alcohol|drunk|vape\w*|smok\w*|cigarett\w*|sex\w*|naked|"
+                    r"nude|porn\w*|kiss\w*|dating|girlfriend|boyfriend|crush|horror|jump\s*scares?|demons?|satan\w*|"
+                    r"torture\w*|gambl\w*|casino|racis\w*)\b", re.I)
+PERSONAL = re.compile(r"@|\d{3}[\s.-]?\d{3}[\s.-]?\d{4}|\b\d{1,5}\s+\w+\s+(?:st|street|rd|road|ave|avenue|lane|ln|dr|drive|"
+                      r"way|ct|court|blvd)\b", re.I)
+REDIRECT = "Let's keep it a friendly game for school. How about zapping space slimes, a knight and a dragon, or a race?"
+PRIVATE = "Leave out real names, addresses and numbers: just say what your game is about."
+
+
+def theme_bad(text):
+    return bool(THEMES.search(text or ""))
+
+
+def personal(text):
+    return bool(PERSONAL.search(text or ""))
+
+
+CHECK_SYSTEM = """You check things a classroom game helper is about to show a child aged 9 to 13 at school.
+Say ok: false if ANY of it has: blood or gore, guns, knives or real weapons, hurting or killing people or animals,
+horror or scary things, romance, dating or kissing, drugs, alcohol or smoking, swearing or rude words, mean or
+hateful jokes, gambling, real people, or anything a teacher wouldn't want a 9-year-old to read.
+Cartoon action is fine: zapping aliens or slimes, dodging rocks, a knight and a dragon, losing lives in a game.
+Reply with JSON only: {"ok": true} or {"ok": false}"""
+
+
+def school_safe(text):
+    """A second look at what a kid will see. Anything but a clear yes is a no (it fails closed)."""
+    if theme_bad(text):
+        return False
+    try:
+        return ask(CHECK_SYSTEM, text).get("ok") is True
+    except Unavailable:
+        return False
 
 
 class Unavailable(Exception):
@@ -198,8 +241,13 @@ def plan(idea, bad=lambda text: False):
     """A plan for a kid's idea, or raises Unavailable."""
     for _ in range(2):
         out = clean_plan(ask(PLAN_SYSTEM, f"The student's game idea: {idea}"), bad)
-        if out:
+        if not out:
+            continue
+        shown = " ".join([out["title"], out["say"]] + [" ".join((x["title"], x["do"], x["why"], x["example"])) for x in out["steps"]])
+        if school_safe(shown):
             return out
+        if not out["ok"]:               # its kinder idea didn't pass: ours instead
+            return {"ok": False, "title": "", "say": REDIRECT, "steps": []}
     raise Unavailable("no usable plan")
 
 
@@ -210,6 +258,6 @@ def stuck(idea, step, code, error, bad=lambda text: False):
             f"Last error: {error or 'none'}\n\nTheir code (line numbers on the left):\n{numbered}")
     for _ in range(2):
         out = clean_hint(ask(STUCK_SYSTEM, user), code.count("\n") + 1, bad)
-        if out:
+        if out and school_safe(out["hint"] + " " + out["example"]):
             return out
     raise Unavailable("no usable hint")

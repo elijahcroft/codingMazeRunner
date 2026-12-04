@@ -1102,9 +1102,17 @@ class IdeaHelper(Base):
         self.posted()                       # the helper unlocks after a first posted game
         self.asked = []
 
+    check_ok = True              # what the 🛡️ second look says (True, False, or an exception)
+
     def ai(self, *replies):
         replies = list(replies)
+        self.checked = []
         def ask(system, user):
+            if system == server.arcade_ai.CHECK_SYSTEM:
+                self.checked.append(user)
+                if isinstance(self.check_ok, Exception):
+                    raise self.check_ok
+                return {"ok": self.check_ok}
             self.asked.append((system, user))
             r = replies.pop(0) if replies else self.PLAN
             if isinstance(r, Exception):
@@ -1178,6 +1186,56 @@ class IdeaHelper(Base):
         gid = self.idea()["gid"]
         self.assertIn("still empty", self.do(self.leo, "post", gid=gid)["error"])
 
+    def test_school_topics_only_not_ok_themes_never_leave_the_classroom(self):
+        self.ai()
+        for idea in ("a zombie game where you kill zombies", "a horror game with jump scares", "a game with guns",
+                     "my crush likes me", "lots of blood everywhere"):
+            out = self.idea(idea)
+            self.assertEqual(out.get("kinder"), server.arcade_ai.REDIRECT, idea)
+        self.assertEqual(self.asked, [])
+        ideas = server.pixel_teacher({"action": "arcade_ideas_list"})["ideas"]
+        self.assertTrue(all(i["stopped"] for i in ideas[:5]))           # the teacher sees what was typed
+
+    def test_personal_details_are_never_sent(self):
+        self.ai()
+        for idea in ("call me on 555-123-4567", "I live at 12 Oak Street", "email me at a@b.com"):
+            self.assertEqual(self.idea(idea)["error"], server.arcade_ai.PRIVATE)
+        self.assertEqual(self.asked, [])
+
+    def test_every_plan_gets_a_second_look_before_a_kid_sees_it(self):
+        self.ai()
+        self.assertTrue(self.idea().get("ok"))
+        self.assertIn("Move the cat", self.checked[0])
+
+    def test_a_plan_the_second_look_turns_down_is_never_shown(self):
+        self.check_ok = False
+        self.ai()
+        games = len(server.arcade_of(server.pixel_entry(self.leo))["games"])
+        self.assertIn("didn't answer", self.idea()["error"])
+        self.assertEqual(len(server.arcade_of(server.pixel_entry(self.leo))["games"]), games)
+
+    def test_no_second_look_means_no_plan(self):
+        self.check_ok = server.arcade_ai.Unavailable("timeout")
+        self.ai()
+        self.assertIn("didn't answer", self.idea()["error"])
+
+    def test_a_plan_with_a_not_ok_word_is_never_shown_even_if_the_check_says_yes(self):
+        bad = dict(self.PLAN, say="A game with a gun in it!")
+        self.ai(bad, bad)
+        self.assertIn("didn't answer", self.idea()["error"])
+
+    def test_a_kinder_idea_that_fails_the_second_look_is_swapped_for_ours(self):
+        self.check_ok = False
+        self.ai({"ok": False, "say": "How about a scary haunted house?", "steps": []})
+        self.assertEqual(self.idea("something odd")["kinder"], server.arcade_ai.REDIRECT)
+
+    def test_a_hint_that_fails_the_second_look_is_never_shown(self):
+        self.ai(self.PLAN, {"hint": "Try this.", "line": None, "example": ""}, {"hint": "Try that.", "line": None, "example": ""})
+        gid = self.idea()["gid"]
+        self.check_ok = False
+        out = server.pixel_post("/pixel/arcade/ai", {"id": "id-Leo", "action": "stuck", "gid": gid})
+        self.assertIn("didn't answer", out["error"])
+
     def test_the_kid_moves_through_the_steps(self):
         self.ai()
         gid = self.idea()["gid"]
@@ -1204,7 +1262,7 @@ class IdeaHelper(Base):
             return self.PLAN
         p = patch.object(server.arcade_ai, "ask", side_effect=ask); p.start(); self.addCleanup(p.stop)
         self.assertTrue(self.idea().get("ok"))
-        self.assertEqual(seen, [False])
+        self.assertEqual(seen, [False, False])            # the plan, then its 🛡️ second look
 
     def test_the_teacher_sees_every_idea(self):
         self.ai()
@@ -1240,6 +1298,8 @@ class IdeaHelperCall(unittest.TestCase):
         out = server.arcade_ai.plan("A cat that catches falling fish")
         self.assertEqual(out["title"], "Fish Catch")
         self.assertFalse(server.arcade_ai.plan("lots of blood")["ok"])
+        self.assertTrue(server.arcade_ai.school_safe("a cat catching fish"))
+        self.assertFalse(server.arcade_ai.school_safe("something unsafe"))
         import json
         sent = json.loads(open(log).readline())
         self.assertEqual(sent["model"], "deepseek-chat")

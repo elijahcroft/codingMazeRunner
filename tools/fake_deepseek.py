@@ -44,7 +44,9 @@ def main():
                     f.write(body.decode("utf-8") + "\n")
             req = json.loads(body)
             system, user = req["messages"][0]["content"], req["messages"][1]["content"]
-            if "stuck" in system:
+            if "You check things" in system:
+                out = {"ok": "unsafe" not in user.lower()}
+            elif "stuck" in system:
                 out = HINT
             else:
                 out = KINDER if "blood" in user.lower() else PLAN
