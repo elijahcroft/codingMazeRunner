@@ -509,7 +509,12 @@ class ThePage(unittest.TestCase):
         with open("pixel_page.js", encoding="utf-8") as f:
             js = f.read()
         steps = js[js.index("function paintSteps"):js.index("function flashToast")]
-        self.assertIn('`💻 Next: ${to.name} →`, "stage", to.key]', steps)
+        # The Hang out's coding button is 💻 Next mission on the side (the top one was a third copy of it).
+        self.assertNotIn('name === "hang"', steps)
+        with open("pixel_room.js", encoding="utf-8") as f:
+            room = f.read()
+        self.assertIn('const next = order.find(l => l.open && !l.stars[0]);', room)
+        self.assertIn('$("nextMission").addEventListener("click", goCode);', room)
         self.assertIn('["💻 Keep coding →", "stage", to.key]', steps)
         self.assertLess(js.index("const to = d.mission;"), js.index("showView(d.view).then(() => { if (to) openMission(to); })"))
 

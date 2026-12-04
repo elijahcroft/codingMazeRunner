@@ -272,6 +272,7 @@ function buildRoomButtons() {
   box.classList.toggle("words", roomPane === "say");
   $("hangView").classList.toggle("chesting", roomPane === "chest" || roomPane === "tinker" || roomPane === "bugwild" || codePane());
   $("hangView").classList.toggle("decorating", ["shop", "home", "unlock"].includes(roomPane));     // fewer cards above the buttons
+  $("hangView").classList.toggle("me-open", roomPane === "me");     // 🧢 You are, Switch, Buddies and Be a prop live in Me
   box.classList.toggle("me-pane", ["me", "art", "shop", "home", "mural", "pets", "unlock"].includes(roomPane));
   const big = ([icon, word, what, name]) => {
     const code = tapCode(what, name);
@@ -1301,7 +1302,7 @@ function paintMoveButton() {
   const b = $("myMove"), move = S.hang.move;
   const open = S.chapters.flatMap(c => c.levels).find(l => l.key === "m1").open;
   b.classList.toggle("none-yet", !move);
-  b.hidden = !move && !open;      // locked, it only repeats what 💻 Next mission says, so it waits out of the way
+  b.hidden = !move;      // with no move yet it only repeats what 💻 Next mission says, so it waits out of the way
   if (!move) {
     b.disabled = !open;
     b.innerHTML = open ? "<b>🌟 Make your My Move</b><small>Code a routine and it becomes this button</small>"
@@ -2276,19 +2277,20 @@ $("roomButtons").addEventListener("click", async e => {
 
 // ---- 🗺️ The mini map: always in the corner of the stage, so you know where you are ------------
 // At home it's the house, floor by floor, top floor first; outside it's the row of places. You are
-// the glowing one. Click one to go there. 🗺️ hides it (remembered on this computer).
+// the glowing one. Click one to go there. It starts folded to just 🗺️ (🏞️ Go to does the same);
+// 🗺️ opens it and ✕ folds it (remembered on this computer).
 let mapKey = "";
 function miniMapNow() {
   const box = $("miniMap"), st = roomStage && roomStage.state, me = myMember();
   if (!box || !st || !me || $("hangView").hidden) return;
-  const shut = localStorage.getItem("miniMapShut") === "1", W = PalStage.W, here = Math.floor(Math.max(0, me.x) / W);
+  const shut = localStorage.getItem("miniMapShut") !== "0", W = PalStage.W, here = Math.floor(Math.max(0, me.x) / W);
   const home = atHome() && roomInfo.home, places = st.places || [], isle = onIsland();
   const key = [shut, isle, home ? JSON.stringify(home.rooms) : places.join(), here].join("|");
   if (key === mapKey) return;
   mapKey = key;
   box.hidden = false;
   box.classList.toggle("shut", shut);
-  const toggle = `<button type="button" class="mm-toggle" data-mm-toggle="1" aria-label="${shut ? "Show" : "Hide"} the map">🗺️${shut ? "" : " ✕"}</button>`;
+  const toggle = `<button type="button" class="mm-toggle" data-mm-toggle="1" aria-label="${shut ? "Show" : "Hide"} the map">🗺️${shut ? " Map" : " ✕"}</button>`;
   if (shut) { box.innerHTML = toggle; return; }
   if (home) {
     const rooms = home.rooms, cols = rooms.map(r => r.at[0]), floors = rooms.map(r => r.at[1]);
@@ -2315,7 +2317,7 @@ $("miniMap").addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   PalStage.SFX.wake();
-  if (b.dataset.mmToggle) { localStorage.setItem("miniMapShut", localStorage.getItem("miniMapShut") === "1" ? "0" : "1"); mapKey = ""; miniMapNow(); return; }
+  if (b.dataset.mmToggle) { localStorage.setItem("miniMapShut", localStorage.getItem("miniMapShut") !== "0" ? "0" : "1"); mapKey = ""; miniMapNow(); return; }
   if (b.dataset.mmRoom) { goToRoom(+b.dataset.mmRoom); return; }
   if (b.dataset.mmSail) { goHome("out"); return; }
   if (b.dataset.mmHouse) { tap("home", {house: true}); return; }
