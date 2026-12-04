@@ -15,6 +15,7 @@ Nothing is kept running between clicks, so the server has nothing to clean up.
 
 import ast
 import difflib
+import functools
 import random
 import re
 from collections import Counter
@@ -3253,6 +3254,7 @@ MEMORY_KEYWORDS = ("for", "in", "if", "elif", "else", "while", "def", "return", 
 _SHAPE_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|\d+|[A-Za-z_]\w*|\S')
 
 
+@functools.lru_cache(None)       # only ever a mission's guide lines, and asked for on every run
 def line_shape(line):
     """A guide line with its words, numbers and names blanked out, or None if it can't be one."""
     if re.search(r'\bf["\']', line):

@@ -85,6 +85,7 @@ No installing anything — this uses only the Python standard library.
 """
 
 import ast
+import copy
 import functools
 import json
 import math
@@ -1470,12 +1471,14 @@ def save_state():
     """Write everyone's progress to disk. Called while holding `lock`."""
     try:
         tmp = STATE_FILE + ".tmp"
+        # dumps, not dump: dump writes piece by piece in slow Python, and every request waits on the lock meanwhile
+        text = json.dumps({"players": players, "next": next_player_num[0],
+                           "admin_key": ADMIN_KEY, "cycles_round": cycles_round,
+                           "cake_class": cake_class,
+                           "pixel_class": pixel_class,
+                           "planet_class": planet_class_settings, "planet_levels": planet_levels})
         with open(tmp, "w") as f:
-            json.dump({"players": players, "next": next_player_num[0],
-                       "admin_key": ADMIN_KEY, "cycles_round": cycles_round,
-                       "cake_class": cake_class,
-                       "pixel_class": pixel_class,
-                       "planet_class": planet_class_settings, "planet_levels": planet_levels}, f)
+            f.write(text)
         os.replace(tmp, STATE_FILE)  # atomic: never leaves a half-written file
     except Exception:
         pass
@@ -6099,22 +6102,30 @@ def pixel_migrate_dressup():
     pixel_save_soon()
 
 
+# Every Pixel Pals save has these. Filled in from copies, so no two saves share a list.
+PIXEL_DEFAULTS = (("drawings", []), ("pal", ""), ("solved", {}), ("code", {}),
+                  ("badges", []), ("runs", {}), ("misses", {}), ("last_error", ""), ("active", 0),
+                  ("gifts", []), ("wear", {}), ("friends", []), ("move", None), ("found", []),
+                  ("stuff", []), ("fish", {}), ("things", {}), ("remixed", []), ("guessed", []), ("fixed", []), ("free_code", ""), ("free_runs", 0), ("free_shows", []), ("performed", 0), ("perform_until", 0),
+                  ("chests", {}), ("chest_count", 0), ("mywear", []), ("made", []), ("holding", None), ("presents", {}), ("present_count", 0), ("snowballs", 0),
+                  ("wedding_day", ""), ("birthday_day", ""), ("birthday_crown_day", ""),
+                  ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
+                  ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
+                  ("pets", []), ("pet_out", -1), ("berries_used", 0), ("pet_ride", False), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
+                  ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("book", {}), ("grasp", {}), ("title", ""), ("bricks", 0), ("power", {}), ("toy_code", {}), ("bolt", {}), ("shakes", {}), ("shake_count", 0), ("crystals", []), ("bell", ""))     # 🐾 everyone starts with one free egg
+PIXEL_KEYS = frozenset(key for key, _ in PIXEL_DEFAULTS) | {"designs", "coins", "tabs_all", "earned"}
+
+
 def pixel_entry(p):
     pixel_migrate_dressup()
     pixel_migrate_pets()
     park_now()
     entry = p.setdefault("pixel", {})
-    for key, value in (("drawings", []), ("pal", ""), ("solved", {}), ("code", {}),
-                       ("badges", []), ("runs", {}), ("misses", {}), ("last_error", ""), ("active", 0),
-                       ("gifts", []), ("wear", {}), ("friends", []), ("move", None), ("found", []),
-                       ("stuff", []), ("fish", {}), ("things", {}), ("remixed", []), ("guessed", []), ("fixed", []), ("free_code", ""), ("free_runs", 0), ("free_shows", []), ("performed", 0), ("perform_until", 0),
-                       ("chests", {}), ("chest_count", 0), ("mywear", []), ("made", []), ("holding", None), ("presents", {}), ("present_count", 0), ("snowballs", 0),
-                       ("wedding_day", ""), ("birthday_day", ""), ("birthday_crown_day", ""),
-                       ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
-                       ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
-                       ("pets", []), ("pet_out", -1), ("berries_used", 0), ("pet_ride", False), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
-                       ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("book", {}), ("grasp", {}), ("title", ""), ("bricks", 0), ("power", {}), ("toy_code", {}), ("bolt", {}), ("shakes", {}), ("shake_count", 0), ("crystals", []), ("bell", "")):     # 🐾 everyone starts with one free egg
-        entry.setdefault(key, value)
+    if entry.keys() >= PIXEL_KEYS:     # filled in already: nearly every call, and it's called a lot
+        return entry
+    for key, value in PIXEL_DEFAULTS:
+        if key not in entry:
+            entry[key] = copy.deepcopy(value)
     if "designs" not in entry:      # 🖼️ kept drawings came later: start from the things this student drew and still has
         entry["designs"] = []
         for item in entry["made"] + entry["mywear"]:
@@ -7693,9 +7704,18 @@ def room_goal(p, key):
             "goals": home_goals_view(entry)}
 
 
+home_owner_seen = {}     # room number -> who had it last time: checked again before it's trusted, so it can't go stale
+
+
 def home_owner(number):
-    return next((q for q in players.values()
-                 if any(r.get("id") == number for r in home_rooms(q.get("pixel", {}).get("home", {})))), None)
+    has = lambda q: any(r.get("id") == number for r in home_rooms(q.get("pixel", {}).get("home", {})))
+    q = home_owner_seen.get(number)
+    if q is not None and players.get(q["id"]) is q and has(q):     # every page asks this on every poll: skip the class-wide hunt
+        return q
+    q = next((q for q in players.values() if has(q)), None)
+    if q is not None:
+        home_owner_seen[number] = q
+    return q
 
 
 # ---- 🎉 Open house: show the whole Hang out around your home ---------------------------
@@ -7888,7 +7908,7 @@ def pixel_pal(entry):
 
 
 def pixel_stars(entry):
-    return sum(sum(bool(s) for s in stars) for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY)
+    return sum(sum(map(bool, stars)) for key, stars in entry["solved"].items() if key in pixel.LEVEL_BY_KEY)
 
 
 def pixel_class_stars():
@@ -8151,7 +8171,7 @@ def pixel_state(p):
                               "looks": pixel_island.LOOKS, "look_parts": pixel_island.LOOK_PARTS, "part_paints": pixel_island.PART_PAINTS,
                               "bottle": pixel_island.BOTTLE_AT, "name_ideas": pixel_island.NAME_IDEAS, "name_max": pixel.MADE_NAME_MAX,
                               "bottle_coins": pixel_island.BOTTLE_COINS},
-                     "mystery_left": sum(k not in pixel_owned(entry) for k in pixel.BOX_GIFTS), "art_max": pixel_cap(entry, "art")[0],
+                     "mystery_left": len(set(pixel.BOX_GIFTS) - set(pixel_owned(entry))), "art_max": pixel_cap(entry, "art")[0],
                      "things": entry["things"], "thing_usage": {c: "pose(2)" if c == "pose" else pixel.USAGE[c] for c in pixel.THING_COMMANDS if c in pixel.USAGE},
                      "thing_start": pixel.THING_START,
                      "mywear": entry["mywear"], "my_wear_price": pixel.MY_WEAR_PRICE, "my_wear_max": pixel.MY_WEAR_MAX,
