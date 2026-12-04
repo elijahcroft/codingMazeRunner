@@ -42,13 +42,36 @@
 
 <script id="kit" type="text/x-python">
 # The game kit: everything here is in every game without an import.
-import sys, json, math, random, traceback, types
+import sys, json, math, random, re, difflib, traceback, types
 
 _cmds, _sounds, _out, _defs = [], [], [], {}
 _state = {"over": None, "frame": 0, "t": 0.0}
 _pics = {}          # name -> (width, height, frames)
 MAX_DRAW = 6000
+MAX_SIZE = 2000     # a bigger sprite or circle than this is silly: draw it at this size
 SOUNDS = ("coin", "jump", "hit", "win", "lose", "laser", "pop", "boom", "blip", "power")
+COLORS = frozenset("""aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
+blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan
+darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen
+darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey
+darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite
+forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink
+indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral
+lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen
+lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta
+maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue
+mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin
+navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise
+palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown
+royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray
+slategrey snow springgreen steelblue tan teal thistle tomato transparent turquoise violet wheat white
+whitesmoke yellow yellowgreen""".split())
+_HEX = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})\Z", re.I)
+_COLOR_FN = re.compile(r"(?:rgb|rgba|hsl|hsla)\(\s*[0-9a-z.%+,\s/-]+\)\Z", re.I)
+_KEY_WORDS = ("left", "right", "up", "down", "space", "enter", "shift", "tab", "backspace", "ctrl",
+              "escape", "alt", "meta", "capslock")
+_KEY_ALIASES = {"arrowleft": "left", "arrowright": "right", "arrowup": "up", "arrowdown": "down",
+                "esc": "escape", "control": "ctrl", "return": "enter"}
 
 
 class _Writer:
@@ -83,6 +106,15 @@ _builtins.input = _no_input
 _time.sleep = _no_sleep
 
 
+def _key_name(name, what="keys"):
+    if not isinstance(name, str):
+        raise TypeError(f"{what} needs a key name like 'space', not {name!r}")
+    key = name.strip().lower()
+    if key == " ":
+        return "space"
+    return _KEY_ALIASES.get(key, key)
+
+
 class _Keys:
     """keys.left is True while the left arrow is held. "a" in keys works too."""
 
@@ -93,13 +125,23 @@ class _Keys:
     def __getattr__(self, name):
         if name.startswith("_"):
             raise AttributeError(name)
-        return name in self._down
+        key = _key_name(name)
+        if key in self._down:
+            return True
+        if len(key) > 1 and key not in _KEY_WORDS:
+            near = difflib.get_close_matches(key, _KEY_WORDS, n=1)
+            if near:
+                raise AttributeError(f"keys.{name} isn't a key. Did you mean keys.{near[0]}?")
+        return False
 
     def __setattr__(self, name, value):
         raise AttributeError("keys can only be read")
 
     def __contains__(self, name):
-        return name in self._down
+        try:
+            return _key_name(name) in self._down
+        except TypeError:
+            return False
 
     def __iter__(self):
         return iter(sorted(self._down))
@@ -124,19 +166,38 @@ WIDTH, HEIGHT = 480, 360
 def _num(v, what):
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         raise TypeError(f"{what} needs a number, not {v!r}")
-    if v != v or v in (float("inf"), float("-inf")):
+    try:
+        f = float(v)
+    except OverflowError:
+        raise ValueError(f"{what} is too big to use") from None
+    if not math.isfinite(f):
         raise ValueError(f"{what} needs a real number, not {v!r}")
-    return round(float(v), 2)
+    return round(f, 2)
 
 
-def _col(c):
+def _side(v, what, most=MAX_SIZE):
+    return max(1.0, min(float(most), abs(_num(v, what))))
+
+
+def _keep(v, what):
+    """A size as the game gave it if it's sensible, or clamped to 1..MAX_SIZE."""
+    return v if 1 <= _num(v, what) <= MAX_SIZE else _side(v, what)
+
+
+def _col(c, what="color"):
     if isinstance(c, str):
-        return c[:40]
+        key = c.strip().lower()
+        if key in COLORS or _HEX.match(key) or _COLOR_FN.match(key):
+            return c[:40]
+        near = difflib.get_close_matches(key, COLORS, n=1) if len(key) <= 40 else []
+        hint = f" Did you mean {near[0]!r}?" if near else ""
+        shown = c if len(c) <= 40 else c[:37] + "..."
+        raise ValueError(f"{what} needs a color word like 'red', a code like '#ff0000' or (255, 0, 0), not {shown!r}.{hint}")
     if isinstance(c, (tuple, list)) and len(c) in (3, 4) and all(isinstance(n, (int, float)) for n in c):
         r, g, b = (max(0, min(255, int(n))) for n in c[:3])
         a = max(0.0, min(1.0, float(c[3]))) if len(c) == 4 else 1.0
         return f"rgba({r},{g},{b},{a})"
-    raise TypeError(f"a color is a word like 'red', a code like '#ff0000' or (255, 0, 0), not {c!r}")
+    raise TypeError(f"{what} needs a color word like 'red', a code like '#ff0000' or (255, 0, 0), not {c!r}")
 
 
 def _add(cmd):
@@ -148,7 +209,7 @@ def _add(cmd):
 def clear(color="black"):
     """Fill the whole screen with one color."""
     _cmds.clear()
-    _add(["x", _col(color)])
+    _add(["x", _col(color, "clear()")])
 
 
 background = clear
@@ -156,33 +217,39 @@ background = clear
 
 def rect(x, y, w, h, color="white", outline=False):
     """A rectangle with its top-left corner at x, y."""
-    _add(["r", _num(x, "x"), _num(y, "y"), _num(w, "w"), _num(h, "h"), _col(color), 1 if outline else 0])
+    _add(["r", _num(x, "rect() x"), _num(y, "rect() y"), _num(w, "rect() w"), _num(h, "rect() h"),
+          _col(color, "rect() color"), 1 if outline else 0])
 
 
 def circle(x, y, r, color="white", outline=False):
     """A circle with its middle at x, y."""
-    _add(["c", _num(x, "x"), _num(y, "y"), abs(_num(r, "r")), _col(color), 1 if outline else 0])
+    _add(["c", _num(x, "circle() x"), _num(y, "circle() y"), _side(r, "circle() r"),
+          _col(color, "circle() color"), 1 if outline else 0])
 
 
 def polygon(points, color="white", outline=False):
     """A shape through a list of (x, y) corners, like [(0, 0), (40, 0), (20, 30)]."""
+    pts = []
     try:
-        flat = [_num(v, "a corner") for pt in points for v in pt]
-        ok = all(len(pt) == 2 for pt in points)
+        pts = list(points)
+        flat = [_num(v, "polygon() corner") for pt in pts for v in pt]
+        ok = all(len(pt) == 2 for pt in pts)
     except TypeError:
         ok = False
-    if not ok or not 3 <= len(flat) // 2 <= 500:
-        raise TypeError("polygon() needs a list of 3 or more (x, y) corners")
-    _add(["p", flat, _col(color), 1 if outline else 0])
+    if not ok or not 3 <= len(pts) <= 500:
+        raise TypeError("polygon() needs a list of 3 or more (x, y) corners, and at most 500")
+    _add(["p", flat, _col(color, "polygon() color"), 1 if outline else 0])
 
 
 def line(x1, y1, x2, y2, color="white", width=2):
-    _add(["l", _num(x1, "x1"), _num(y1, "y1"), _num(x2, "x2"), _num(y2, "y2"), _col(color), _num(width, "width")])
+    _add(["l", _num(x1, "line() x1"), _num(y1, "line() y1"), _num(x2, "line() x2"), _num(y2, "line() y2"),
+          _col(color, "line() color"), _side(width, "line() width", 100)])
 
 
 def text(words, x, y, color="white", size=20, center=False):
     """Words with their top-left at x, y (or their middle, with center=True)."""
-    _add(["t", str(words)[:200], _num(x, "x"), _num(y, "y"), _col(color), max(6, min(200, _num(size, "size"))), 1 if center else 0])
+    _add(["t", str(words)[:200], _num(x, "text() x"), _num(y, "text() y"), _col(color, "text() color"),
+          max(6, min(200, _num(size, "text() size"))), 1 if center else 0])
 
 
 def _pic(name):
@@ -197,7 +264,8 @@ def sprite(name, x, y, size=48, frame=0, flip=False, angle=0):
     """One of your drawings (or a picture()) with its top-left at x, y, size pixels wide."""
     key = _pic(name)
     w, h, n = _pics[key]
-    _add(["s", key, _num(x, "x"), _num(y, "y"), abs(_num(size, "size")), int(_num(frame, "frame")) % n, 1 if flip else 0, _num(angle, "angle")])
+    _add(["s", key, _num(x, "sprite() x"), _num(y, "sprite() y"), _side(size, "sprite() size"),
+          int(_num(frame, "sprite() frame")) % n, 1 if flip else 0, _num(angle, "sprite() angle")])
 
 
 def pictures():
@@ -237,7 +305,7 @@ def picture(name, rows, colors):
         out.append(line)
     pal = [None] * len(palette)
     for ch, i in palette.items():
-        pal[i] = _col(colors[ch])
+        pal[i] = _col(colors[ch], f"picture() color for {ch!r}")
     if len(_defs) > 300:
         raise RuntimeError("too many pictures made")
     _defs[key] = {"w": len(rows[0]), "h": len(rows), "palette": pal, "rows": out}
@@ -265,43 +333,52 @@ def tone(pitch, seconds=0.2, wave="square"):
         if len(p) < 2 or p[0].upper() not in _STEPS or not p[-1].isdigit():
             raise ValueError(f"a note is a letter and a number, like 'C4' or 'F#3', not {pitch!r}")
         step = _STEPS[p[0].upper()] + p[1:-1].count("#") - p[1:-1].count("b")
-        freq = 440 * 2 ** ((step + (int(p[-1]) - 4) * 12) / 12)
+        try:
+            freq = 440 * 2 ** ((step + (int(p[-1]) - 4) * 12) / 12)
+        except OverflowError:
+            freq = 4000.0
     else:
-        freq = _num(pitch, "pitch")
+        freq = _num(pitch, "tone() pitch")
     if wave not in _WAVES:
         raise ValueError(f"wave must be one of {', '.join(_WAVES)}")
     if len(_sounds) < 6:
-        _sounds.append([round(max(30, min(4000, freq)), 2), max(0.02, min(2.0, _num(seconds, "seconds"))), wave])
+        _sounds.append([round(max(30, min(4000, freq)), 2), max(0.02, min(2.0, _num(seconds, "tone() seconds"))), wave])
 
 
 def pressed(key):
     """True only in the one frame a key went down."""
-    return key in keys._new
+    return _key_name(key, "pressed()") in keys._new
 
 
 def overlap(a, b):
     """True if two boxes touch. A box is an Actor or (x, y, w, h)."""
-    ax, ay, aw, ah = _box(a)
-    bx, by, bw, bh = _box(b)
+    return _overlap(a, b, "overlap()")
+
+
+def _overlap(a, b, where):
+    ax, ay, aw, ah = _box(a, where)
+    bx, by, bw, bh = _box(b, where)
     return ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah
 
 
-def _box(v):
+def _box(v, where="overlap()"):
     if isinstance(v, Actor):
-        return v.x, v.y, v.w, v.h
+        return (_num(v.x, f"{where} box x"), _num(v.y, f"{where} box y"),
+                _num(v.w, f"{where} box w"), _num(v.h, f"{where} box h"))
     if isinstance(v, (tuple, list)) and len(v) == 4:
-        return v
-    raise TypeError(f"overlap() needs Actors or (x, y, w, h), not {v!r}")
+        return tuple(_num(n, f"{where} box") for n in v)
+    raise TypeError(f"{where} needs Actors or (x, y, w, h) with numbers, not {v!r}")
 
 
 def distance(x1, y1, x2, y2):
-    return math.hypot(x2 - x1, y2 - y1)
+    return math.hypot(_num(x2, "distance() x2") - _num(x1, "distance() x1"),
+                      _num(y2, "distance() y2") - _num(y1, "distance() y1"))
 
 
 def game_over(score=None):
     """End the game. With a score, it goes on the high-score table."""
     if score is not None:
-        score = int(_num(score, "score"))
+        score = int(_num(score, "game_over() score"))
     _state["over"] = {"score": score}
 
 
@@ -342,13 +419,15 @@ class Actor:
 
     def __init__(self, pic=None, x=0, y=0, size=48, color="white", w=None, h=None):
         self.pic = _pic(pic) if pic is not None else None
+        _num(x, "Actor() x"), _num(y, "Actor() y")      # checked, but kept as the game gave them (an int stays an int for grid[x // 32])
         self.x, self.y = x, y
         if self.pic:
             pw, ph, _ = _pics[self.pic]
-            self.w = w if w is not None else size
-            self.h = h if h is not None else size * ph / pw
+            self.w = _keep(w, "Actor() w") if w is not None else _keep(size, "Actor() size")
+            self.h = _keep(h, "Actor() h") if h is not None else max(1.0, min(float(MAX_SIZE), self.w * ph / pw))
         else:
-            self.w, self.h = (w if w is not None else size), (h if h is not None else size)
+            self.w = _keep(w, "Actor() w") if w is not None else _keep(size, "Actor() size")
+            self.h = _keep(h, "Actor() h") if h is not None else _keep(size, "Actor() size")
         self.color, self.frame, self.flip, self.angle = color, 0, False, 0
         self.vx = self.vy = 0
 
@@ -363,7 +442,7 @@ class Actor:
         self.y += self.vy
 
     def touching(self, other):
-        return overlap(self, other)
+        return _overlap(self, other, "touching()")
 
     @property
     def cx(self):
@@ -439,6 +518,20 @@ def _tip(e):
         name = m.split("'")[1] if "'" in m else "this"
         return f"Python doesn't know {name} yet. Check the spelling (capitals count), or give it a value above this line."
     if isinstance(e, TypeError):
+        if "needs a color" in m:
+            return "Colors are a word like 'red', a code like '#ff0000', or (255, 0, 0)."
+        if "box needs a number" in m or "needs Actors" in m:
+            return "A box is an Actor or four numbers: overlap(hero, (x, y, w, h))."
+        if "needs a number" in m:
+            return "Numbers go in without quote marks: rect(10, 20, 30, 40). '10' is words, 10 is a number."
+        if "needs a key name" in m:
+            return "Use the key's name in lowercase, like pressed('space') or pressed('a')."
+        if "save() keeps" in m:
+            return "save() keeps numbers, words, True/False, None, and lists or dicts of those."
+        if "polygon()" in m:
+            return "Give polygon a list of (x, y) corners, like [(0, 0), (40, 0), (20, 30)]."
+        if "unexpected keyword argument" in m:
+            return "Check the spelling of the extra name inside the ( )."
         if "can only concatenate" in m or "unsupported operand" in m:
             return 'That mixes a number and words. str(n) turns a number into words: "Score: " + str(score)'
         if "not callable" in m:
@@ -446,9 +539,13 @@ def _tip(e):
         if "NoneType" in m:
             return "Something here is None: maybe a function that doesn't return anything?"
         if "argument" in m:
-            return "The number of values in the ( ) isn't what it wants. Count them."
+            return "The number of values in the ( ) isn't what it wants. Check 📖 Game kit for how many each one needs."
         return "Two things here don't go together. Check what each one is with print()."
     if isinstance(e, AttributeError):
+        if "isn't a key" in m:
+            return "Keys are lowercase words like keys.left, keys.space, or 'a' in keys."
+        if "keys can only be read" in m:
+            return "Read keys like keys.left; they change by themselves when a player presses one."
         return "That isn't one of its parts. Check the spelling, or look in 📖 Game kit for what it has."
     if isinstance(e, IndexError):
         return "The list doesn't have that many things. Lists start at 0, so the last one is  a[len(a) - 1]  ."
@@ -458,8 +555,42 @@ def _tip(e):
         return "Something is divided by 0. Make sure the number after the / is never 0."
     if isinstance(e, RecursionError):
         return "A function keeps calling itself and never stops."
-    if isinstance(e, ValueError) and "int()" in m:
-        return "int() can only turn digits like \"42\" into a number."
+    if isinstance(e, ValueError):
+        if "needs a color" in m:
+            return "Colors are a word like 'red', a code like '#ff0000', or (255, 0, 0)."
+        if "too big to use" in m:
+            return "That number is too big for the screen. Keep positions and sizes to normal numbers."
+        if "needs a real number" in m:
+            return "NaN and inf can't be a place on the screen. Check the sum or divide that made it."
+        if "no picture called" in m:
+            return "Check the name with pictures(), or draw it in 🎨 Draw first."
+        if "no sound called" in m:
+            return "Pick a sound from the list, like sound('coin')."
+        if "a note is a letter" in m:
+            return "Notes are a letter A-G and a number, like 'C4', 'F#3' or 'Bb5'."
+        if "wave must be" in m:
+            return "Waves are square, sine, triangle or sawtooth."
+        if "too much to save" in m:
+            return "save() keeps one small thing: a score, a short list or a small dict (4000 characters)."
+        if "picture rows" in m:
+            return "Every row of a picture needs the same number of letters, and a picture is at most 64 by 64."
+        if "has no color in the dict" in m:
+            return "Add that letter to the colors dict, like {'b': 'blue'}."
+        if "too many pictures" in m:
+            return "Make fewer pictures with picture()."
+        if "int()" in m:
+            return "int() can only turn digits like \"42\" into a number."
+    if isinstance(e, RuntimeError):
+        if "too many things drawn" in m:
+            return "One frame can draw 6000 things. Draw fewer (a shorter loop), or draw it once and move it."
+        if "too many pictures made" in m:
+            return "Make fewer pictures with picture()."
+        if "input()" in m:
+            return "Use keys, pressed() or def on_key(key): instead of input()."
+        if "time.sleep()" in m:
+            return "Count frames with frame_count(), or use time_now(), instead of time.sleep()."
+    if isinstance(e, OverflowError):
+        return "That number is too big for the screen. Keep positions and sizes to normal numbers."
     return ""
 
 

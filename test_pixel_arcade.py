@@ -428,6 +428,11 @@ def kit_play(code, script):
     return out.stdout + out.stderr
 
 
+def kit_error(out):
+    """The error the kit stopped with, from a kit_play() run that wrote ... ERROR {...}."""
+    return json.loads(out.split(" ERROR ", 1)[1].splitlines()[0])
+
+
 class KitPlays(unittest.TestCase):
     def test_every_starter_plays_ten_seconds_with_keys_held(self):
         script = """
@@ -499,6 +504,117 @@ class KitPlays(unittest.TestCase):
         out = kit_play("def update():\n    tone('A4'); tone('C4', 0.5, 'sine'); tone(880)\n", "say(tick()['sounds'])")
         self.assertIn("[[440.0, 0.2, 'square'], [261.63, 0.5, 'sine'], [880.0, 0.2, 'square']]", out)
         self.assertIn("like 'C4'", kit_play("def update():\n    tone('H2')\n", "tick()"))
+
+    def test_a_misspelled_color_is_refused_instead_of_drawn_invisible(self):
+        for bad in ("bleu", "#12", "", "not a colour", 5, None):
+            out = kit_play(f"def update():\n    rect(0, 0, 10, 10, {bad!r})\n", "tick()")
+            self.assertIn(" ERROR {", out, bad)
+            err = kit_error(out)
+            self.assertIn("rect() color", err["text"], bad)
+            self.assertIn("Colors are a word", err["tip"], bad)
+        self.assertIn("Did you mean 'blue'", kit_error(kit_play(
+            "def update():\n    clear('bleu')\n", "tick()"))["text"])
+        out = kit_play("""def update():
+            clear("skyblue")
+            rect(0, 0, 1, 1, "#f80")
+            rect(0, 0, 1, 1, "#ff8800")
+            rect(0, 0, 1, 1, (255, 0, 0))
+            rect(0, 0, 1, 1, (0, 0, 255, 0.5))
+            rect(0, 0, 1, 1, "rgb(1, 2, 3)")
+        """, "say(tick()['cmds'])")
+        for good in ("skyblue", "#f80", "#ff8800", "rgba(255,0,0,1.0)", "rgba(0,0,255,0.5)", "rgb(1, 2, 3)"):
+            self.assertIn(good, out)
+
+    def test_silly_sizes_are_clamped_so_the_game_still_draws(self):
+        out = kit_play("""def update():
+            sprite("pal", 0, 0, 0)
+            sprite("pal", 0, 0, 100000)
+            circle(0, 0, 0)
+            circle(0, 0, -5)
+            circle(0, 0, 100000)
+            line(0, 0, 1, 1, width=-5)
+            line(0, 0, 1, 1, width=100000)
+        """, "r = tick()['cmds']\n"
+             "say([c[4] for c in r if c[0] == 's'], [c[3] for c in r if c[0] == 'c'], "
+             "[c[6] for c in r if c[0] == 'l'])")
+        self.assertIn("[1.0, 2000.0] [1.0, 5.0, 2000.0] [5.0, 100.0]", out)
+        out = kit_play("def update():\n    a = Actor(None, 0, 0, size=-5)\n    a.draw()\n", "say(tick()['cmds'])")
+        self.assertIn("0.0, 0.0, 5.0, 5.0", out)
+
+    def test_an_actor_checks_its_numbers_when_it_is_made(self):
+        err = kit_error(kit_play('def update():\n    a = Actor("pal", "0", 0)\n    a.draw()\n', "tick()"))
+        self.assertIn("Actor() x needs a number", err["text"])
+        self.assertEqual(err["line"], 2)
+        self.assertIn("quote marks", err["tip"])
+        err = kit_error(kit_play('def update():\n    Actor("pal", 0, 0, w="5")\n', "tick()"))
+        self.assertIn("Actor() w needs a number", err["text"])
+        self.assertEqual(err["line"], 2)
+
+    def test_touching_overlap_and_distance_say_what_they_need(self):
+        err = kit_error(kit_play('def update():\n    a = Actor("pal", 0, 0)\n    a.touching(5)\n', "tick()"))
+        self.assertIn("touching() needs Actors", err["text"])
+        self.assertIn("box is an Actor", err["tip"])
+        err = kit_error(kit_play('def update():\n    overlap((0, 0, "a", 10), (0, 0, 10, 10))\n', "tick()"))
+        self.assertIn("overlap() box needs a number", err["text"])
+        err = kit_error(kit_play('def update():\n    distance("a", 0, 1, 1)\n', "tick()"))
+        self.assertIn("distance() x1 needs a number", err["text"])
+        err = kit_error(kit_play('def update():\n    distance(0, 0, float("nan"), 1)\n', "tick()"))
+        self.assertIn("distance() x2 needs a real number", err["text"])
+        self.assertIn("NaN", err["tip"])
+
+    def test_key_typos_and_capitals_are_understood(self):
+        err = kit_error(kit_play("def update():\n    if keys.spcae:\n        pass\n", "tick()"))
+        self.assertIn("Did you mean keys.space", err["text"])
+        self.assertIn("lowercase", err["tip"])
+        err = kit_error(kit_play("def update():\n    pressed(5)\n", "tick()"))
+        self.assertIn("pressed() needs a key name", err["text"])
+        self.assertIn("lowercase", err["tip"])
+        out = kit_play("held = False\ndef update():\n    global held\n    held = keys.Space\n",
+                       "tick(['space']); say(ns['held'])")
+        self.assertIn("True", out)
+        out = kit_play("hit = False\ndef update():\n    global hit\n    hit = pressed('Space')\n",
+                       "tick([], ['space']); say(ns['hit'])")
+        self.assertIn("True", out)
+        out = kit_play("inside = False\ndef update():\n    global inside\n    inside = 'SPACE' in keys\n",
+                       "tick(['space']); say(ns['inside'])")
+        self.assertIn("True", out)
+
+    def test_kit_mistakes_get_a_plain_tip(self):
+        cases = [
+            ('def update():\n    sprite("nope", 0, 0)\n', "no picture called", "pictures()"),
+            ('def update():\n    sound("nope")\n', "no sound called", "sound('coin')"),
+            ('def update():\n    tone("H9")\n', "a note is a letter", "'C4'"),
+            ('def update():\n    save("x" * 5000)\n', "too much to save", "small"),
+            ('def update():\n    save({1, 2})\n', "save() keeps numbers", "lists or dicts"),
+            ('def update():\n    for i in range(10000):\n        rect(i, i, 2, 2)\n',
+             "too many things drawn", "6000"),
+            ('def update():\n    rect(float("nan"), 0, 0, 1, 1)\n', "needs a real number", "NaN"),
+            ('def update():\n    rect(10, 20)\n', "missing", "Game kit"),
+            ('def update():\n    game_over("abc")\n', "game_over() score needs a number", "quote marks"),
+            ('def update():\n    tone(440, wave="buzzy")\n', "wave must be", "square, sine"),
+            ('def update():\n    input()\n', "input() can't", "keys"),
+            ('def draw():\n    picture("p", ["ab", "c"], {"a": "red"})\n', "picture rows", "same number"),
+            ('def draw():\n    picture("p", ["b"], {"b": "bleu"})\n', "picture() color for 'b'", "Colors are a word"),
+        ]
+        for code, text, tip in cases:
+            out = kit_play(code, "tick()")
+            self.assertIn(" ERROR {", out, code)
+            err = kit_error(out)
+            self.assertIn(text, err["text"], code)
+            self.assertIn(tip, err["tip"], code)
+        err = kit_error(kit_play('def update():\n    rect(10**400, 0, 1, 1)\n', "tick()"))
+        self.assertIn("too big to use", err["text"])
+        self.assertIn("too big", err["tip"])
+
+    def test_polygon_reads_its_points_once_and_says_the_limit(self):
+        self.assertIn("polygon() needs", kit_error(kit_play(
+            "def update():\n    polygon((p for p in [(0, 0, 9), (1, 1), (2, 2)]))\n", "tick()"))["text"])
+        out = kit_play("def update():\n    polygon((p for p in [(0, 0), (40, 0), (20, 30)]))\n",
+                       "say(tick()['cmds'])")
+        self.assertIn("[0.0, 0.0, 40.0, 0.0, 20.0, 30.0]", out)
+        err = kit_error(kit_play("def update():\n    polygon([(i, i) for i in range(501)])\n", "tick()"))
+        self.assertIn("at most 500", err["text"])
+        self.assertIn("Give polygon", err["tip"])
 
     def test_save_and_load_carry_over_to_next_time(self):
         game = "visits = load(0) + 1\nsave(visits)\ndef draw():\n    clear()\n"
@@ -581,9 +697,6 @@ class Starters(unittest.TestCase):
         self.assertFalse(pixel_arcade.low_wins("# LOW_SCORE_WINS = True\n"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class FirstGameSteps(unittest.TestCase):
     """📘 First game, step by step: the page shows the first step whose checks don't all match."""
@@ -643,3 +756,15 @@ class FirstGameSteps(unittest.TestCase):
         json.dumps(pixel_arcade.STEPS)      # the page gets them as JSON
         for st in pixel_arcade.STEPS:
             self.assertLessEqual(len(st["do"]), 70, st["title"])
+
+
+class KitKeepsInts(unittest.TestCase):
+    def test_an_actor_keeps_int_positions_for_grid_lookups(self):
+        out = kit_play("a = Actor(None, 64, 32, size=32)\ngrid = [[0] * 10 for _ in range(10)]\ndef update():\n    grid[a.y // 32][a.x // 32] = 1\ndef draw():\n    a.draw()\n", """
+        tick(); say("types", type(ns["a"].x).__name__, type(ns["a"].w).__name__)
+        """)
+        self.assertIn("types int int", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
