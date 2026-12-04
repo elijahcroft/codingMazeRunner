@@ -74,12 +74,14 @@ function petParkTip() {
 const ISLAND_TIP = "🏝️ Tap the door to go in. Tap ➕ to build, a 🐚 to open it, and creatures to say hi!";
 const roomTipNow = () => (onIsland() ? (myIsland() ? ISLAND_TIP : `🏝️ ${roomInfo.island.name}'s island! Tap their creatures and things, and give it a ❤️ in 🏝️ Island.`) : atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || museumTip() || artParkTip() || marketTip() || ROOM_TIP);
 
-// The picture fills the width beside the side panel (the left side scrolls down to the tabs if it
-// has to). ⛶ Full screen: the picture fills the monitor, as big as it goes and still 16:9.
+// The picture is as big as fits beside the side panel with no scroll bar.
+// ⛶ Full screen: the picture fills the monitor, as big as it goes and still 16:9.
 function fitRoomScreen() {
-  const host = $("roomHost"), wrap = host.parentElement;
+  const host = $("roomHost"), wrap = host.parentElement, main = wrap.parentElement;
   const full = document.fullscreenElement === wrap;
-  const width = full ? Math.min(wrap.clientWidth - 32, (wrap.clientHeight - 36) * 16 / 9) : wrap.clientWidth - 16;     // full: room for the white frame
+  const tall = main.clientHeight - $("meterBar").closest(".hang-meter").offsetHeight - $("roomTip").offsetHeight - $("gameStatus").offsetHeight - $("houseStatus").offsetHeight - $("roomTabs").offsetHeight - ($("roomTabs").offsetHeight ? 72 : 62);     // the gaps and the frame
+  const narrow = matchMedia("(max-width: 900px)").matches;       // 📱 one column: the page scrolls, so the full width
+  const width = full ? Math.min(wrap.clientWidth - 32, (wrap.clientHeight - 36) * 16 / 9) : narrow ? wrap.clientWidth - 16 : Math.min(wrap.clientWidth - 16, tall * 16 / 9);     // full: room for the white frame
   host.style.width = Math.max(120, Math.floor(width)) + "px";
 }
 function bigScreen() {
