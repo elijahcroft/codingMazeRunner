@@ -73,8 +73,15 @@ class WhichLines(unittest.TestCase):
     def test_only_finished_missions_count(self):
         self.assertEqual(pixel.ease_steps("a2", [], {}), [0, 0, 0])
 
-    def test_a_student_who_finished_missions_before_this_starts_by_looking(self):
-        self.assertLessEqual(max(pixel.ease_steps("g3", in_order("g3"), {})), 1)
+    def test_a_student_who_finished_missions_before_steps_were_kept_gets_help_off_by_how_often(self):
+        # A student who had finished all 60 missions still had every line to look at and copy.
+        say = 'say("Hi")'
+        made = lambda n: [k for k in pixel.LEVEL_ORDER if k != "a2" and any(pixel.line_shape(c) == pixel.line_shape(say) for c in coach(k))][:n]
+        steps = lambda n: pixel.ease_steps("a2", made(n), {})[1]          # a2 is jump, say, jump
+        self.assertEqual([steps(n) for n in (1, 2, 3, 5, 6, 12)], [1, 1, 2, 2, 3, 3])
+        self.assertEqual(pixel.ease_steps("a2", made(12), {pixel.line_shape(say): 1})[1], 1)    # a step kept wins
+        everything = pixel.LEVEL_ORDER[:-1]
+        self.assertIn(3, pixel.ease_steps(pixel.LEVEL_ORDER[-1], everything, {}))
 
     def test_needing_help_stays_and_needing_the_keys_goes_down_a_step(self):
         say = pixel.line_shape('say("Wheee!")')
@@ -585,6 +592,30 @@ class ThePage(unittest.TestCase):
                  ('say("Hi")', 'say("Hello")'): ""}
         out = json.loads(subprocess.check_output(["node", "-e", script, json.dumps(list(cases))], timeout=30))
         self.assertEqual(dict(zip(cases, out)), cases)
+
+    def test_backing_up_into_a_checked_line_lets_them_fix_it_themselves(self):
+        # Backspacing into a line the guide had already checked locked kids into key-by-key typing:
+        # only the right next letter went in, and Backspace only ever rubbed out the last letter.
+        with open("pixel_page.js", encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn('if (e.key === "Backspace") { coachOops = ""; return false; }', js)
+        self.assertIn("  memReopen();\n  const code = $(\"code\").value;", js)
+        code = (js[js.index("function coachTarget"):js.index("function coachTyping")] +
+                js[js.index("let memLines"):js.index("const MEM_PYTHON")])
+        script = ('let coachWay = "type", mode = "a1", box = {value: ""};'
+                  'const view = {coach: [["say(\\"Hi\\")", ""], ["jump()", ""], ["wave()", ""]], ease: [1, 1, 1]}, $ = () => box;' + code +
+                  'const out = [], step = v => { box.value = v; memReopen(); out.push(memAt()); };'
+                  'memLines = {0: "say(\\"Yo\\")", 1: "jump()"};'
+                  'step("say(\\"Yo\\")\\njump()\\n");'           # on line 3: theirs to type
+                  'step("say(\\"Yo\\")\\njump()");'              # backed up into checked line 2
+                  'step("say(\\"Yo\\")\\njum");'                 # rubbing out part of it
+                  'out.push(Object.keys(memLines));'
+                  'memLines = {0: "say(\\"Yo\\")", 1: "jump()", 2: "wave()"};'
+                  'step("say(\\"Yo\\")\\njump()\\nwave()");'     # all done: stays done
+                  'step("say(\\"Yo\\")\\njump()\\nwave(");'      # rub out one letter of the last line
+                  'process.stdout.write(JSON.stringify(out));')
+        out = json.loads(subprocess.check_output(["node", "-e", script], timeout=30))
+        self.assertEqual(out, [2, 1, 1, ["0"], -1, 2])
 
     def test_a_window_covers_everything_in_the_hang_out(self):
         # Pip's Mission! button, the daily gift and wedding cards (layers 20 to 28) sat on top of Code your thing.

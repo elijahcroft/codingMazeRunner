@@ -647,6 +647,7 @@ function paintCode(code) {
   return out + esc(code.slice(at)) + "\n";
 }
 function updateEditor() {
+  memReopen();
   const code = $("code").value;
   $("paint").innerHTML = paintCode(code).slice(0, -1) + coachGhost() + "\n";
   const count = Math.max(1, code.split("\n").length);
@@ -772,13 +773,7 @@ function coachKey(e) {
   }
   const code = $("code").value, target = coachTarget();
   coachEarly = false;
-  if (e.key === "Backspace") {
-    e.preventDefault();
-    const line = /\n *$/.exec(code);      // the pushed-in spaces go with their line
-    coachOops = "";
-    coachPut(line ? code.slice(0, line.index) : code.slice(0, -1));
-    return true;
-  }
+  if (e.key === "Backspace") { coachOops = ""; return false; }    // rubbing out is always their own: memReopen opens the line again
   if (e.key !== "Enter" && e.key.length !== 1) { if (e.key === "Tab") e.preventDefault(); return e.key === "Tab"; }
   e.preventDefault();
   if (code === target) { coachShake(); return true; }
@@ -968,6 +963,14 @@ function memRestore() {
   updateEditor();
 }
 function memOn(i) { return easeAt(i) > 0; }
+/** Backing up into a line the guide already checked opens it again, to fix and check with Enter
+ *  (before, the guide took over there and only let the right key in, one at a time). */
+function memReopen() {
+  if (!Object.keys(memLines).length || !view || !view.coach) return;
+  const code = $("code").value, last = code.split("\n").length - 1;
+  if (code === coachTarget()) return;              // every line done: nothing to open
+  for (const i of Object.keys(memLines)) if (+i >= last) delete memLines[i];
+}
 /** The guide line the student is typing themselves right now, or -1. */
 function memAt() {
   if (coachMode() !== "type") return -1;
