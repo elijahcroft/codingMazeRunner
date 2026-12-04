@@ -102,7 +102,7 @@ import hashlib
 import unicodedata
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import cake
 import cycles
@@ -1342,7 +1342,13 @@ FOG_BEAM = 6           # how far the lamp reaches along the way you're facing
 FOG_HIDDEN = "?"       # what an unlit square looks like to the browser
 
 ADMIN_KEY = "0106"     # always the same, so ej never has to look it up
-LOCKED_NAMES = {"ej"}  # /join refuses these names, so no one can log in as them
+LOCKED_NAMES = {"ej"}  # /join refuses these names from any computer but the server's own
+LOCAL_ADDRESSES = ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+
+
+def is_ej(p):
+    """👑 ej's own test account: every level of every game is open, nothing to finish first."""
+    return bool(p) and p["name"].lower() in LOCKED_NAMES
 
 
 class MazeError(Exception):
@@ -2557,7 +2563,7 @@ def rally_gold(p, key):
 def rally_unlocked(p, index):
     """Rookie is always open. Each later league opens with Gold in the one
     before it, or when the teacher unlocks it from the admin page."""
-    return (index == 0 or index <= p.get("rally_unlocked", 0)
+    return (index == 0 or is_ej(p) or index <= p.get("rally_unlocked", 0)
             or rally_gold(p, RALLY_LEAGUES[index - 1]["key"]))
 
 
@@ -3529,6 +3535,8 @@ def planet_frontier(p):
     a skip) opened, so clearing it goes on even with skipped sites behind."""
     entry = planet_entry(p)
     last = len(planet.SITE_ORDER) - 1
+    if is_ej(p):
+        return last
     order, solved = planet.SITE_ORDER, entry["solved"]
     later = max((order.index(k) for k in solved if k in order), default=-1)
     return next((i for i in range(min(entry["unlocked"], last), last + 1)
@@ -3558,9 +3566,9 @@ def halloween_frontier(entry):
 def planet_open(p, key):
     if key in planet.HALLOWEEN_ORDER:
         entry = planet_entry(p)
-        return halloween_on(entry)
+        return halloween_on(entry) or is_ej(p)
     if key in planet.PRACTICE_ORDER:   # all open at once, in easy mode only
-        return planet_class_settings["easy"]
+        return planet_class_settings["easy"] or is_ej(p)
     if key in planet.BUILD_ORDER:
         return build_open(p, key)
     if key in planet.VOYAGE_ORDER:   # 🚀 Star Voyage: open to everyone, wherever they are
@@ -4055,7 +4063,7 @@ def planet_state(p):
     current = planet.SITE_ORDER[frontier]
     current = school_next(entry, current) or current
     zones = []
-    if planet_class_settings["easy"]:
+    if planet_class_settings["easy"] or is_ej(p):
         # The practice zones come first, every site open: a younger class starts there.
         for zone in planet.PRACTICE_ZONES:
             zones += lesson_zones(p, entry, zone, True)
@@ -4116,7 +4124,7 @@ def planet_state(p):
                        "after": planet.BUILD_AFTER[s["key"]].upper(),
                        "gift": False}
                       for s in zone["sites"]]})
-    spooky = halloween_on(entry)
+    spooky = halloween_on(entry) or is_ej(p)
     if spooky:
         for zone in planet.HALLOWEEN_ZONES:
             zones.append({
@@ -5583,6 +5591,8 @@ def unlocked_frontier(p, wi=None):
     until they beat the level in front of it (or a teacher unlocks it)."""
     if wi is None:
         wi = p["world"]
+    if is_ej(p):
+        return len(WORLDS[wi]["mazes"]) - 1
     i = 0
     while bkey(wi, i) in p["best"]:
         i += 1
@@ -15798,6 +15808,8 @@ def cake_frontier(p):
     opened, so baking it goes on even with skipped levels behind."""
     entry = cake_entry(p)
     last = len(cake.LEVEL_ORDER) - 1
+    if is_ej(p):
+        return last
     start = min(max(entry["unlocked"], cake_class.get("open", 0)), last)
     return next((i for i in range(start, last + 1)
                  if cake.LEVEL_ORDER[i] not in entry["solved"]), last)
@@ -16227,7 +16239,18 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
+    def _this_computer(self):
+        """Is this request from the server's own computer (localhost, or its own Wi-Fi address)?"""
+        addr = self.client_address[0]
+        return addr in LOCAL_ADDRESSES or addr.removeprefix("::ffff:") == get_lan_ip()
+
     def do_GET(self):
+        # 👑 ej's id from any other computer is dropped, as if no one had joined.
+        split = urlsplit(self.path)
+        query = parse_qs(split.query, keep_blank_values=True)
+        if is_ej(players.get(query.get("id", [""])[0])) and not self._this_computer():
+            query.pop("id")
+            self.path = split._replace(query=urlencode(query, doseq=True)).geturl()
         path = self.path.split("?")[0]
         if path in PAGES:
             if self.headers.get("If-None-Match") == STATIC_TAG[path]:
@@ -16407,13 +16430,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         data = self._body()
+        # 👑 ej's id from any other computer is blanked, so the route answers "join".
+        if isinstance(data.get("id"), str) and is_ej(players.get(data["id"])) and not self._this_computer():
+            data["id"] = ""
         if self.path == "/join":
             with lock:
                 name = clean_player_name(data.get("name", ""))[:20]
-                if name.lower() in LOCKED_NAMES:   # ej's account: nobody joins as it
+                if name.lower() in LOCKED_NAMES and not self._this_computer():   # ej's account: only from here
                     self._send(200, {"error": "That name is taken. Pick another one."})
                     return
                 p = find_player_by_name(name) or new_player(name)
+                if is_ej(p):
+                    pixel_ej_powers(p)     # 👑 every Pixel Pals mission, thing and room (it saves)
                 save_state()
                 self._send(200, {"id": p["id"], "name": p["name"], "color": p["color"]})
             return
@@ -16778,7 +16806,7 @@ class Handler(BaseHTTPRequestHandler):
             self.cake_post(self.path, data)
             return
         if self.path == "/pixel/ej":       # 👑 only from this computer, never from a kid's
-            if self.client_address[0] not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+            if not self._this_computer():
                 self._send(403, {"error": "Only on the teacher's computer."})
                 return
             with lock:
