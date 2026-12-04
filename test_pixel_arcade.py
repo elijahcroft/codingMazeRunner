@@ -960,6 +960,13 @@ class PostOnlyChanged(Base):
         self.do(self.leo, "save", gid=gid, title="Star Catch", code=pixel_arcade.STEPS[-1]["full"])
         self.assertTrue(self.do(self.leo, "post", gid=gid).get("ok"))
 
+    def test_two_students_can_both_post_the_step_by_step_game(self):
+        server.arcade_of(server.pixel_entry(self.mia))["let_in"] = True
+        for p in (self.leo, self.mia):
+            gid = self.do(p, "new", starter="steps")["gid"]
+            self.do(p, "save", gid=gid, title="Star Catch", code=pixel_arcade.STEPS[-1]["full"])
+            self.assertTrue(self.do(p, "post", gid=gid).get("ok"), p["name"])
+
     def test_an_unchanged_remix_of_a_classmate_cannot_be_posted(self):
         server.arcade_of(server.pixel_entry(self.mia))["let_in"] = True
         self.posted(title="Rocks")

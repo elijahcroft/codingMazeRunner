@@ -7,7 +7,7 @@ class WebDriverError(RuntimeError):
 
 
 class Driver:
-    def __init__(self, driver_bin, browser_bin, width, height, verbose=False):
+    def __init__(self, driver_bin, browser_bin, width, height, verbose=False, browser_args=()):
         self.verbose = verbose
         self.port = self._free_port()
         self.proc = subprocess.Popen(
@@ -15,7 +15,7 @@ class Driver:
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.base = f"http://127.0.0.1:{self.port}"
         self._wait_driver()
-        self.sid = self._new_session(browser_bin, width, height)
+        self.sid = self._new_session(browser_bin, width, height, browser_args)
         self.log_seen = 0
 
     @staticmethod
@@ -51,7 +51,7 @@ class Driver:
         except urllib.error.HTTPError as e:
             raise WebDriverError(f"{method} {path}: {e.code} {self._read_error(e)[:700]}") from None
 
-    def _new_session(self, browser_bin, width, height):
+    def _new_session(self, browser_bin, width, height, browser_args=()):
         caps = {
             "capabilities": {"alwaysMatch": {
                 "browserName": "chrome",
@@ -59,7 +59,7 @@ class Driver:
                     "binary": browser_bin,
                     "args": ["--headless=new", "--no-sandbox", "--disable-gpu",
                              "--disable-dev-shm-usage", "--log-level=3",
-                             f"--window-size={width},{height}"],
+                             f"--window-size={width},{height}", *browser_args],
                 },
                 "goog:loggingPrefs": {"browser": "ALL"},
             }}
@@ -85,6 +85,11 @@ class Driver:
     def js(self, script, *args):
         return self.request("POST", f"/session/{self.sid}/execute/sync",
                             {"script": script, "args": list(args)})
+
+    def throttle(self, rate=1):
+        """Pretend the CPU is a cheap Chromebook: rate 4 or 6 is that many times slower."""
+        self.request("POST", f"/session/{self.sid}/goog/cdp/execute",
+                     {"cmd": "Emulation.setCPUThrottlingRate", "params": {"rate": rate}})
 
     def find(self, css):
         value = self.request("POST", f"/session/{self.sid}/element",
@@ -177,5 +182,5 @@ class Driver:
         self.request("POST", f"/session/{self.sid}/url", {"url": url})
 
 
-def new(w=1366, h=768):
-    return Driver("/usr/bin/chromedriver", "/usr/bin/chromium", w, h)
+def new(w=1366, h=768, args=()):
+    return Driver("/usr/bin/chromedriver", "/usr/bin/chromium", w, h, browser_args=args)

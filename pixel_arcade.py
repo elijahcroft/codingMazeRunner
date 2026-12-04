@@ -98,6 +98,8 @@ def unchanged_from(code, others):
     """The name of a starter (or one of `others`, (name, code) pairs) this code is the same as, or None.
     📘 First game, step by step isn't counted: posting it is its last step."""
     mine = _plain(code)
+    if any(mine == _plain(st["full"]) for st in STEPS):     # everyone who follows the steps writes the same game
+        return None
     for s in STARTERS:
         if s["key"] != "steps" and _plain(s["code"]) == mine:
             return f"the {s['name'].split(' ', 1)[1]} starter"

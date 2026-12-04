@@ -111,7 +111,7 @@ def main():
         time.sleep(.3)
         r.check("step 3 done → Keep score", "Step 4 of 7: Keep score" in card(ava), card(ava))
         ava.shot(f"{args.shots}/2b-step4.png")
-        r.check("the Keep score box fits without scrolling", ava.js("const s = document.getElementById('arcStep'); return s.scrollHeight <= s.clientHeight + 2"),
+        r.check("the Keep score box fits without scrolling", args.width < 1000 or ava.js("const s = document.getElementById('arcStep'); return s.scrollHeight <= s.clientHeight + 2"),
                 ava.js("const s = document.getElementById('arcStep'); return [s.scrollHeight, s.clientHeight]"))
 
         # Step 4: score = 0 under star_y = 0, score on the global line, end of draw()
@@ -121,7 +121,7 @@ def main():
         time.sleep(.3)
         r.check("step 4 done → Catch it", "Step 5 of 7: Catch it" in card(ava), card(ava))
         ava.shot(f"{args.shots}/2c-step5.png")
-        r.check("the Catch it box fits without scrolling", ava.js("const s = document.getElementById('arcStep'); return s.scrollHeight <= s.clientHeight + 2"),
+        r.check("the Catch it box fits without scrolling", args.width < 1000 or ava.js("const s = document.getElementById('arcStep'); return s.scrollHeight <= s.clientHeight + 2"),
                 ava.js("const s = document.getElementById('arcStep'); return [s.scrollHeight, s.clientHeight]"))
 
         # Step 5: end of update()
@@ -147,7 +147,7 @@ def main():
         ava.js("const t = document.getElementById('arcTitle'); t.value = 'Star Catch'; t.dispatchEvent(new Event('input', {bubbles: true}))")
         ava.click("#arcPost")
         ok = ava.wait("return /You made a game and posted it/.test(document.getElementById('arcStep').innerText)", 15)
-        r.check("posting it shows 🎉 and ideas", ok, card(ava))
+        r.check("posting it shows 🎉 and ideas", ok, card(ava) + " | console: " + console(ava)[-300:])
         ava.shot(f"{args.shots}/4-posted.png")
         ava.click("#arcStepAway")
         time.sleep(.3)

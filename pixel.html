@@ -1718,9 +1718,10 @@
   /* ---- 🕹️ The Arcade: an editor, a game box and the class's games ---- */
   .arcade-view { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 10px; padding: 10px; min-height: 0; }
   .arc-locked { grid-column: 1 / -1; justify-self: center; align-self: center; max-width: 520px; text-align: center; padding: 24px; }
-  .arc-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
-  .arc-side h2 { margin: 4px 0 0; font-size: 17px; }
-  .arc-list { display: flex; flex-direction: column; gap: 6px; }
+  .arc-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
+  .arc-side h2 { margin: 4px 0 0; font-size: 17px; flex: none; }
+  .arc-list { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: auto; }
+  #arcNew { flex: none; }
   .arc-card { display: grid; gap: 1px; text-align: left; padding: 7px 9px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); }
   .arc-card:hover { background: var(--plum-soft); }
   .arc-card.on { background: var(--sun); }
@@ -1731,7 +1732,7 @@
   .arc-main { display: grid; gap: 10px; min-height: 0; min-width: 0;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(110px, 34%);
     grid-template-areas: "top top" "edit stage" "edit out"; }
-  .arc-top { grid-area: top; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .arc-top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
   .arc-top:empty { display: none; }
   .arc-top .gap { flex: 1; }
   .arc-top input { min-width: 0; width: 240px; padding: 7px 10px; border: 2px solid var(--ink); border-radius: 8px; }
@@ -1818,6 +1819,15 @@
   .arc-help-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
   .arc-help-tabs .btn { padding: 4px 10px; font-size: 14px; }
   .arc-help-tabs .btn.on { background: var(--sun); }
+  /* 🕹️ Narrow Chromebooks: keep the editor, game and buttons on one screen instead of a long scroll. */
+  @media (max-width: 900px) {
+    .app:has(#arcadeView:not([hidden])) { height: 100vh; min-height: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
+    #arcadeView { grid-template-columns: 190px minmax(0, 1fr); overflow: hidden; }
+    #arcadeView .arc-main:not([data-mode="play"]) { grid-template-rows: auto minmax(0, 1fr) minmax(90px, 28%); }
+    #arcadeView .arc-main.stepping:not([data-mode="play"]) { grid-template-rows: auto minmax(0, 1fr) minmax(150px, 62%); }
+    #arcadeView .arc-top input { flex: 1 1 100%; width: auto; }
+    #arcadeView .arc-top .btn { padding: 6px 8px; font-size: 15px; }
+  }
   /* ---- 📱 A tablet held upright (or any screen under 900 wide): one column, and the page scrolls ---- */
   @media (max-width: 900px) {
     .app { min-width: 0; height: auto; min-height: 100vh; grid-template-rows: auto auto; }
