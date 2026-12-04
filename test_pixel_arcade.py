@@ -893,6 +893,56 @@ class FirstGameSteps(unittest.TestCase):
                 if key in st:
                     self.assertIn(st[key], st["full"], st["title"])
 
+    def test_step_one_accepts_the_long_way_to_move(self):
+        full = pixel_arcade.STEPS[0]["full"]
+        good = full.replace("x -= 6", "x = x - 6").replace("x += 6", "x = x + 6")
+        self.assertEqual(self.step_at(good), 1)
+        no_minus = full.replace("x -= 6", "x = x * 6").replace("x += 6", "x = x + 6")
+        self.assertEqual(self.step_at(no_minus), 0)
+        no_plus = full.replace("x -= 6", "x = x - 6").replace("x += 6", "x = x * 6")
+        self.assertEqual(self.step_at(no_plus), 0)
+
+    def test_step_two_accepts_extra_spaces_and_a_space_before_circle(self):
+        full = pixel_arcade.STEPS[1]["full"]
+        good = full.replace("import random", "import  random").replace("circle(star_x", "circle (star_x")
+        self.assertEqual(self.step_at(good), 2)
+        no_import = full.replace("import random", "import randoms")
+        self.assertEqual(self.step_at(no_import), 1)
+        no_circle = full.replace("circle(star_x, star_y", "circle (star_x, star_z")
+        self.assertEqual(self.step_at(no_circle), 1)
+
+    def test_step_three_accepts_the_long_way_to_add_to_star_y(self):
+        full = pixel_arcade.STEPS[2]["full"]
+        good = full.replace("    star_y += 4", "    star_y = star_y + 4")
+        self.assertEqual(self.step_at(good), 3)
+        wrong = full.replace("    star_y += 4", "    star_y = star_y * 4")
+        self.assertEqual(self.step_at(wrong), 2)
+
+    def test_step_four_accepts_a_different_starting_score(self):
+        full = pixel_arcade.STEPS[3]["full"]
+        self.assertEqual(self.step_at(full.replace("score = 0", "score = 5", 1)), 4)
+        self.assertEqual(self.step_at(full.replace("score = 0", 'score = "five"', 1)), 3)
+
+    def test_step_four_accepts_a_space_before_the_text_call(self):
+        full = pixel_arcade.STEPS[3]["full"]
+        self.assertEqual(self.step_at(full.replace('text(f"Score', 'text (f"Score')), 4)
+        self.assertEqual(self.step_at(full.replace('text(f"Score', 'label(f"Score')), 3)
+
+    def test_step_five_accepts_a_space_after_distance(self):
+        full = pixel_arcade.STEPS[4]["full"]
+        self.assertEqual(self.step_at(full.replace("distance(x", "distance (x")), 5)
+        self.assertEqual(self.step_at(full.replace("distance(x", "near(x")), 4)
+
+    def test_step_five_accepts_the_long_way_to_add_to_score(self):
+        full = pixel_arcade.STEPS[4]["full"]
+        self.assertEqual(self.step_at(full.replace("score += 1", "score = score + 1")), 5)
+        self.assertEqual(self.step_at(full.replace("score += 1", "score = score * 1")), 4)
+
+    def test_step_six_accepts_a_space_before_the_game_over_call(self):
+        full = pixel_arcade.STEPS[5]["full"]
+        self.assertEqual(self.step_at(full.replace("game_over(score)", "game_over (score)")), 6)
+        self.assertEqual(self.step_at(full.replace("game_over(score)", "finish(score)")), 5)
+
     def test_every_step_runs_in_the_kit(self):
         for st in [{"full": pixel_arcade.STEPS_START, "title": "start"}] + pixel_arcade.STEPS:
             out = kit_play(st["full"], """
