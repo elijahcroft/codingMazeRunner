@@ -283,8 +283,7 @@ function paintSteps(name) {
     : name === "stage" && todo && view && view.best[0] && todo.key !== mode ? ["💻 Next mission →", null, todo.key]
     : name === "stage" && !todo && S.free_open && mode !== "free" && view && view.best[0] ? ["🎬 Free stage →", null, "free"]
     : name === "stage" && !todo && !S.hang.needs ? ["🎉 Go hang out →", "hang"]
-    : name === "hang" && to ? [to.key === "m1" ? "🌟 Make My Move →" : `💻 Next: ${to.name} →`, "stage", to.key]
-    : name === "hang" && !S.you.admin ? ["💻 Code more →", "stage"] : null;      // 👑 not for ej
+    : null;      // 🎉 not in the Hang out: its 💻 Next mission button and Pip already lead to code
   go.hidden = !next;
   delete go.dataset.view;
   delete go.dataset.mission;

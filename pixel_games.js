@@ -239,6 +239,8 @@ function paintGameClock() {
   if (!roomInfo || $("hangView").hidden) return;
   propClockTick();
   const g = currentGame(), title = $("gameTitle"), detail = $("gameDetail");
+  const idle = !g;      // no game on: 🎯 Games has the same, so the bar steps aside and the picture gets the room
+  if (idle !== $("gameStatus").classList.contains("idle")) { $("gameStatus").classList.toggle("idle", idle); fitRoomScreen(); }
   if (!g) {
     $("gameStatus").classList.remove("invite");
     title.textContent = "Play with friends";
