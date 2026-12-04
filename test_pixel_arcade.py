@@ -486,6 +486,52 @@ def kit_error(out):
     return json.loads(out.split(" ERROR ", 1)[1].splitlines()[0])
 
 
+class HelpExamples(unittest.TestCase):
+    """📖 Every runnable example in the Arcade's Game kit help still runs in the real kit."""
+
+    def help_source(self):
+        """The 📖 help sheet's part of pixel_arcade.js (its <pre> blocks are the examples)."""
+        import os
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pixel_arcade.js"),
+                  encoding="utf-8") as f:
+            js = f.read()
+        return js[js.index("const HELP"):js.index("function openHelp", js.index("const HELP"))]
+
+    def examples(self):
+        import html
+        import re
+        return [html.unescape(pre).strip()
+                for pre in re.findall(r"<pre>(.*?)</pre>", self.help_source(), re.S)]
+
+    def test_every_example_that_parses_runs_in_the_kit(self):
+        import ast
+        import textwrap
+        blocks = self.examples()
+        self.assertTrue(blocks, "no <pre> examples found in HELP")
+        ran = 0
+        for i, block in enumerate(blocks, 1):
+            try:
+                ast.parse(block)
+            except SyntaxError:
+                continue          # a fragment: a def with no body, or several expressions side by side
+            ran += 1
+            # The sheet is an example, not a whole game: give the names it writes (x, y, the enemy to
+            # bump into, the score to end with) ordinary values, then run the example every frame.
+            setup = textwrap.dedent("""
+                x = y = w = h = r = 10
+                x1 = y1 = 0
+                x2 = y2 = 20
+                score = 5
+                enemy = Actor(None, 200, 200, w=10, h=10, color="cyan")
+                """)
+            code = setup + "\ndef update():\n" + textwrap.indent(block, "    ") + "\n"
+            with self.subTest(example=i, first=block.splitlines()[0]):
+                out = kit_play(code, "tick()\nsay('OK')")
+                self.assertEqual(out.strip().splitlines()[-1:], ["OK"], out)
+                self.assertNotIn(" ERROR {", out)
+        self.assertGreaterEqual(ran, 4)
+
+
 class KitPlays(unittest.TestCase):
     def test_every_starter_plays_ten_seconds_with_keys_held(self):
         script = """

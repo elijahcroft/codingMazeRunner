@@ -755,7 +755,7 @@ def on_click(x, y):  # once when the game is clicked</pre>
     <p>30 frames a second. <code>def update(dt):</code> gets the seconds since the last frame.
        <code>WIDTH = 640</code> and <code>HEIGHT = 480</code> at the top change the size (it's 480 × 360).</p>`},
     {key: "draw", label: "🎨 Drawing", html: `
-    <pre>clear("black")                     # fill the screen
+    <pre>clear("black")                     # fill the screen (background("black") is the same)
 rect(x, y, w, h, "red")            # top-left corner at x, y
 rect(x, y, w, h, "red", outline=True)
 circle(x, y, r, "gold")            # middle at x, y
@@ -768,6 +768,7 @@ text("GAME OVER", WIDTH / 2, HEIGHT / 2, center=True, size=40)</pre>
     {key: "pics", label: "🖼️ Pictures", html: `
     <pre>sprite("pal", x, y, size=48, frame=0, flip=False, angle=0)
 frames("pal")                      # how many frames it has
+pictures()                         # the names of every picture you can use
 picture("gem", [
     ".bb.",
     "bwwb",
@@ -785,6 +786,8 @@ mouse.x  mouse.y  mouse.down  mouse.clicked</pre>`},
 hero.vx = 3                                # hero.move() adds vx and vy to x and y
 hero.draw()
 hero.touching(enemy)                       # True if their boxes overlap
+overlap(hero, (x, y, w, h))                # the same, for an Actor and a box
+distance(x1, y1, x2, y2)                   # how far apart two points are
 hero.cx, hero.cy, hero.w, hero.h, hero.frame, hero.flip, hero.on_screen()
 class Boss(Actor): ...                     # make your own kinds</pre>`},
     {key: "sound", label: "🔊 Sound & the end", html: `
@@ -798,7 +801,7 @@ LOW_SCORE_WINS = True    # at the top: smallest score is best (a race time)</pre
     {key: "save", label: "💾 Save", html: `
     <p>Kept for each player, for next time (up to 4000 characters).</p>
     <pre>save({"coins": 40, "level": 3})
-best = load({"coins": 0, "level": 1})   # last save, or this the first time
+best = load({"coins": 0, "level": 1})   # their last save, or this if there isn't one
 save(None)         # forget it</pre>`},
     {key: "tips", label: "💡 Tips", html: `
     <ul><li><code>print()</code> shows under the game.</li>
