@@ -2815,7 +2815,7 @@ $("roomCanvas").addEventListener("click", async e => {
   const stall = !atHome() && !artArmed && PalHang.marketAt(roomStage.state.places, x, y), atStall = stall && palAt(x, y);
   if (stall && !(atStall && !atStall.me)) {        // 🛒 a stall: walk up to it, and see what's for sale (a friend in front of it gets the high five)
     PalStage.SFX.wake();
-    walkTo(stall.x, .08);
+    walkTo(stall.x, .62);         // a step in front of it, so a pal never stands over what's on the counter
     mkOpenMarket(stall.slot);
     return;
   }

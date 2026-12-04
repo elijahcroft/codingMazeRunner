@@ -92,22 +92,76 @@ class Selling(Market):
         server.room_do(self.mia, {"what": "eat", "item": key})
         self.assertEqual(self.do(self.ben, "list")["stalls"], [])
 
-    def test_the_world_shows_the_newest_stalls(self):
+    def test_selling_without_a_stall_takes_the_first_free_one(self):
         kids = [self.kid(f"Kid{n}") for n in range(pixel.MARKET_STALLS + 1)]
         for n, p in enumerate(kids):
             server.pixel_entry(p)["coins"] = 100
             self.clock += 1
             self.selling(p)
         world = server.market_world()
-        self.assertEqual([s["by"] for s in world], [f"Kid{n}" for n in range(pixel.MARKET_STALLS, 0, -1)])
+        self.assertEqual([s["by"] for s in world], [f"Kid{n}" for n in range(pixel.MARKET_STALLS)])
         self.assertNotIn("mine", world[0])
         self.assertEqual(server.room_view(self.zoe, -1)["market"], world)
+        # the last one has no stall, but their thing is still for sale in the Market's list
+        self.assertIsNone(server.stall_of(kids[-1]))
+        self.assertIn("Kid8", [s["by"] for s in self.do(self.ben, "list")["stalls"]])
 
     def test_hidden_names_stay_hidden(self):
         server.room_do(self.mia, {"what": "hidename", "on": True})
         self.selling(self.mia)
         self.assertNotIn("Mia", str(server.market_world()))
         self.assertNotIn("private-", str(self.do(self.ben, "list")))
+
+
+class Stalls(Market):
+    """🏪 Clicking a free stall makes it yours."""
+    def test_claiming_a_free_stall(self):
+        self.assertEqual(server.market_world(), [None] * pixel.MARKET_STALLS)
+        out = self.do(self.mia, "claim", slot=2)
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(out["stall"], 2)
+        self.assertEqual(server.market_world()[2], {"by": "Mia", "things": []})
+        self.assertEqual(self.do(self.mia, "list")["stall"], 2)
+        self.assertIsNone(self.do(self.ben, "list")["stall"])
+        self.assertEqual(server.room_view(self.mia, -1)["my_stall"], 2)
+
+    def test_selling_puts_it_on_your_own_stall(self):
+        self.do(self.mia, "claim", slot=5)
+        self.selling(self.mia, price=15)
+        world = server.market_world()
+        self.assertEqual(world[5]["by"], "Mia")
+        self.assertEqual(world[5]["things"][0]["price"], 15)
+        self.assertEqual(world.count(None), pixel.MARKET_STALLS - 1)
+
+    def test_not_a_friends_stall(self):
+        self.do(self.mia, "claim", slot=1)
+        self.assertIn("Mia's stall", self.do(self.ben, "claim", slot=1)["error"])
+        self.assertEqual(server.market_world()[1]["by"], "Mia")
+
+    def test_one_stall_each(self):
+        self.selling(self.mia)
+        self.assertEqual(server.stall_of(self.mia), 0)
+        self.assertTrue(self.do(self.mia, "claim", slot=6)["ok"])
+        world = server.market_world()
+        self.assertIsNone(world[0])
+        self.assertEqual(len(world[6]["things"]), 1)
+
+    def test_an_empty_stall_is_free_again_once_its_owner_goes(self):
+        self.do(self.mia, "claim", slot=3)
+        server.room_leave(self.mia["id"])
+        self.assertIsNone(server.market_world()[3])
+        self.assertTrue(self.do(self.ben, "claim", slot=3)["ok"])
+
+    def test_a_stall_with_things_on_it_stays_while_its_owner_is_away(self):
+        self.do(self.mia, "claim", slot=3)
+        self.selling(self.mia)
+        server.room_leave(self.mia["id"])
+        self.assertEqual(server.market_world()[3]["by"], "Mia")
+        self.assertIn("error", self.do(self.ben, "claim", slot=3))
+
+    def test_only_a_real_stall(self):
+        for slot in (-1, pixel.MARKET_STALLS, "2", 1.0, None, True):
+            self.assertEqual(self.do(self.mia, "claim", slot=slot)["error"], "bad", slot)
 
 
 class Buying(Market):

@@ -1098,7 +1098,7 @@ function easeLine(line, mine, gaps) {
   return line.replace(/\s+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\d+|[A-Za-z_]\w*|\S/g, t => {
     if (!t.trim()) return t;
     const done = n++ < got;
-    return `<span class="${done ? "got" : n === got + 1 && memOops ? "fix" : ""}">${esc(gaps && !done && memFixed(t) ? t[0] + "_".repeat(t.length - 1) : t)}</span>`;
+    return `<span class="${done ? "got" : n === got + 1 && memOops ? "fix" : ""}">${gaps && !done && memFixed(t) ? esc(t[0]) + '<i class="gap"></i>'.repeat(t.length - 1) : esc(t)}</span>`;
   });
 }
 function paintMemory(box, names, at) {
@@ -1108,7 +1108,7 @@ function paintMemory(box, names, at) {
     `<p class="coach-say">${esc(view.coach[at][1])} <button class="hear" data-coach="hear" title="Read this to me" aria-label="Read this to me">🔈</button></p>
      <p class="coach-mem">${easeSaid ? `${fmt(easeSaid)} Then press <b>${enter}</b>`
        : step === 1 ? `👀 <b>Copy this line</b> into the box below 👇 Then press <b>${enter}</b>`
-       : step === 2 ? `✏️ <b>Copy this line</b> into the box below 👇 Fill in each <b>_</b>. Then press <b>${enter}</b>`
+       : step === 2 ? `✏️ <b>Copy this line</b> into the box below 👇 Type a letter in each <i class="gap"></i>. Then press <b>${enter}</b>`
        : `🧠 <b>Write this line yourself</b> in the box below 👇 Then press <b>${enter}</b>`}</p>` +
     (step < 3 ? `<div class="ease-line">${easeLine(line, mine, step === 2)}</div>`
       : clues.length ? `<p class="coach-clues">Use: ${clues.map(c => c === SAY_CLUE ? `your own words inside <kbd>" "</kbd>` : `<kbd>${esc(c)}</kbd>`).join(" · ")}</p>` : "") +

@@ -1789,7 +1789,7 @@ const PalHang = (() => {
   const TITLE_SIGNS = {museum: [160, "🏛️ MUSEUM", 13, 7], petpark: [161, "🐾 PET PARK", 72, 8], market: [160, "🛒 MARKET", 4, 7],
                        street: [160, "🛍️ MARKET STREET", 4, 7], artpark: [160, "🎨 ART PARK", 8, 7]};
   // 🛒 The name over each stall, drawn at the screen's own sharpness (step 7) so it is easy to read.
-  function stallSigns(g, places, all, cam) {
+  function stallSigns(g, places, all, cam, mine) {
     for (const scene in MARKET_FIRST) {
       const at = places.indexOf(scene);
       if (at < 0 || Math.abs(at * W - cam) >= W) continue;
@@ -1798,7 +1798,7 @@ const PalHang = (() => {
         const sx = at * W - cam + x, s = stalls[i];
         if (sx < 12 || sx > W - 12) return;
         const who = s && (s.by.length > 9 ? s.by.slice(0, 8) + "…" : s.by);
-        sign(g, sx, s ? `${who}'s` : "Free stall", STALL_TOP - 19, s ? 7 : 6);
+        sign(g, sx, MARKET_FIRST[scene] + i === mine && s ? "⭐ Your stall" : s ? `${who}'s` : "Free stall", STALL_TOP - 19, s ? 7 : 6);
         // 🪙 a price tag on the counter under each thing, so you can see what things cost before you click
         const spots = s && [[0], [-11, 11], [-15, 0, 15]][s.things.length - 1];
         if (spots) s.things.forEach((t, n) => {
@@ -4122,7 +4122,7 @@ const PalHang = (() => {
       const onScreen = x => x > 30 && x < W - 30;          // a sign only over something you can see
       const park = places.indexOf("park"), mx = park * W - cam + MURAL.x + MURAL.w + 40;
       if (park >= 0 && !inside && onScreen(mx)) sign(g, mx, "🖼️ Class mural", MURAL.y + MURAL.h + 4);     // on the sharp front layer
-      if (!inside) stallSigns(g, places, state.market, cam);
+      if (!inside) stallSigns(g, places, state.market, cam, state.myStall);
       if (!inside) places.forEach((name, i) => { const t = TITLE_SIGNS[name], x = t && i * W - cam + t[0]; if (t && onScreen(x)) sign(g, x, t[1], t[2], t[3]); });
       if (v >= 0 && !inside) {
         const man = state.snowman || {balls: 0, need: 30}, sx = v * W - cam + SNOWMAN_X, tx = v * W - cam + VILLAGE_TREE_X;

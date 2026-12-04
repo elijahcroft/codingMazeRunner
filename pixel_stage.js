@@ -2714,6 +2714,7 @@ const PalStage = (() => {
         if (data.mural) stage.state.mural = data.mural;     // the full picture comes with a snapshot; later events patch it
         if (data.museum) stage.state.museum = data.museum;
         if (data.market) stage.state.market = data.market;
+        if ("my_stall" in data) stage.state.myStall = data.my_stall;     // 🏪 which stall is mine, to sign it "Your stall"
         if (data.members) stage.roomStart(data, data.you);
         stage.madeSync();
         for (const e of data.events) stage.roomApply(e, everySound || e.seat === data.you);

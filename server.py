@@ -1342,6 +1342,7 @@ FOG_BEAM = 6           # how far the lamp reaches along the way you're facing
 FOG_HIDDEN = "?"       # what an unlit square looks like to the browser
 
 ADMIN_KEY = "0106"     # always the same, so ej never has to look it up
+LOCKED_NAMES = {"ej"}  # /join refuses these names, so no one can log in as them
 
 
 class MazeError(Exception):
@@ -3037,6 +3038,9 @@ GARAGE = [
     {"slot": "paint", "key": "frosty", "name": "Frosty", "find": "p17"},
     {"slot": "glow", "key": "portalglow", "name": "Portal swirl", "find": "p26"},
     {"slot": "pet", "key": "froggy", "name": "Froggy", "find": "p34"},
+    {"slot": "paint", "key": "pebbles", "name": "Pebble Path", "find": "p66"},
+    {"slot": "paint", "key": "rollinghills", "name": "Rolling Hills", "find": "p73"},
+    {"slot": "paint", "key": "playmat", "name": "Play Mat", "find": "p83"},
     {"slot": "topper", "key": "binoculars", "name": "Binoculars", "find": "p43"},
     {"slot": "pet", "key": "owl", "name": "Wise owl", "find": "p47"},
     {"slot": "paint", "key": "chalkboard", "name": "Chalkboard", "find": "p54"},
@@ -8551,6 +8555,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         pixel_feed_add(f"⭐ {p['name']} finished {pixel.LEVEL_BY_KEY[key]['name']}")
         day["missions"] += 1
         kid["missions"] += 1
+        day["lines"] = day.get("lines", 0) + pixel.code_lines(code)     # 📝 lines of working Python, for the projector
         if day["first_mission"] is None:
             day["first_mission"] = {"pid": p["id"], "name": pixel.LEVEL_BY_KEY[key]["name"]}
         chapter = pixel.LEVEL_BY_KEY[key]["chapter"]
@@ -10686,6 +10691,7 @@ def room_view(p, after, watch=0):
             out["museum"] = museum_wall()
         if not loc:
             out["market"] = market_world()
+            out["my_stall"] = stall_of(p) if p else None
         if p and winter():
             out["ornament"] = next((r["key"] for r in pixel_class.get("tree", []) if r["owner"] == p["id"]), None)
     else:
@@ -12631,9 +12637,51 @@ def market_stalls(p=None):
     return out
 
 
+# 🏪 A student claims a stall by clicking a free one in the Hang out (one each). It stays theirs
+# while they have things on it or are in the Hang out; after that it shows as free again.
+def stall_claims():
+    claims = pixel_class.setdefault("stalls", [None] * pixel.MARKET_STALLS)
+    claims += [None] * (pixel.MARKET_STALLS - len(claims))
+    return claims
+
+
+def stall_owner(i):
+    """The player whose stall this is, or None when it's free."""
+    q = players.get(stall_claims()[i] or "")
+    if q and (q["id"] in pixel_room["here"] or any(o is q for o, _ in market_items())):
+        return q
+    return None
+
+
+def stall_of(p):
+    """The slot of p's stall, or None."""
+    return next((i for i, pid in enumerate(stall_claims()) if pid == p["id"] and stall_owner(i)), None)
+
+
+def stall_claim(p, slot):
+    """Makes a free stall p's own. A stall p had before is let go."""
+    if type(slot) is not int or not 0 <= slot < pixel.MARKET_STALLS:
+        return {"error": "bad"}
+    owner = stall_owner(slot)
+    if owner and owner is not p:
+        return {"error": f"That's {hang_name(owner)}'s stall! Find one that says Free stall."}
+    claims = stall_claims()
+    for i, pid in enumerate(claims):
+        if pid == p["id"]:
+            claims[i] = None
+    claims[slot] = p["id"]
+    market_changed()
+    pixel_save_soon()
+    return {"ok": True, "stalls": market_stalls(p), "stall": slot}
+
+
 def market_world():
-    """The stalls standing in the Market in the Hang out, for every screen."""
-    return [{"by": s["by"], "things": s["things"]} for s in market_stalls()[:pixel.MARKET_STALLS]]
+    """The stalls standing in the Market in the Hang out, for every screen: None for a free one."""
+    out = []
+    for i in range(pixel.MARKET_STALLS):
+        q = stall_owner(i)
+        out.append(q and {"by": hang_name(q), "things": [market_public(t) for t in sorted((t for o, t in market_items() if o is q), key=lambda t: t["sale"]["at"])]})
+    return out
 
 
 def market_changed():
@@ -12656,6 +12704,10 @@ def market_sell(p, spot, data):
     else:
         if sum(1 for t in entry["made"] + entry["mywear"] if t.get("sale")) >= pixel.MARKET_EACH:
             return {"error": f"Your stall has {pixel.MARKET_EACH} things on it already! Wait for one to sell, or take one back."}
+        if stall_of(p) is None:       # selling from 🎒 My things without a stall: the first free one
+            free = next((i for i in range(pixel.MARKET_STALLS) if not stall_owner(i)), None)
+            if free is not None:
+                stall_claims()[free] = p["id"]
         made_put_away(p, spot, item)
         pixel_class["sale_n"] = pixel_class.get("sale_n", 0) + 1
         item["sale"] = {"id": f"sl:{pixel_class['sale_n']}", "price": price, "at": time.time()}
@@ -12663,7 +12715,7 @@ def market_sell(p, spot, data):
         pixel_feed_add(f"🛒 {hang_name(p)} is selling {a} {item['name'].lower()} at the Market!")
     market_changed()
     pixel_save_soon()
-    return dict(made_out(entry), ok=True)
+    return dict(made_out(entry), ok=True, stall=stall_of(p))
 
 
 def market_unsell(p, data):
@@ -12714,7 +12766,9 @@ def market_buy(p, spot, data):
 def room_market(p, spot, data):
     action = data.get("action")
     if action == "list":
-        return {"ok": True, "stalls": market_stalls(p)}
+        return {"ok": True, "stalls": market_stalls(p), "stall": stall_of(p)}
+    if action == "claim":
+        return stall_claim(p, data.get("slot"))
     if action == "sell":
         return market_sell(p, spot, data)
     if action == "unsell":
@@ -13722,6 +13776,8 @@ def room_leave(pid):
     wedding_leave(spot["seat"])
     birthday_leave(spot["seat"])
     pixel_room["here"].pop(pid)
+    if pid in stall_claims():          # 🏪 a stall with nothing on it is free again once its owner goes
+        market_changed()
     openhouse_host_gone(spot["seat"])
     room_event("leave", loc=spot["loc"], seat=spot["seat"])
 
@@ -14446,7 +14502,7 @@ def pixel_show_add(p, key, code, out, rewards):
 
 
 def pixel_class_board(after, have):
-    """Everyone on Pixel Pals right now, the class's way through the chapters, and shows newer than `after`.
+    """Everyone coding on Pixel Pals right now, the class's way through the chapters, and shows newer than `after`.
     `have` is the pal pictures the projector holds already, so each one travels once."""
     now, day, kids, pals = time.time(), pixel_day(), [], {}
 
@@ -14462,6 +14518,8 @@ def pixel_class_board(after, have):
             continue
         entry = pixel_entry(q)
         view = on["view"] if online and on["view"] else "hang" if spot else "draw"
+        if view != "stage":                 # the projector board is the live coding floor, not everyone merely online
+            continue
         key = pixel_open_key(q, now)
         lv = pixel.LEVEL_BY_KEY[key]
         chapter = [x["key"] for x in pixel.LEVELS if x["chapter"] == lv["chapter"]]
@@ -14476,6 +14534,7 @@ def pixel_class_board(after, have):
                      "mission": pixel.FREE["name"] if free else lv["name"], "icon": "🎬" if free else pixel.CHAPTERS[lv["chapter"]]["icon"],
                      "chapter": None if free else [bool((entry["solved"].get(k) or [False])[0]) for k in chapter],
                      "here": None if free else chapter.index(key),
+                     "py": None if free else pixel.CHAPTER_PY[pixel.CHAPTERS[lv["chapter"]]["key"]],
                      "lines": [on.get("lines", 0), pixel.code_lines(lv["reference"])] if view == "stage" and online and not free else None,
                      "at": pixel.LEVEL_BY_KEY[pixel.LEVEL_ORDER[pixel_play_at(entry)]]["chapter"],
                      "all": pixel_firsts(entry) == len(pixel.LEVEL_ORDER),
@@ -14486,8 +14545,8 @@ def pixel_class_board(after, have):
     shows = [{k: v for k, v in s.items() if k != "pid"} | {"name": hang_name(players[s["pid"]]), "who": who(s["pid"])}
              for s in pixel_shows["list"] if s["n"] > after and s["pid"] in players]
     return {"n": pixel_shows["n"], "kids": kids, "pals": pals, "shows": shows,
-            "chapters": [{"icon": ch["icon"], "short": pixel.CHAPTER_SHORT.get(ch["key"], ch["name"])} for ch in pixel.CHAPTERS],
-            "today": {k: day.get(k, 0) for k in ("missions", "stars", "squashed", "turns", "fixes", "memory", "mastered")}}
+            "chapters": [{"icon": ch["icon"], "short": pixel.CHAPTER_SHORT.get(ch["key"], ch["name"]), "py": pixel.CHAPTER_PY[ch["key"]]} for ch in pixel.CHAPTERS],
+            "today": {k: day.get(k, 0) for k in ("missions", "stars", "squashed", "turns", "fixes", "memory", "mastered", "lines")}}
 
 
 def class_photo():
@@ -16351,6 +16410,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/join":
             with lock:
                 name = clean_player_name(data.get("name", ""))[:20]
+                if name.lower() in LOCKED_NAMES:   # ej's account: nobody joins as it
+                    self._send(200, {"error": "That name is taken. Pick another one."})
+                    return
                 p = find_player_by_name(name) or new_player(name)
                 save_state()
                 self._send(200, {"id": p["id"], "name": p["name"], "color": p["color"]})

@@ -845,6 +845,16 @@
   .room-buttons .mk-chips button small { font-size: 11px; }
   .room-buttons .me-note .mk-wipe { display: inline; min-height: 0; padding: 2px 8px; margin-left: 4px; font-size: 13px; }
   .room-buttons .mk-go:not(:disabled) { background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; }
+  /* 🏪 My stall: how to get one, the three steps to sell, and ➕ spots to fill */
+  .room-buttons .mk-how { grid-column: 1 / -1; padding: 8px 12px; border-radius: 14px; background: #fff3c4; color: #4a3a10; font-size: 15px; }
+  .room-buttons .mk-how ol { margin: 4px 0 0; padding-left: 22px; font-weight: 700; line-height: 1.45; }
+  .room-buttons .mk-steps { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .room-buttons .mk-steps span { display: grid; justify-items: center; gap: 2px; padding: 4px 3px; border-radius: 10px; background: #f3f0f7; color: #8a849b; font-size: 12px; font-weight: 800; line-height: 1.15; text-align: center; }
+  .room-buttons .mk-steps b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #d8d3e3; color: #fff; font-size: 13px; }
+  .room-buttons .mk-steps span.on { background: #fff3c4; color: #4a3a10; box-shadow: 0 0 0 2px #ffd27a; }
+  .room-buttons .mk-steps span.on b { background: #e0a93f; }
+  .room-buttons button.mk-empty { background: #fffdf6; border: 3px dashed #e0a93f; box-shadow: none; color: #8a5a00; }
+  .room-buttons button.mk-empty span { font-size: 26px; }
   /* ✏️ Drawing a thing fills the whole screen: a big grid on the left, everything else on the right. */
   .mk-sheet { padding: 10px; place-items: stretch; z-index: 60; }     /* over the Hang out's 🎁 surprise and banners */
   .mk-studio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 16px; padding: 14px 16px; min-height: 0; overflow: auto; }
@@ -1453,6 +1463,7 @@
   .ease-line { margin: 5px 0 0; padding: 4px 8px; border: 2px dashed #b9a8e8; border-radius: 8px; background: #f3efff; cursor: default; user-select: none; color: var(--ink); font: 800 18px/24px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .ease-line .got { color: #1f6b4a; background: #c9ecd9; border-radius: 4px; }
   .ease-line .fix { background: var(--sun); border-radius: 4px; box-shadow: 0 0 0 2px var(--ink); }
+  .coach-mem .gap, .ease-line .gap { display: inline-block; width: .8em; height: 1.05em; margin: 0 1px; vertical-align: -.2em; border: 2px dashed #8a74d6; border-radius: 4px; background: #fff; }   /* a missing letter: a box, not a _ to copy */
   .coach-oops.soft { color: #8a4b00; }
   .fix-answer { margin: 2px 0; font: 800 14px/14px var(--mono); white-space: pre-wrap; }
   #verdict .fix-later { float: right; clear: right; margin: 0 0 4px 8px; }

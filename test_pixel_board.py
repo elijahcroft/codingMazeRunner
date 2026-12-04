@@ -51,6 +51,13 @@ class Board(unittest.TestCase):
         server.pixel_online[p["id"]]["seen"] -= server.ONLINE_GONE + 1
         self.assertEqual(self.board()["kids"], [])
 
+    def test_only_students_currently_coding_are_on_the_board(self):
+        self.kid("Mia", view="stage")
+        self.kid("Zoe", view="draw")
+        noa = self.kid("Noa", view="hang", mission="")
+        server.pixel_room["here"][noa["id"]] = {"seat": 7, "loc": 0}
+        self.assertEqual([row["name"] for row in self.board()["kids"]], ["Mia"])
+
     def test_no_login_and_nothing_about_mistakes_travels(self):
         p = self.kid()
         for _ in range(4):
@@ -112,11 +119,25 @@ class Board(unittest.TestCase):
         self.assertEqual(len(data["pals"]), 1)
         self.assertEqual(self.board(have=",".join(data["pals"]))["pals"], {})
 
-    def test_someone_in_the_hang_out_is_there_with_their_seat(self):
+    def test_someone_in_the_hang_out_is_not_on_the_coding_board(self):
         p = self.kid("Mia", view="hang", mission="")
         server.pixel_room["here"][p["id"]] = {"seat": 7, "loc": 0}
-        row = self.board()["kids"][0]
-        self.assertEqual((row["view"], row["seat"], row["lines"]), ("hang", 7, None))
+        self.assertEqual(self.board()["kids"], [])
+
+    def test_every_chapter_and_coder_says_its_python(self):
+        self.kid()
+        data = self.board()
+        self.assertEqual([ch["py"] for ch in data["chapters"]], [pixel.CHAPTER_PY[ch["key"]] for ch in pixel.CHAPTERS])
+        self.assertEqual(data["kids"][0]["py"], "functions")        # a new student starts on the first mission
+
+    def test_today_counts_the_lines_of_working_python(self):
+        p = self.kid()
+        self.run_code(p, "jmup()")
+        self.assertEqual(self.board()["today"]["lines"], 0)
+        self.run_code(p, 'say("Hello")\nsay("I am so happy to be here")')
+        self.assertEqual(self.board()["today"]["lines"], 2)
+        self.run_code(p, 'say("Hello")\nsay("I am so happy to be here")')      # only the first finish counts
+        self.assertEqual(self.board()["today"]["lines"], 2)
 
     def test_the_free_stage_says_so(self):
         self.kid(mission="free")

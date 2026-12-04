@@ -21,6 +21,7 @@ let mkSellPick = null;        // 🛒 the thing whose prices are showing, to put
 let mkMarket = null;          // 🛒 the Market's stalls, from the server: {stalls, here}
 let mkBuy = null;             // 🛒 the sale id of the thing picked at someone's stall
 let mkStallFocus = null;      // 🛒 a stall clicked in the world, to scroll to: one of its sale ids
+let mkStallPick = false;      // 🏪 picking which of my things goes on my stall
 let mkNewsShown = "", mkNewsBusy = false;
 
 // The grid is 32 or 48 squares a side (S.hang.made_grids): its size comes from the drawing on it.
@@ -153,7 +154,7 @@ function mkBagHtml() {
   html += `<h4>✏️ Make a thing</h4>
     <p class="me-note">Draw a snack, a toy, a home thing or something to wear. Then walk over to a friend and give it to them! 🎁</p>
     <button class="wide" data-mk-new="1"><span>✏️</span>Draw something new<small>🪙 ${Math.min(...Object.values(kinds).map(k => k.price))} or more, once</small></button>
-    <button class="wide" data-mk-market="1"><span>🛒</span>Market<small>Buy and sell things</small></button>
+    <button class="wide" data-mk-market="1"><span>🛒</span>Market<small>Sell your things, buy friends' things</small></button>
     <h4>🎒 My things: ${things.length}</h4>`;
   if (!things.length) return html + `<p class="me-note">Nothing yet! Draw something, or a friend might give you something.</p>` + mkDrawingsHtml();
   return html + things.map(t => {
@@ -197,7 +198,7 @@ function mkThingCard(t) {
   else use = S.hang.wear[kind] === t.key ? `<button data-mk-wear="${esc(t.key)}"><span>${k.icon}</span>Take it off</button>` : `<button data-mk-wear="${esc(t.key)}"><span>${k.icon}</span>Put it on</button>`;
   return `<div class="mk-card"><canvas data-mkpic="${esc(t.key)}" data-big="64"></canvas>
       <p><b>${esc(t.name)}</b> <small>${mkWho(t)}</small></p></div>` + mkWhatHtml(kind, kind === "home" && !!t.code, `key:${t.key}`) + use + mkAgainHtml(t.draw) +
-    `<button data-mk-sellpick="${esc(t.key)}"><span>🛒</span>Sell it at my stall</button>` +
+    `<button data-mk-sellhere="${esc(t.key)}"><span>🛒</span>Sell it at my stall</button>` +
     `<button data-mk-give="${esc(t.key)}"><span>🎁</span>Give it to a friend</button>` + mkRenameHtml(t.key, t.name) +
     `<button data-mk-bin="${esc(t.key)}"><span>🗑</span>${mkBin === t.key ? "Click again to throw it away" : "Throw it away"}</button>` +
     `<button data-mk-sel=""><span>✖</span>Close</button>`;
@@ -282,7 +283,8 @@ function mkPriceChips(key, now) {
     `<input id="mkPriceBox" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="${String(hi).length}" autocomplete="off" placeholder="${lo} to ${hi}" value="${esc(mkOwnPrice || (own ? String(now) : ""))}">` +
     `<button data-mk-sell="${esc(key)}" data-mk-own="1" aria-pressed="${!!own}">🪙 Sell for this</button></div>`;
 }
-function mkSellCard(t) {
+/** `stall`: shown in the Market's 🏪 My stall, where ✖ goes back to the stall. */
+function mkSellCard(t, stall) {
   const kind = mkKindOf(t);
   const card = `<div class="mk-card"><canvas data-mkpic="${esc(t.key)}" data-big="64"></canvas>
       <p><b>${esc(t.name)}</b> <small>${mkWho(t)}</small></p></div>` + mkWhatHtml(kind, kind === "home" && !!t.code, `key:${t.key}`);
@@ -290,9 +292,13 @@ function mkSellCard(t) {
     const onStall = mkAll().filter(x => x.sale).length, each = S.hang.market_each || 3;
     if (onStall >= each) return card + `<p class="me-note">🛒 Your stall has ${each} things on it already! Wait for one to sell, or take one back first.</p>` +
       `<button data-mk-sellpick=""><span>✖</span>Not now</button>`;
-    return card + `<p class="me-note">🛒 Pick a price. When a friend buys it, it's theirs, and the coins come to you!</p>` +
-      mkPriceChips(t.key, null) + `<button data-mk-sellpick=""><span>✖</span>Not now</button>`;
+    return card + `<p class="me-note">🪙 <b>How many coins?</b> Click a price, and it goes on your stall.</p>` +
+      mkPriceChips(t.key, null) + `<button data-mk-sellpick=""><span>✖</span>${stall ? "Pick a different thing" : "Not now"}</button>`;
   }
+  if (stall) return card + `<p class="me-note">🏪 It's on your stall for <b>🪙 ${t.sale.price}</b>. Click a new price to change it:</p>` +
+    mkPriceChips(t.key, t.sale.price) +
+    `<button data-mk-unsell="${esc(t.key)}"><span>📦</span>Take it off my stall</button>` +
+    `<button data-mk-sellpick=""><span>✔</span>Done</button>`;
   return card + `<p class="me-note">🛒 It's on your stall for <b>🪙 ${t.sale.price}</b>. When a friend buys it, it's theirs, and the coins come to you. Pick a new price any time:</p>` +
     mkPriceChips(t.key, t.sale.price) +
     mkAgainHtml(t.draw) +
@@ -312,11 +318,35 @@ function inMarket() {
   const m = myMember(), places = roomStage && roomStage.state.places;
   return !!(m && !atHome() && places && ["market", "street"].includes(places[Math.floor(m.x / PalStage.W)]));
 }
-const marketTip = () => (inMarket() ? "🛒 The Market! Click a stall to see what's for sale. To sell your own things, click one in ✏️ Make." : "");
+const marketTip = () => (inMarket() ? "🛒 The Market! Click a Free stall to make it yours and sell your things. Click a friend's stall to buy." : "");
+// 🏪 My stall, at the top of the Market: three spots, each a thing for sale or ➕ to put one there.
+// Picking a thing and its price happen right here, so selling is never more than three clicks.
+function mkMyStallHtml() {
+  const each = S.hang.market_each || 3, onSale = mkAll().filter(t => t.sale), pick = mkSellPick && madeThing(mkSellPick);
+  let html = `<h4>🏪 My stall</h4>`;
+  if (mkMarket.stall == null && !onSale.length && !pick && !mkStallPick)
+    return html + `<div class="mk-how"><b>You don't have a stall yet!</b><ol><li>Walk to the 🛒 Market.</li>` +
+      `<li>Click a stall that says <b>Free stall</b>.</li><li>It's yours! Put your things on it.</li></ol></div>` +
+      (inMarket() ? "" : `<button class="wide mk-go" data-mk-gomarket="1"><span>🏃</span>Go to the Market</button>`);
+  const now = pick ? 2 : mkStallPick ? 1 : onSale.length < each ? 1 : 3;
+  html += `<div class="mk-steps">` + ["Pick a thing", "Pick a price", "A friend buys it. You get the 🪙!"].map((w, i) =>
+    `<span class="${i + 1 === now ? "on" : ""}"><b>${i + 1}</b>${w}</span>`).join("") + `</div>`;
+  if (pick) return html + mkSellCard(pick, true);
+  if (mkStallPick) {
+    const things = mkAll().filter(t => !t.sale);
+    return html + `<p class="me-note">👇 <b>Which thing do you want to sell?</b> Click it.</p>` +
+      (things.length ? things.map(t => `<button data-mk-sellpick="${esc(t.key)}"><canvas data-mkpic="${esc(t.key)}"></canvas>${esc(t.name)}<small>${(mkKinds()[mkKindOf(t)] || {icon: "✏️"}).icon} ${esc((mkKinds()[mkKindOf(t)] || {name: ""}).name)}</small></button>`).join("")
+        : `<p class="me-note">You don't have anything to sell yet. Draw something in ✏️ Make first!</p>`) +
+      `<button class="wide" data-mk-stallpick=""><span>✖</span>Not now</button>`;
+  }
+  return html + onSale.map(t => `<button data-mk-sellpick="${esc(t.key)}"><canvas data-mkpic="${esc(t.key)}"></canvas>${esc(t.name)}<small>🪙 ${t.sale.price} · click to change</small></button>`).join("") +
+    Array.from({length: Math.max(0, each - onSale.length)}, () =>
+      `<button class="mk-empty" data-mk-stallpick="1"><span>➕</span>Put a thing here<small>to sell it</small></button>`).join("");
+}
 function mkMarketHtml() {
   const back = `<button class="wide" data-mk-market-close="1"><span>✖</span>Back to my things</button>`;
   if (!mkMarket) return `<h4>🛒 The Market</h4><p class="me-note">Opening the Market...</p>` + back;
-  const here = inMarket(), mine = mkMarket.stalls.find(s => s.mine), others = mkMarket.stalls.filter(s => !s.mine);
+  const here = inMarket(), others = mkMarket.stalls.filter(s => !s.mine);
   const buy = mkBuy && mkForSale(mkBuy);
   let html = "";
   if (buy && !buy.mine) {
@@ -329,11 +359,9 @@ function mkMarketHtml() {
         : `<button class="wide mk-go" data-mk-buyit="${esc(buy.id)}"><span>🛒</span>Buy it for 🪙 ${buy.price}</button>`) +
       `<button data-mk-buy=""><span>✖</span>Not now</button>`;
   }
-  html += `<h4>🛒 The Market</h4>` + (here ? `<p class="me-note">Click a thing to buy it. It's yours, and the coins go to the friend who sells it.</p>`
+  html += mkMyStallHtml();
+  html += `<h4>🛍️ Buy from friends</h4>` + (here ? `<p class="me-note">Click a thing to buy it. It's yours, and the coins go to the friend who sells it.</p>`
     : `<p class="me-note">See what friends are selling! To buy something, go to the Market.</p><button class="wide" data-mk-gomarket="1"><span>🏃</span>Go to the Market</button>`);
-  html += `<h4>🏪 Your stall: ${mine ? mine.things.length : 0} of ${S.hang.market_each || 3}</h4>` + (mine
-    ? mine.things.map(t => `<button data-mk-mine="${esc(t.id)}"><canvas data-mkart="${esc(t.id)}"></canvas>${esc(t.name)}<small>🪙 ${t.price}</small></button>`).join("")
-    : `<p class="me-note">Nothing on it yet. Click a thing in 🎒 My things, then 🛒 Sell it at my stall.</p>`);
   for (const s of others) {
     html += `<h4 data-mk-stall="${esc(s.things.map(t => t.id).join(" "))}">🏪 ${esc(s.by)}'s stall</h4>` +
       s.things.map(t => `<button data-mk-buy="${esc(t.id)}" aria-pressed="${mkBuy === t.id}"><canvas data-mkart="${esc(t.id)}"></canvas>${esc(t.name)}<small>🪙 ${t.price}${t.coded ? " · 💻" : ""}</small></button>`).join("");
@@ -341,10 +369,15 @@ function mkMarketHtml() {
   if (!others.length) html += `<p class="me-note">Nobody else is selling anything yet. Be the first!</p>`;
   return html + back;
 }
+/** The Market's list from the server, and which stall is mine. */
+function mkTakeMarket(out) {
+  mkMarket = out;
+  if (roomStage) roomStage.state.myStall = out.stall;
+}
 async function mkLoadMarket() {
   const out = await tap("market", {action: "list"});
   if (!out || !out.ok) return;
-  mkMarket = out;
+  mkTakeMarket(out);
   if (mkBuy && !mkForSale(mkBuy)) mkBuy = null;
   if (roomPane !== "make" || mkStep !== "market") return;
   buildRoomButtons();
@@ -354,16 +387,30 @@ async function mkLoadMarket() {
     if (el) el.scrollIntoView({block: "start"});
   }
 }
-/** Opens the Market in ✏️ Make. `slot` is a stall clicked in the world: its list is scrolled to. */
-function mkOpenMarket(slot) {
-  const st = slot !== undefined && ((roomStage && roomStage.state.market) || [])[slot];
-  roomPane = "make"; mkStep = "market"; mkSel = mkGive = mkBuy = mkSellPick = null;
+/** Opens the Market in ✏️ Make. `slot` is a stall clicked in the world: a free one becomes mine,
+ * and a friend's is scrolled to. `sell` is a thing of mine to put on my stall. */
+function mkOpenMarket(slot, sell) {
+  const st = slot !== undefined ? ((roomStage && roomStage.state.market) || [])[slot] : null;
+  const mine = slot !== undefined && roomStage && roomStage.state.myStall === slot;
+  roomPane = "make"; mkStep = "market"; mkSel = mkGive = mkBuy = null; mkSellPick = sell || null; mkStallPick = false; mkOwnPrice = "";
   artArmed = furnArmed = buyArmed = null;
-  mkStallFocus = st ? st.things[0].id : null;
-  if (slot !== undefined && !st) tipFor("🛒 This stall is free! Put something from 🎒 My things on your stall, and it could be here.", 6000);
+  mkStallFocus = st && !mine && st.things.length ? st.things[0].id : null;
   buildRoomButtons();
   $("roomButtons").scrollTop = 0;
-  mkLoadMarket();
+  if (slot !== undefined && !mine && !mkStallFocus) mkClaim(slot);     // nothing for sale on it: try to make it mine
+  else mkLoadMarket();
+}
+async function mkClaim(slot) {
+  const out = await tap("market", {action: "claim", slot});
+  if (!out || !out.ok) {
+    if (out && out.error && out.error !== "bad") tipFor(`🏪 ${out.error}`, 5000);
+    mkLoadMarket();
+    return;
+  }
+  mkTakeMarket(out);
+  PalStage.SFX.play("ding");
+  tipFor("🎉 This stall is yours now! Click ➕ Put a thing here to sell something.", 7000);
+  if (roomPane === "make" && mkStep === "market") buildRoomButtons();
 }
 function mkMarketChanged() {
   if (roomPane === "make" && mkStep === "market") mkLoadMarket();
@@ -603,7 +650,7 @@ function mkClick(e) {
   else if (d.mkCancel !== undefined) { mkStep = null; buildRoomButtons(); }
   else if (d.mkMarket !== undefined) mkOpenMarket();
   else if (d.mkTry) mkTry(d.mkTry);
-  else if (d.mkMarketClose !== undefined) { mkStep = null; mkBuy = null; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
+  else if (d.mkMarketClose !== undefined) { mkStep = null; mkBuy = mkSellPick = null; mkStallPick = false; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
   else if (d.mkGomarket !== undefined) mkGoMarket();
   else if (d.mkBuy !== undefined) { mkBuy = d.mkBuy || null; PalStage.SFX.play("click"); buildRoomButtons(); if (mkBuy) $("roomButtons").scrollTop = 0; }
   else if (d.mkBuyit !== undefined) {
@@ -614,10 +661,8 @@ function mkClick(e) {
       tipFor(`🛒 You bought ${t ? mkThe(t) : "it"}! It's in 🎒 My things.`, 6000);
     }).then(() => mkLoadMarket());
   }
-  else if (d.mkMine !== undefined) {         // a thing on my own stall: its card, to change the price or take it back
-    const mine = mkAll().find(t => t.sale && t.sale.id === d.mkMine);
-    mkStep = null; mkSel = mine ? mine.key : null; buildRoomButtons(); $("roomButtons").scrollTop = 0;
-  }
+  else if (d.mkSellhere !== undefined) mkOpenMarket(undefined, d.mkSellhere);     // from 🎒 My things: sell it at the Market's 🏪 My stall
+  else if (d.mkStallpick !== undefined) { mkStallPick = !!d.mkStallpick; mkSellPick = null; PalStage.SFX.play("click"); buildRoomButtons(); }
   else if (d.mkSellpick !== undefined) { mkSellPick = d.mkSellpick || null; mkBin = null; mkOwnPrice = ""; buildRoomButtons(); }
   else if (d.mkSell !== undefined) {
     const was = madeThing(d.mkSell), first = !(was && was.sale), [lo, hi] = mkPriceRange();
@@ -629,8 +674,9 @@ function mkClick(e) {
       if (box) box.focus();
       return;
     }
-    mkDo("market", {action: "sell", item: d.mkSell, price}, () => {
-      mkSellPick = null;
+    mkDo("market", {action: "sell", item: d.mkSell, price}, out => {
+      mkSellPick = null; mkStallPick = false;
+      if (mkMarket && "stall" in out) mkTakeMarket(Object.assign({}, mkMarket, {stall: out.stall}));
       mkOwnPrice = "";
       PalStage.SFX.play("ding");
       tipFor(first ? `🛒 It's on your stall for 🪙 ${price}! You get the coins when a friend buys it.` : `🛒 New price: 🪙 ${price}.`, 6000);

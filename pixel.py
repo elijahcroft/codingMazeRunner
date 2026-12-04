@@ -1683,6 +1683,17 @@ CHAPTER_SHORT = {
     "q": "Shortcuts", "i": "Team Cards", "x": "Challenge",
 }
 
+# The projector says what each chapter teaches in Python's own words, so a visitor
+# can see it's a coding class. Short: it sits under a small chapter tile.
+CHAPTER_PY = {
+    "a": "functions", "h": "functions", "b": "for loops", "m": "for loops",
+    "d": "for loops", "e": "for loops", "t": "arguments", "l": "lists",
+    "v": "variables", "w": "if", "r": "random", "k": "if / else", "c": "while loops",
+    "j": "lists", "s": "elif", "n": "nested loops", "u": "def", "p": "strings",
+    "g": "return", "o": "and / or / not", "f": "dictionaries", "y": "counting", "z": "searching",
+    "q": "in / break", "i": "lists of dicts", "x": "challenges",
+}
+
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
 # A goal is (what it asks, check, and what Pip says when it's missing).
 # The last hint is always a program that does the job.
