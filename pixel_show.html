@@ -15,10 +15,26 @@
      .code swaps the two left boxes: the shows go big and the Hang out goes small. */
   .page { height: 100vh; display: grid; gap: 12px; padding: 12px; grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) clamp(150px, 26vh, 320px);
     grid-template-areas: "head head" "big board" "strip strip"; }
-  .strip { grid-area: strip; min-height: 0; display: grid; grid-template-columns: clamp(250px, 34vw, 690px) minmax(0, 1fr); gap: 12px; }
+  .strip { grid-area: strip; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .code .strip { grid-template-columns: clamp(250px, 34vw, 690px) minmax(0, 1fr); }
+  /* The right column: the coders, and under them the code from everyone's missions while the Hang out is big. */
+  .side { grid-area: board; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .side > .board { flex: 1.35 1 0; }
+  .side > .shows { flex: 1 1 0; }
+  /* 🐍 Say it in words: this is a Python class. */
+  .py-tag { flex: none; padding: 3px 12px; border-radius: 14px; background: #1f6335; color: #fff; font-weight: 900; }
+  #todayPy { margin-left: .5em; padding: 1px 10px; border-radius: 10px; background: #1b1330; color: #ffe9a8; }
+  #todayPy code, .kid-what code { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; }
+  #todayPy code { color: #8ee06b; }
+  .meter-row .party { display: flex; align-items: center; gap: 6px; flex: 0 1 150px; min-width: 70px; }
+  .meter-row .party #words { display: none; }
+  .meter-row .join { flex: none; }      /* the address is never cut: the class needs all of it */
+  @media (max-width: 1500px) { #todayPy .word, .meter-row .party { display: none; } }
+  @media (max-height: 820px) { .side > .board { flex: 1.7 1 0; } }
+  #next { display: none; }
   .panel, .card, .meter-row { background: #fffdf6; border: 3px solid #2b1d52; border-radius: 20px; box-shadow: 0 5px 0 #2b1d5233; }
   .meter-row { grid-area: head; display: flex; align-items: center; gap: clamp(8px, 1vw, 18px); padding: 7px 16px; font-size: clamp(14px, 1.15vw, 22px); white-space: nowrap; min-width: 0; }
-  .meter-row .track { flex: 1; min-width: 60px; }
+  .meter-row .track { flex: 1; min-width: 50px; }
   .logo { font-size: 1.25em; font-weight: 900; color: #d9477e; }
   .join { padding: 3px 14px; border-radius: 14px; background: #2b1d52; color: #ffd9e8; }
   .join .address { color: #fff; }
@@ -84,14 +100,24 @@
   .address { color: #d9477e; overflow-wrap: anywhere; }
   .goal-card { border-color: #f5b83d; background: #fff9e3; }
   /* 💻 The board: one card for everyone here. Sized by fitBoard() so the whole class always fits. */
-  .board { grid-area: board; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 10px 10px; background: #fbf8ffe8; }
+  .board { min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 10px 10px; background: #fbf8ffe8; }
   .board-top { display: flex; align-items: center; gap: 10px; padding: 0 4px 7px; font-size: clamp(12px, .84vw, 17px); min-width: 0; }
   #counts { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: flex-end; max-height: 1.6em; overflow: hidden; }
   .board-top h2 { flex: none; margin: 0; font-size: 1.35em; color: #2b1d52; }
   .chip { padding: 1px .6em; border-radius: 99px; background: #e9e1ff; color: #3b2a75; white-space: nowrap; }
   .chip.stage { background: #d8ecff; color: #164e86; } .chip.draw { background: #ffe1ee; color: #9b2560; } .chip.hang { background: #dcf5df; color: #1f6335; }
   .chip.today { background: #fff0bd; color: #6b4b00; }
-  #people { flex: 1; min-height: 0; display: grid; gap: 7px; align-content: start; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: var(--row, 100px); overflow: hidden; }
+  #people { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  #cards { flex: none; display: grid; gap: 7px; align-content: start; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: var(--row, 100px); overflow: hidden; }
+  #cards:empty { display: none; }
+  #folds { flex: none; display: flex; flex-direction: column; gap: 4px; }
+  .fold-head { font-size: clamp(12px, .9vw, 18px); color: #55488a; }
+  .fold-faces { display: flex; flex-wrap: wrap; gap: 4px; }
+  .face { width: var(--face, 52px); display: grid; justify-items: center; padding: 2px; font: inherit; font-size: clamp(9px, calc(var(--face, 52px) * .2), 15px); line-height: 1.1; color: #2b1d52; background: none; border: 0; border-radius: 10px; }
+  .face[data-seat] { cursor: pointer; } .face[aria-pressed="true"] { background: #ffd27a; }
+  .face canvas { width: calc(var(--face, 52px) - 4px); aspect-ratio: 1; border-radius: 8px; background: var(--tint, #dcf5df); image-rendering: pixelated; }
+  .face span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fold.draw .face { --tint: #ffe1ee; }
   #people .nobody { grid-column: 1 / -1; display: grid; place-items: center; text-align: center; color: #7a6f99; font-size: 22px; }
   .kid { position: relative; min-width: 0; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .5em; padding: .25em .6em .25em .35em; text-align: left;
     font: inherit; font-size: calc(var(--k, 1) * 16px); line-height: 1.15; color: #2b1d52; background: #fff; border: 3px solid var(--edge, #b9a8ea); border-radius: 1em; transition: background .4s, border-color .4s; }
@@ -104,6 +130,7 @@
   .kid-name span { overflow: hidden; text-overflow: ellipsis; }
   .kid-name b { flex: none; font-size: .78em; color: #a56c00; }
   .kid-what { font-size: .92em; color: #55488a; }
+  .kid-what code { padding: 0 .3em; border-radius: .3em; background: #1b1330; color: #8ee06b; }
   .kid-dots { display: flex; gap: .25em; align-items: center; min-height: .7em; }
   .kid-dots i { flex: none; width: .7em; height: .7em; border-radius: 50%; background: #e4dcf7; }
   .kid-dots i.got { background: #ffc93c; box-shadow: 0 0 0 2px #d99a00 inset; }
@@ -127,7 +154,11 @@
   .shows-bar button[aria-pressed="false"] { background: #d9d0f0; }
   /* One show in the strip; when the shows are big, up to four play at once (side by side, or two by two). */
   .shows-body { min-height: 0; display: grid; gap: 12px; grid-template-columns: repeat(var(--slot-cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--slot-rows, 1), minmax(0, 1fr)); }
-  .show-slot { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 4px; }
+  .show-slot { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 4px; }
+  .shows-body.many .slot-note { font-size: clamp(11px, .85vw, 17px); }
+  .slot-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: clamp(12px, 1vw, 21px); color: #e4dcf7; }
+  .slot-note mark { padding: 0 .3em; border-radius: .3em; background: #ffd23f; color: #1b1530; }
+  .shows.nocode .slot-note { display: none; }
   .slot-title { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: clamp(13px, 1vw, 20px); }
   .shows-body.many .slot-title { display: block; }
   .shows-body.many .shows-stars { padding: 3px; font-size: clamp(12px, .95vw, 20px); }
@@ -135,18 +166,21 @@
   .shows-stage { position: relative; flex: none; overflow: hidden; border-radius: 14px; background: #2a1140; }
   .shows-stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   .shows-stars { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px; text-align: center; font-size: clamp(14px, 1.2em, 34px); font-weight: 900; color: #ffe9a8; background: #2b1d52e8; }
-  .shows-code { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 6px 8px; border-radius: 12px; background: #1b1330; font: 700 clamp(11px, .9vw, 18px)/1.45 ui-monospace, Menlo, Consolas, monospace; }
+  .shows-code { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 6px 8px; border-radius: 12px; background: #1b1330; font: 700 clamp(12px, 1.08vw, 22px)/1.45 ui-monospace, Menlo, Consolas, monospace; }
   .shows-code .show-line .ln { width: 1.4em; }
   .shows-code .show-line { gap: 6px; padding: 1px 3px; }
   .shows.nocode .shows-code { display: none; }
   /* The strip: where the class is, and what just happened. */
   .now { min-height: 0; min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
-  #trail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 6px 8px; }
+  .trail-box { min-width: 0; display: grid; grid-template-rows: auto auto; gap: 2px; padding: 4px 8px 6px; }
+  .trail-head { margin: 0 2px; font-size: clamp(12px, .95vw, 19px); color: #1f6335; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trail-head small { font-size: .8em; color: #6d6196; }
+  #trail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
   .stop { position: relative; min-width: 0; display: grid; grid-template-rows: auto auto auto; justify-items: center; text-align: center; border-radius: 10px; padding: 2px 0; background: linear-gradient(0deg, #ffe9a8 var(--done, 0%), #f3effb var(--done, 0%)); }
   .stop.full { box-shadow: 0 0 0 2px #f0a800 inset; }
   .stop .ic { font-size: clamp(14px, 1.3vw, 24px); line-height: 1.2; }
   #trail.narrow .stop small { display: none; }
-  .stop small { max-width: 100%; overflow: hidden; height: 2.1em; line-height: 1.05; font-size: clamp(8px, .56vw, 12px); color: #6d6196; display: grid; align-items: center; }
+  .stop small { max-width: 100%; overflow: hidden; height: 2.1em; line-height: 1.05; font-size: clamp(8px, .62vw, 14px); color: #1f6335; display: grid; align-items: center; }
   .stop .heads { display: flex; justify-content: center; align-items: end; height: clamp(18px, 2vw, 40px); }
   .stop .heads canvas { height: 100%; aspect-ratio: 1; margin: 0 -.35vw; image-rendering: pixelated; }
   .stop .heads b { align-self: center; padding: 0 .4em; border-radius: 9px; background: #2b1d52; color: #fff; font-size: clamp(10px, .8vw, 15px); }
@@ -174,6 +208,13 @@
   .goal-bar { height: clamp(8px, .8vw, 14px); margin: 4px 0 3px; border-radius: 7px; background: #f3e6c4; overflow: hidden; }
   .goal-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd27a, #f59e3d); transition: width .6s; }
   #goalCount { font-size: clamp(12px, .85vw, 17px); font-weight: 800; color: #7a6a40; }
+  .today-card { flex: 1.2 1 0; border-color: #7fcf8f; background: #effaf0; }
+  #todayNums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: baseline; }
+  #todayNums span { line-height: 1.15; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(11px, .8vw, 17px); color: #2c5352; }
+  #todayNums b { font-size: clamp(16px, min(1.7vw, 2.9vh), 38px); color: #1f6335; }
+  #todayNums .none { grid-column: 1 / -1; }
+  #todayNums .none { color: #5f7c75; }
+  #feed li.coding { color: #164e86; }
   #feed { margin: 0; padding: 0; list-style: none; font-size: clamp(12px, .85vw, 17px); font-weight: 700; overflow: hidden; flex: 1; columns: 2; column-gap: 16px; }
   #feed li { margin-bottom: 4px; break-inside: avoid; }
   #raceCard { background: #f3ecff; color: #3b1f6b; }
@@ -271,8 +312,8 @@
 </head>
 <body>
 <div class="page" id="page">
-  <div class="meter-row"><span class="logo">🎨 Pixel Pals</span><span class="join">Join in: <span class="address" id="address"></span></span>
-    <span>🎉 Class party</span><div class="track"><i id="bar"></i></div><span id="words"></span><span id="next"></span>
+  <div class="meter-row"><span class="logo">🎨 Pixel Pals</span><span class="py-tag">🐍 Learning Python<span id="todayPy" hidden></span></span><span class="join">Join in: <span class="address" id="address"></span></span>
+    <span class="party" title="🎉 Class party"><span>🎉</span><div class="track"><i id="bar"></i></div><span id="words"></span></span><span id="next"></span>
     <span id="parkPill" hidden></span><div id="rushPill" role="status" hidden></div>
     <div class="views" id="views" role="group" aria-label="What is big on this screen"><button data-big="auto">✨ Auto</button><button data-big="hang">🌳 Hang out</button><button data-big="code">🎬 Shows</button></div></div>
   <section class="room" id="roomBox"><div class="screen" id="host"><canvas id="back" aria-hidden="true"></canvas><canvas id="stage" aria-label="Everyone's pals, hanging out"></canvas>
@@ -283,15 +324,18 @@
       <div class="cam"><button id="camLeft" aria-label="Move the camera left">◀ Left</button><button id="camRight" aria-label="Move the camera right">Right ▶</button><button id="camAuto">🎬 Auto</button><button id="camMural" aria-label="Look at the class mural">🖼️ Mural</button><select id="camFollow" aria-label="Follow one student with the camera"></select></div>
       <div id="map" aria-label="Map of the world. Click to move the camera."></div>
     </div></section>
-  <section class="panel board" aria-label="Everyone here"><div class="board-top"><h2>💻 Our coders</h2><span id="counts"></span></div><div id="people"></div></section>
-  <div class="strip" id="strip">
+  <div class="side" id="side">
+    <section class="panel board" aria-label="Everyone here"><div class="board-top"><h2>💻 Our coders</h2><span id="counts"></span></div><div id="people"><div id="cards"></div><div id="folds"></div></div></section>
     <section class="panel shows" id="shows" aria-label="Shows from everyone's missions">
       <div class="shows-bar"><b id="showTitle">🎬 Show time!</b><button id="showCode" aria-pressed="true">💻 Code</button><button id="showNext">Next ⏭</button></div>
       <div class="shows-body" id="showsBody"></div>
     </section>
+  </div>
+  <div class="strip" id="strip">
     <div class="now">
-      <div class="panel" id="trail" aria-label="Where the class is in the missions"></div>
+      <div class="panel trail-box"><p class="trail-head">🐍 Our Python path <small>· where everyone is · gold fills up as the class gets past</small></p><div id="trail" aria-label="Where the class is in the missions"></div></div>
       <div class="boxes">
+        <div class="card today-card" id="todayCard"><p class="label">📈 Today in Python</p><div id="todayNums"></div></div>
         <div class="card goal-card" id="goalCard" hidden><p class="label">🎯 Class goal</p><div id="goalName"></div>
           <div class="goal-bar"><i id="goalBar"></i></div><div id="goalCount"></div></div>
         <div class="card" id="raceCard" hidden><p class="label" id="raceLabel">💻 Code race</p><div id="raceJob"></div><pre id="raceCode" hidden></pre><div id="raceWho"></div></div>
@@ -1195,7 +1239,7 @@ function paintKid(k) {
   const put = (sel, html) => { const t = el.querySelector(sel); if (t.was !== html) { t.was = html; t.innerHTML = html; } };
   put(".kid-name span", esc(k.name));
   put(".kid-name b", k.stars ? `⭐${k.stars}` : "");
-  put(".kid-what", k.view === "stage" ? `${k.icon} ${esc(k.mission)}`
+  put(".kid-what", k.view === "stage" ? (k.py ? `<code>${esc(k.py)}</code> · ${esc(k.mission)}` : `${k.icon} ${esc(k.mission)}`)
     : live ? `${live.loc ? esc(live.where) : PLACE_WORD[live.where] || ""}${live.doing ? " · " + esc(live.doing) : ""}` : VIEW_WORD[k.view] || "");
   const dots = k.view === "stage" && k.chapter ? k.chapter.map((got, i) => `<i class="${got ? "got" : ""}${i === k.here ? " on" : ""}"></i>`).join("") : "";
   const bars = k.view === "stage" && k.lines ? `<span class="kid-lines" title="Lines of code">${Array.from({length: Math.min(8, Math.max(k.lines[1], Math.min(8, k.lines[0])))}, (_, i) => `<i class="${i < k.lines[0] ? "got" : ""}"></i>`).join("")}</span>` : "";
@@ -1217,9 +1261,11 @@ setInterval(() => {
 }, 100);
 // The most columns and the tallest rows that let the whole class fit.
 let boardSmall = false;
+const coding = k => k.view === "stage";
 function fitBoard() {
-  const box = $("people"), n = Math.max(1, board.kids.length), w = box.clientWidth, h = box.clientHeight;
-  if (!w || !h) return;
+  fitFolds();
+  const box = $("cards"), n = Math.max(1, board.kids.filter(coding).length), w = box.clientWidth, h = $("people").clientHeight - ($("folds").offsetHeight ? $("folds").offsetHeight + 8 : 0);
+  if (!w || h <= 0) return;
   let best = null;
   for (let cols = 1; cols <= 6; cols++) {
     const rows = Math.ceil(n / cols), cw = (w - (cols - 1) * 7) / cols, ch = Math.min(170, (h - (rows - 1) * 7) / rows);
@@ -1232,21 +1278,84 @@ function fitBoard() {
   box.style.setProperty("--k", Math.max(.6, best.k));
 }
 new ResizeObserver(fitBoard).observe($("people"));
+// Everyone who isn't coding: a row of faces (with names) for each place, so the cards are about code.
+const FOLD_WORD = {hang: "🌳 in the Hang out", draw: "🎨 drawing"}, faceEls = new Map();
+function faceEl(k) {
+  let el = faceEls.get(k.who);
+  if (!el) {
+    el = document.createElement("button");
+    el.type = "button";
+    el.className = "face";
+    el.innerHTML = `<canvas width="64" height="64" aria-hidden="true"></canvas><span></span>`;
+    faceEls.set(k.who, el);
+  }
+  const pic = headPic(k.look), cv = el.firstChild;
+  if (pic && el.look !== k.look) { el.look = k.look; const g = cv.getContext("2d"); g.clearRect(0, 0, 64, 64); g.drawImage(pic, 0, 0); }
+  if (el.lastChild.textContent !== k.name) el.lastChild.textContent = k.name;
+  if (k.seat != null && k.view === "hang") el.dataset.seat = k.seat; else delete el.dataset.seat;
+  el.setAttribute("aria-pressed", cam.mode === "follow" && k.seat != null && cam.seat === k.seat);
+  return el;
+}
+function paintFolds() {
+  const box = $("folds"), kids = board.kids.filter(k => !coding(k));
+  for (const [who, el] of faceEls) if (!kids.some(k => k.who === who)) { el.remove(); faceEls.delete(who); }
+  for (const view of ["hang", "draw"]) {
+    const here = kids.filter(k => (k.view === "draw" ? "draw" : "hang") === view);
+    let fold = box.querySelector(`.fold.${view}`);
+    if (!here.length) { if (fold) fold.remove(); continue; }
+    if (!fold) {
+      fold = document.createElement("div");
+      fold.className = `fold ${view}`;
+      fold.innerHTML = `<div class="fold-head"></div><div class="fold-faces"></div>`;
+      if (view === "hang") box.prepend(fold); else box.append(fold);
+    }
+    fold.firstChild.textContent = `${here.length} ${FOLD_WORD[view]}`;
+    const faces = fold.lastChild;
+    here.forEach((k, i) => { const el = faceEl(k); if (faces.children[i] !== el) faces.insertBefore(el, faces.children[i] || null); });
+    while (faces.children.length > here.length) faces.lastChild.remove();
+  }
+}
+// The faces as big as fit: all the room when nobody is coding, a third of it when some are.
+function fitFolds() {
+  const n = board.kids.filter(k => !coding(k)).length, w = $("people").clientWidth, all = $("people").clientHeight;
+  if (!n || !w || !all) return;
+  const groups = $("folds").children.length, room = (board.kids.some(coding) ? Math.min(all * .3, 110) : all) - groups * 26;
+  let size = 30;
+  for (let s = 110; s >= 30; s -= 2) {
+    const cols = Math.max(1, Math.floor((w + 4) / (s + 4))), rows = Math.ceil(n / cols) + groups - 1;
+    if (rows * (s + s * .2 + 10) <= room) { size = s; break; }
+  }
+  $("folds").style.setProperty("--face", size + "px");
+}
 function paintBoard() {
+  const box = $("cards"), kids = board.kids, coders = kids.filter(coding);
+  paintFolds();
   fitBoard();
-  const box = $("people"), kids = board.kids;
-  for (const [who, el] of kidEls) if (!kids.some(k => k.who === who)) { el.remove(); kidEls.delete(who); }
-  kids.forEach((k, i) => { const el = paintKid(k); if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
-  while (box.children.length > kids.length) box.lastChild.remove();
-  if (!kids.length) box.innerHTML = `<p class="nobody">Nobody yet. Join in at the address up there!</p>`;
-  const count = v => kids.filter(k => k.view === v).length, t = board.today || {};
-  const html = [["stage", "💻", "coding"], ["draw", "🎨", "drawing"], ["hang", "🌳", "hanging out"]].filter(([v]) => count(v))
-    .map(([v, icon, word]) => `<span class="chip ${v}">${icon} ${count(v)} ${word}</span>`).join(" ") +
-    (t.missions ? ` <span class="chip today" title="Finished today">⭐ ${t.missions} mission${t.missions === 1 ? "" : "s"}</span>` : "") +
-    (t.squashed ? ` <span class="chip today">🐞 ${t.squashed} bug${t.squashed === 1 ? "" : "s"} fixed</span>` : "") +
-    (t.memory ? ` <span class="chip today">🧠 ${t.memory} from memory</span>` : "");
+  for (const [who, el] of kidEls) if (!coders.some(k => k.who === who)) { el.remove(); kidEls.delete(who); }
+  coders.forEach((k, i) => { const el = paintKid(k); if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+  while (box.children.length > coders.length) box.lastChild.remove();
+  let nobody = $("people").querySelector(".nobody");
+  if (!kids.length && !nobody) $("people").insertAdjacentHTML("beforeend", `<p class="nobody">Nobody yet. Join in at the address up there!</p>`);
+  if (kids.length && nobody) nobody.remove();
+  const html = coders.length ? `<span class="chip stage">💻 ${coders.length} coding now</span>` : "";
   if ($("counts").was !== html) { $("counts").was = html; $("counts").innerHTML = html; }
+  paintToday();
   paintTrail();
+}
+// 🐍 What the class is learning today: the Python most of the coders are on (or where most of the class is).
+function paintToday() {
+  const tally = {}, coders = board.kids.filter(k => coding(k) && k.py);
+  const terms = coders.length ? coders.map(k => k.py) : board.kids.map(k => (board.chapters[k.at] || {}).py).filter(Boolean);
+  for (const t of terms) tally[t] = (tally[t] || 0) + 1;
+  const top = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0], ch = board.chapters.find(c => c.py === top);
+  const html = top ? `<span class="word">Today: </span>${ch ? ch.icon + " " : ""}<code>${esc(top)}</code>` : "";
+  $("todayPy").hidden = !top;
+  if ($("todayPy").was !== html) { $("todayPy").was = html; $("todayPy").innerHTML = html; }
+  const t = board.today || {}, nums = [["⭐", t.missions, "program works", "programs work", ""], ["📝", t.lines, "line", "lines", " of Python"],
+    ["🐞", t.squashed, "bug", "bugs", " fixed"], ["🧠", t.memory, "line", "lines", " from memory"]].filter(n => n[1]);
+  const out = nums.length ? nums.map(([icon, n, one, many, rest]) => `<span>${icon} <b>${n}</b> ${n === 1 ? one : many}${rest}</span>`).join("")
+    : `<span class="none">The numbers start when the first program works.</span>`;
+  if ($("todayNums").was !== out) { $("todayNums").was = out; $("todayNums").innerHTML = out; }
 }
 // 🗺️ Every chapter in order: the pals stand where they are, and gold fills up as the class gets past.
 const headPics = {};
@@ -1270,8 +1379,8 @@ function paintTrail() {
     const at = kids.filter(k => k.at === i), done = kids.filter(k => k.at > i || k.all).length, el = document.createElement("div");
     el.className = "stop" + (kids.length && done === kids.length ? " full" : "");
     el.style.setProperty("--done", (kids.length ? done / kids.length * 100 : 0) + "%");
-    el.title = `${ch.short}: ${done} of ${kids.length} past it`;
-    el.innerHTML = `<span class="ic">${ch.icon}</span><small>${esc(ch.short)}</small><span class="heads"></span>`;
+    el.title = `${ch.short} (${ch.py}): ${done} of ${kids.length} past it`;
+    el.innerHTML = `<span class="ic">${ch.icon}</span><small class="py">${esc(ch.py || ch.short)}</small><span class="heads"></span>`;
     const heads = el.lastChild, shown = at.length > room ? at.slice(0, Math.max(0, room - 1)) : at;
     for (const k of shown) {
       const pic = headPic(k.look);
@@ -1317,10 +1426,10 @@ const waitOrSkip = (sl, ms) => new Promise(done => { const t = setTimeout(done, 
 function makeSlot() {
   const el = document.createElement("div");
   el.className = "show-slot";
-  el.innerHTML = `<div class="slot-title"></div><div class="slot-body"><div class="shows-stage"><canvas aria-label="A student's show"></canvas><div class="shows-stars" hidden></div></div><div class="shows-code"></div></div>`;
+  el.innerHTML = `<div class="slot-title"></div><div class="slot-body"><div class="shows-stage"><canvas aria-label="A student's show"></canvas><div class="shows-stars" hidden></div></div><div class="shows-code"></div></div><div class="slot-note"></div>`;
   $("showsBody").append(el);
   const q = sel => el.querySelector(sel);
-  const sl = {el, title: q(".slot-title"), body: q(".slot-body"), host: q(".shows-stage"), stars: q(".shows-stars"), code: q(".shows-code"), now: null, rows: [], skip: null, text: ""};
+  const sl = {el, note: q(".slot-note"), title: q(".slot-title"), body: q(".slot-body"), host: q(".shows-stage"), stars: q(".shows-stars"), code: q(".shows-code"), now: null, rows: [], skip: null, text: ""};
   sl.stage = PalStage.create(q("canvas"), sl.host, {quiet: true});
   sl.stage.fresh();
   sl.stage.setPal(PIP);
@@ -1377,6 +1486,7 @@ async function runSlot(sl) {
       else if (!sl.now) {
         sl.code.textContent = "Press Show time! in a mission, and your show plays here.";
         setSlotTitle(sl, "💻 Everyone's coding! Press ▶ Show time! and your show plays here.");
+        sl.note.innerHTML = "Everyone types Python in their missions. Their code runs here.";
         fitSlot(sl);
       }
       await waitOrSkip(sl, 1500);
@@ -1391,6 +1501,7 @@ async function runSlot(sl) {
     sl.stars.hidden = true;
     sl.code.innerHTML = s.code.split("\n").map((text, i) => `<div class="show-line"><span class="ln">${i + 1}</span><span class="tx">${paintShowLine(text)}</span></div>`).join("");
     sl.code.scrollTop = 0;
+    sl.note.innerHTML = `Real Python, typed by ${esc(name)}. The <mark>yellow line</mark> is running.`;
     sl.rows = [...sl.code.children];
     fitSlot(sl);
     sl.stage.fresh();
@@ -1453,7 +1564,7 @@ function setBig(code) {
   page.classList.toggle("code", code);
   // The two boxes change places in the page itself, so each keeps its canvas.
   if (code) { $("strip").prepend($("roomBox")); page.insertBefore($("shows"), $("strip")); $("shows").style.gridArea = "big"; }
-  else { page.insertBefore($("roomBox"), $("strip")); $("strip").prepend($("shows")); $("shows").style.gridArea = ""; }
+  else { page.insertBefore($("roomBox"), $("strip")); $("side").append($("shows")); $("shows").style.gridArea = ""; }
   fit(); layoutSlots();
 }
 function bigPick(mode) {
@@ -1479,11 +1590,14 @@ pickBig();
 pollBoard();
 
 const goalReached = {};
+// News about code goes first: finished, bug fixed, mastered, lines written, quiz, shows, code races, chests opened by code.
+const CODING_NEWS = /^(⭐ .* finished |🐞 .* fixed |💎 |💻 |🔮 |🎬 |🎨 .* did Your turn|🧰 .* code open|🕹️ |🎓 |🎯 Class goal)/u;
 async function refresh() {
   const over = await fetch("/pixel/overview").then(r => r.json()).catch(() => null);
   if (!over) return;
   $("address").textContent = over.address;
-  $("feed").innerHTML = over.feed.slice().reverse().map(f => `<li>${esc(f.text)}</li>`).join("");
+  const news = over.feed.slice().reverse().map(f => ({text: f.text, coding: CODING_NEWS.test(f.text)}));
+  $("feed").innerHTML = news.filter(f => f.coding).concat(news.filter(f => !f.coding)).map(f => `<li${f.coding ? ' class="coding"' : ""}>${esc(f.text)}</li>`).join("");
   rushEnd = over.rush ? Date.now() + over.rush * 1000 : 0;
   const goal = over.goal;            // 🎯 counts only: nobody is named
   const reached = !!(goal && goal.of && goal.done >= goal.of), was = goalReached[goal ? goal.key : ""];

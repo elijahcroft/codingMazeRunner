@@ -8528,6 +8528,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         pixel_feed_add(f"⭐ {p['name']} finished {pixel.LEVEL_BY_KEY[key]['name']}")
         day["missions"] += 1
         kid["missions"] += 1
+        day["lines"] = day.get("lines", 0) + pixel.code_lines(code)     # 📝 lines of working Python, for the projector
         if day["first_mission"] is None:
             day["first_mission"] = {"pid": p["id"], "name": pixel.LEVEL_BY_KEY[key]["name"]}
         chapter = pixel.LEVEL_BY_KEY[key]["chapter"]
@@ -14367,6 +14368,7 @@ def pixel_class_board(after, have):
                      "mission": pixel.FREE["name"] if free else lv["name"], "icon": "🎬" if free else pixel.CHAPTERS[lv["chapter"]]["icon"],
                      "chapter": None if free else [bool((entry["solved"].get(k) or [False])[0]) for k in chapter],
                      "here": None if free else chapter.index(key),
+                     "py": None if free else pixel.CHAPTER_PY[pixel.CHAPTERS[lv["chapter"]]["key"]],
                      "lines": [on.get("lines", 0), pixel.code_lines(lv["reference"])] if view == "stage" and online and not free else None,
                      "at": pixel.LEVEL_BY_KEY[pixel.LEVEL_ORDER[pixel_play_at(entry)]]["chapter"],
                      "all": pixel_firsts(entry) == len(pixel.LEVEL_ORDER),
@@ -14377,8 +14379,8 @@ def pixel_class_board(after, have):
     shows = [{k: v for k, v in s.items() if k != "pid"} | {"name": hang_name(players[s["pid"]]), "who": who(s["pid"])}
              for s in pixel_shows["list"] if s["n"] > after and s["pid"] in players]
     return {"n": pixel_shows["n"], "kids": kids, "pals": pals, "shows": shows,
-            "chapters": [{"icon": ch["icon"], "short": pixel.CHAPTER_SHORT.get(ch["key"], ch["name"])} for ch in pixel.CHAPTERS],
-            "today": {k: day.get(k, 0) for k in ("missions", "stars", "squashed", "turns", "fixes", "memory", "mastered")}}
+            "chapters": [{"icon": ch["icon"], "short": pixel.CHAPTER_SHORT.get(ch["key"], ch["name"]), "py": pixel.CHAPTER_PY[ch["key"]]} for ch in pixel.CHAPTERS],
+            "today": {k: day.get(k, 0) for k in ("missions", "stars", "squashed", "turns", "fixes", "memory", "mastered", "lines")}}
 
 
 def class_photo():
