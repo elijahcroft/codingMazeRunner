@@ -4177,6 +4177,7 @@ GIFT_SQUARES = {"1a": (1, 4), "2b": (4, 5), "3b": (13, 9), "4c": None,
                 # One in each practice zone, a square or so off the way, for
                 # the younger class (easy mode).
                 "p2": (2, 3), "p10": (3, 4), "p17": (1, 4), "p26": (3, 1), "p34": (3, 1),
+                "p66": (2, 4), "p73": (4, 4), "p83": (4, 3),
                 "p43": None, "p47": None, "p54": None, "p60": None}
 _gifts = {}
 
@@ -5004,6 +5005,282 @@ def staircase(seed):
     return carve(legs)
 
 
+# More easy levels after Jump Park, for the youngest kids: route puzzles,
+# loops and ice/pad/jump puzzles with only words they already know (no look,
+# while or if). They sit before Look-Out Point, so "Play next" keeps a young
+# kid on easy ground longer, and every level is still open to go ahead.
+PATH_FINDER = {"key": "paths", "name": "Path Finder", "rules": set(),
+               "blurb": "Find the way! Rocks and craters are in the road: plan a route round them.",
+               "hints": [
+                   "Look at the map before you drive. Put your finger on the rover "
+                   "and trace a way to the end that misses every rock and crater ⚫.",
+                   "A crater ⚫ ends the run if you drive into it. Go round it.",
+                   "Scout first! Drive it with the arrows, then press 📋 Use as code.",
+               ],
+               "sites": [
+                   site("p64", "Round the Wall",
+                        "Drive to the beacon 🛰. A wall is in the way, but there's a "
+                        "gap at the bottom. Go down, along, and up.",
+                        [{"map": ["#########",
+                                  "#...#...#",
+                                  "#S..#..G#",
+                                  "#.......#",
+                                  "#########"]}],
+                        reference="south()\neast(6)\nnorth()\n", compact=3),
+                   site("p65", "Crater Crossing",
+                        "Drive to the beacon 🛰. Don't fall in a crater ⚫! Find the "
+                        "safe way between them.",
+                        [{"map": ["#########",
+                                  "#S.O....#",
+                                  "#..O.O..#",
+                                  "#....O.G#",
+                                  "#########"]}],
+                        reference="south(2)\neast(3)\nnorth(2)\neast(3)\nsouth(2)\n", compact=5),
+                   site("p66", "Sample Pick",
+                        "Collect all 3 samples 🧪. You choose which one to get first!",
+                        [{"map": ["#########",
+                                  "#S....*.#",
+                                  "#.......#",
+                                  "#.*.....#",
+                                  "#.....*.#",
+                                  "#########"]}],
+                        reference="south(2)\neast()\nsouth()\neast(4)\nnorth(3)\n", compact=5),
+                   site("p67", "Door in the Wall",
+                        "Drive to the beacon 🛰. The wall has one door. Find it!",
+                        [{"map": ["##########",
+                                  "#S...#...#",
+                                  "#....#...#",
+                                  "#........#",
+                                  "#....#..G#",
+                                  "##########"]}],
+                        reference="south(2)\neast(7)\nsouth()\n", compact=3),
+                   site("p68", "Crater Stairs",
+                        "Drive to the beacon 🛰 down the stairs between the craters ⚫. "
+                        "The stairs go east, south, 3 times. Then look where to go!",
+                        [{"map": ["##########",
+                                  "#S.OOOOOO#",
+                                  "#O..OOOOO#",
+                                  "#OO..OO.G#",
+                                  "#OOO....O#",
+                                  "##########"]}],
+                        reference="for i in range(3):\n    east()\n    south()\n"
+                                  "east(3)\nnorth()\neast()\n", compact=6),
+                   site("p69", "Treasure Room",
+                        "Collect both samples 🧪 in the room. It has only one door!",
+                        [{"map": ["###########",
+                                  "#S........#",
+                                  "#.######..#",
+                                  "#.#*..*#..#",
+                                  "#.#....#..#",
+                                  "#.###.##..#",
+                                  "#.........#",
+                                  "###########"]}],
+                        reference="south(5)\neast(4)\nnorth(3)\nwest(2)\neast(3)\n", compact=5),
+                   site("p70", "Two Roads",
+                        "Drive to the beacon 🛰. There are two roads. One has a crater "
+                        "⚫ on it. Take the safe one!",
+                        [{"map": ["###########",
+                                  "#S..O....G#",
+                                  "#.#######.#",
+                                  "#.........#",
+                                  "###########"]}],
+                        reference="south(2)\neast(8)\nnorth(2)\n", compact=3),
+                   site("p71", "Path Finder Finale",
+                        "Collect all 3 samples 🧪. Rocks and craters ⚫ everywhere: "
+                        "plan your way first!",
+                        [{"map": ["############",
+                                  "#S...#.....#",
+                                  "#.O..#..O..#",
+                                  "#....#.*...#",
+                                  "#.*..O.....#",
+                                  "#..........#",
+                                  "############"]}],
+                        reference="south(3)\neast()\nsouth()\neast(8)\nnorth(2)\nwest(3)\n",
+                        compact=6),
+               ]}
+LOOP_HILLS = {"key": "hills", "name": "Loop Hills", "rules": set(),
+              "blurb": "More loops! Find the part that happens again and again.",
+              "hints": [
+                  "Say the route out loud: \"east 2, east 2, east 2...\" The part "
+                  "you say again goes inside the loop.",
+                  "Lines pushed in under  for i in range(3):  happen 3 times. "
+                  "Push them in with 4 spaces (or Tab).",
+                  "A line NOT pushed in happens once: before the loop if it's "
+                  "above it, after the loop if it's below.",
+              ],
+              "sites": [
+                  site("p72", "Every Other",
+                       "Collect the 4 samples 🧪. There's one every 2 squares. "
+                       "east(2), 4 times:\n\nfor i in range(4):\n    east(2)",
+                       [{"map": ["###########",
+                                 "#.........#",
+                                 "#S.*.*.*.*#",
+                                 "#.........#",
+                                 "###########"]}],
+                       reference="for i in range(4):\n    east(2)\n", compact=2),
+                  site("p73", "Long Stairs",
+                       "Collect the 3 samples 🧪 on the long stairs: east 3, then "
+                       "south 1, 3 times.",
+                       [{"map": ["############",
+                                 "#S..*......#",
+                                 "#......*...#",
+                                 "#.........*#",
+                                 "#..........#",
+                                 "############"]}],
+                       reference="for i in range(3):\n    east(3)\n    south()\n", compact=3),
+                  site("p74", "Tall Stairs",
+                       "Collect the 3 samples 🧪 on the tall stairs: south 2, then "
+                       "east 1, 3 times.",
+                       [{"map": ["#######",
+                                 "#S....#",
+                                 "#.....#",
+                                 "#.*...#",
+                                 "#.....#",
+                                 "#..*..#",
+                                 "#.....#",
+                                 "#...*.#",
+                                 "#######"]}],
+                       reference="for i in range(3):\n    south(2)\n    east()\n", compact=3),
+                  site("p75", "Climb Up Left",
+                       "Collect the 4 samples 🧪 going up and left: north, then "
+                       "west, 4 times.",
+                       [{"map": ["#######",
+                                 "#*....#",
+                                 "#.*...#",
+                                 "#..*..#",
+                                 "#...*.#",
+                                 "#....S#",
+                                 "#######"]}],
+                       reference="for i in range(4):\n    north()\n    west()\n", compact=3),
+                  site("p76", "Crater Steps",
+                       "Drive to the beacon 🛰 down the steps: east 2, south 1, 3 "
+                       "times. Watch out for the craters ⚫!",
+                       [{"map": ["##########",
+                                 "#S...O...#",
+                                 "#......O.#",
+                                 "#........#",
+                                 "#......G.#",
+                                 "##########"]}],
+                       reference="for i in range(3):\n    east(2)\n    south()\n", compact=3),
+                  site("p77", "Loop, then Go",
+                       "Down the steps, then along to the beacon 🛰. The loop does "
+                       "the steps. One more line after it (not pushed in) drives "
+                       "the rest.",
+                       [{"map": carve([("east", 1), ("south", 1)] * 3 + [("east", 4)])}],
+                       reference="for i in range(3):\n    east()\n    south()\neast(4)\n",
+                       compact=4),
+                  site("p78", "Go, then Loop",
+                       "Along first, then down the steps to the beacon 🛰. One line "
+                       "before the loop, then the loop does the steps.",
+                       [{"map": carve([("east", 3)] + [("south", 1), ("east", 1)] * 3)}],
+                       reference="east(3)\nfor i in range(3):\n    south()\n    east()\n",
+                       compact=4),
+                  site("p79", "Over the Hills",
+                       "Climb over the hills to the beacon 🛰 and grab the samples 🧪 "
+                       "on top. Every hill is the same: north 2, east 2, south 2, "
+                       "east 2. Loop it 3 times!",
+                       [{"map": ["###############",
+                                 "#.*.#.*.#.*.###",
+                                 "#.#.#.#.#.#.###",
+                                 "#S#...#...#..G#",
+                                 "###############"]}],
+                       reference="for i in range(3):\n    north(2)\n    east(2)\n"
+                                 "    south(2)\n    east(2)\n", compact=5),
+              ]}
+PUZZLE_PLAYGROUND = {"key": "playground", "name": "Puzzle Playground", "rules": {"ice"},
+                     "zi": ZONE_ORDER.index("hops"), "sensors": ["look", "at_beacon", "jump"],
+                     "blurb": "Ice, magic pads and jumps, all mixed up. Can you solve them?",
+                     "hints": [
+                         "Ice slides until something stops it. A pad ✨ pops you out "
+                         "of its partner. jump(\"east\") leaps over one square.",
+                         "Scout first! Drive with the arrows, Shift + arrow jumps, and "
+                         "R starts again.",
+                         "Stuck? Try a different first move. There's often more than "
+                         "one way.",
+                     ],
+                     "sites": [
+                         site("p80", "Slide and Stop",
+                              "Get to the beacon 🛰. Slide east: the sample 🧪 stops "
+                              "you. Then slide south!",
+                              [{"map": ["#########",
+                                        "#S~~~*~~#",
+                                        "#~~~~~~~#",
+                                        "#~~~~G~~#",
+                                        "#~~~~~~~#",
+                                        "#########"]}],
+                              reference="east()\nsouth()\n", compact=2),
+                         site("p81", "Pad, then Jump",
+                              "Get to the beacon 🛰. Take the pad ✨ through the rock, "
+                              "then jump the crater ⚫.",
+                              [{"map": ["###########",
+                                        "#S.P#P.O.G#",
+                                        "###########"],
+                                "pairs": [[(1, 3), (1, 5)]]}],
+                              reference="east(3)\njump(\"east\")\neast()\n", compact=3),
+                         site("p82", "Sample Skate",
+                              "Collect all 3 samples 🧪 on the ice. Samples stop a "
+                              "slide, and so does the wall.",
+                              [{"map": ["#########",
+                                        "#S~~*~~~#",
+                                        "#~~~~~~~#",
+                                        "#~~~~~~*#",
+                                        "#*~~~~~~#",
+                                        "#########"]}],
+                              reference="east()\neast()\nsouth()\nsouth()\nwest()\n", compact=5),
+                         site("p83", "Over or Round?",
+                              "Get to the beacon 🛰. Jump over the wall, or drive round "
+                              "it. You choose!",
+                              [{"map": ["##########",
+                                        "#....#...#",
+                                        "#S...#..G#",
+                                        "#....#...#",
+                                        "#........#",
+                                        "##########"]}],
+                              reference="east(3)\njump(\"east\")\neast(2)\n", compact=3),
+                         site("p84", "Crater Slide",
+                              "Get to the beacon 🛰. Careful: slide east from the start "
+                              "and you slide into the crater ⚫! Find another way.",
+                              [{"map": ["#########",
+                                        "#S~~~~~O#",
+                                        "#~~~#~~~#",
+                                        "#~~~~~~~#",
+                                        "#~~~~~~G#",
+                                        "#########"]}],
+                              reference="south()\neast()\n", compact=2),
+                         site("p85", "Pad Rooms",
+                              "Collect all 3 samples 🧪, one in each room. Pads ✨ take "
+                              "you between rooms, and a crater ⚫ needs a jump.",
+                              [{"map": ["###########",
+                                        "#S*P#.O.*P#",
+                                        "###########",
+                                        "#P...*....#",
+                                        "###########"],
+                                "pairs": [[(1, 3), (1, 5)], [(1, 9), (3, 1)]]}],
+                              reference="east(2)\njump(\"east\")\neast(2)\neast(4)\n", compact=4),
+                         site("p86", "Hop Stairs",
+                              "Hop down the stairs to the beacon 🛰: jump east, then "
+                              "south, 3 times. A loop!",
+                              [{"map": ["#########",
+                                        "#SO.#####",
+                                        "###.O.###",
+                                        "#####.O.#",
+                                        "#######G#",
+                                        "#########"]}],
+                              reference="for i in range(3):\n    jump(\"east\")\n    south()\n",
+                              compact=3),
+                         site("p87", "Playground Finale",
+                              "Everything at once! Slide on the ice, take the pad ✨, "
+                              "jump the crater ⚫, and get to the beacon 🛰.",
+                              [{"map": ["############",
+                                        "#S~~~~.#PO.#",
+                                        "######P###.#",
+                                        "##########G#",
+                                        "############"],
+                                "pairs": [[(2, 6), (1, 8)]]}],
+                              reference="east()\nsouth()\njump(\"east\")\nsouth(2)\n", compact=4),
+                     ]}
+
+
 # Look-Out Point and Fork Road come after Jump Park: look() and while, then
 # if, on paths of a different length for each student, so counting squares
 # doesn't help and a sensor does. Landing Site rules (zone index 0).
@@ -5301,7 +5578,8 @@ NUMBER_LAB = {"key": "numbers", "name": "Number Lab", "rules": set(), "sensors":
                        bonus={"kind": "variable"}, compact=8),
               ]}
 
-PRACTICE_ZONES = [PRACTICE_PARK, LOOP_GARDEN, ICE_RINK, PAD_PARK, JUMP_PARK, LOOKOUT, FORK_ROAD,
+PRACTICE_ZONES = [PRACTICE_PARK, LOOP_GARDEN, ICE_RINK, PAD_PARK, JUMP_PARK,
+                  PATH_FINDER, LOOP_HILLS, PUZZLE_PLAYGROUND, LOOKOUT, FORK_ROAD,
                   TRICK_SCHOOL, NUMBER_LAB]
 # 🗺 Twin maps. On the look() and if levels a run drives the student's own
 # map and a twin (the path a different length, or the rock on the other
@@ -5410,7 +5688,8 @@ def twin_explain(s, run):
 
 # Added once a younger class was already playing: nobody who has moved on
 # to the main route is sent back for them (see the server's planet_state).
-LATE_PRACTICE = {s["key"] for z in (LOOKOUT, FORK_ROAD, TRICK_SCHOOL, NUMBER_LAB) for s in z["sites"]}
+LATE_PRACTICE = {s["key"] for z in (PATH_FINDER, LOOP_HILLS, PUZZLE_PLAYGROUND, LOOKOUT, FORK_ROAD,
+                                     TRICK_SCHOOL, NUMBER_LAB) for s in z["sites"]}
 PRACTICE_ORDER = [s["key"] for z in PRACTICE_ZONES for s in z["sites"]]
 # Practice sites are easy, so each gives one star: the mission. (Stars kids
 # earned on them before stay counted.) Trick School and Number Lab keep all
@@ -5475,6 +5754,30 @@ STAR_TIPS.update({
     "p36": {"compact": "One east(), then a loop that runs 2 times: jump, then east."},
     "p37": {"compact": "One line for each drive or jump: 9 in all."},
     "p38": {"compact": "Use a for loop for each row of 3 jumps."},
+    "p64": {"compact": "Down, along, up: 3 lines with numbers."},
+    "p65": {"compact": "One line for each straight bit: 5 lines."},
+    "p66": {"compact": "Put a number in each drive: 5 lines can get all 3."},
+    "p67": {"compact": "Down to the door, through it, then down: 3 lines."},
+    "p68": {"compact": "A loop for the stairs, then 3 more lines."},
+    "p69": {"compact": "One line for each straight bit: 5 lines."},
+    "p70": {"compact": "The safe road is 3 lines with numbers."},
+    "p71": {"compact": "One line for each straight bit: 6 lines."},
+    "p72": {"compact": "A loop with east(2) inside: 2 lines."},
+    "p73": {"compact": "A loop with two lines inside: 3 lines."},
+    "p74": {"compact": "A loop with two lines inside: 3 lines."},
+    "p75": {"compact": "A loop with two lines inside: 3 lines."},
+    "p76": {"compact": "A loop with two lines inside: 3 lines."},
+    "p77": {"compact": "The loop is 3 lines, then 1 more after it."},
+    "p78": {"compact": "1 line, then the loop of 3 lines."},
+    "p79": {"compact": "A loop with four lines inside: 5 lines."},
+    "p80": {"compact": "Two slides: 2 lines."},
+    "p81": {"compact": "east(3), a jump, and one more drive."},
+    "p82": {"compact": "One slide per line: 5 lines."},
+    "p83": {"compact": "A jump makes it 3 lines."},
+    "p84": {"compact": "Two slides: 2 lines."},
+    "p85": {"compact": "4 lines: drive, jump, drive, drive."},
+    "p86": {"compact": "A loop with a jump and south() inside: 3 lines."},
+    "p87": {"compact": "Slide, pad, jump, drive: 4 lines."},
     "p39": {"compact": "The while loop from the card: 2 lines."},
     "p40": {"compact": "The same as Look Out!, but south: 2 lines."},
     "p41": {"compact": "Two while loops, 2 lines each."},

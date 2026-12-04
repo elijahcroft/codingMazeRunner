@@ -1411,6 +1411,29 @@ Object.assign(PAINTS, {
     roundRect(ctx, -.32 * s, -.22 * s, .62 * s, .44 * s, .08 * s);
     ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = s * .04; ctx.stroke();
   }},
+  pebbles: {base: "#d9c7a3", swatch: "radial-gradient(circle at 30% 35%, #8f8578 14%, transparent 16%), radial-gradient(circle at 70% 65%, #a89c8c 12%, transparent 14%), #d9c7a3", draw(ctx, s) {
+    // Little grey stones on a sandy path.
+    for (const [x, y, r, c] of [[-.22, -.1, .045, "#8f8578"], [-.06, .1, .04, "#a89c8c"], [.1, -.12, .035, "#7d746a"],
+                                [.22, .08, .045, "#998f82"], [-.2, .13, .03, "#7d746a"], [.04, -.02, .03, "#b3a898"]]) {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x * s, y * s, r * s * 1.3, r * s, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }},
+  rollinghills: {base: "#7fd36b", swatch: "radial-gradient(circle at 30% 110%, #4fae49 40%, transparent 42%), radial-gradient(circle at 80% 120%, #3e9a3c 45%, transparent 47%), #a6e6ff", draw(ctx, s) {
+    // Green hills under a strip of sky.
+    ctx.fillStyle = "#a6e6ff"; ctx.fillRect(-.32 * s, -.22 * s, .62 * s, .14 * s);
+    ctx.fillStyle = "#4fae49";
+    ctx.beginPath(); ctx.moveTo(-.32 * s, .22 * s);
+    for (let k = 0; k <= 12; k++) ctx.lineTo((-.32 + k * .052) * s, (-.02 - .08 * Math.abs(Math.sin(k * .8))) * s);
+    ctx.lineTo(.3 * s, .22 * s); ctx.closePath(); ctx.fill();
+  }},
+  playmat: {base: "#ffffff", swatch: "conic-gradient(#ff6b6b 0 25%, #ffd36b 0 50%, #6bc8ff 0 75%, #7fe07f 0)", draw(ctx, s) {
+    // Bright squares, like a playground mat.
+    const cols = ["#ff6b6b", "#ffd36b", "#6bc8ff", "#7fe07f"];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+      ctx.fillStyle = cols[(i + j) % 4];
+      ctx.fillRect((-.3 + i * .15) * s, (-.2 + j * .135) * s, .14 * s, .125 * s);
+    }
+  }},
 });
 Object.assign(GLOWS, {
   portalglow(ctx, s, now) {   // a pad's purple swirl turning underneath

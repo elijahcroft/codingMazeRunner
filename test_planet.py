@@ -286,6 +286,28 @@ class NewZoneTests(unittest.TestCase):
                                         for t in planet.star_tips(s, v)[1:]), s["key"])
 
 
+class EasyLevelTests(unittest.TestCase):
+    """Path Finder, Loop Hills and Puzzle Playground: more easy levels after Jump Park."""
+    ZONES = (planet.PATH_FINDER, planet.LOOP_HILLS, planet.PUZZLE_PLAYGROUND)
+
+    def test_every_practice_level_opens(self):
+        # /planet/site asks for star tips; a level with none broke the page.
+        for zone in planet.PRACTICE_ZONES:
+            for s in zone["sites"]:
+                planet.star_tips(s, s["variants"][0])
+
+    def test_answers_win_and_use_no_look_while_or_if(self):
+        for zone in self.ZONES:
+            for s in zone["sites"]:
+                out = planet.drive(s["reference"], s["variants"][0], zone["rules"], zone.get("zi", 0))
+                self.assertTrue(out["reached"], s["key"])
+                self.assertNotRegex(s["reference"], r"\b(look|while|if)\b", s["key"])
+
+    def test_they_come_before_look_out_point(self):
+        keys = [z["key"] for z in planet.PRACTICE_ZONES]
+        self.assertEqual(keys[keys.index("bounce") + 1:keys.index("lookout")], ["paths", "hills", "playground"])
+
+
 class SchoolTests(unittest.TestCase):
     """Radio School, Breezy Park and Kite School."""
     def test_every_answer_earns_every_star(self):
@@ -2398,10 +2420,11 @@ class ClassroomTests(unittest.TestCase):
         state = self.get(f"/planet/state?id={pid}")
         self.assertEqual(state["zones"][0]["key"], "practice")
         self.assertEqual(state["current"], "p1")
-        self.assertEqual([z["key"] for z in state["zones"][:15]],
-                         ["practice", "loopy", "garden", "rink", "pads", "bounce", "looky", "lookout",
+        self.assertEqual([z["key"] for z in state["zones"][:18]],
+                         ["practice", "loopy", "garden", "rink", "pads", "bounce", "paths", "hills",
+                          "playground", "looky", "lookout",
                           "iffy", "forks", "tricky", "tricks", "namey", "numbers", "landing"])
-        self.assertEqual(state["zones"][14]["zi"], 0)   # the Landing Site keeps its sensors
+        self.assertEqual(state["zones"][17]["zi"], 0)   # the Landing Site keeps its sensors
         for key in planet.PRACTICE_ORDER:
             s = planet.find_site(key)[2]
             # Change One Number is the only one with a number of your own.
@@ -2419,6 +2442,12 @@ class ClassroomTests(unittest.TestCase):
             if key == "p30":
                 self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "bounce")
             if key == "p38":
+                self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "paths")
+            if key == "p71":
+                self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "hills")
+            if key == "p79":
+                self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "playground")
+            if key == "p87":
                 self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "lookout")
             if key == "p46":
                 self.assertEqual(out["rewards"]["zone_cleared"]["next"]["key"], "forks")
@@ -2615,7 +2644,7 @@ class ClassroomTests(unittest.TestCase):
             pid = self.join()
             entry = server.planet_entry(server.players[pid])
             entry["solved"] = {k: 5 for k in planet.PRACTICE_ORDER if k not in planet.LATE_PRACTICE}
-            self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "lk1")   # P39's lessons
+            self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "p64")   # the easy zones after Jump Park
             entry["solved"]["1a"] = 10   # already on the main route: carries on there
             self.assertEqual(self.get(f"/planet/state?id={pid}")["current"], "1b")
         finally:
