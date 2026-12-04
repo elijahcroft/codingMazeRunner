@@ -80,8 +80,8 @@ class WhichLines(unittest.TestCase):
         steps = lambda n: pixel.ease_steps("a2", made(n), {})[1]          # a2 is jump, say, jump
         self.assertEqual([steps(n) for n in (1, 2, 3, 5, 6, 12)], [1, 1, 2, 2, 3, 3])
         self.assertEqual(pixel.ease_steps("a2", made(12), {pixel.line_shape(say): 1})[1], 1)    # a step kept wins
-        everything = pixel.LEVEL_ORDER[:-1]
-        self.assertIn(3, pixel.ease_steps(pixel.LEVEL_ORDER[-1], everything, {}))
+        everything = pixel.LEVEL_ORDER[:pixel.LEVEL_ORDER.index("z3")]          # the 60 missions there were then
+        self.assertIn(3, pixel.ease_steps("z3", everything, {}))
 
     def test_needing_help_stays_and_needing_the_keys_goes_down_a_step(self):
         say = pixel.line_shape('say("Wheee!")')
