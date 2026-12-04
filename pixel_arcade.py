@@ -965,3 +965,259 @@ STARTERS = [
 ]
 STARTER_BY_KEY = {s["key"]: s for s in STARTERS}
 
+
+# ---- 🎯 Change-it missions --------------------------------------------------------------
+# Every starter but 📘 and 🆕 opens with 3 small missions in the yellow box: change a number, change a look,
+# add a small rule. One must be done before the game can be posted, so kids change it instead of only playing.
+# A mission's checks all have to match. A check that starts with "!" must NOT match: that's how "you changed
+# this line" is told apart from the starter (the original line is gone, its new version is there).
+# "sample" is one way to do it, for the tests only: (old, new) swaps on the starter.
+def _was(text):
+    """A check that the starter's own text is gone (escaped for both Python re and JS RegExp)."""
+    return "!" + re.sub(r"([.^$*+?()\[\]{}|\\/])", r"\\\1", text)
+
+
+def checks_pass(code, checks):
+    return all(bool(re.search(c[1:], code, re.M)) != c.startswith("!") for c in checks)
+
+
+MISSIONS = {
+    "dodge": [
+        {"title": "Speedy pal", "do": "Make your pal move faster.",
+         "why": "Each frame your pal moves 7 to the side. A bigger number moves further each frame, so it's faster.",
+         "parts": [{"where": "Change the 7 in these two lines (try 11):", "at": r"on:player\.x -= \d",
+                    "lines": "        player.x -= 11\n        player.x += 11",
+                    "says": ["← moves 11 each frame", "→ moves 11 each frame"]}],
+         "checks": [r"player\.x\s*[-+]=\s*\d", _was("player.x -= 7\n")],
+         "sample": [("player.x -= 7", "player.x -= 11"), ("player.x += 7", "player.x += 11")]},
+        {"title": "New rocks", "do": "Give the rocks a new colour.",
+         "why": "Each rock is an Actor made with `color=\"sienna\"`. Any colour name works: try \"tomato\" or \"violet\".",
+         "parts": [{"where": "In this line, change \"sienna\" to a colour you like:", "at": r"on:rock = Actor\(None",
+                    "lines": "        rock = Actor(None, random.randint(0, WIDTH - size), -size, size=size, color=\"violet\")",
+                    "says": ["a violet rock, the same size as before"]}],
+         "checks": [r"color\s*=\s*\"", _was('color="sienna"')],
+         "sample": [('color="sienna"', 'color="violet"')]},
+        {"title": "Three lives", "do": "Give your pal 3 lives instead of 1.",
+         "why": "A new variable, `lives`, counts the hits you have left. A hit takes 1 away. At 0 the game ends.",
+         "parts": [{"where": "Under `score = 0`, add:", "at": r"after:^score = 0",
+                    "lines": "lives = 3", "says": ["start with 3 lives"]},
+                   {"where": "Change `global score` to:", "at": r"on:^\s+global score",
+                    "lines": "    global score, lives", "says": ["now update() may change lives too"]},
+                   {"where": "Change the 2 lines under `if rock.touching(player):` to:", "at": r"on:if rock\.touching\(player\)",
+                    "lines": "            rocks.remove(rock)\n            lives -= 1\n            sound(\"boom\")\n            if lives == 0:\n                game_over(score)",
+                    "says": ["take the rock away, so it only hits once", "1 life less", "a boom sound",
+                             "if no lives are left…", "…the game ends"]},
+                   {"where": "At the end of `draw()`, add:", "at": "end:draw",
+                    "lines": "    text(\"❤️\" * lives, WIDTH - 90, 10)", "says": ["a heart for each life left"]}],
+         "checks": [r"^lives\s*=\s*\d", r"lives\s*(?:-=|=\s*lives\s*-)"],
+         "sample": [("score = 0\n", "score = 0\nlives = 3\n"), ("    global score\n", "    global score, lives\n"),
+                    ("            sound(\"boom\")\n            game_over(score)\n",
+                     "            rocks.remove(rock)\n            lives -= 1\n            sound(\"boom\")\n            if lives == 0:\n                game_over(score)\n"),
+                    ("    text(f\"Score: {score}\", 10, 10, \"gold\")\n",
+                     "    text(f\"Score: {score}\", 10, 10, \"gold\")\n    text(\"❤️\" * lives, WIDTH - 90, 10)\n")]},
+    ],
+    "catch": [
+        {"title": "Faster stars", "do": "Make the stars fall faster.",
+         "why": "`s.vy` is how fast a star falls. `random.uniform(2, 5)` picks a speed between 2 and 5.",
+         "parts": [{"where": "Change the 2 and the 5 in this line:", "at": r"on:s\.vy = random\.uniform",
+                    "lines": "        s.vy = random.uniform(4, 8)", "says": ["each star falls between 4 and 8 each frame"]}],
+         "checks": [r"s\.vy\s*=", _was("s.vy = random.uniform(2, 5)\n")],
+         "sample": [("random.uniform(2, 5)", "random.uniform(4, 8)")]},
+        {"title": "Your own star", "do": "Draw a picture of your own for the stars.",
+         "why": "Each string is one row of the picture. `y` is gold and `.` is see-through. Change the letters, change the picture.",
+         "parts": [{"where": "Change the rows of `star_pic`. This makes a heart:", "at": r"on:^\s+\"\.\.\.y\.\.\.\"",
+                    "lines": "    \".yy.yy.\",\n    \"yyyyyyy\",\n    \"yyyyyyy\",\n    \".yyyyy.\",\n    \"..yyy..\",\n    \"...y...\",",
+                    "says": ["the top of the heart", "", "", "", "", "the point at the bottom"]}],
+         "checks": [r"star_pic\s*=\s*picture", _was('    "...y...",\n    "..yyy..",\n    "yyyyyyy",\n    ".yyyyy.",\n    "..y.y..",\n    ".y...y.",')],
+         "sample": [('    "...y...",\n    "..yyy..",\n    "yyyyyyy",\n    ".yyyyy.",\n    "..y.y..",\n    ".y...y.",',
+                     '    ".yy.yy.",\n    "yyyyyyy",\n    "yyyyyyy",\n    ".yyyyy.",\n    "..yyy..",\n    "...y...",')]},
+        {"title": "More hearts", "do": "Let players miss 5 stars, not 3.",
+         "why": "`missed` counts the stars that got past. The game ends when it gets to 3, and the hearts show `3 - missed`.",
+         "parts": [{"where": "Change the 3 in this line:", "at": r"on:if missed ==",
+                    "lines": "            if missed == 5:", "says": ["the game ends after 5 misses"]},
+                   {"where": "And the 3 here, so the hearts match:", "at": r"on:\(\d+ - missed\)",
+                    "lines": "    text(\"❤️\" * (5 - missed), WIDTH - 140, 10)", "says": ["a heart for each miss left, moved left to fit"]}],
+         "checks": [r"missed\s*(?:==|>=)\s*\d", _was("if missed == 3:")],
+         "sample": [("if missed == 3:", "if missed == 5:"), ('text("❤️" * (3 - missed), WIDTH - 90, 10)', 'text("❤️" * (5 - missed), WIDTH - 140, 10)')]},
+    ],
+    "pong": [
+        {"title": "Big paddles", "do": "Make the paddles bigger.",
+         "why": "`PADDLE` is how big the paddles are. The whole game uses it, so one number changes both.",
+         "parts": [{"where": "Change the 40 in this line:", "at": r"on:^PADDLE, BALL",
+                    "lines": "PADDLE, BALL = 70, 18", "says": ["paddles 70 big, the ball 18 big"]}],
+         "checks": [r"^PADDLE,\s*BALL\s*=", _was("PADDLE, BALL = 40, 18\n")],
+         "sample": [("PADDLE, BALL = 40, 18", "PADDLE, BALL = 70, 18")]},
+        {"title": "Wild ball", "do": "Make the ball speed up more on every hit.",
+         "why": "On each hit the speed is times 1.05: that's 5% faster. Times 1.2 is 20% faster.",
+         "parts": [{"where": "Change the 1.05s in the 4 lines like these (2 for each paddle):", "at": r"on:-ball_vx \*",
+                    "lines": "        ball_vx = min(14, -ball_vx * 1.2)\n        ball_vy *= 1.2",
+                    "says": ["sideways speed: 20% more (14 at most)", "up-down speed: 20% more"]}],
+         "checks": [r"ball_vx\s*\*\s*\d", _was("-ball_vx * 1.05)")],
+         "sample": [("1.05", "1.2")]},
+        {"title": "Longer match", "do": "Make it first to 10 instead of 5.",
+         "why": "The game ends when a score gets to 5. `or` means either player's score counts.",
+         "parts": [{"where": "Change both 5s in this line:", "at": r"on:if left_score ==",
+                    "lines": "    if left_score == 10 or right_score == 10:", "says": ["if either player has 10…"]}],
+         "checks": [r"left_score\s*(?:==|>=)\s*\d", _was("left_score == 5")],
+         "sample": [("left_score == 5 or right_score == 5", "left_score == 10 or right_score == 10")]},
+    ],
+    "clicker": [
+        {"title": "Bigger clicks", "do": "Make each click give more cookies.",
+         "why": "`CLICK` is how many cookies one click gives.",
+         "parts": [{"where": "Change the 1 in this line:", "at": r"on:^CLICK =",
+                    "lines": "CLICK = 5", "says": ["5 cookies a click"]}],
+         "checks": [r"^CLICK\s*=", _was("CLICK = 1\n")],
+         "sample": [("CLICK = 1\n", "CLICK = 5\n")]},
+        {"title": "New prices", "do": "Change what the helpers cost.",
+         "why": "`UPGRADES` is a dict: each helper's name, then what it costs.",
+         "parts": [{"where": "Change the numbers in this line:", "at": r"on:^UPGRADES =",
+                    "lines": "UPGRADES = {\"Spoon\": 5, \"Oven\": 60, \"Robot\": 600}", "says": ["everything half price"]}],
+         "checks": [r"^UPGRADES\s*=", _was('UPGRADES = {"Spoon": 10, "Oven": 120, "Robot": 1200}')],
+         "sample": [('"Spoon": 10, "Oven": 120, "Robot": 1200', '"Spoon": 5, "Oven": 60, "Robot": 600')]},
+        {"title": "A new helper", "do": "Add a 4th helper to buy.",
+         "why": "Add it to both dicts: `UPGRADES` says what it costs, `RATES` says how many cookies it makes each second.",
+         "parts": [{"where": "Add your helper at the end of these two lines:", "at": r"on:^UPGRADES =",
+                    "lines": "UPGRADES = {\"Spoon\": 10, \"Oven\": 120, \"Robot\": 1200, \"Granny\": 50}\nRATES = {\"Spoon\": 1, \"Oven\": 8, \"Robot\": 60, \"Granny\": 3}",
+                    "says": ["a Granny costs 50 cookies…", "…and bakes 3 a second"]}],
+         "checks": [r"^UPGRADES\s*=\s*\{[^}\n]*:[^}\n]*:[^}\n]*:[^}\n]*:", r"^RATES\s*=\s*\{[^}\n]*:[^}\n]*:[^}\n]*:[^}\n]*:"],
+         "sample": [('"Robot": 1200}', '"Robot": 1200, "Granny": 50}'), ('"Robot": 60}', '"Robot": 60, "Granny": 3}')]},
+    ],
+    "snake": [
+        {"title": "Faster snake", "do": "Make the snake faster.",
+         "why": "`wait` counts frames, and the snake moves when it gets to 4. A smaller number means it moves more often.",
+         "parts": [{"where": "Change the 4 in this line:", "at": r"on:if wait <",
+                    "lines": "    if wait < 2:", "says": ["move every 2nd frame"]}],
+         "checks": [r"if wait\s*<\s*\d", _was("if wait < 4:")],
+         "sample": [("if wait < 4:", "if wait < 2:")]},
+        {"title": "New colours", "do": "Give the apple a new colour.",
+         "why": "The last word in `rect()` is its colour. You can change the grass in `clear()` too.",
+         "parts": [{"where": "Change \"red\" in this line:", "at": r"on:rect\(apple",
+                    "lines": "    rect(apple[0] * CELL, apple[1] * CELL, CELL, CELL, \"orange\")", "says": ["an orange apple"]}],
+         "checks": [r"rect\(apple", _was('CELL, CELL, "red")')],
+         "sample": [('CELL, CELL, "red")', 'CELL, CELL, "orange")')]},
+        {"title": "Deadly walls", "do": "Make the walls end the game.",
+         "why": "`% COLS` wraps the snake round to the other side. Take it away, then check if the head went off the edge.",
+         "parts": [{"where": "Change the `head =` line to:", "at": r"on:^\s+head = ",
+                    "lines": "    head = (snake[0][0] + heading[0], snake[0][1] + heading[1])", "says": ["the next square, with no wrapping"]},
+                   {"where": "Change `if head in snake:` to:", "at": r"on:if head in snake",
+                    "lines": "    if head in snake or not (0 <= head[0] < COLS and 0 <= head[1] < ROWS):",
+                    "says": ["if you bit yourself, or went off the edge…"]}],
+         "checks": [r"<\s*COLS", _was("% COLS")],
+         "sample": [("    head = ((snake[0][0] + heading[0]) % COLS, (snake[0][1] + heading[1]) % ROWS)",
+                     "    head = (snake[0][0] + heading[0], snake[0][1] + heading[1])"),
+                    ("    if head in snake:", "    if head in snake or not (0 <= head[0] < COLS and 0 <= head[1] < ROWS):")]},
+    ],
+    "shooter": [
+        {"title": "Fire faster", "do": "Make the ship shoot faster.",
+         "why": "After a shot, `cooldown` is set to 8 and counts down each frame. You can shoot again at 0.",
+         "parts": [{"where": "Change the 8 in this line:", "at": r"on:^            self\.cooldown =",
+                    "lines": "            self.cooldown = 4", "says": ["wait 4 frames between shots"]}],
+         "checks": [r"self\.cooldown\s*=", _was("self.cooldown = 8\n")],
+         "sample": [("self.cooldown = 8\n", "self.cooldown = 4\n")]},
+        {"title": "More lives", "do": "Start with 5 lives.",
+         "why": "`lives` counts how many hits you have left. Each 🚀 at the top is one life.",
+         "parts": [{"where": "Change the 3 in this line:", "at": r"on:^lives =",
+                    "lines": "lives = 5", "says": ["start with 5 lives"]}],
+         "checks": [r"^lives\s*=", _was("lives = 3\n")],
+         "sample": [("lives = 3\n", "lives = 5\n")]},
+        {"title": "Double shot", "do": "Shoot two bullets at once.",
+         "why": "Each `Bullet` is a new Actor in the `bullets` list. Add two and both fly.",
+         "parts": [{"where": "Under this line, add a second bullet:", "at": r"after:bullets\.append\(Bullet",
+                    "lines": "            bullets.append(Bullet(self.cx + 12, self.y))", "says": ["another bullet, 12 to the right"]}],
+         "checks": [r"bullets\.append[\s\S]*bullets\.append"],
+         "sample": [("            bullets.append(Bullet(self.cx - 3, self.y))\n",
+                     "            bullets.append(Bullet(self.cx - 3, self.y))\n            bullets.append(Bullet(self.cx + 12, self.y))\n")]},
+    ],
+    "platformer": [
+        {"title": "Super jump", "do": "Make your pal jump higher.",
+         "why": "`JUMP` is the push when you jump. Minus means up, so -13 is a bigger jump than -10. `GRAVITY` pulls you down, `SPEED` is how fast you run.",
+         "parts": [{"where": "Change the -10 in this line:", "at": r"on:^GRAVITY, JUMP, SPEED",
+                    "lines": "GRAVITY, JUMP, SPEED = 0.6, -13, 4", "says": ["a bigger jump"]}],
+         "checks": [r"^GRAVITY,\s*JUMP,\s*SPEED\s*=", _was("GRAVITY, JUMP, SPEED = 0.6, -10, 4\n")],
+         "sample": [("0.6, -10, 4", "0.6, -13, 4")]},
+        {"title": "Rich coins", "do": "Make each coin worth more.",
+         "why": "`score += 10` adds 10 points when you grab a coin.",
+         "parts": [{"where": "Change the 10 in this line:", "at": r"on:^        score \+=",
+                    "lines": "        score += 50", "says": ["50 points a coin"]}],
+         "checks": [r"score\s*\+=", _was("score += 10\n")],
+         "sample": [("score += 10\n", "score += 50\n")]},
+        {"title": "Your level", "do": "Change the level: add coins, spikes or ground.",
+         "why": "`LEVEL` is a list of strings. Each letter is one square: `#` ground, `o` coin, `^` spikes, `F` flag.",
+         "parts": [{"where": "Change any row of `LEVEL`. This adds coins in the sky:", "at": r"on:^\s+\"\s+\",\s*$",
+                    "lines": "    \"      o   o   o   o   o   o                       \",", "says": ["a row of coins high up"]}],
+         "checks": [r"^LEVEL\s*=", _was("LEVEL = [\n    \"                                                  \",\n    \"                                                  \",\n    \"                         o o o                    \",\n    \"                        #######          o        \",\n    \"            o o                         ###       \",\n    \"           #####                                  \",\n    \"                       o           ##         o o \",\n    \"     o            #####          ####        #####\",\n    \"    ###                                           \",\n    \"                o                                F\",\n    \"              #####      ^^^              ^^^   ##\",")],
+         "sample": [("LEVEL = [\n    \"                                                  \",",
+                     "LEVEL = [\n    \"      o   o   o   o   o   o                       \",")]},
+    ],
+    "breakout": [
+        {"title": "More bricks", "do": "Add another row of bricks.",
+         "why": "`for row in range(4)` makes 4 rows. Inside it, `for col in range(8)` makes 8 bricks in each row.",
+         "parts": [{"where": "Change the 4 in this line:", "at": r"on:for row in range",
+                    "lines": "for row in range(5):", "says": ["5 rows of bricks"]}],
+         "checks": [r"for row in range\(", _was("for row in range(4):")],
+         "sample": [("for row in range(4):", "for row in range(5):")]},
+        {"title": "New bricks", "do": "Give the bricks a new colour.",
+         "why": "The last word in `rect()` is its colour. Try \"orchid\" or \"#33ccff\".",
+         "parts": [{"where": "Change \"tomato\" in this line:", "at": r"on:rect\(b\[0\], b\[1\]",
+                    "lines": "            rect(b[0], b[1], 44, 18, \"orchid\")", "says": ["orchid bricks"]}],
+         "checks": [r"rect\(b\[0\]", _was('"tomato")')],
+         "sample": [('"tomato")', '"orchid")')]},
+        {"title": "Faster and faster", "do": "Make the ball a bit faster each time it hits the paddle.",
+         "why": "Going up, `ball_vy` is a minus number. Take a little more away and it goes up faster.",
+         "parts": [{"where": "Change this line (under the paddle bounce):", "at": r"on:ball_vy = -abs\(ball_vy\)",
+                    "lines": "        ball_vy = -abs(ball_vy) - 0.3", "says": ["bounce up, 0.3 faster each time"]}],
+         "checks": [r"ball_vy\s*=\s*-abs\(ball_vy\)\s*-\s*\d"],
+         "sample": [("ball_vy = -abs(ball_vy)\n", "ball_vy = -abs(ball_vy) - 0.3\n")]},
+    ],
+    "maze": [
+        {"title": "Your maze", "do": "Change the maze: move the walls, the key or the door.",
+         "why": "`MAZE` is a list of strings. `#` is a wall, `.` is floor, `k` key, `D` door, `G` goal.",
+         "parts": [{"where": "Change any row of `MAZE` (the rows start under this line). This one moves a wall:", "at": r"after:^MAZE = \[",
+                    "lines": "    \"#.......#..#\",", "says": ["the wall moved to the right"]}],
+         "checks": [r"^MAZE\s*=", _was('MAZE = [\n    "############",\n    "#..........#",\n    "#..####.##.#",\n    "#..#k...#..#",\n    "#..#.##.#.##",\n    "#....##.#DG#",\n    "#.##....#.##",\n    "#....#.....#",\n    "############",\n]')],
+         "sample": [('    "#....#.....#",', '    "#.......#..#",')]},
+        {"title": "New colours", "do": "Give the walls a new colour.",
+         "why": "Walls are drawn with `rect()`. The last word is the colour.",
+         "parts": [{"where": "Change \"#4050a0\" in this line:", "at": r"on:rect\(col \* CELL, row \* CELL, CELL, CELL",
+                    "lines": "                rect(col * CELL, row * CELL, CELL, CELL, \"teal\")", "says": ["teal walls"]}],
+         "checks": [r"rect\(col", _was('"#4050a0"')],
+         "sample": [('"#4050a0"', '"teal"')]},
+        {"title": "Secret trap", "do": "Add a hidden trap that sends you back to the start.",
+         "why": "`here` is the letter you stepped on. A new letter, `t`, can mean a trap. It isn't drawn, so it's a secret!",
+         "parts": [{"where": "Put a `t` on a floor square in `MAZE`, like this row:", "at": r"after:^MAZE = \[",
+                    "lines": "    \"#....#..t..#\",", "says": ["a trap in the bottom row"]},
+                   {"where": "At the end of `on_key()`, add:", "at": "end:on_key",
+                    "lines": "    if here == \"t\":\n        x, y = 1, 1\n        sound(\"hit\")",
+                    "says": ["if you stepped on a trap…", "…back to the start square", "…ouch"]}],
+         "checks": [r"here\s*==\s*\"t\"", r"^\s+\"#[^\"\n]*t"],
+         "sample": [('    "#....#.....#",', '    "#....#..t..#",'),
+                    ('        sound("win")\n        game_over(steps)\n',
+                     '        sound("win")\n        game_over(steps)\n    if here == "t":\n        x, y = 1, 1\n        sound("hit")\n')]},
+    ],
+}
+
+
+# What the page gets: everything but the test-only samples.
+MISSIONS_VIEW = {k: [{f: v for f, v in m.items() if f != "sample"} for m in ms] for k, ms in MISSIONS.items()}
+
+
+def mission_sample(key, m):
+    code = STARTER_BY_KEY[key]["code"]
+    for old, new in m["sample"]:
+        code = code.replace(old, new)
+    return code
+
+
+def needs_mission(code, key):
+    """True if this game from a starter can't be posted yet: it's still mostly the starter and no 🎯 mission is
+    done. A game rewritten into something else is the kid's own already."""
+    import difflib
+    if key not in MISSIONS or missions_done(code, key):
+        return False
+    return difflib.SequenceMatcher(None, _plain(code), _plain(STARTER_BY_KEY[key]["code"]), autojunk=False).ratio() > 0.8
+
+
+def missions_done(code, key):
+    """How many of a starter's 🎯 missions this code has done."""
+    return sum(checks_pass(code, m["checks"]) for m in MISSIONS.get(key, []))
+

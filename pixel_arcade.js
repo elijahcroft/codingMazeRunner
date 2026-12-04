@@ -13,6 +13,8 @@ const Arcade = (() => {
   let playing = null;             // the class game open in play (GET /pixel/arcade/game)
   let frameReady = false, queued = null, running = false, played = false, lastError = null;
   let saveTimer = 0, dirty = false, saving = null, refreshTimer = 0, openRetry = 0, sureDelete = 0, sureRevert = 0;
+  let missionPick = {}, missionsWas = {};   // 🎯 which mission is open in each game; how many were done last time (to cheer)
+  const missionsAway = new Set(JSON.parse(localStorage.getItem("arcMissionsAway") || "[]"));
   let stepWas = null, sureStep = 0, cheer = null;   // 📘 the step showing last time (to cheer when it moves on); two taps for Do it for me; cheer: {k, until}
 
   const el = id => document.getElementById(id);
@@ -397,7 +399,7 @@ const Arcade = (() => {
   function stepAt(code) {
     const steps = data.steps || [];
     for (let i = 0; i < steps.length; i++)
-      if (!steps[i].checks.every(c => new RegExp(c, "m").test(code))) return i;
+      if (!passes(code, steps[i].checks)) return i;
     return steps.length;
   }
 
@@ -418,12 +420,49 @@ const Arcade = (() => {
     return i < 0 ? null : {n: i + 1, how: how === "on" ? "" : how};
   }
 
-  // The lines the 📍s point at, for the gutter.
+  // The lines the 📍s point at, for the gutter: the 📘 step or the open 🎯 mission.
   function stepLines(code) {
-    const steps = data.steps || [];
-    if (mode !== "edit" || !steps.length || !code.startsWith(data.steps_mark)) return new Set();
-    const st = steps[stepAt(code)];
+    if (mode !== "edit") return new Set();
+    let st = null;
+    if ((data.steps || []).length && code.startsWith(data.steps_mark)) st = data.steps[stepAt(code)];
+    else if (missionsOf(mine())) st = missionsOf(mine())[missionOpen(mine(), code)];
     return new Set(st ? st.parts.map(p => placeOf(code, p.at)).filter(Boolean).map(p => p.n) : []);
+  }
+
+  // A check that starts with "!" must NOT match (the starter's own line is gone).
+  const passes = (code, checks) => checks.every(c => c[0] === "!" ? !new RegExp(c.slice(1), "m").test(code) : new RegExp(c, "m").test(code));
+
+  // ---- 🎯 Change-it missions: a starter's 3 ways to make it yours --------------------------
+  function missionsOf(g) {
+    const ms = g && g.starter && (data.missions || {})[g.starter];
+    return ms && !missionsAway.has(g.gid) ? ms : null;
+  }
+  function missionOpen(g, code) {           // the one picked, or the first not done yet
+    const ms = missionsOf(g), pick = missionPick[g.gid];
+    if (Number.isInteger(pick) && ms[pick]) return pick;
+    const i = ms.findIndex(m => !passes(code, m.checks));
+    return i < 0 ? 0 : i;
+  }
+
+  function paintMissions(box, g, code) {
+    const ms = missionsOf(g), done = ms.map(m => passes(code, m.checks)), n = done.filter(Boolean).length;
+    const was = missionsWas[g.gid];
+    if (was !== undefined && n > was) {
+      StageSFX.play("pop");
+      cheer = {k: "m" + g.gid, until: Date.now() + 6000};
+      setTimeout(paintStep, 6100);
+    }
+    missionsWas[g.gid] = n;
+    const yay = cheer && cheer.k === "m" + g.gid && cheer.until > Date.now();
+    const i = missionOpen(g, code), m = ms[i];
+    box.innerHTML = `<div class="arc-step-head"><b>🎯 Make it yours: ${n} of ${ms.length} missions done</b>
+        ${yay ? `<span class="arc-step-yay">✅ Mission done!</span>` : ""}</div>
+      <div class="arc-missions">${ms.map((x, j) => `<button class="btn${j === i ? " on" : ""}" data-mission="${j}">${done[j] ? "✅" : "⬜"} ${esc(x.title)}</button>`).join("")}</div>
+      <p class="arc-step-do">${done[i] ? "✅ " : ""}${esc(m.do)}</p>
+      <p class="arc-step-why">💡 ${ticks(m.why)}</p>
+      ${m.parts.map(p => stepPart(code, p)).join("")}
+      <div class="arc-step-then"><p>${g.posted ? "▶ Run it, then 📤 Update." : n ? "✅ You can post it now. Or try another mission!" : "▶ Run and try it. Do one mission to unlock 📤 Post."}</p>
+      ${n ? `<button class="btn" id="arcMissionsAway">✕ Put this box away</button>` : ""}</div>`;
   }
 
   // One part of a step: where (with its 📍 line), then each line to type with what it means under it.
@@ -433,7 +472,7 @@ const Arcade = (() => {
     const rows = p.lines.split("\n").map((line, j) => {
       const pad = line.length - line.trimStart().length;
       return `<div class="arc-step-line"><code>${highlight(line).trimEnd()}</code>
-        <span class="arc-step-says" style="margin-left:${pad}ch">↳ ${esc(p.says[j] || "")}</span></div>`;
+        ${p.says[j] ? `<span class="arc-step-says" style="margin-left:${pad}ch">↳ ${esc(p.says[j])}</span>` : ""}</div>`;
     }).join("");
     return `<p class="arc-step-where">${pin}${ticks(p.where)}</p><div class="arc-step-code">${rows}</div>`;
   }
@@ -442,7 +481,9 @@ const Arcade = (() => {
     const box = el("arcStep"), g = mine();
     const code = el("arcCode").value;
     const on = mode === "edit" && g && data.steps && code.startsWith(data.steps_mark);
-    el("arcMain").classList.toggle("stepping", !!on);
+    const mission = mode === "edit" && !on && missionsOf(g);
+    el("arcMain").classList.toggle("stepping", !!(on || mission));
+    if (mission) { box.hidden = false; stepWas = null; return paintMissions(box, g, code); }
     if (!on) { box.hidden = true; stepWas = null; return; }
     const steps = data.steps, n = steps.length + 1, i = stepAt(code);
     if (stepWas !== null && i > stepWas) {
@@ -903,6 +944,7 @@ hero.move()</pre><p><code>vx</code> and <code>vy</code> are its speed. <code>mov
     if (t.dataset.play) return play(t.dataset.play);
     if (t.dataset.starter) return newGame({starter: t.dataset.starter});
     if (t.dataset.helpTab) { helpTab = t.dataset.helpTab; return paintHelp(); }
+    if (t.dataset.mission) { missionPick[mine().gid] = Number(t.dataset.mission); paintStep(); return paintGutter(); }
     if (t.dataset.line) return goToLine(Number(t.dataset.line));
     if (t.hasAttribute("data-arc-home")) return home();
     switch (t.id) {
@@ -916,6 +958,10 @@ hero.move()</pre><p><code>vx</code> and <code>vy</code> are its speed. <code>mov
       case "arcRevert": return revertMine();
       case "arcStepDo": return stepForMe();
       case "arcStepAway": return stepAway();
+      case "arcMissionsAway":
+        missionsAway.add(mine().gid);
+        localStorage.setItem("arcMissionsAway", JSON.stringify([...missionsAway].slice(-60)));
+        paintStep(); return paintGutter();
       case "arcFull": {
         const stage = document.querySelector(".arc-stage");
         if (stage.requestFullscreen) stage.requestFullscreen().then(() => frame().focus()).catch(() => {});

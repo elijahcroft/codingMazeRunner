@@ -14970,7 +14970,7 @@ def arcade_pictures(p, entry, code=None):
 
 def arcade_mine(g):
     pub = g.get("pub")
-    return {"gid": g["gid"], "title": g["title"], "code": g["code"], "at": g["at"],
+    return {"gid": g["gid"], "title": g["title"], "code": g["code"], "at": g["at"], "starter": g.get("starter"),
             "posted": bool(pub), "changed": bool(pub and (pub["code"] != g["code"] or pub["title"] != g["title"])),
             "plays": pub["plays"] if pub else 0, "players": len(pub["players"]) if pub else 0,
             "bugs": list(pub.get("bugs", [])) if pub else []}
@@ -14995,7 +14995,7 @@ def arcade_view(p, since=None):
     return {"n": pixel_arcade_seq["n"], "open": True, "play": True, "mine": [arcade_mine(g) for g in a["games"]], "class": arcade_list(p["id"]),
             "saves": {g["gid"]: a["saves"][g["gid"]] for g in a["games"] if g["gid"] in a["saves"]},
             "pics": arcade_pictures(p, entry), "starters": pixel_arcade.STARTERS,
-            "steps": pixel_arcade.STEPS, "steps_mark": pixel_arcade.STEPS_MARK,
+            "steps": pixel_arcade.STEPS, "steps_mark": pixel_arcade.STEPS_MARK, "missions": pixel_arcade.MISSIONS_VIEW,
             "max_games": pixel_arcade.MAX_GAMES, "max_code": pixel_arcade.MAX_CODE, "title_max": pixel_arcade.TITLE_MAX,
             "maker_pay": pixel_arcade.MAKER_PAY}
 
@@ -15114,7 +15114,8 @@ def arcade_do(p, data):
             code = pixel_arcade.BLANK
         gid = pixel_arcade.new_gid({g["gid"] for q in players.values() if q.get("pixel")
                                     for g in (q["pixel"].get("arcade") or {}).get("games", [])})
-        games.insert(0, {"gid": gid, "title": title, "code": pixel_arcade.clean_code(code), "at": int(time.time())})
+        games.insert(0, {"gid": gid, "title": title, "code": pixel_arcade.clean_code(code), "at": int(time.time()),
+                         **({"starter": start["key"]} if start and start["key"] in pixel_arcade.MISSIONS else {})})
         pixel_save_soon()
         return {"ok": True, "gid": gid, "mine": [arcade_mine(g) for g in games]}
     g = next((g for g in games if g["gid"] == data.get("gid")), None)
@@ -15155,6 +15156,8 @@ def arcade_do(p, data):
         same = pixel_arcade.unchanged_from(g["code"], [(f"{h['pub']['title']} by {hang_name(q)}", h["pub"]["code"])
                                                        for q in players.values() if q is not p and q.get("pixel")
                                                        for h in (q["pixel"].get("arcade") or {}).get("games", []) if h.get("pub")])
+        if g.get("starter") and not g.get("pub") and pixel_arcade.needs_mission(g["code"], g["starter"]):
+            return {"error": "Finish one 🎯 mission first: the yellow box shows 3 ways to make this game yours."}
         if same and not g.get("pub"):
             return {"error": f"Change something first: it's still {same}. Try an idea from the 🎯 list at the top."}
         old = g.get("pub") or {"plays": 0, "players": [], "scores": [], "likes": []}

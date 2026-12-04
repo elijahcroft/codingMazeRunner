@@ -43,7 +43,7 @@ class Base(unittest.TestCase):
 
     def posted(self, code=None, title="Space Dodge", p=None):
         p = p or self.leo
-        gid = self.do(p, "new", starter="dodge")["gid"]
+        gid = self.do(p, "new", starter="blank")["gid"]       # 🆕 has no 🎯 missions to do first
         self.do(p, "save", gid=gid, title=title, code=pixel_arcade.DODGE + "\nmade_by_me = True\n" if code is None else code)
         out = self.do(p, "post", gid=gid)
         self.assertTrue(out.get("ok"), out)
@@ -145,7 +145,7 @@ class Making(Base):
 class Posting(Base):
     def test_posting_puts_it_in_the_class_arcade_with_a_badge_and_a_feed_line(self):
         gid = self.do(self.leo, "new", starter="dodge")["gid"]
-        self.do(self.leo, "save", gid=gid, title="Rock Rain", code=pixel_arcade.DODGE + "\nmade_by_me = True\n")
+        self.do(self.leo, "save", gid=gid, title="Rock Rain", code=pixel_arcade.DODGE.replace("player.x -= 7", "player.x -= 9"))
         out = self.do(self.leo, "post", gid=gid)
         self.assertTrue(out["game"]["posted"])
         self.assertIn("🕹️", [b["icon"] for b in out["badges"]])
@@ -418,7 +418,7 @@ class Extras(Base):
 
     def test_a_card_picture_is_kept_only_if_it_is_a_small_jpeg(self):
         gid = self.do(self.leo, "new", starter="dodge")["gid"]
-        self.do(self.leo, "save", gid=gid, title="Pic", code=pixel_arcade.DODGE + "\nmade_by_me = True\n")
+        self.do(self.leo, "save", gid=gid, title="Pic", code=pixel_arcade.DODGE.replace("player.x -= 7", "player.x -= 9"))
         good = "data:image/jpeg;base64," + "A" * 100
         self.do(self.leo, "post", gid=gid, snap=good)
         self.assertEqual(server.arcade_list()[0]["snap"], good)
@@ -1004,6 +1004,81 @@ class KitKeepsInts(unittest.TestCase):
         self.assertIn("types int int", out)
 
 
+class ChangeItMissions(Base):
+    """🎯 Each starter (but 📘 and 🆕) has 3 missions. One must be done before the game can be posted."""
+
+    def test_every_starter_but_steps_and_blank_has_three(self):
+        keys = {s["key"] for s in pixel_arcade.STARTERS} - {"steps", "blank"}
+        self.assertEqual(set(pixel_arcade.MISSIONS), keys)
+        for k, ms in pixel_arcade.MISSIONS.items():
+            self.assertEqual(len(ms), 3, k)
+
+    def test_the_starter_does_none_and_each_sample_does_its_own(self):
+        for k, ms in pixel_arcade.MISSIONS.items():
+            start = pixel_arcade.STARTER_BY_KEY[k]["code"]
+            self.assertEqual(pixel_arcade.missions_done(start, k), 0, k)
+            for m in ms:
+                sample = pixel_arcade.mission_sample(k, m)
+                self.assertNotEqual(sample, start, (k, m["title"]))
+                self.assertTrue(pixel_arcade.checks_pass(sample, m["checks"]), (k, m["title"]))
+                for part in m["parts"]:
+                    self.assertEqual(len(part["lines"].split("\n")), len(part["says"]), (k, m["title"]))
+                    for line in part["lines"].split("\n"):
+                        self.assertIn(line, sample, (k, m["title"]))
+
+    def test_each_part_points_at_a_line_in_the_starter(self):
+        import re
+        for k, ms in pixel_arcade.MISSIONS.items():
+            start = pixel_arcade.STARTER_BY_KEY[k]["code"]
+            for m in ms:
+                for part in m["parts"]:
+                    how, what = part["at"].split(":", 1)
+                    self.assertIn(how, ("on", "above", "after", "end"))
+                    self.assertTrue(re.search(rf"^def {what}\b" if how == "end" else what, start, re.M), (k, part["at"]))
+
+    def test_every_sample_plays_in_the_kit(self):
+        for k, ms in pixel_arcade.MISSIONS.items():
+            for m in ms:
+                out = kit_play(pixel_arcade.mission_sample(k, m), """
+                for i in range(120):
+                    tick(["left", "space"] if i % 30 < 15 else ["right", "up"], ["space"] if i % 10 == 0 else [])
+                say("OK")
+                """)
+                self.assertIn("OK", out, (k, m["title"], out[-400:]))
+
+    def test_a_check_with_bang_must_not_match(self):
+        self.assertTrue(pixel_arcade.checks_pass("a = 2\n", [r"^a =", "!^a = 1$"]))
+        self.assertFalse(pixel_arcade.checks_pass("a = 1\n", [r"^a =", "!^a = 1$"]))
+
+    def test_any_new_number_counts_not_only_the_sample(self):
+        code = pixel_arcade.SNAKE.replace("if wait < 4:", "if wait < 3:")
+        self.assertEqual(pixel_arcade.missions_done(code, "snake"), 1)
+
+    def test_one_mission_unlocks_post(self):
+        gid = self.do(self.leo, "new", starter="snake")["gid"]
+        self.assertEqual(self.do(self.leo, "save", gid=gid, title="Fast snake",
+                                 code=pixel_arcade.SNAKE.replace("if wait < 4:", "if wait < 2:")).get("ok"), True)
+        self.assertTrue(self.do(self.leo, "post", gid=gid).get("ok"))
+
+    def test_a_game_rewritten_into_something_else_needs_no_mission(self):
+        self.assertTrue(pixel_arcade.needs_mission(pixel_arcade.SNAKE + "\nx = 1\n", "snake"))
+        gid = self.do(self.leo, "new", starter="snake")["gid"]
+        self.do(self.leo, "save", gid=gid, title="Mine", code="def update():\n    pass\n\ndef draw():\n    clear(\"pink\")\n")
+        self.assertTrue(self.do(self.leo, "post", gid=gid).get("ok"))
+
+    def test_the_page_gets_missions_without_samples(self):
+        import json
+        view = json.dumps(pixel_arcade.MISSIONS_VIEW)
+        self.assertNotIn('"sample"', view)
+        self.assertIn("Faster snake", view)
+
+    def test_a_new_game_remembers_its_starter(self):
+        out = self.do(self.leo, "new", starter="maze")
+        self.assertEqual(next(g for g in out["mine"] if g["gid"] == out["gid"])["starter"], "maze")
+        out = self.do(self.leo, "new", starter="blank")
+        self.assertIsNone(next(g for g in out["mine"] if g["gid"] == out["gid"])["starter"])
+
+
 class PostOnlyChanged(Base):
     """Posting a starter (or a classmate's game) with nothing changed is turned away."""
 
@@ -1011,7 +1086,13 @@ class PostOnlyChanged(Base):
         gid = self.do(self.leo, "new", starter="pong")["gid"]
         self.do(self.leo, "save", gid=gid, title="My Pong")
         out = self.do(self.leo, "post", gid=gid)
-        self.assertIn("Change something first: it's still the Pong starter", out.get("error", ""))
+        self.assertIn("Finish one 🎯 mission first", out.get("error", ""))
+
+    def test_an_unchanged_empty_game_cannot_be_posted(self):
+        gid = self.do(self.leo, "new", starter="blank")["gid"]
+        self.do(self.leo, "save", gid=gid, title="My game")
+        out = self.do(self.leo, "post", gid=gid)
+        self.assertIn("Change something first: it's still the Empty game starter", out.get("error", ""))
 
     def test_only_notes_or_spaces_changed_still_counts_as_unchanged(self):
         code = "# my game!\n" + pixel_arcade.PONG.replace("\n\n", "\n\n\n") + "   \n"

@@ -164,7 +164,8 @@ def main():
         # a mistake on line 3, then Go to line
         leo.js("const b = document.getElementById('arcCode'); b.focus(); b.setSelectionRange(0, 0); document.execCommand('insertText', false, 'x = 1\\ny = 2\\nprint(z)\\n')")
         leo.click("#arcRun")
-        ok = leo.wait("return !!document.querySelector('.arc-error')", 20)
+        # Leaving the Arcade put Python to sleep (to free memory), so it starts again first: slow on a busy machine
+        ok = leo.wait("return !!document.querySelector('.arc-error')", 45)
         r.check("a mistake shows its line", ok and "Line 3" in console(leo) and "NameError" in console(leo), console(leo))
         r.check("💡 the mistake comes with a plain tip", "Python doesn't know z yet" in console(leo), console(leo))
         r.check("the gutter marks line 3", leo.js("return (document.querySelector('#arcGutter b') || {}).textContent") == "3")
