@@ -74,13 +74,20 @@ function petParkTip() {
 const ISLAND_TIP = "🏝️ Tap the door to go in. Tap ➕ to build, a 🐚 to open it, and creatures to say hi!";
 const roomTipNow = () => (onIsland() ? (myIsland() ? ISLAND_TIP : `🏝️ ${roomInfo.island.name}'s island! Tap their creatures and things, and give it a ❤️ in 🏝️ Island.`) : atHome() ? HOME_TIP : inRound() ? gameTip(currentGame()) : chestTip() || weddingTip() || petParkTip() || museumTip() || artParkTip() || marketTip() || ROOM_TIP);
 
+// The picture fills the width beside the side panel (the left side scrolls down to the tabs if it
+// has to). ⛶ Full screen: the picture fills the monitor, as big as it goes and still 16:9.
 function fitRoomScreen() {
-  const host = $("roomHost"), wrap = host.parentElement, main = wrap.parentElement;
-  const tall = main.clientHeight - $("meterBar").closest(".hang-meter").offsetHeight - $("roomTip").offsetHeight - $("gameStatus").offsetHeight - $("houseStatus").offsetHeight - $("roomTabs").offsetHeight - ($("roomTabs").offsetHeight ? 72 : 62);     // the gaps and the frame
-  const narrow = matchMedia("(max-width: 900px)").matches;       // 📱 one column: the page scrolls, so the full width
-  const width = narrow ? wrap.clientWidth - 16 : Math.min(wrap.clientWidth - 16, tall * 16 / 9);
+  const host = $("roomHost"), wrap = host.parentElement;
+  const full = document.fullscreenElement === wrap;
+  const width = full ? Math.min(wrap.clientWidth - 32, (wrap.clientHeight - 36) * 16 / 9) : wrap.clientWidth - 16;     // full: room for the white frame
   host.style.width = Math.max(120, Math.floor(width)) + "px";
 }
+function bigScreen() {
+  const wrap = $("roomHost").parentElement;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {});
+}
+document.addEventListener("fullscreenchange", () => { fitRoomScreen(); mapKey = ""; miniMapNow(); });
 
 function tap(what, more = {}) {
   return post("/pixel/room/do", Object.assign({id: me, what}, more)).then(out => { powerSaw(out); return out; }).catch(() => null);
@@ -2285,13 +2292,15 @@ function miniMapNow() {
   if (!box || !st || !me || $("hangView").hidden) return;
   const shut = localStorage.getItem("miniMapShut") !== "0", W = PalStage.W, here = Math.floor(Math.max(0, me.x) / W);
   const home = atHome() && roomInfo.home, places = st.places || [], isle = onIsland();
-  const key = [shut, isle, home ? JSON.stringify(home.rooms) : places.join(), here].join("|");
+  const key = [shut, !!document.fullscreenElement, isle, home ? JSON.stringify(home.rooms) : places.join(), here].join("|");
   if (key === mapKey) return;
   mapKey = key;
   box.hidden = false;
   box.classList.toggle("shut", shut);
-  const toggle = `<button type="button" class="mm-toggle" data-mm-toggle="1" aria-label="${shut ? "Show" : "Hide"} the map">🗺️${shut ? " Map" : " ✕"}</button>`;
-  if (shut) { box.innerHTML = toggle; return; }
+  const full = !!document.fullscreenElement;
+  const toggle = `<button type="button" class="mm-toggle" data-mm-toggle="1" aria-label="${shut ? "Show" : "Hide"} the map">🗺️${shut ? " Map" : " ✕"}</button>` +
+    `<button type="button" class="mm-toggle" data-mm-big="1" aria-label="${full ? "Back to small" : "Full screen"}" title="${full ? "Back to small (or press Esc)" : "Make the picture fill the screen"}">${full ? "↙️ Small" : "⛶ Full screen"}</button>`;
+  if (shut) { box.innerHTML = `<div class="mm-row">${toggle}</div>`; return; }
   if (home) {
     const rooms = home.rooms, cols = rooms.map(r => r.at[0]), floors = rooms.map(r => r.at[1]);
     const c0 = Math.min(...cols), c1 = Math.max(...cols), rows = [];
@@ -2317,6 +2326,7 @@ $("miniMap").addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   PalStage.SFX.wake();
+  if (b.dataset.mmBig) { bigScreen(); return; }
   if (b.dataset.mmToggle) { localStorage.setItem("miniMapShut", localStorage.getItem("miniMapShut") !== "0" ? "0" : "1"); mapKey = ""; miniMapNow(); return; }
   if (b.dataset.mmRoom) { goToRoom(+b.dataset.mmRoom); return; }
   if (b.dataset.mmSail) { goHome("out"); return; }

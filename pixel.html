@@ -485,7 +485,8 @@
   .hang-view[data-place="cavern"] { --place: #d8d0f2; --place-ink: #4d3a94; }
   .hang-view[data-place="home"] { --place: #f6e3c8; --place-ink: #a8642c; }
   body.calm .hang-view { transition: none; }
-  .hang-main { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 0; min-width: 0; }
+  .hang-main { display: flex; flex-direction: column; justify-content: safe center; gap: 10px; min-height: 0; min-width: 0; overflow-y: auto; scrollbar-width: thin; }     /* the picture fills the width: on a short screen this scrolls down to the tabs */
+  .hang-main .screen-wrap:fullscreen { display: flex; align-items: center; justify-content: center; padding: 8px; background: var(--place, #d9edd2); }     /* ⛶ the picture fills the monitor */
   .hang-main .screen-wrap { flex: none; overflow: visible; padding: 8px; }
   .hang-meter { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 7px 14px; background: #fffdf6; border-radius: 16px; font-weight: 800; font-size: 15px; box-shadow: 0 2px 10px #2c535218; }
   .hang-meter .track { height: 14px; background: #e8efe4; border-radius: 8px; overflow: hidden; }
