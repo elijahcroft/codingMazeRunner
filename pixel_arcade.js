@@ -743,18 +743,17 @@ const Arcade = (() => {
   }
 
   // ---- 📖 The game kit card ----------------------------------------------------------
-  const HELP = `
-    <h2>📖 The game kit</h2>
-    <p>Your game is real Python. Everything below is ready to use without an <code>import</code>.
-       <code>import random</code> and <code>import math</code> work like normal.</p>
-    <h3>Every frame (30 a second)</h3>
+  // 📖 The game kit, one tab at a time (the whole list at once was a wall of text).
+  const HELP = [
+    {key: "frame", label: "🎬 Every frame", html: `
+    <p>Your game is real Python. All of this works with no <code>import</code>.</p>
     <pre>def update():        # move things, check keys, keep score
 def draw():          # draw everything, starting with clear()
 def on_key(key):     # once when a key goes down: "left", "space", "a"…
 def on_click(x, y):  # once when the game is clicked</pre>
-    <p><code>def update(dt):</code> also works: <code>dt</code> is the seconds since the last frame.
-       Set <code>WIDTH = 640</code> and <code>HEIGHT = 480</code> at the top for a different size (480 × 360 if you don't).</p>
-    <h3>Drawing</h3>
+    <p>30 frames a second. <code>def update(dt):</code> gets the seconds since the last frame.
+       <code>WIDTH = 640</code> and <code>HEIGHT = 480</code> at the top change the size (it's 480 × 360).</p>`},
+    {key: "draw", label: "🎨 Drawing", html: `
     <pre>clear("black")                     # fill the screen
 rect(x, y, w, h, "red")            # top-left corner at x, y
 rect(x, y, w, h, "red", outline=True)
@@ -762,54 +761,67 @@ circle(x, y, r, "gold")            # middle at x, y
 line(x1, y1, x2, y2, "white", width=2)
 polygon([(0, 0), (40, 0), (20, 30)], "lime")
 text("Score: 5", x, y, "white", size=20)
-text("GAME OVER", WIDTH / 2, HEIGHT / 2, center=True, size=40)
-sprite("pal", x, y, size=48, frame=0, flip=False, angle=0)</pre>
-    <p>Colors are words (<code>"tomato"</code>, <code>"skyblue"</code>), codes (<code>"#ff8800"</code>) or
-       <code>(255, 136, 0)</code>. <code>(255, 0, 0, 0.5)</code> is see-through.</p>
-    <h3>Pictures</h3>
-    <p><code>"pal"</code> is your pal, <code>"pip"</code> is Pip, and every drawing you named works by its name in small
-       letters: <span id="arcPicNames"></span>. Drawings with frames: <code>frames("pal")</code> says how many.</p>
-    <pre>picture("gem", [
+text("GAME OVER", WIDTH / 2, HEIGHT / 2, center=True, size=40)</pre>
+    <p>Colours: <code>"tomato"</code>, <code>"#ff8800"</code> or <code>(255, 136, 0)</code>.
+       <code>(255, 0, 0, 0.5)</code> is see-through.</p>`},
+    {key: "pics", label: "🖼️ Pictures", html: `
+    <pre>sprite("pal", x, y, size=48, frame=0, flip=False, angle=0)
+frames("pal")                      # how many frames it has
+picture("gem", [
     ".bb.",
     "bwwb",
     ".bb.",
 ], {"b": "blue", "w": "white"})    # then sprite("gem", x, y, 32)</pre>
-    <h3>Keys and the mouse</h3>
+    <p><code>"pal"</code> is your pal, <code>"pip"</code> is Pip. Your drawings, by name: <span id="arcPicNames"></span></p>`},
+    {key: "keys", label: "⌨️ Keys & mouse", html: `
     <pre>keys.left  keys.right  keys.up  keys.down  keys.space   # True while held
 "a" in keys                        # any letter or number
 pressed("space")                   # True only on the frame it went down
-mouse.x  mouse.y  mouse.down  mouse.clicked</pre>
-    <h3>Actors: things that move and bump</h3>
+mouse.x  mouse.y  mouse.down  mouse.clicked</pre>`},
+    {key: "actors", label: "🧍 Actors", html: `
+    <p>Things that move and bump.</p>
     <pre>hero = Actor("pal", 100, 100, size=48)   # or Actor(None, x, y, w=20, h=10, color="cyan")
 hero.vx = 3                                # hero.move() adds vx and vy to x and y
 hero.draw()
 hero.touching(enemy)                       # True if their boxes overlap
 hero.cx, hero.cy, hero.w, hero.h, hero.frame, hero.flip, hero.on_screen()
-class Boss(Actor): ...                     # make your own kinds</pre>
-    <h3>Sound, time and the end</h3>
+class Boss(Actor): ...                     # make your own kinds</pre>`},
+    {key: "sound", label: "🔊 Sound & the end", html: `
     <pre>sound("coin")      # coin jump hit win lose laser pop boom blip power
-tone("C4")         # a note of your own; tone(440, 0.5, "sine") is 440 Hz for half a second
+tone("C4")         # a note; tone(440, 0.5, "sine") is 440 Hz for half a second
 tone("E4"); tone("G4")   # a few in one frame make a chord
 time_now()         # seconds since the game started
 frame_count()      # frames since it started
 game_over(score)   # ends it; the score goes on the 🏆 table
-save({"coins": 40, "level": 3})   # kept for this player, for next time (at most 4000 characters)
-best = load({"coins": 0, "level": 1})   # what they saved last time, or this the first time
-save(None)         # forget it
-LOW_SCORE_WINS = True    # at the top: smallest score is best (a race time)</pre>
-    <h3>Tips</h3>
-    <ul><li><code>print()</code> shows under the game. Handy for finding bugs.</li>
+LOW_SCORE_WINS = True    # at the top: smallest score is best (a race time)</pre>`},
+    {key: "save", label: "💾 Save", html: `
+    <p>Kept for each player, for next time (up to 4000 characters).</p>
+    <pre>save({"coins": 40, "level": 3})
+best = load({"coins": 0, "level": 1})   # last save, or this the first time
+save(None)         # forget it</pre>`},
+    {key: "tips", label: "💡 Tips", html: `
+    <ul><li><code>print()</code> shows under the game.</li>
       <li>A mistake shows its line: <b>Go to line</b> jumps there.</li>
-      <li>Ctrl+Enter runs, Ctrl+/ turns lines into # notes and back, Tab and Shift+Tab move lines in and out.</li>
-      <li>A game that freezes for 3 seconds is stopped for you.</li></ul>`;
+      <li>Ctrl+Enter runs. Ctrl+/ turns lines into # notes. Tab and Shift+Tab move lines in and out.</li>
+      <li>A game frozen for 3 seconds is stopped for you.</li></ul>`},
+  ];
+  let helpTab = "frame";
 
   function openHelp() {
     const sheet = el("arcHelpSheet");
-    el("arcHelpBody").innerHTML = HELP;
-    const names = Object.keys(data.pics || {}).sort();
-    el("arcPicNames").textContent = names.map(n => `"${n}"`).join(", ");
+    paintHelp();
     sheet.hidden = false;
     el("arcHelpClose").focus();
+  }
+
+  function paintHelp() {
+    const tab = HELP.find(t => t.key === helpTab) || HELP[0];
+    el("arcHelpBody").innerHTML = `<h2>📖 The game kit</h2>
+      <div class="arc-help-tabs" role="tablist">${HELP.map(t => `
+        <button class="btn${t.key === tab.key ? " on" : ""}" role="tab" aria-selected="${t.key === tab.key}" data-help-tab="${t.key}">${t.label}</button>`).join("")}
+      </div>${tab.html}`;
+    const names = el("arcPicNames");
+    if (names) names.textContent = Object.keys(data.pics || {}).sort().map(n => `"${n}"`).join(", ");
   }
 
   // ---- Clicks ---------------------------------------------------------------------
@@ -820,6 +832,7 @@ LOW_SCORE_WINS = True    # at the top: smallest score is best (a race time)</pre
     if (t.dataset.edit) return edit(t.dataset.edit);
     if (t.dataset.play) return play(t.dataset.play);
     if (t.dataset.starter) return newGame({starter: t.dataset.starter});
+    if (t.dataset.helpTab) { helpTab = t.dataset.helpTab; return paintHelp(); }
     if (t.dataset.line) return goToLine(Number(t.dataset.line));
     if (t.hasAttribute("data-arc-home")) return home();
     switch (t.id) {
