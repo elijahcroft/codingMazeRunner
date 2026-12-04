@@ -82,6 +82,31 @@ def low_wins(code):
     return bool(_LOW.search(code))
 
 
+def _plain(code):
+    """The code without # notes, blank lines and spaces at line ends, for "is it changed at all?"."""
+    out = []
+    for line in code.replace("\r\n", "\n").split("\n"):
+        if "#" in line and "'" not in line and '"' not in line:
+            line = line[:line.index("#")]
+        line = line.rstrip()
+        if line.strip():
+            out.append(line)
+    return "\n".join(out)
+
+
+def unchanged_from(code, others):
+    """The name of a starter (or one of `others`, (name, code) pairs) this code is the same as, or None.
+    📘 First game, step by step isn't counted: posting it is its last step."""
+    mine = _plain(code)
+    for s in STARTERS:
+        if s["key"] != "steps" and _plain(s["code"]) == mine:
+            return f"the {s['name'].split(' ', 1)[1]} starter"
+    for name, other in others:
+        if _plain(other) == mine:
+            return name
+    return None
+
+
 def words_in_code(code):
     """The text inside the game's strings and comments, for the class word check."""
     found = re.findall(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'|#[^\n]*", code)

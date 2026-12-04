@@ -15044,6 +15044,11 @@ def arcade_do(p, data):
         bad = arcade_words_bad(g["code"])
         if bad:
             return {"error": f"Some words on line {bad} aren't OK for the class. Change them, then post again.", "line": bad}
+        same = pixel_arcade.unchanged_from(g["code"], [(f"{h['pub']['title']} by {hang_name(q)}", h["pub"]["code"])
+                                                       for q in players.values() if q is not p and q.get("pixel")
+                                                       for h in (q["pixel"].get("arcade") or {}).get("games", []) if h.get("pub")])
+        if same and not g.get("pub"):
+            return {"error": f"Change something first: it's still {same}. Try an idea from the 🎯 list at the top."}
         old = g.get("pub") or {"plays": 0, "players": [], "scores": [], "likes": []}
         first = not any(x.get("pub") for x in games)
         g["pub"] = {"title": g["title"], "code": g["code"], "pics": arcade_pictures(p, entry, g["code"]),

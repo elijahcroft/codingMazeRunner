@@ -44,7 +44,7 @@ class Base(unittest.TestCase):
     def posted(self, code=None, title="Space Dodge", p=None):
         p = p or self.leo
         gid = self.do(p, "new", starter="dodge")["gid"]
-        self.do(p, "save", gid=gid, title=title, **({} if code is None else {"code": code}))
+        self.do(p, "save", gid=gid, title=title, code=pixel_arcade.DODGE + "\nmade_by_me = True\n" if code is None else code)
         out = self.do(p, "post", gid=gid)
         self.assertTrue(out.get("ok"), out)
         return gid
@@ -145,7 +145,7 @@ class Making(Base):
 class Posting(Base):
     def test_posting_puts_it_in_the_class_arcade_with_a_badge_and_a_feed_line(self):
         gid = self.do(self.leo, "new", starter="dodge")["gid"]
-        self.do(self.leo, "save", gid=gid, title="Rock Rain")
+        self.do(self.leo, "save", gid=gid, title="Rock Rain", code=pixel_arcade.DODGE + "\nmade_by_me = True\n")
         out = self.do(self.leo, "post", gid=gid)
         self.assertTrue(out["game"]["posted"])
         self.assertIn("🕹️", [b["icon"] for b in out["badges"]])
@@ -418,7 +418,7 @@ class Extras(Base):
 
     def test_a_card_picture_is_kept_only_if_it_is_a_small_jpeg(self):
         gid = self.do(self.leo, "new", starter="dodge")["gid"]
-        self.do(self.leo, "save", gid=gid, title="Pic")
+        self.do(self.leo, "save", gid=gid, title="Pic", code=pixel_arcade.DODGE + "\nmade_by_me = True\n")
         good = "data:image/jpeg;base64," + "A" * 100
         self.do(self.leo, "post", gid=gid, snap=good)
         self.assertEqual(server.arcade_list()[0]["snap"], good)
@@ -933,6 +933,43 @@ class KitKeepsInts(unittest.TestCase):
         tick(); say("types", type(ns["a"].x).__name__, type(ns["a"].w).__name__)
         """)
         self.assertIn("types int int", out)
+
+
+class PostOnlyChanged(Base):
+    """Posting a starter (or a classmate's game) with nothing changed is turned away."""
+
+    def test_an_unchanged_starter_cannot_be_posted(self):
+        gid = self.do(self.leo, "new", starter="pong")["gid"]
+        self.do(self.leo, "save", gid=gid, title="My Pong")
+        out = self.do(self.leo, "post", gid=gid)
+        self.assertIn("Change something first: it's still the Pong starter", out.get("error", ""))
+
+    def test_only_notes_or_spaces_changed_still_counts_as_unchanged(self):
+        code = "# my game!\n" + pixel_arcade.PONG.replace("\n\n", "\n\n\n") + "   \n"
+        self.assertEqual(pixel_arcade.unchanged_from(code, []), "the Pong starter")
+
+    def test_one_number_changed_is_enough(self):
+        code = pixel_arcade.PONG.replace("PADDLE, BALL = 40, 18", "PADDLE, BALL = 60, 18")
+        self.assertIsNone(pixel_arcade.unchanged_from(code, []))
+        gid = self.do(self.leo, "new", starter="pong")["gid"]
+        self.do(self.leo, "save", gid=gid, title="My Pong", code=code)
+        self.assertTrue(self.do(self.leo, "post", gid=gid).get("ok"))
+
+    def test_the_step_by_step_game_can_be_posted_as_it_is(self):
+        gid = self.do(self.leo, "new", starter="steps")["gid"]
+        self.do(self.leo, "save", gid=gid, title="Star Catch", code=pixel_arcade.STEPS[-1]["full"])
+        self.assertTrue(self.do(self.leo, "post", gid=gid).get("ok"))
+
+    def test_an_unchanged_remix_of_a_classmate_cannot_be_posted(self):
+        server.arcade_of(server.pixel_entry(self.mia))["let_in"] = True
+        self.posted(title="Rocks")
+        theirs = next(g for g in server.arcade_view(self.mia)["class"] if g["title"] == "Rocks")
+        if not server.arcade_view(self.mia)["open"]:
+            self.skipTest("Mia can't make games in this setup")
+        gid = self.do(self.mia, "new", remix=theirs["gid"])["gid"]
+        self.do(self.mia, "save", gid=gid, title="Rocks two")
+        out = self.do(self.mia, "post", gid=gid)
+        self.assertIn("Change something first: it's still Rocks by", out.get("error", ""))
 
 
 if __name__ == "__main__":
