@@ -601,14 +601,304 @@ STEPS = [
 ]
 
 
+PONG = '''# 🏓 Pong: two players, one keyboard. First to 5 wins.
+# Player 1 moves with W and S. Player 2 moves with the Up and Down arrows.
+# 🎯 Ideas, easy to hard:
+#   1. Make the paddles bigger: change PADDLE to 60.
+#   2. Make the ball speed up more: change the 1.05s.
+#   3. Add a sound when a player scores, and a middle line.
+PADDLE, BALL = 40, 18
+left_y = HEIGHT / 2 - PADDLE / 2
+right_y = HEIGHT / 2 - PADDLE / 2
+ball_x, ball_y = WIDTH / 2, HEIGHT / 2
+ball_vx, ball_vy = 5, 4
+left_score, right_score = 0, 0
+
+def serve():
+    global ball_x, ball_y, ball_vx, ball_vy
+    ball_x, ball_y = WIDTH / 2, HEIGHT / 2
+    ball_vx = -ball_vx
+    ball_vy = 4
+
+def update():
+    global left_y, right_y, ball_x, ball_y, ball_vx, ball_vy, left_score, right_score
+    if keys.w and left_y > 0:
+        left_y -= 6
+    if keys.s and left_y < HEIGHT - PADDLE:
+        left_y += 6
+    if keys.up and right_y > 0:
+        right_y -= 6
+    if keys.down and right_y < HEIGHT - PADDLE:
+        right_y += 6
+
+    ball_x += ball_vx
+    ball_y += ball_vy
+    if ball_y < 0 or ball_y > HEIGHT - BALL:
+        ball_vy = -ball_vy
+
+    left_paddle = (10, left_y, PADDLE, PADDLE)
+    right_paddle = (WIDTH - 10 - PADDLE, right_y, PADDLE, PADDLE)
+    ball = (ball_x, ball_y, BALL, BALL)
+    if ball_vx < 0 and overlap(left_paddle, ball):
+        ball_vx = min(14, -ball_vx * 1.05)
+        ball_vy *= 1.05
+        ball_x = 10 + PADDLE
+        sound("blip")
+    if ball_vx > 0 and overlap(right_paddle, ball):
+        ball_vx = -min(14, ball_vx * 1.05)
+        ball_vy *= 1.05
+        ball_x = WIDTH - 10 - PADDLE - BALL
+        sound("blip")
+
+    if ball_x < -BALL:
+        right_score += 1
+        sound("lose")
+        serve()
+    elif ball_x > WIDTH:
+        left_score += 1
+        sound("coin")
+        serve()
+
+    if left_score == 5 or right_score == 5:
+        sound("win")
+        game_over(max(left_score, right_score))
+
+def draw():
+    clear("#0a0a23")
+    rect(WIDTH / 2 - 2, 0, 4, HEIGHT, "#333366")
+    sprite("pal", 10, left_y, PADDLE)
+    sprite("pal", WIDTH - 10 - PADDLE, right_y, PADDLE, flip=True)
+    circle(ball_x + BALL / 2, ball_y + BALL / 2, BALL / 2, "gold")
+    text(f"{left_score}   {right_score}", WIDTH / 2, 24, "white", 28, center=True)
+    text("W / S", 10, HEIGHT - 28, "gray")
+    text("Up / Down", WIDTH - 100, HEIGHT - 28, "gray")
+'''
+
+BREAKOUT = '''# 💥 Brick break: break every brick with the ball. You have 3 lives.
+# The paddle follows the mouse, or use the Left and Right arrows.
+# 🎯 Ideas, easy to hard:
+#   1. Add another row of bricks in the nested loop.
+#   2. Make the ball a little faster each time it hits the paddle.
+#   3. Give a brick 2 hits: add a  hits = 2  number to it.
+PADDLE, BALL = 44, 14
+PADDLE_Y = HEIGHT - 44
+paddle_x = WIDTH / 2 - PADDLE / 2
+ball_x, ball_y = WIDTH / 2, PADDLE_Y - BALL
+ball_vx, ball_vy = 4, -4
+lives, score = 3, 0
+last_mouse = 0
+
+bricks = []                    # a list of rows. Each row is a list of [x, y] bricks.
+for row in range(4):
+    line = []
+    for col in range(8):
+        line.append([20 + col * 55, 30 + row * 26])
+    bricks.append(line)
+
+def reset_ball():
+    global ball_x, ball_y, ball_vx, ball_vy
+    ball_x, ball_y = paddle_x + PADDLE / 2 - BALL / 2, PADDLE_Y - BALL
+    ball_vx, ball_vy = 4, -4
+
+def update():
+    global paddle_x, ball_x, ball_y, ball_vx, ball_vy, lives, score, last_mouse
+    if mouse.x != last_mouse:
+        paddle_x = mouse.x - PADDLE / 2
+        last_mouse = mouse.x
+    if keys.left:
+        paddle_x -= 7
+    if keys.right:
+        paddle_x += 7
+    paddle_x = max(0, min(WIDTH - PADDLE, paddle_x))
+
+    ball_x += ball_vx
+    ball_y += ball_vy
+    if ball_x < 0 or ball_x > WIDTH - BALL:
+        ball_vx = -ball_vx
+    if ball_y < 0:
+        ball_vy = -ball_vy
+
+    if ball_vy > 0 and overlap((paddle_x, PADDLE_Y, PADDLE, PADDLE), (ball_x, ball_y, BALL, BALL)):
+        ball_vy = -abs(ball_vy)
+        # Where it hits the paddle sets the angle: the middle sends it straight up, the ends send it sideways
+        ball_vx = (ball_x + BALL / 2 - (paddle_x + PADDLE / 2)) / 4
+        sound("blip")
+
+    for line in bricks:
+        hit = [b for b in line if overlap((b[0], b[1], 44, 18), (ball_x, ball_y, BALL, BALL))]
+        for b in hit:
+            line.remove(b)
+            score += 10
+            sound("pop")
+        if hit:
+            ball_vy = -ball_vy
+            break
+
+    if ball_y > HEIGHT:
+        lives -= 1
+        sound("lose")
+        if lives == 0:
+            game_over(score)
+        else:
+            reset_ball()
+
+    if not any(bricks):
+        sound("win")
+        game_over(score + 100)
+
+def draw():
+    clear("#101828")
+    for line in bricks:
+        for b in line:
+            rect(b[0], b[1], 44, 18, "tomato")
+    sprite("pal", paddle_x, PADDLE_Y, PADDLE)
+    circle(ball_x + BALL / 2, ball_y + BALL / 2, BALL / 2, "gold")
+    text(f"Score {score}", 10, 10)
+    text("❤️" * lives, WIDTH - 90, 10)
+'''
+
+MAZE = '''# 🗝️ Maze quest: find the key, open the door, reach the goal.
+# Move one square with the arrow keys. Every step counts, so low is best!
+# 🎯 Ideas, easy to hard:
+#   1. Draw a maze of your own in MAZE. # is a wall.
+#   2. Add a second key and a second door.
+#   3. Add a "t" trap that sends you back to the start.
+LOW_SCORE_WINS = True
+CELL = 40
+MAZE = [
+    "############",
+    "#..........#",
+    "#..####.##.#",
+    "#..#k...#..#",
+    "#..#.##.#.##",
+    "#....##.#DG#",
+    "#.##....#.##",
+    "#....#.....#",
+    "############",
+]
+x, y = 1, 1
+has_key = False
+door_open = False
+steps = 0
+
+def on_key(key):
+    global x, y, steps, has_key, door_open
+    if key == "left":
+        dx, dy = -1, 0
+    elif key == "right":
+        dx, dy = 1, 0
+    elif key == "up":
+        dx, dy = 0, -1
+    elif key == "down":
+        dx, dy = 0, 1
+    else:
+        return
+
+    nx, ny = x + dx, y + dy
+    here = MAZE[ny][nx]
+    if here == "#":
+        return
+    if here == "D" and not has_key:
+        return
+    if here == "D":
+        door_open = True
+    x, y = nx, ny
+    steps += 1
+    if here == "k":
+        has_key = True
+        sound("coin")
+    if here == "G":
+        sound("win")
+        game_over(steps)
+
+def draw():
+    clear("#1b1530")
+    for row in range(len(MAZE)):
+        for col in range(len(MAZE[0])):
+            here = MAZE[row][col]
+            if here == "#":
+                rect(col * CELL, row * CELL, CELL, CELL, "#4050a0")
+            elif here == "k" and not has_key:
+                circle(col * CELL + CELL / 2, row * CELL + CELL / 2, 10, "gold")
+            elif here == "D" and not door_open:
+                rect(col * CELL + 4, row * CELL + 4, CELL - 8, CELL - 8, "saddlebrown")
+            elif here == "G":
+                rect(col * CELL + 6, row * CELL + 6, CELL - 12, CELL - 12, "lime")
+    sprite("pal", x * CELL, y * CELL, CELL)
+    text(f"Steps: {steps}", 8, 6, "white", 18)
+'''
+
+CLICKER = '''# 🍪 Cookie clicker: click the big cookie, buy helpers, get more cookies.
+# Your cookies and helpers are saved, so they come back next time you play.
+# 🎯 Ideas, easy to hard:
+#   1. Change the costs in UPGRADES, or add a new helper to the dict.
+#   2. Make each click worth more: change CLICK.
+#   3. Add an upgrade that doubles your clicks.
+UPGRADES = {"Spoon": 10, "Oven": 120, "Robot": 1200}   # name -> cost
+RATES = {"Spoon": 1, "Oven": 8, "Robot": 60}           # cookies each second
+saved = load({})
+cookies = saved.get("cookies", 0)
+owned = saved.get("owned", {"Spoon": 0, "Oven": 0, "Robot": 0})
+CLICK = 1
+cookie_x, cookie_y, cookie_r = 140, 190, 90
+clicked_at = None
+
+def keep():
+    save({"cookies": cookies, "owned": owned})
+
+def on_click(mx, my):
+    global cookies, clicked_at
+    if distance(mx, my, cookie_x, cookie_y) < cookie_r:
+        cookies += CLICK
+        clicked_at = (mx, my, frame_count())
+        sound("coin")
+        keep()
+        return
+    for i, name in enumerate(UPGRADES):
+        left, top = 280, 64 + i * 66
+        if left < mx < left + 180 and top < my < top + 50:
+            if cookies >= UPGRADES[name]:
+                cookies -= UPGRADES[name]
+                owned[name] = owned.get(name, 0) + 1
+                sound("power")
+                keep()
+            return
+
+def update():
+    global cookies
+    cookies += sum(RATES[name] * owned.get(name, 0) for name in UPGRADES) / 30
+    if frame_count() % 30 == 0:
+        keep()
+
+def draw():
+    clear("#2a1a10")
+    circle(cookie_x, cookie_y, cookie_r, "#d9a066")
+    for i in range(7):                     # chocolate chips
+        circle(cookie_x - 60 + (i * 37) % 110, cookie_y - 40 + (i * 53) % 90, 7, "#5b3a1a")
+    sprite("pal", 10, 300, 48)
+    text(f"{int(cookies)} cookies", 280, 12, "gold", 22)
+    text(f"{sum(RATES[n] * owned.get(n, 0) for n in UPGRADES)} a second", 280, 36, "wheat", 16)
+    for i, name in enumerate(UPGRADES):
+        top = 64 + i * 66
+        rect(280, top, 180, 50, "#5b3a1a")
+        text(f"{name}  {UPGRADES[name]}", 290, top + 5, "white", 18)
+        text(f"you have {owned.get(name, 0)}", 290, top + 27, "wheat", 14)
+    if clicked_at and frame_count() - clicked_at[2] < 20:
+        text(f"+{CLICK}!", clicked_at[0], clicked_at[1], "gold", 22)
+'''
+
 STARTERS = [
-    {"key": "steps", "name": "📘 First game, step by step", "about": "New to the Arcade? Start here: 6 small steps, then post it.", "code": STEPS_START},
-    {"key": "blank", "name": "🆕 Empty game", "about": "Move your pal with the arrow keys. Build anything from here.", "code": BLANK},
-    {"key": "dodge", "name": "☄️ Dodge", "about": "Lists, random and game_over(score).", "code": DODGE},
-    {"key": "catch", "name": "⭐ Catch", "about": "The mouse, and a picture() made from code.", "code": CATCH},
-    {"key": "snake", "name": "🐍 Snake", "about": "A grid, tuples, a dict and on_key().", "code": SNAKE},
-    {"key": "shooter", "name": "🚀 Space Blast", "about": "Classes that extend Actor.", "code": SHOOTER},
-    {"key": "platformer", "name": "🧱 Platformer", "about": "A level made of strings, gravity, a scrolling camera.", "code": PLATFORMER},
+    {"key": "steps", "level": "start", "name": "📘 First game, step by step", "about": "6 small steps, then post it.", "code": STEPS_START},
+    {"key": "blank", "level": "easy", "name": "🆕 Empty game", "about": "Your pal and the arrow keys.", "code": BLANK},
+    {"key": "dodge", "level": "easy", "name": "☄️ Dodge", "about": "Lists and random.", "code": DODGE},
+    {"key": "catch", "level": "easy", "name": "⭐ Catch", "about": "The mouse and picture().", "code": CATCH},
+    {"key": "pong", "level": "easy", "name": "🏓 Pong", "about": "Two players, one keyboard.", "code": PONG},
+    {"key": "clicker", "level": "easy", "name": "🍪 Cookie clicker", "about": "Dicts, save() and load().", "code": CLICKER},
+    {"key": "snake", "level": "hard", "name": "🐍 Snake", "about": "A grid, tuples and on_key().", "code": SNAKE},
+    {"key": "shooter", "level": "hard", "name": "🚀 Space Blast", "about": "Classes that extend Actor.", "code": SHOOTER},
+    {"key": "platformer", "level": "hard", "name": "🧱 Platformer", "about": "Gravity and a scrolling level.", "code": PLATFORMER},
+    {"key": "breakout", "level": "hard", "name": "💥 Brick break", "about": "Nested loops, lists of lists.", "code": BREAKOUT},
+    {"key": "maze", "level": "hard", "name": "🗝️ Maze quest", "about": "A map made of strings.", "code": MAZE},
 ]
 STARTER_BY_KEY = {s["key"]: s for s in STARTERS}
 

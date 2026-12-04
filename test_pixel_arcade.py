@@ -475,6 +475,60 @@ class KitPlays(unittest.TestCase):
         """)
         self.assertIn("over True True", out)
 
+    def test_a_simple_bot_can_win_the_pong_match(self):
+        out = kit_play(pixel_arcade.PONG, """
+        for i in range(900):
+            b = ns["ball_y"] + ns["BALL"] / 2
+            ns["left_y"] = max(0, min(ns["HEIGHT"] - ns["PADDLE"], b - ns["PADDLE"] / 2))
+            r = tick()
+            if r["over"]:
+                say("over", ns["left_score"], ns["right_score"], r["over"]["score"])
+                break
+        """)
+        self.assertIn("over 5 0 5", out)
+
+    def test_a_simple_bot_keeps_the_breakout_ball_alive_and_breaks_bricks(self):
+        out = kit_play(pixel_arcade.BREAKOUT, """
+        best = 0
+        for i in range(600):
+            x = ns["ball_x"] + ns["BALL"] / 2
+            ns["paddle_x"] = max(0, min(ns["WIDTH"] - ns["PADDLE"], x - ns["PADDLE"] / 2))
+            r = tick()
+            best = max(best, ns["score"])
+        say("bricks", best > 0, ns["lives"] > 0, not r["over"])
+        """)
+        self.assertIn("bricks True True True", out)
+
+    def test_a_fixed_path_finds_the_key_opens_the_door_and_wins_the_maze(self):
+        out = kit_play(pixel_arcade.MAZE, """
+        names = {"D": "down", "R": "right", "U": "up"}
+        r = None
+        for key in "DDDDRRRUURRRDDDDRRUUR":
+            r = tick([], [names[key]])
+        say("won", r["over"]["score"] if r["over"] else None, ns["has_key"], ns["door_open"], ns["steps"])
+        """)
+        self.assertIn("won 21 True True 21", out)
+        self.assertTrue(pixel_arcade.low_wins(pixel_arcade.MAZE))
+
+    def test_a_bot_can_click_the_cookie_buy_an_upgrade_and_come_back_to_it(self):
+        game = pixel_arcade.CLICKER
+        out = kit_play(game, f"""
+        for i in range(12):
+            ns["on_click"](ns["cookie_x"], ns["cookie_y"])
+            tick()
+        ns["on_click"](300, 80)
+        r = tick()
+        before = ns["cookies"]
+        for i in range(31):
+            tick()
+        say("bought", ns["owned"]["Spoon"], ns["cookies"] < 12, r["save"] is not None, ns["cookies"] > before)
+        _j.loads(_start({game!r}, '{{}}', r["save"]))
+        again = _game["ns"]
+        say("saved", again["owned"]["Spoon"], again["cookies"] > 0)
+        """)
+        self.assertIn("bought 1 True True True", out)
+        self.assertIn("saved 1 True", out)
+
     def test_a_mistake_comes_with_a_plain_tip(self):
         cases = {
             "print(scroe)\n": ("NameError", "scroe"),

@@ -212,15 +212,18 @@ const Arcade = (() => {
         <p>When every mission is done${data.needs ? ` (${data.needs} more to go)` : ""}, you can make your own games here too.</p>`;
       return;
     }
-    el("arcHome").innerHTML = `
-      <h2>🕹️ Make a game. Post it. Watch the class play it.</h2>
-      <p>Arcade games are <b>real Python</b>: classes, lists, dicts, <code>random</code>, <code>math</code>, anything.
-        Your drawings are in it too: <code>sprite("pal", x, y)</code> draws your pal. Pick a game to start from,
-        play it, then change it into your own.</p>
-      <div class="arc-starters">${data.starters.map(s => `
+    const group = (level, title) => {
+      const list = data.starters.filter(s => s.level === level);
+      return list.length ? `<h3>${title}</h3><div class="arc-starters ${level}">${list.map(s => `
         <button class="arc-starter" data-starter="${esc(s.key)}"><b>${esc(s.name)}</b><span>${esc(s.about)}</span></button>`).join("")}
-      </div>
-      <p class="arc-small">When someone new plays a game you posted, you get ${data.maker_pay} 🪙. The best scores go on its 🏆 table.</p>`;
+      </div>` : "";
+    };
+    el("arcHome").innerHTML = `
+      <h2>🕹️ Make a game in real Python. Post it for the class.</h2>
+      ${group("start", "New here? Start with this")}
+      ${group("easy", "Easier games to change")}
+      ${group("hard", "Harder games to change")}
+      <p class="arc-small">You get ${data.maker_pay} 🪙 when someone new plays your posted game.</p>`;
   }
 
   // ---- The top bar of the main side ------------------------------------------------

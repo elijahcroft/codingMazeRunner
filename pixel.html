@@ -1742,7 +1742,11 @@
   .arc-home h2 { margin: 0 0 8px; }
   .arc-home p { max-width: 760px; font-weight: 600; }
   .arc-small { font-size: 14px; color: var(--ink-soft); }
-  .arc-starters { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 14px 0; }
+  .arc-starters { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 6px 0 12px; }
+  .arc-home h3 { margin: 10px 0 0; font-size: 16px; color: var(--ink-soft); }
+  .arc-starters.start { grid-template-columns: minmax(0, 420px); }
+  .arc-starters.start .arc-starter { background: #fff6cc; }
+  .arc-starters.start .arc-starter b { font-size: 20px; }
   .arc-starter { display: grid; gap: 4px; text-align: left; padding: 12px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); box-shadow: var(--hard); }
   .arc-starter:hover { background: var(--plum-soft); }
   .arc-starter b { font-size: 18px; }
