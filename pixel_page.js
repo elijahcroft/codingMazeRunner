@@ -568,7 +568,8 @@ function fixDone(out) {
   StageSFX.play("fanfare");
   const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
   $("caption").textContent = "Bug fixed!";
-  verdict(`<p><b>🐞 Bug fixed! You found it and fixed it. Real coders do that every day!</b></p>
+  doneBanner("✅ Bug fixed!");
+  verdict(`${doneLine("🐞 bug fixed!")}<p>You found it and fixed it. Real coders do that every day!</p>
     <p class="next">${nextButton(next)}</p>${Quest.brickLine(out.rewards)}`, "good");
 }
 
@@ -1335,9 +1336,31 @@ function finishRun() {
   $("runButton").disabled = false;
   $("doRow").classList.remove("playing");
 }
+// ✅ A finish says plainly that it's done, and the next step names the next mission,
+// so there's one obvious thing to press (ej, Dec 4: "it isn't obvious they completed it").
+function levelOf(key) { return S.chapters.flatMap(c => c.levels).find(l => l.key === key); }
+function levelIcon(key) { const ch = S.chapters.find(c => c.levels.some(l => l.key === key)); return ch ? ch.icon : ""; }
+function nextLabel(next) { return `Next: ${levelIcon(next.key)} ${esc(next.name)} →`; }
+function doneLine(what = "done!") {
+  const l = levelOf(mode);
+  return `<p class="done-big">✅ <b>${l ? `${levelIcon(l.key)} ${esc(l.name)}` : "Mission"}</b>: ${what}</p>`;
+}
+// The extras (🎨 Your turn, 🐞 Fix it) go on their own quieter line under the big Next button.
+function extraLine(html) { return html.trim() ? `<p class="next done-extra"><span>Extra, if you like:</span>${html}</p>` : ""; }
+// A short banner across the stage, gone by itself.
+let doneTimer = 0;
+function doneBanner(text) {
+  const wrap = $("stageHost").parentElement;
+  let el = wrap.querySelector(".done-banner");
+  if (!el) { el = document.createElement("div"); el.className = "done-banner"; el.setAttribute("role", "status"); wrap.appendChild(el); }
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(doneTimer);
+  doneTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
 function nextButton(next) {
-  return next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>`
-    : `<button class="btn main" data-view="hang">🎉 Go hang out →</button>`;
+  return next ? `<button class="btn main next-big" data-mission="${esc(next.key)}">${nextLabel(next)}</button>`
+    : `<button class="btn main next-big" data-view="hang">🎉 Go hang out →</button>`;
 }
 function remixDone(out) {
   view.remix.done = true;
@@ -1346,8 +1369,9 @@ function remixDone(out) {
   StageSFX.play("fanfare");
   const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
   $("caption").textContent = "You changed the code yourself!";
-  verdict(`<p><b>🎨 Your turn: done! You changed the code yourself. That's real coding!</b></p>
-    <p class="next">${nextButton(next)}${fixButton()}</p>${Quest.brickLine(out.rewards)}`, "good");
+  doneBanner("✅ Your turn: done!");
+  verdict(`${doneLine("🎨 Your turn done!")}<p>You changed the code yourself. That's real coding!</p>
+    <p class="next">${nextButton(next)}</p>${extraLine(fixButton())}${Quest.brickLine(out.rewards)}`, "good");
 }
 // 👆 After a first finish, one quick optional question that ties a line to what the pal did:
 // "Which line made your pal wave?" Tapping a line number lights that line up in the code.
@@ -1390,8 +1414,9 @@ function missionDone(out) {
   const next = order[at + 1];
   $("caption").textContent = "The crowd loves it!";
   const more = out.stars.findIndex(g => !g);
-  verdict(`<p><b>${all ? "Three stars! A perfect show!" : "You did it! The crowd is cheering."}</b>${more >= 0 ? ` For the next star: ${fmt(view.goals[more])}${/[.!?]$/.test(view.goals[more]) ? "" : "."}${out.reply ? ` ${fmt(out.reply)}` : ""}` : ""}</p>
-    <p class="next">${nextButton(next)}${extraButton()}${mode === "m1" ? ` <button class="btn" data-rename="1">Rename my move</button>` : ""}</p>`, "good");
+  if (!out.rewards.first) doneBanner(all ? "✅ Mission done! ★★★" : "✅ Mission done!");     // a first finish gets the big win card instead
+  verdict(`${doneLine(all ? "done! ★★★ A perfect show!" : "done!")}${more >= 0 ? `<p>For the next star: ${fmt(view.goals[more])}${/[.!?]$/.test(view.goals[more]) ? "" : "."}${out.reply ? ` ${fmt(out.reply)}` : ""}</p>` : ""}
+    <p class="next">${nextButton(next)}${mode === "m1" ? ` <button class="btn" data-rename="1">Rename my move</button>` : ""}</p>${extraLine(extraButton())}`, "good");
 }
 // The box always stays on screen, so the stage above it never jumps.
 function verdict(html, kind) {
@@ -1400,7 +1425,7 @@ function verdict(html, kind) {
   box.innerHTML = html || Quest.idle() || `<p style="color:var(--ink-soft)">Pip is watching. Your result shows up here.</p>`;
   box.querySelectorAll("[data-petpic]").forEach(cv => petPictureInto(cv, cv.dataset.petpic, 3));
   // Error messages are the longest reading on the page, so they can be heard too.
-  if (kind === "bad" && "speechSynthesis" in window)
+  if ((kind === "bad" || box.querySelector(".done-big")) && "speechSynthesis" in window)
     box.insertAdjacentHTML("afterbegin", `<button class="btn verdict-read" data-read="1" title="Read this to me">🔈 Read it</button>`);
 }
 function fitScreen() {
@@ -1474,10 +1499,10 @@ function winButtons(r) {
   const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
   if (next && S.check === next.key) return `<button class="btn main" data-mission="${esc(next.key)}">🔮 Pip's check →</button>${winTurnButton()}`;
   const hang = !S.hang.needs;
-  if (S.lesson) return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${winTurnButton()}`;
-  if (r.hang_opened) return `<button class="btn main" data-view="hang">🎉 Go to the Hang out!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}`;
-  if (mode === "m1") return `<button class="btn main" data-view="hang">🎉 Go show everyone!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${S.free_open ? ` <button class="btn" data-mission="free">🎬 Free stage</button>` : ""}`;
-  return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">Next mission →</button>` : ""}${winTurnButton()}${quizButton()}${hang && !quizButton() ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
+  if (S.lesson) return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : ""}${winTurnButton()}`;
+  if (r.hang_opened) return `<button class="btn main" data-view="hang">🎉 Go to the Hang out!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : ""}`;
+  if (mode === "m1") return `<button class="btn main" data-view="hang">🎉 Go show everyone!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : ""}${S.free_open ? ` <button class="btn" data-mission="free">🎬 Free stage</button>` : ""}`;
+  return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : ""}${winTurnButton()}${quizButton()}${hang && !quizButton() ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
 }
 // 🔥 Missions finished one after another in this sitting. It only ever counts up, and
 // says nothing when it starts again, so nobody is told they broke a streak.
@@ -1510,9 +1535,10 @@ function bugWin(r) {
 function celebrate(r) {
   const n = view.best.filter(Boolean).length, lvLine = Joy.levelLine();
   winRow++;
-  $("winTitle").textContent = mode === "m1" ? "Your own move!" : r.hang_opened ? "The Hang out is open!" : "You did it!";
+  $("winTitle").textContent = mode === "m1" ? "Your own move!" : r.hang_opened ? "The Hang out is open!" : "✅ Mission done!";
+  const l = levelOf(mode), named = l ? `<p class="win-name">${levelIcon(l.key)} ${esc(l.name)}: done!</p>` : "";
   $("winStars").innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? "on" : ""}" style="animation-delay:${i * 180}ms">★</span>`).join("");
-  $("winBody").innerHTML = luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + bugWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r);
+  $("winBody").innerHTML = named + luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + bugWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r);
   $("winDo").innerHTML = "";
   $("win").hidden = false;
   confettiBurst();
@@ -1533,7 +1559,7 @@ function celebrate(r) {
   };
   const after = () => { eggNote(); questNote(); cardNote(); return r.move ? showMoveNames(r) : showWinButtons(r); };
   if (!r.gift) { after(); return; }
-  $("winBody").innerHTML = luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + bugWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
+  $("winBody").innerHTML = named + luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + bugWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
   $("giftLater").addEventListener("click", after);
   $("giftOpen").addEventListener("click", () => {

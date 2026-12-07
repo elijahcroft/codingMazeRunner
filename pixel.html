@@ -409,6 +409,19 @@
   #verdict .verdict-read { float: right; margin: 0 0 4px 8px; padding: 2px 8px; font-size: 13px; }
   #verdict p + p { margin-top: 3px; }
   #verdict .next { margin-top: 5px; }
+  /* ✅ a finish: a big plain "done" line, one big Next button, the extras quieter underneath */
+  #verdict .done-big { font-size: 20px; font-weight: 800; color: #17734a; line-height: 1.2; }
+  #verdict .next-big { font-size: 17px; padding: 8px 16px; }
+  #verdict .done-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; color: var(--ink-soft); }
+  #verdict .done-extra .btn { font-size: 13px; padding: 3px 9px; box-shadow: none; }
+  .win-name { margin: 2px 0 0; font-size: 19px; font-weight: 800; color: #17734a; }
+  .screen-wrap:has(> #stageHost) { position: relative; }
+  .done-banner { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; pointer-events: none; padding: 8px 26px; border: 3px solid #17734a; border-radius: 999px;
+    background: #e5fbf0; color: #17734a; font-size: 26px; font-weight: 900; white-space: nowrap; box-shadow: 0 6px 18px #1b153033; animation: done-pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+  .done-banner[hidden] { display: none; }
+  @keyframes done-pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } }
+  body.calm .done-banner { animation: none; }
+  @media (max-height: 680px) { #verdict .done-big { font-size: 17px; } #verdict .next-big { font-size: 15px; padding: 5px 12px; } .done-banner { font-size: 20px; top: 6px; } }
   .toast { position: fixed; right: 16px; top: 66px; z-index: 45; max-width: 480px; padding: 8px 16px; background: var(--sun); border: 2px solid var(--ink); border-radius: 10px; box-shadow: var(--hard); font-weight: 900; text-align: center; pointer-events: none; }
   body:has(#drawView:not([hidden])) .toast { right: auto; left: 222px; top: 64px; }
   body:has(#arcadeView:not([hidden])) .toast { top: auto; bottom: 18px; }     /* 🕹️ not over the game's buttons */
