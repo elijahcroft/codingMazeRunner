@@ -6223,10 +6223,14 @@ def lesson_of(p):
     lesson = pixel_class.get("lesson")
     if not lesson or p["id"] in lesson["let_go"]:
         return None
+    entry = pixel_entry(p)
+    own = entry.get("lesson_need")                 # 📚 the teacher set this student's own number (0 is none)
+    if own == 0:
+        return None
     base = lesson["base"].get(p["id"], 0)          # not here when it began: they had done nothing
     total = 2 * len(pixel.LEVELS) + sum(bool(lv["fix"]) for lv in pixel.LEVELS)
-    need = min(lesson["need"], total - base)       # nobody is asked for more than there is left to do
-    done = lesson_work(pixel_entry(p)) - base
+    need = min(lesson["need"] if own is None else own, total - base)       # nobody is asked for more than there is left to do
+    done = lesson_work(entry) - base
     return {"done": done, "need": need} if done < need else None
 
 
@@ -14439,6 +14443,7 @@ def pixel_overview():
         rows[-1]["away"] = int(gone // 60) or 1 if ONLINE_GONE < gone <= AWAY_SHOWN else None
         rows[-1]["need"] = pixel_need(q, rows[-1])
         rows[-1]["lesson"] = lesson_of(q)
+        rows[-1]["lesson_own"] = entry.get("lesson_need")      # 📚 their own number, or None for the class's
         rows[-1]["feel"] = checkin_today(entry)
         rows[-1]["bugs"] = len(entry.get("bugs", {}))
         rows[-1]["shut"] = hang_shut(entry)          # 🔓 Hang out buttons this student hasn't opened yet
@@ -14852,6 +14857,24 @@ def pixel_teacher(data):
         for q in kids:
             power_mine(pixel_entry(q)).update(left=1.0, empty_at=0)
             power_touch(q)
+        return {"ok": True}
+    if action == "lesson_each":        # 📚 one student's own number of missions in Lesson time (None: the class's number)
+        need = data.get("need")
+        kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
+        if not kids:
+            return {"error": "No student with that name."}
+        if need is not None and (type(need) is not int or not 0 <= need <= LESSON_MAX):
+            return {"error": "Pick how many missions."}
+        for q in kids:
+            entry = pixel_entry(q)
+            if need is None:
+                entry.pop("lesson_need", None)
+            else:
+                entry["lesson_need"] = need
+            if pixel_class.get("lesson") and lesson_of(q) and q["id"] in pixel_room["here"]:
+                room_leave(q["id"])                # more to do now: out of the Hang out until it's done
+        pixel_save_soon()
+        room_event("lesson", loc=None)
         return {"ok": True}
     if action == "lesson_let_go":      # 📚 the teacher says this student has done enough
         lesson = pixel_class.get("lesson")

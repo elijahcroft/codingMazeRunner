@@ -68,6 +68,38 @@ class LessonTime(unittest.TestCase):
         self.start(2)
         self.assertIsNone(server.lesson_of(ana))
 
+    def test_each_student_can_have_their_own_number(self):
+        ana, ben, cy = self.kid("Ana"), self.kid("Ben"), self.kid("Cy")
+        each = lambda name, need: server.pixel_teacher({"action": "lesson_each", "name": name, "need": need})
+        self.assertTrue(each("Ana", 1)["ok"])        # fewer for Ana
+        self.assertTrue(each("Ben", 4)["ok"])        # more for Ben
+        self.assertTrue(each("Cy", 0)["ok"])         # Cy is never locked
+        self.start(2)
+        self.assertEqual(server.lesson_of(ana), {"done": 0, "need": 1})
+        self.assertEqual(server.lesson_of(ben), {"done": 0, "need": 4})
+        self.assertIsNone(server.lesson_of(cy))
+        self.finish(ana, 1)
+        self.assertIsNone(server.lesson_of(ana))
+        self.assertTrue(each("Ben", None)["ok"])     # back to the class's number
+        self.assertEqual(server.lesson_of(ben), {"done": 0, "need": 2})
+        rows = {s["name"]: s for s in server.pixel_overview()["students"]}
+        self.assertEqual((rows["Ana"]["lesson_own"], rows["Ben"]["lesson_own"], rows["Cy"]["lesson_own"]), (1, None, 0))
+
+    def test_more_to_do_takes_them_out_of_the_hang_out(self):
+        ana = self.kid("Ana")
+        self.finish(ana, 2)
+        self.start(1)
+        self.finish(ana, 1)
+        self.assertTrue(server.room_do(ana, {"what": "join"})["ok"])
+        server.pixel_teacher({"action": "lesson_each", "name": "Ana", "need": 3})
+        self.assertNotIn(ana["id"], server.pixel_room["here"])
+
+    def test_bad_each(self):
+        self.kid("Ana")
+        for bad in (-1, 11, "2", True):
+            self.assertIn("error", server.pixel_teacher({"action": "lesson_each", "name": "Ana", "need": bad}))
+        self.assertIn("error", server.pixel_teacher({"action": "lesson_each", "name": "Nobody", "need": 2}))
+
     def test_bad_numbers(self):
         for bad in (None, -1, 99, "2", True):
             self.assertIn("error", server.pixel_teacher({"action": "lesson_time", "need": bad}))

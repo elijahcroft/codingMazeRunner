@@ -79,6 +79,10 @@
   #look details { margin-top: 8px; }
   #look summary { cursor: pointer; font-weight: 800; }
   .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .each-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+  .each-list label { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; border: 2px solid var(--line); border-radius: 8px; }
+  .each-list label.own { border-color: var(--ink); background: #fff8e1; }
+  .each-list select { padding: 2px 4px; border: 2px solid var(--ink); border-radius: 6px; }
   #poster-page { display: none; }
   @media print {
     body > *:not(#poster-page) { display: none !important; }
@@ -161,6 +165,11 @@
     </div>
     <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">New missions, 🎨 Your turns and 🐞 Fix its all count, from when you press start. It stays on until you stop it.</p>
     <p id="lessonWho" style="margin:8px 0 0;font-size:14px" hidden></p>
+    <details id="lessonEach" style="margin-top:8px">
+      <summary>🧒 A different number for some students</summary>
+      <p style="margin:6px 0;font-size:14px;color:var(--soft)">Some students need fewer missions, some more. Pick a number for them, and Lesson time asks them for that one instead. It stays set for the next lessons too, until you pick "Class number" again.</p>
+      <div id="lessonEachList" class="each-list"></div>
+    </details>
   </div>
 
   <h2 id="t-timer">⏱️ Class timer</h2>
@@ -484,6 +493,7 @@ async function refresh() {
   $("lessonWho").innerHTML = `<b>On now (${data.lesson} to do).</b> ` + (busy.length ? "Still working: " + busy.map(s =>
     `${esc(s.name)} ${s.lesson.done}/${s.lesson.need} <button class="btn" data-let-go="${esc(s.name)}" title="Opens everything for this student now">🔓 Let go</button>`).join(" ") : "Nobody here is still working.")
     + (through.length ? `<br>✅ Done: ${through.map(s => esc(s.name)).join(", ")}` : "");
+  paintLessonEach(data);
   $("powerSpeed").value = data.power;
   const powered = data.power === "off" ? [] : data.students.filter(s => s.online || s.power.in);
   $("powerWho").hidden = !powered.length;
@@ -1023,6 +1033,27 @@ $("recapGo").addEventListener("click", async () => {
 });
 $("lessonOn").addEventListener("click", async () => { await call({action: "lesson_time", need: +$("lessonNeed").value}); refresh(); });
 $("lessonOff").addEventListener("click", async () => { await call({action: "lesson_time", need: 0}); refresh(); });
+// 📚 Each student's own number of missions (or the class's number).
+function paintLessonEach(data) {
+  const list = $("lessonEachList");
+  if (list.contains(document.activeElement)) return;          // don't redraw under the teacher's hand
+  const classNeed = data.lesson || +$("lessonNeed").value;
+  const own = data.students.filter(s => s.lesson_own !== null && s.lesson_own !== undefined).length;
+  $("lessonEach").querySelector("summary").textContent = `🧒 A different number for some students${own ? ` (${own} set)` : ""}`;
+  list.innerHTML = data.students.slice().sort((a, b) => a.name.localeCompare(b.name)).map(s => {
+    const mine = s.lesson_own !== null && s.lesson_own !== undefined;
+    const opts = [`<option value=""${mine ? "" : " selected"}>Class number (${classNeed})</option>`]
+      .concat(Array.from({length: 11}, (_, n) => `<option value="${n}"${mine && s.lesson_own === n ? " selected" : ""}>${n === 0 ? "0: never locked" : n}</option>`));
+    return `<label class="${mine ? "own" : ""}"><span>${esc(s.name)}</span><select data-each="${esc(s.name)}" aria-label="Missions for ${esc(s.name)}">${opts.join("")}</select></label>`;
+  }).join("") || `<span style="color:var(--soft)">No students yet.</span>`;
+}
+$("lessonEachList").addEventListener("change", async e => {
+  const pick = e.target.closest("[data-each]");
+  if (!pick) return;
+  await call({action: "lesson_each", name: pick.dataset.each, need: pick.value === "" ? null : +pick.value});
+  pick.blur();
+  refresh();
+});
 $("lessonWho").addEventListener("click", async e => {
   const b = e.target.closest("[data-let-go]");
   if (b) { await call({action: "lesson_let_go", name: b.dataset.letGo}); refresh(); }
