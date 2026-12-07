@@ -2171,13 +2171,20 @@ const PalStage = (() => {
       if (crowd > 0) crowd -= dt;
     }
 
-    let last = 0;
+    // ⚡ On Draw, or on Code with the Hang out's stage hidden, nobody sees this canvas: the pals
+    // still walk (step), but the picture isn't painted. In the Hang out the pals are painted 30
+    // times a second, like the world behind them (pixel_hangout.js): at 60 a slow laptop had
+    // no time left between frames, and the pals slid against the ground as the camera moved.
+    let last = 0, seen = true, painted = 0;
+    if (window.IntersectionObserver) new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; }).observe(canvas);
     function frameLoop(now) {
       loop = requestAnimationFrame(frameLoop);
       const dt = Math.min(50, now - (last || now));
       step(dt);
       if (state.room) roomStep(dt, performance.now());
       last = now;
+      if (!seen || state.room && now - painted < 30) return;
+      painted = now;
       paint();
     }
 

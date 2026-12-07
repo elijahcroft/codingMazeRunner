@@ -3491,20 +3491,32 @@ const PalHang = (() => {
 
   // 🚪 A sign at the left (way -1) or right (way 1) edge of the screen, halfway up the doorway,
   // saying where walking off that side goes. Clicking near that edge goes there (pixel_room.js).
-  const EDGE_TOP = 52, EDGE_TALL = 15;
+  // ⚡ Each sign is painted once, at the screen's size, and kept: its words (emoji and all) took
+  // a slow laptop a lot of time when they were painted again every frame.
+  const EDGE_TOP = 52, EDGE_TALL = 15, edgeKept = new Map();
   function edgeSign(g, way, label) {
-    g.font = "800 7px ui-rounded, Nunito, system-ui, sans-serif";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    const text = way < 0 ? "◀ " + label : label + " ▶", wide = Math.ceil(g.measureText(text).width) + 12;
-    const left = way < 0 ? 3 : W - 3 - wide;
-    g.fillStyle = "#1b1530";
-    g.beginPath(); g.roundRect(left + 1, EDGE_TOP + 1.5, wide, EDGE_TALL, 7); g.fill();
-    g.fillStyle = "#fff6d6";
-    g.beginPath(); g.roundRect(left, EDGE_TOP, wide, EDGE_TALL, 7); g.fill();
-    g.strokeStyle = "#1b1530"; g.lineWidth = 1; g.stroke();
-    g.fillStyle = "#1b1530";
-    g.fillText(text, left + wide / 2, EDGE_TOP + EDGE_TALL / 2 + .5);
+    const k = g.getTransform().a, text = way < 0 ? "◀ " + label : label + " ▶", key = k + text;
+    let sign = edgeKept.get(key);
+    if (!sign) {
+      if (edgeKept.size > 40) edgeKept.clear();
+      const c = document.createElement("canvas").getContext("2d"), font = "800 7px ui-rounded, Nunito, system-ui, sans-serif";
+      c.font = font;
+      const wide = Math.ceil(c.measureText(text).width) + 12;
+      c.canvas.width = Math.ceil((wide + 2) * k); c.canvas.height = Math.ceil((EDGE_TALL + 3) * k);
+      c.scale(k, k);
+      c.font = font; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillStyle = "#1b1530";
+      c.beginPath(); c.roundRect(1.5, 2, wide, EDGE_TALL, 7); c.fill();
+      c.fillStyle = "#fff6d6";
+      c.beginPath(); c.roundRect(.5, .5, wide, EDGE_TALL, 7); c.fill();
+      c.strokeStyle = "#1b1530"; c.lineWidth = 1; c.stroke();
+      c.fillStyle = "#1b1530";
+      c.fillText(text, .5 + wide / 2, .5 + EDGE_TALL / 2 + .5);
+      sign = {cv: c.canvas, wide};
+      edgeKept.set(key, sign);
+    }
+    const left = way < 0 ? 3 : W - 3 - sign.wide;
+    g.drawImage(sign.cv, left - .5, EDGE_TOP - .5, sign.cv.width / k, sign.cv.height / k);
   }
   // The name of the room or place you just walked into, big at the top, then it fades away.
   const ARRIVE_STAY = 1400, ARRIVE_FADE = 700;
