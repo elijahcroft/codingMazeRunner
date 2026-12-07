@@ -32,7 +32,7 @@ function tapCode(what, name) {
 }
 const PLACE_NAMES = {park: ["🌳", "Park"], wedding: ["💒", "Wedding"], beach: ["🏖️", "Beach"], night: ["🌙", "Night"],
                      snowy: ["⛄", "Snowy hill"], candy: ["🍭", "Candy land"], space: ["🚀", "Space"], sea: ["🌊", "Under the sea"],
-                     petpark: ["🐾", "Pet Park"], market: ["🛒", "Market"], street: ["🛍️", "Market Street"], artpark: ["🎨", "Art Park"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"], funpark: ["🎡", "Fun Park"]};
+                     petpark: ["🐾", "Pet Park"], market: ["🛍️", "Market Street"], street: ["🛍️", "Market Street"], artpark: ["🎨", "Art Park"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"], funpark: ["🎡", "Fun Park"]};
 const SLOT_NAMES = {ride: "🛹 Rides", back: "🪽 Wings and capes", hat: "Hats", face: "Faces", sparkle: "Sparkles"};
 const ROOM_TIP = "👆 Click the ground to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
 const HOME_TIP = "Click the floor to walk. Walk through doorways, and click the stairs to go up or down! 🏗️ My house plan shows every room. The brown door goes outside.";
@@ -313,10 +313,10 @@ function buildRoomButtons() {
     // 🗺️ The map: a little picture of each place, who's there, and a pin where you are.
     const me = myMember(), places = roomStage && roomStage.state.places, here = !atHome() && me && places ? places[Math.floor(me.x / PalStage.W)] : "";
     box.innerHTML = `<h4>🗺️ Map: click a place to go there</h4><div class="world-map">` +
-      ((roomInfo && roomInfo.world) || ["park"]).map(n => {
-        const there = friends.filter(m => m.where === n).length;
-        return `<button class="map-place${n === here ? " here" : ""}" data-tap="go" data-name="${n}"><canvas data-placepic="${n}"></canvas>` +
-          `<b>${PLACE_NAMES[n][0]} ${esc(PLACE_NAMES[n][1])}</b>${n === here ? `<i>📍 You</i>` : ""}${there ? `<small>👫 ${there}</small>` : ""}</button>`;
+      ((roomInfo && roomInfo.world) || ["park"]).filter(n => n !== "street").map(n => {      // 🛍️ the Market and Market Street are one street: one place on the map
+        const there = friends.filter(m => m.where === n || (n === "market" && m.where === "street")).length;
+        return `<button class="map-place${n === here || (n === "market" && here === "street") ? " here" : ""}" data-tap="go" data-name="${n}"><canvas data-placepic="${n}"></canvas>` +
+          `<b>${PLACE_NAMES[n][0]} ${esc(PLACE_NAMES[n][1])}</b>${n === here || (n === "market" && here === "street") ? `<i>📍 You</i>` : ""}${there ? `<small>👫 ${there}</small>` : ""}</button>`;
       }).join("") + `</div>` +
       `<button data-home="mine"><span>🏠</span>My home</button>` +
       (friends.length ? `<h4>👫 Go to a friend</h4>` + friends.map(m => `<button data-friend="${m.seat}"><span>🏃</span>${esc(m.name)}</button>`).join("") : "");

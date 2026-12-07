@@ -120,7 +120,7 @@ class Stalls(Market):
         out = self.do(self.mia, "claim", slot=2)
         self.assertTrue(out["ok"], out)
         self.assertEqual(out["stall"], 2)
-        self.assertEqual(server.market_world()[2], {"by": "Mia", "things": []})
+        self.assertEqual(server.market_world()[2], {"by": "Mia", "look": {"awning": None, "deco": "none", "sign": ""}, "things": []})
         self.assertEqual(self.do(self.mia, "list")["stall"], 2)
         self.assertIsNone(self.do(self.ben, "list")["stall"])
         self.assertEqual(server.room_view(self.mia, -1)["my_stall"], 2)
@@ -162,6 +162,32 @@ class Stalls(Market):
     def test_only_a_real_stall(self):
         for slot in (-1, pixel.MARKET_STALLS, "2", 1.0, None, True):
             self.assertEqual(self.do(self.mia, "claim", slot=slot)["error"], "bad", slot)
+
+
+class StallLooks(Market):
+    """🎨 A student makes their stall their own: roof colours, decorations and a sign."""
+    def test_roof_decoration_and_sign(self):
+        self.do(self.mia, "claim", slot=1)
+        self.assertTrue(self.do(self.mia, "style", awning=4)["ok"])
+        self.assertTrue(self.do(self.mia, "style", deco="balloons")["ok"])
+        out = self.do(self.mia, "style", sign="  Mia's   Cookies! ")
+        self.assertEqual(out["look"], {"awning": 4, "deco": "balloons", "sign": "Mia's Cookies!"})
+        self.assertEqual(server.market_world()[1]["look"], out["look"])            # every screen sees it
+        self.assertEqual(self.do(self.mia, "list")["look"]["sign"], "Mia's Cookies!")
+        self.do(self.mia, "style", sign="")
+        self.assertEqual(server.market_world()[1]["look"]["sign"], "")
+
+    def test_bad_looks_and_unkind_signs(self):
+        for bad in ({"awning": len(pixel.STALL_AWNINGS)}, {"awning": "1"}, {"awning": True}, {"deco": "lasers"}):
+            with self.subTest(bad=bad):
+                self.assertIn("error", self.do(self.mia, "style", **bad))
+        self.assertIn("error", self.do(self.mia, "style", sign="you stupid"))
+        self.assertEqual(len(self.do(self.mia, "style", sign="x" * 40)["look"]["sign"]), pixel.STALL_SIGN_MAX)
+
+    def test_a_look_waits_for_a_stall(self):
+        self.do(self.mia, "style", deco="lights")          # picked before claiming one: it's there once they do
+        self.do(self.mia, "claim", slot=6)
+        self.assertEqual(server.market_world()[6]["look"]["deco"], "lights")
 
 
 class Buying(Market):
@@ -215,7 +241,7 @@ class Buying(Market):
     def test_only_at_the_market(self):
         key = self.selling(self.mia)
         server.room_do(self.ben, {"what": "go", "name": "park"})
-        self.assertIn("Walk to the 🛒 Market", self.do(self.ben, "buy", sale=self.sale_id(self.mia, key))["error"])
+        self.assertIn("Walk to 🛍️ Market Street", self.do(self.ben, "buy", sale=self.sale_id(self.mia, key))["error"])
         self.go_market(self.ben)
         self.assertTrue(self.do(self.ben, "buy", sale=self.sale_id(self.mia, key))["ok"])
 

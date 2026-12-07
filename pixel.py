@@ -4145,6 +4145,15 @@ STREET = "street"          # 🛍️ Market Street, next to the Market, with fou
 MARKET_PLACES = (MARKET, STREET)
 ART_PARK = "artpark"       # 🎨 Art Park: easels to paint at, open from the start and never in HANG_WORLD
 MARKET_NEWS_MAX = 10       # "Ben bought your cookie!" notes kept for a seller who isn't here
+# 🏪 How a student's own stall looks, picked in 🏪 My stall: the awning's two colours, a sign they
+# type (like "Mia's Cookies", checked like every typed name), and something to make it pretty.
+STALL_AWNINGS = (("Red", "#e8294f", "#fffdf6"), ("Blue", "#2f6fe4", "#fffdf6"), ("Green", "#1f8a4c", "#fffdf6"),
+                 ("Orange", "#ff8f3f", "#fff3a8"), ("Purple", "#a05ce8", "#fffdf6"), ("Sunny", "#ffd23f", "#e8294f"),
+                 ("Sea", "#1fb5a8", "#fffdf6"), ("Pink", "#ff8fc7", "#fffdf6"), ("Night", "#2a2f7a", "#ffd23f"),
+                 ("Candy", "#ff8fc7", "#7ab8ff"), ("Mint", "#4cc35a", "#fff3a8"), ("Choc", "#6b3f2a", "#ffd9bd"))
+STALL_DECOS = {"none": "Nothing", "flowers": "🌷 Flowers", "balloons": "🎈 Balloons", "lights": "💡 Lights",
+               "plants": "🪴 Plants", "stars": "⭐ Stars", "hearts": "💖 Hearts", "flags": "🚩 Flags"}
+STALL_SIGN_MAX = 14        # letters on a stall's sign, so it fits over the stall
 
 
 def wear_cut(drawing):

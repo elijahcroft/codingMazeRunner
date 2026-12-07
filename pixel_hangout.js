@@ -1302,7 +1302,7 @@ const PalHang = (() => {
       },
       props: [
         prop(STALL_FEET, g => {
-          bunting(g, 20, 20, 160, 20, 9); bunting(g, 160, 20, 300, 20, 9);
+          bunting(g, 20, 20, 160, 20, 9); bunting(g, 160, 20, 320, 20, 9);      // on into Market Street
           MARKET_SPOTS.forEach((x, i) => stall(g, x, AWNINGS[i]));
         }),
         prop(116, g => { crate(g, 40, 116); crate(g, 286, 116, "#b97a45"); }),
@@ -1329,7 +1329,7 @@ const PalHang = (() => {
       },
       props: [
         prop(STALL_FEET, g => {
-          bunting(g, 20, 22, 160, 22, 8); bunting(g, 160, 22, 300, 22, 8);
+          bunting(g, 0, 20, 160, 20, 9); bunting(g, 160, 20, 300, 20, 9);        // on from the Market
           MARKET_SPOTS.forEach((x, i) => stall(g, x, STREET_AWNINGS[i]));
         }),
         prop(116, g => { crate(g, 34, 116, "#b97a45"); crate(g, 290, 116); }),
@@ -1656,8 +1656,8 @@ const PalHang = (() => {
   const ORNAMENT_SLOTS = [[52, [-5, 5]], [64, [-10, 0, 10]], [76, [-15, -5, 5, 15]], [88, [-20, -10, 0, 10, 20]],
                           [100, [-20, -12, -4, 4, 12, 20]], [112, [-28, -20, -12, -4, 4, 12, 20, 28]]].flatMap(([y, xs]) => xs.map(dx => [dx, y]));
   const ORNAMENT_ORDER = ORNAMENT_SLOTS.map((_, i) => i * 11 % ORNAMENT_SLOTS.length);
-  const PLACE_ICON = {isle: "🏝️", home: "🏠", park: "🌳", wedding: "💒", beach: "🏖️", night: "🌙", snowy: "⛄", candy: "🍭", space: "🚀", sea: "🌊", petpark: "🐾", market: "🛒", museum: "🏛️", village: "❄️", funpark: "🎡", cavern: "💎", street: "🛍️", artpark: "🎨"};
-  const PLACE_LABEL = {isle: "Island", home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market", street: "Market Street", artpark: "Art Park", museum: "Museum", village: "Snow Village", funpark: "Fun Park", cavern: "Crystal cave"};
+  const PLACE_ICON = {isle: "🏝️", home: "🏠", park: "🌳", wedding: "💒", beach: "🏖️", night: "🌙", snowy: "⛄", candy: "🍭", space: "🚀", sea: "🌊", petpark: "🐾", market: "🛍️", museum: "🏛️", village: "❄️", funpark: "🎡", cavern: "💎", street: "🛍️", artpark: "🎨"};
+  const PLACE_LABEL = {isle: "Island", home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market Street", street: "Market Street", artpark: "Art Park", museum: "Museum", village: "Snow Village", funpark: "Fun Park", cavern: "Crystal cave"};
   const seatFeet = deep => PalStage.groundOf({y: deep});
   const placeAt = (places, x) => { const i = Math.floor(x / W); return places[i] ? {scene: places[i], left: i * W} : null; };
   /** The seat at a spot in the world (the furniture counts as well as the ground in front of it). */
@@ -1726,7 +1726,7 @@ const PalHang = (() => {
   // The frames on the Museum's wall, as one picture: made again only when a painting changes.
   const museumArt = {key: null, cv: null};
   function museumWall(wall) {
-    const key = JSON.stringify((wall || []).map(w => [w.key, w.frame, w.art]));
+    const key = JSON.stringify((wall || []).map(w => [w.key, w.frame, w.art, !!w.fav]));
     if (museumArt.key === key) return museumArt.cv;
     const cv = document.createElement("canvas");
     cv.width = W; cv.height = 80;
@@ -1734,7 +1734,17 @@ const PalHang = (() => {
     MUSEUM_SPOTS.forEach((x, i) => {
       const w = (wall || [])[i], left = x - 19, top = MUSEUM_FRAME_TOP;
       g.fillStyle = "#5a463040"; g.fillRect(left + 1, top + 2, 38, 30);      // its shadow on the wall
-      if (w) { g.imageSmoothingEnabled = false; g.drawImage(paintingPicture(w, 1), left, top, 38, 30); return; }
+      if (w) {
+        g.imageSmoothingEnabled = false; g.drawImage(paintingPicture(w, 1), left, top, 38, 30);
+        if (w.fav) {        // 🌟 a class favourite: a gold rosette with ribbons on the frame's corner
+          const rx = left + 35, ry = top + 2;
+          g.fillStyle = "#e8294f"; g.beginPath(); g.moveTo(rx - 3, ry + 2); g.lineTo(rx - 5, ry + 10); g.lineTo(rx - 1, ry + 7); g.closePath(); g.fill();
+          g.beginPath(); g.moveTo(rx + 1, ry + 2); g.lineTo(rx + 3, ry + 10); g.lineTo(rx - 1, ry + 7); g.closePath(); g.fill();
+          oval(g, rx - 1, ry + 1, 4.6, 4.6, "#c9962c"); oval(g, rx - 1, ry + 1, 3.6, 3.6, "#ffd23f");
+          g.fillStyle = "#fff6c8"; g.font = "bold 5px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("★", rx - 1, ry + 1.3);
+        }
+        return;
+      }
       // an empty frame, waiting for a painting
       g.fillStyle = "#c9b48e"; g.fillRect(left, top, 38, 30);
       g.fillStyle = "#f3ead8"; g.fillRect(left + 2, top + 2, 34, 26);
@@ -1771,6 +1781,7 @@ const PalHang = (() => {
     MARKET_SPOTS.forEach((x, i) => {
       const s = stalls[i];
       if (!s) return;     // the name over the stall is drawn sharp, on top (stallSigns)
+      stallLook(g, x, s.look);
       // up to three things on the counter: one or two are drawn bigger than three. Whole
       // pixels a square when they fit, so a drawing stays sharp.
       const most = [24, 20, 14][s.things.length - 1] || 14, spots = [[0], [-11, 11], [-15, 0, 15]][s.things.length - 1] || [];
@@ -1785,9 +1796,56 @@ const PalHang = (() => {
     art.key = key; art.cv = cv;
     return cv;
   }
+  // 🎨 A seller's own stall: their roof colours and decorations, over the stall in the scenery.
+  const STALL_AWNING_COLOURS = () => (typeof S !== "undefined" && S && S.hang && S.hang.stall_awnings) || [];
+  function stallLook(g, x, look) {
+    if (!look) return;
+    const left = x - STALL_HALF, wide = STALL_HALF * 2, stripe = wide / 6;
+    const colours = look.awning !== null && look.awning !== undefined && STALL_AWNING_COLOURS()[look.awning];
+    if (colours) {
+      const [, a, b] = colours;
+      box(g, left - 3, STALL_TOP - 5, wide + 6, 3, 1, a);
+      for (let i = 0; i < 6; i++) box(g, left + i * stripe, STALL_TOP - 2, stripe, 7, 0, i % 2 ? b : a);
+      for (let i = 0; i < 6; i++) oval(g, left + i * stripe + stripe / 2, STALL_TOP + 5, stripe / 2, 2.6, i % 2 ? b : a);
+    }
+    const deco = look.deco;
+    // Everything goes on the stall itself: the seller's sign covers the space over the roof.
+    if (deco === "balloons") [[-17, "#e8294f", 13], [-11, "#ffd23f", 16], [11, "#2f6fe4", 16], [17, "#4cc35a", 13]].forEach(([dx, c, dy]) => {     // tied to the counter's corners
+      const bx = x + dx, by = STALL_TOP + dy, tie = x + Math.sign(dx) * (STALL_HALF - 5);
+      line(g, [[bx, by + 4], [tie, COUNTER_TOP]], "#5a5470", .5);
+      oval(g, bx, by, 3, 3.8, c); oval(g, bx - 1, by - 1.4, .8, 1.1, "#ffffffaa");
+    });
+    if (deco === "lights") for (let i = 0; i <= 8; i++) {
+      const lx = left + i * wide / 8, ly = STALL_TOP + 8 + Math.sin(i / 8 * Math.PI) * 2.5;
+      oval(g, lx, ly, 1.3, 1.3, ["#ffd23f", "#e8294f", "#4cc35a", "#7ab8ff"][i % 4]);
+    }
+    if (deco === "flowers" || deco === "plants") [-1, 1].forEach(side => {
+      const px = x + side * (STALL_HALF + 6), py = STALL_FEET;
+      box(g, px - 4, py - 7, 8, 7, 1.2, "#c96f4a"); box(g, px - 4.6, py - 8, 9.2, 2, .6, "#e08a62");
+      if (deco === "plants") { oval(g, px, py - 13, 5, 6, "#3f8f63"); oval(g, px - 3, py - 11, 3, 4, "#4f9f6c"); oval(g, px + 3, py - 12, 3, 4, "#6fb583"); }
+      else [[-2.5, -11, "#ff8fc7"], [2.5, -12, "#ffd23f"], [0, -15, "#e8294f"]].forEach(([dx, dy, c]) => {
+        line(g, [[px + dx, py - 8], [px + dx, py + dy + 2]], "#3f8f63", .8);
+        oval(g, px + dx, py + dy, 2, 2, c); oval(g, px + dx, py + dy, .7, .7, "#fff3a8");
+      });
+    });
+    if (deco === "stars") [[-16, 14], [0, 12], [16, 14]].forEach(([dx, dy]) => {
+      const sx = x + dx, sy = STALL_TOP + dy, pts = [];
+      for (let k = 0; k < 10; k++) { const r = k % 2 ? 1.5 : 3.6, t = -Math.PI / 2 + k * Math.PI / 5; pts.push([sx + Math.cos(t) * r, sy + Math.sin(t) * r]); }
+      g.fillStyle = "#ffd23f"; g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); g.fill();
+    });
+    if (deco === "hearts") [[-15, 15], [15, 15], [0, 11]].forEach(([dx, dy]) => {
+      const hx = x + dx, hy = STALL_TOP + dy;
+      oval(g, hx - 1.4, hy, 1.7, 1.7, "#ff5f9a"); oval(g, hx + 1.4, hy, 1.7, 1.7, "#ff5f9a");
+      g.fillStyle = "#ff5f9a"; g.beginPath(); g.moveTo(hx - 3, hy + .4); g.lineTo(hx + 3, hy + .4); g.lineTo(hx, hy + 4); g.closePath(); g.fill();
+    });
+    if (deco === "flags") for (let i = 0; i < 7; i++) {      // a row of little pennants hanging under the roof
+      const fx = x - STALL_HALF + 4 + i * (wide - 8) / 6, fy = STALL_TOP + 8;
+      g.fillStyle = ["#e8294f", "#ffd23f", "#2f6fe4", "#4cc35a"][i % 4]; g.beginPath(); g.moveTo(fx - 2.4, fy); g.lineTo(fx + 2.4, fy); g.lineTo(fx, fy + 5); g.closePath(); g.fill();
+    }
+  }
   // 🏷️ The names of some places, on big signs: drawn sharp (step 7) so they are easy to read.
-  const TITLE_SIGNS = {museum: [160, "🏛️ MUSEUM", 13, 7], petpark: [161, "🐾 PET PARK", 72, 8], market: [160, "🛒 MARKET", 4, 7],
-                       street: [160, "🛍️ MARKET STREET", 4, 7], artpark: [160, "🎨 ART PARK", 8, 7]};
+  const TITLE_SIGNS = {museum: [160, "🏛️ MUSEUM", 13, 7], petpark: [161, "🐾 PET PARK", 72, 8], market: [160, "🛍️ MARKET STREET", 4, 7],
+                       street: [160, "🛍️ MARKET STREET", 4, 7], artpark: [160, "🎨 ART PARK", 8, 7]};     // 🛍️ one street, its name on each half like a real street
   // 🛒 The name over each stall, drawn at the screen's own sharpness (step 7) so it is easy to read.
   function stallSigns(g, places, all, cam, mine) {
     for (const scene in MARKET_FIRST) {
@@ -1797,8 +1855,9 @@ const PalHang = (() => {
       MARKET_SPOTS.forEach((x, i) => {
         const sx = at * W - cam + x, s = stalls[i];
         if (sx < 12 || sx > W - 12) return;
-        const who = s && (s.by.length > 9 ? s.by.slice(0, 8) + "…" : s.by);
-        sign(g, sx, MARKET_FIRST[scene] + i === mine && s ? "⭐ Your stall" : s ? `${who}'s` : "Free stall", STALL_TOP - 19, s ? 7 : 6);
+        const who = s && (s.by.length > 9 ? s.by.slice(0, 8) + "…" : s.by), own = s && s.look && s.look.sign;     // 🪧 the seller's own sign, if they put one up
+        const label = own ? (MARKET_FIRST[scene] + i === mine ? `⭐ ${own}` : own) : MARKET_FIRST[scene] + i === mine && s ? "⭐ Your stall" : s ? `${who}'s` : "Free stall";
+        sign(g, sx, label, STALL_TOP - 19, !s ? 6 : label.length > 10 ? 6 : 7);
         // 🪙 a price tag on the counter under each thing, so you can see what things cost before you click
         const spots = s && [[0], [-11, 11], [-15, 0, 15]][s.things.length - 1];
         if (spots) s.things.forEach((t, n) => {
@@ -3386,6 +3445,8 @@ const PalHang = (() => {
     g.fillStyle = fill;
     g.fillRect(x - 34, 0, 68, H);
   }
+  // 🛍️ The Market and Market Street are one long street: no signpost where they meet.
+  const oneStreet = (places, i) => places[i - 1] === "market" && places[i] === "street";
   // A wooden signpost where one place meets the next, with an arrow board each way.
   const SIGN_TOP = 70, SIGN_FEET = 108;
   function postSign(g, x, left, right) {
@@ -3972,7 +4033,7 @@ const PalHang = (() => {
         }
         if (!inside) for (let i = 1; i < places.length; i++) {
           const x = i * W - cam;
-          if (x < -20 || x > W + 20) continue;
+          if (x < -20 || x > W + 20 || oneStreet(places, i)) continue;
           oval(ink, x, SIGN_FEET + 1, 7, 1.6, "#1b15302e");
           box(ink, x - 1.5, SIGN_TOP + 8, 3, SIGN_FEET - SIGN_TOP - 8, .8, "#8a5a3a");
           box(ink, x - .5, SIGN_TOP + 8, 1, SIGN_FEET - SIGN_TOP - 8, .4, "#a9744f");
@@ -4112,11 +4173,12 @@ const PalHang = (() => {
           if (places[here + 1]) edgeSign(g, 1, "🏝️");
           arriving(g, now, "isle" + isle.id + (isle.title || ""), `🏝️ ${isle.title || (isle.mine ? "My island" : `${isle.name}'s island`)} · ${isle.level_name}`, playing);
         } else {
-        if (places[here - 1]) edgeSign(g, -1, `${PLACE_ICON[places[here - 1]] || ""} ${PLACE_LABEL[places[here - 1]]}`);
-        if (places[here + 1]) edgeSign(g, 1, `${PLACE_ICON[places[here + 1]] || ""} ${PLACE_LABEL[places[here + 1]]}`);
+        const street = i => (oneStreet(places, here) && i === here - 1) || (oneStreet(places, here + 1) && i === here + 1);     // 🛍️ the other half of the same street
+        if (places[here - 1]) edgeSign(g, -1, street(here - 1) ? "🛍️ More stalls" : `${PLACE_ICON[places[here - 1]] || ""} ${PLACE_LABEL[places[here - 1]]}`);
+        if (places[here + 1]) edgeSign(g, 1, street(here + 1) ? "🛍️ More stalls" : `${PLACE_ICON[places[here + 1]] || ""} ${PLACE_LABEL[places[here + 1]]}`);
         arriving(g, now, "out" + places[here], `${PLACE_ICON[places[here]] || ""} ${PLACE_LABEL[places[here]]}`, playing);
         }
-      } else for (let i = 1; i < places.length; i++) if (Math.abs(i * W - cam - W / 2) < W / 2 + 40) postSign(g, i * W - cam, PLACE_LABEL[places[i - 1]], PLACE_LABEL[places[i]]);
+      } else for (let i = 1; i < places.length; i++) if (Math.abs(i * W - cam - W / 2) < W / 2 + 40 && !oneStreet(places, i)) postSign(g, i * W - cam, PLACE_LABEL[places[i - 1]], PLACE_LABEL[places[i]]);
       if (locked) sign(g, places.length * W - cam - 52, "🔒 Fill the party meter!");
       const v = places.indexOf("village");
       const onScreen = x => x > 30 && x < W - 30;          // a sign only over something you can see

@@ -22,6 +22,8 @@ let mkMarket = null;          // 🛒 the Market's stalls, from the server: {sta
 let mkBuy = null;             // 🛒 the sale id of the thing picked at someone's stall
 let mkStallFocus = null;      // 🛒 a stall clicked in the world, to scroll to: one of its sale ids
 let mkStallPick = false;      // 🏪 picking which of my things goes on my stall
+let mkStallLook = false;      // 🎨 the "make my stall yours" part of 🏪 My stall is open
+let mkSignText = null;        // 🪧 the sign being typed, kept while the pane is drawn again
 let mkNewsShown = "", mkNewsBusy = false;
 
 // The grid is 32 or 48 squares a side (S.hang.made_grids): its size comes from the drawing on it.
@@ -72,6 +74,7 @@ function buildMakePane(box) {
   if (mkGive && !madeThing(mkGive)) mkGive = null;
   mkSheet(mkStep === "draw");
   const pricing = document.activeElement && document.activeElement.id === "mkPriceBox", naming = document.activeElement && document.activeElement.id === "mkRenameBox";
+  const signing = document.activeElement && document.activeElement.id === "mkSignBox";
   if (mkStep === "draw") box.innerHTML = `<p class="me-note">✏️ Drawing... <button class="mk-wipe" data-mk-cancel="1">✖ Stop</button></p>`;
   else if (mkStep === "market") box.innerHTML = mkMarketHtml();
   else if (mkGive) box.innerHTML = mkGiveHtml();
@@ -83,6 +86,8 @@ function buildMakePane(box) {
   mkTryMount(box);
   const priceBox = $("mkPriceBox");
   if (pricing && priceBox) { priceBox.focus(); priceBox.setSelectionRange(priceBox.value.length, priceBox.value.length); }
+  const signBox = $("mkSignBox");
+  if (signing && signBox) { signBox.focus(); signBox.setSelectionRange(signBox.value.length, signBox.value.length); }
   const nameBox = $("mkRenameBox");
   if (naming && nameBox) { nameBox.focus(); nameBox.setSelectionRange(nameBox.value.length, nameBox.value.length); }
 }
@@ -303,7 +308,7 @@ function mkSellCard(t, stall) {
     mkPriceChips(t.key, t.sale.price) +
     mkAgainHtml(t.draw) +
     `<button data-mk-unsell="${esc(t.key)}"><span>📦</span>Take it back</button>` +
-    `<button data-mk-market="1"><span>🛒</span>See the Market</button>` +
+    `<button data-mk-market="1"><span>🛍️</span>See Market Street</button>` +
     `<button data-mk-sel=""><span>✖</span>Close</button>`;
 }
 /** A thing at someone's stall, by its sale id, with whose stall it's on. */
@@ -318,16 +323,16 @@ function inMarket() {
   const m = myMember(), places = roomStage && roomStage.state.places;
   return !!(m && !atHome() && places && ["market", "street"].includes(places[Math.floor(m.x / PalStage.W)]));
 }
-const marketTip = () => (inMarket() ? "🛒 The Market! Click a Free stall to make it yours and sell your things. Click a friend's stall to buy." : "");
+const marketTip = () => (inMarket() ? "🛍️ Market Street! Click a Free stall to make it yours and sell your things. Click a friend's stall to buy." : "");
 // 🏪 My stall, at the top of the Market: three spots, each a thing for sale or ➕ to put one there.
 // Picking a thing and its price happen right here, so selling is never more than three clicks.
 function mkMyStallHtml() {
   const each = S.hang.market_each || 3, onSale = mkAll().filter(t => t.sale), pick = mkSellPick && madeThing(mkSellPick);
   let html = `<h4>🏪 My stall</h4>`;
   if (mkMarket.stall == null && !onSale.length && !pick && !mkStallPick)
-    return html + `<div class="mk-how"><b>You don't have a stall yet!</b><ol><li>Walk to the 🛒 Market.</li>` +
+    return html + `<div class="mk-how"><b>You don't have a stall yet!</b><ol><li>Walk to 🛍️ Market Street.</li>` +
       `<li>Click a stall that says <b>Free stall</b>.</li><li>It's yours! Put your things on it.</li></ol></div>` +
-      (inMarket() ? "" : `<button class="wide mk-go" data-mk-gomarket="1"><span>🏃</span>Go to the Market</button>`);
+      (inMarket() ? "" : `<button class="wide mk-go" data-mk-gomarket="1"><span>🏃</span>Go to Market Street</button>`);
   const now = pick ? 2 : mkStallPick ? 1 : onSale.length < each ? 1 : 3;
   html += `<div class="mk-steps">` + ["Pick a thing", "Pick a price", "A friend buys it. You get the 🪙!"].map((w, i) =>
     `<span class="${i + 1 === now ? "on" : ""}"><b>${i + 1}</b>${w}</span>`).join("") + `</div>`;
@@ -341,11 +346,29 @@ function mkMyStallHtml() {
   }
   return html + onSale.map(t => `<button data-mk-sellpick="${esc(t.key)}"><canvas data-mkpic="${esc(t.key)}"></canvas>${esc(t.name)}<small>🪙 ${t.sale.price} · click to change</small></button>`).join("") +
     Array.from({length: Math.max(0, each - onSale.length)}, () =>
-      `<button class="mk-empty" data-mk-stallpick="1"><span>➕</span>Put a thing here<small>to sell it</small></button>`).join("");
+      `<button class="mk-empty" data-mk-stallpick="1"><span>➕</span>Put a thing here<small>to sell it</small></button>`).join("") +
+    mkStallLookHtml();
+}
+// 🎨 Make my stall yours: the awning's colours, something pretty on it, and a sign with your own words.
+// Every change shows on the stall in the Hang out straight away, for everyone.
+function mkStallLookHtml() {
+  if (!S.hang.stall_awnings) return "";
+  if (!mkStallLook) return `<button class="wide mk-look-open" data-mk-look="1"><span>🎨</span>Make my stall yours<small>colours, a sign, decorations</small></button>`;
+  const look = (mkMarket && mkMarket.look) || {awning: null, deco: "none", sign: ""};
+  const sign = mkSignText !== null ? mkSignText : look.sign;
+  return `<div class="mk-look"><h5>🎨 Make my stall yours</h5>
+    <p>☂️ <b>Roof colours</b></p><div class="mk-awnings">${S.hang.stall_awnings.map(([name, a, b], i) =>
+      `<button data-mk-awning="${i}" aria-pressed="${look.awning === i}" title="${esc(name)}" aria-label="${esc(name)}" style="--a:${a};--b:${b}"></button>`).join("")}</div>
+    <p>✨ <b>Decorations</b></p><div class="mk-decos">${Object.entries(S.hang.stall_decos).map(([key, words]) =>
+      `<button data-mk-deco="${esc(key)}" aria-pressed="${look.deco === key}">${esc(words)}</button>`).join("")}</div>
+    <p>🪧 <b>Your sign</b> <small>like "Mia's Cookies". Everyone sees it!</small></p>
+    <div class="mk-sign"><input id="mkSignBox" type="text" maxlength="${S.hang.stall_sign_max || 16}" autocomplete="off" placeholder="Your name's stall" value="${esc(sign)}">
+      <button data-mk-sign="1">💾 Put it up</button></div>
+    <button class="wide" data-mk-look=""><span>✔</span>Done</button></div>`;
 }
 function mkMarketHtml() {
   const back = `<button class="wide" data-mk-market-close="1"><span>✖</span>Back to my things</button>`;
-  if (!mkMarket) return `<h4>🛒 The Market</h4><p class="me-note">Opening the Market...</p>` + back;
+  if (!mkMarket) return `<h4>🛍️ Market Street</h4><p class="me-note">Opening Market Street...</p>` + back;
   const here = inMarket(), others = mkMarket.stalls.filter(s => !s.mine);
   const buy = mkBuy && mkForSale(mkBuy);
   let html = "";
@@ -354,20 +377,29 @@ function mkMarketHtml() {
     html += `<div class="mk-card"><canvas data-mkart="${esc(buy.id)}" data-big="64"></canvas>
       <p><b>${esc(buy.name)}</b> <small>🏪 ${esc(buy.stall)}'s stall<br>✏️ ${esc(buy.drew)} drew it</small></p></div>` +
       mkWhatHtml(buy.kind, !!buy.coded, `sale:${buy.id}`) +
-      (!here ? `<button class="wide mk-go" data-mk-gomarket="1"><span>🏃</span>Go to the Market to buy it</button>`
+      (!here ? `<button class="wide mk-go" data-mk-gomarket="1"><span>🏃</span>Go to Market Street to buy it</button>`
         : short > 0 ? `<button class="wide mk-go" disabled><span>🪙</span>You need ${short} more coins</button><p class="me-note">A coding mission pays the most!</p>`
         : `<button class="wide mk-go" data-mk-buyit="${esc(buy.id)}"><span>🛒</span>Buy it for 🪙 ${buy.price}</button>`) +
       `<button data-mk-buy=""><span>✖</span>Not now</button>`;
   }
   html += mkMyStallHtml();
   html += `<h4>🛍️ Buy from friends</h4>` + (here ? `<p class="me-note">Click a thing to buy it. It's yours, and the coins go to the friend who sells it.</p>`
-    : `<p class="me-note">See what friends are selling! To buy something, go to the Market.</p><button class="wide" data-mk-gomarket="1"><span>🏃</span>Go to the Market</button>`);
+    : `<p class="me-note">See what friends are selling! To buy something, go to Market Street.</p><button class="wide" data-mk-gomarket="1"><span>🏃</span>Go to Market Street</button>`);
   for (const s of others) {
     html += `<h4 data-mk-stall="${esc(s.things.map(t => t.id).join(" "))}">🏪 ${esc(s.by)}'s stall</h4>` +
       s.things.map(t => `<button data-mk-buy="${esc(t.id)}" aria-pressed="${mkBuy === t.id}"><canvas data-mkart="${esc(t.id)}"></canvas>${esc(t.name)}<small>🪙 ${t.price}${t.coded ? " · 💻" : ""}</small></button>`).join("");
   }
   if (!others.length) html += `<p class="me-note">Nobody else is selling anything yet. Be the first!</p>`;
   return html + back;
+}
+async function mkStyle(change, said, after) {
+  const out = await tap("market", Object.assign({action: "style"}, change));
+  if (!out || !out.ok) { tipFor(out && out.error && out.error !== "bad" ? out.error : "Couldn't do that right now. Try again.", 5000); PalStage.SFX.play("nope"); return; }
+  if (after) after();
+  mkTakeMarket(Object.assign({}, mkMarket, {look: out.look, stalls: out.stalls, stall: out.stall}));
+  PalStage.SFX.play("ding");
+  tipFor(said, 4000);
+  if (roomPane === "make" && mkStep === "market") buildRoomButtons();
 }
 /** The Market's list from the server, and which stall is mine. */
 function mkTakeMarket(out) {
@@ -418,7 +450,7 @@ function mkMarketChanged() {
 async function mkGoMarket() {
   const out = await tap("go", {name: "market"});
   if (out && out.error) { tipFor(out.error); return; }
-  tipFor("🛒 Off to the Market!", 3000);
+  tipFor("🛍️ Off to Market Street!", 3000);
   setTimeout(() => { if (roomPane === "make" && mkStep === "market") buildRoomButtons(); }, 900);
 }
 /** Called by roomState: news of things sold from my stall. */
@@ -662,6 +694,10 @@ function mkClick(e) {
     }).then(() => mkLoadMarket());
   }
   else if (d.mkSellhere !== undefined) mkOpenMarket(undefined, d.mkSellhere);     // from 🎒 My things: sell it at the Market's 🏪 My stall
+  else if (d.mkLook !== undefined) { mkStallLook = !!d.mkLook; mkSignText = null; PalStage.SFX.play("click"); buildRoomButtons(); }
+  else if (d.mkAwning !== undefined) mkStyle({awning: +d.mkAwning}, "☂️ New roof colours! Look at your stall.");
+  else if (d.mkDeco !== undefined) mkStyle({deco: d.mkDeco}, d.mkDeco === "none" ? "✨ Plain and simple." : "✨ So pretty! Look at your stall.");
+  else if (d.mkSign !== undefined) mkStyle({sign: ($("mkSignBox") || {value: ""}).value}, "🪧 Your sign is up!", () => { mkSignText = null; });
   else if (d.mkStallpick !== undefined) { mkStallPick = !!d.mkStallpick; mkSellPick = null; PalStage.SFX.play("click"); buildRoomButtons(); }
   else if (d.mkSellpick !== undefined) { mkSellPick = d.mkSellpick || null; mkBin = null; mkOwnPrice = ""; buildRoomButtons(); }
   else if (d.mkSell !== undefined) {
@@ -743,11 +779,12 @@ $("roomButtons").addEventListener("click", mkClick);
 $("roomButtons").addEventListener("input", e => {
   if (e.target.id === "mkPriceBox") mkOwnPrice = e.target.value;
   if (e.target.id === "mkRenameBox") mkRenameText = e.target.value;
+  if (e.target.id === "mkSignBox") mkSignText = e.target.value;
 });
 $("roomButtons").addEventListener("keydown", e => {     // Enter in the price box sells it; in the name box, renames it
-  if (!["mkPriceBox", "mkRenameBox"].includes(e.target.id) || e.key !== "Enter") return;
+  if (!["mkPriceBox", "mkRenameBox", "mkSignBox"].includes(e.target.id) || e.key !== "Enter") return;
   e.preventDefault();
-  const b = e.target.parentElement.querySelector("[data-mk-own], [data-mk-rename]");
+  const b = e.target.parentElement.querySelector("[data-mk-own], [data-mk-rename], [data-mk-sign]");
   if (b) b.click();
 });
 $("makeSheet").addEventListener("click", mkClick);

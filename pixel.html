@@ -870,6 +870,20 @@
   .room-buttons .me-note .mk-wipe { display: inline; min-height: 0; padding: 2px 8px; margin-left: 4px; font-size: 13px; }
   .room-buttons .mk-go:not(:disabled) { background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; }
   /* 🏪 My stall: how to get one, the three steps to sell, and ➕ spots to fill */
+  /* 🎨 Make my stall yours */
+  .room-buttons .mk-look-open small { font-weight: 700; color: #6f8a85; }
+  .room-buttons .mk-look { grid-column: 1 / -1; display: grid; gap: 6px; padding: 10px; border-radius: 14px; background: #fff8ec; box-shadow: inset 0 0 0 2px #ffd9a8; }
+  .room-buttons .mk-look h5 { margin: 0; font-size: 16px; }
+  .room-buttons .mk-look p { margin: 2px 0 0; font-size: 14px; color: #4a3a10; }
+  .room-buttons .mk-look p small { color: #8a7a5a; }
+  .room-buttons .mk-awnings { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .room-buttons .mk-awnings button, .room-buttons .mk-awnings button[aria-pressed="true"] { min-height: 34px; padding: 0; border-radius: 8px; background: repeating-linear-gradient(90deg, var(--a) 0 8px, var(--b) 8px 16px); box-shadow: 0 2px 0 #0002; }
+  .room-buttons .mk-awnings button[aria-pressed="true"], .room-buttons .mk-decos button[aria-pressed="true"] { outline: 3px solid #1b1530; outline-offset: 1px; }
+  .room-buttons .mk-decos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .room-buttons .mk-decos button { min-height: 36px; font-size: 13px; }
+  .room-buttons .mk-sign { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .room-buttons .mk-sign input { min-width: 0; padding: 7px 10px; border: 2px solid #e0c48f; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 800; background: #fff; }
+  .room-buttons .mk-sign button { min-height: 0; padding: 6px 10px; }
   .room-buttons .mk-how { grid-column: 1 / -1; padding: 8px 12px; border-radius: 14px; background: #fff3c4; color: #4a3a10; font-size: 15px; }
   .room-buttons .mk-how ol { margin: 4px 0 0; padding-left: 22px; font-weight: 700; line-height: 1.45; }
   .room-buttons .mk-steps { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
