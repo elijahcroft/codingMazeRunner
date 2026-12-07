@@ -1238,14 +1238,20 @@ class TheHangOut(unittest.TestCase):
             self.assertEqual(self.do(mia, "catch", star=star)["badges"], [])
         self.assertEqual(self.do(mia, "catch", star=4)["badges"][0]["name"], "Star Catcher")
 
-    def test_a_shower_starts_by_itself_and_ends(self):
+    def test_a_shower_comes_only_when_the_teacher_starts_it_and_ends(self):
         self.setup_room()
         mia = self.student("Mia")
         self.do(mia, "join")
         self.assertIsNone(server.pixel_room["shower"])
         server.pixel_room["next_shower"] = 0
         self.assertTrue(self.view(mia)["members"] is not None)
+        self.assertIsNone(server.pixel_room["shower"])                   # 🌠 never by itself any more
+        server.pixel_teacher({"action": "shower"})
         self.assertIsNotNone(server.pixel_room["shower"])
+        coins = server.pixel_entry(server.players[mia])["coins"]
+        star = server.pixel_room["shower"]["stars"][0]["id"]
+        self.assertTrue(self.do(mia, "catch", star=star)["ok"])
+        self.assertEqual(server.pixel_entry(server.players[mia])["coins"], coins)      # catching is for fun: no coins
         self.assertTrue(self.view(mia)["shower"])                        # someone arriving late sees it too
         server.pixel_room["shower"]["ends"] = 0
         self.view(mia)

@@ -939,8 +939,9 @@ later visit.
   face and no name tag, for a made-up game of finding each other. **🙂 Be me again** turns it back.
 - **🧢 Me:** pick which drawing they are (students with two or more drawings also see
   a **🔄 Switch** button above the tabs), gifts to wear, and friends they've high-fived.
-- **🌠 Star showers:** stars fall by surprise every few minutes. Pals run under them, and
-  catches close together climb: ×2, ×3, ×4.
+- **🌠 Star showers:** stars fall only when the teacher presses 🌠 Star shower now (since
+  Dec 7 2026 they no longer come by themselves). Pals run under them, and catches close
+  together climb: ×2, ×3, ×4. Catching is just for fun: no coins.
 - **🎉 Class party meter:** a mission's first finish adds 2, and a My Move adds 1 (at most
   once every 45 seconds for each student). A full meter is a party for everyone, and
   brings something new: Snowy hill, a Golden crown, Candy land, Rainbow sparkles, Outer

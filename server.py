@@ -10513,8 +10513,8 @@ def room_keep_up():
         room["shower"] = None
         room["next_shower"] = now + random.uniform(*SHOWER_GAP)
         room_event("shower_end", loc=0)
-    elif room["open"] and room["here"] and not room["shower"] and not room.get("birthday") and now >= room["next_shower"]:
-        room_start_shower()
+    # 🌠 Star showers don't come by themselves any more (ej, Dec 4: stars shouldn't just rain down and hand
+    # out things). The teacher starts one with 🌠 Star shower now, and catching is for fun: no coins.
 
 
 def room_set(on):
@@ -10569,7 +10569,7 @@ def day_order():
 
 def day_pick(order, can=lambda key: True):
     """The first jobs in today's order that can be done, with at least one coding job among them."""
-    keys = [k for k in order if can(k)][:DAY_JOBS_EACH]
+    keys = [k for k in order if can(k) and k != "catch"][:DAY_JOBS_EACH]      # 🌠 showers only come when the teacher starts one
     if not any(k in CODING_JOBS for k in keys):
         keys[-1] = next(k for k in order if k in CODING_JOBS and can(k))
     return keys
@@ -11609,8 +11609,6 @@ def room_catch(p, spot, star):
     spot["caught"] = now
     room_event("catch", seat=spot["seat"], star=star, combo=spot["combo"])
     earned = []
-    pixel_pay(p, pixel.COINS_CATCH)
-    day_job(p, "catch")
     if spot["combo"] >= COMBO_FOR_BADGE:
         pixel_badge(p, "catcher", earned)
         pixel_save_soon()
