@@ -1,6 +1,8 @@
 """A small chromedriver client over plain HTTP (no selenium): wd.new(w, h) starts headless Chromium.
 Used by the tools/e2e_planet_*.py bug-hunt scripts."""
 import base64, json, os, socket, subprocess, sys, time, urllib.error, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import browser_janitor  # noqa: E402  (test browsers never outlive the script)
 
 class WebDriverError(RuntimeError):
     pass
@@ -12,7 +14,8 @@ class Driver:
         self.port = self._free_port()
         self.proc = subprocess.Popen(
             [driver_bin, f"--port={self.port}", "--allowed-ips=127.0.0.1"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        browser_janitor.watch(self.proc)    # closed even if the script dies
         self.base = f"http://127.0.0.1:{self.port}"
         self._wait_driver()
         self.sid = self._new_session(browser_bin, width, height, browser_args)
@@ -171,6 +174,7 @@ class Driver:
                 self.proc.kill()
             except Exception:
                 pass
+        browser_janitor.forget(self.proc.pid)     # and every chromium it started
 
 
 

@@ -45,6 +45,8 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import pixel  # noqa: E402  (the mission data the page is served from)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import browser_janitor  # noqa: E402  (test browsers never outlive the script)
 
 ENTER = "\ue007"
 BACKSPACE = "\ue003"
@@ -67,7 +69,8 @@ class Driver:
         self.port = self._free_port()
         self.proc = subprocess.Popen(
             [driver_bin, f"--port={self.port}", "--allowed-ips=127.0.0.1"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        browser_janitor.watch(self.proc)    # closed even if the script dies
         self.base = f"http://127.0.0.1:{self.port}"
         self._wait_driver()
         self.sid = self._new_session(browser_bin, width, height)
@@ -263,6 +266,7 @@ class Driver:
                 self.proc.kill()
             except Exception:
                 pass
+        browser_janitor.forget(self.proc.pid)     # and every chromium it started
         if getattr(self, "profile", None):
             shutil.rmtree(self.profile, ignore_errors=True)
 
