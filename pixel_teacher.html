@@ -17,6 +17,19 @@
   h1 { margin: 0; font-size: 26px; font-weight: 900; }
   h2 { margin: 18px 0 8px; font-size: 18px; font-weight: 900; }
   .jump { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px -16px 0; padding: 6px 16px; background: var(--desk); border-bottom: 2px solid var(--ink); }     /* 🧭 a long page: jump to a part */
+  .jump .tab-btn { padding: 5px 14px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 900; cursor: pointer; }
+  .jump .tab-btn.on { background: var(--ink); color: #fff; }
+  .jump .tab-btn b { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 5px; border-radius: 99px; background: var(--pop); color: #fff; font-size: 13px; }
+  section.tab:not(.on) { display: none; }
+  section.tab > h2:first-child { margin-top: 12px; }
+  /* ⚙️ one switch a line, with what it does written underneath */
+  .switches { display: grid; gap: 4px; }
+  .switch { display: flex; gap: 10px; align-items: flex-start; padding: 8px 6px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .switch:last-of-type { border-bottom: 0; }
+  .switch input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; }
+  .switch b { display: block; font-size: 16px; }
+  .switch small { display: block; font-size: 13px; font-weight: 600; color: var(--soft); }
+  #timerTop { padding: 3px 10px; border: 2px solid var(--ink); border-radius: 999px; background: #fff3c4; font-size: 14px; font-weight: 900; cursor: pointer; }
   .jump a { padding: 3px 10px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 800; text-decoration: none; }
   h2[id] { scroll-margin-top: 52px; }
   /* ❄️ 🕐 always in reach, at the end of the sticky bar */
@@ -138,13 +151,19 @@
     <span class="address" id="address"></span>
   </div>
   <nav class="jump" aria-label="Jump to">
-    <a href="#t-needs">🙋 Needs you</a><a href="#t-lesson">📚 Lesson time</a><a href="#t-timer">⏱️ Timer</a><a href="#t-note">📣 Note</a><a href="#t-class">📊 Class</a><a href="#t-hang">🎉 Hang out</a><a href="#t-mural">🖼️ Mural</a><a href="#t-students">📝 Students</a>
+    <button class="tab-btn" data-tab="now">🙋 Right now</button>
+    <button class="tab-btn" data-tab="run">🎛️ Run the class</button>
+    <button class="tab-btn" data-tab="switches">⚙️ Switches</button>
+    <button class="tab-btn" data-tab="work">🎨 Their work</button>
+    <button class="tab-btn" data-tab="after">📝 After class</button>
     <span class="ctl">
+      <button class="btn" id="timerTop" hidden title="The class timer: open 🎛️ Run the class to change it"></button>
       <button class="btn" id="blocksBtn" aria-pressed="false" title="Every student's screen shows the hour as 6 boxes of 10 minutes, with the time. A box colours in as its 10 minutes pass, so the empty boxes are the minutes left. Uses this computer's clock.">🕐 Hour blocks</button>
       <button class="btn" id="freezeBtn" aria-pressed="false" title="Covers every student's screen with 👀 Eyes on the teacher. No clicks or typing get through. Their work stays just as it is. Press again to unfreeze.">❄️ Freeze screens</button>
     </span>
   </nav>
 
+  <section class="tab" data-tab="now" aria-label="🙋 Right now">
   <h2 id="t-needs">🙋 Needs you now</h2>
   <div class="card">
     <div id="needs" class="needs" aria-live="polite"></div>
@@ -154,6 +173,33 @@
     <p id="needsHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Students on Pixel Pals right now who haven't run any code in 6 minutes, haven't finished a mission in 10, or got 3 tries in a row wrong. Tap a name to see their mission and code. 🧩 is a problem 2 or more students got in the last 10 minutes.
   </div>
 
+  <h2 id="t-class">📊 Where the class is</h2>
+  <div class="card">
+    <div id="strip" class="strip" aria-label="Chapters: how many students are on each"></div>
+    <p id="stripHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Tap a tile to highlight those students. Tap it again to show everyone.</p>
+  </div>
+
+  <h2>Who's where</h2>
+  <p id="graspClass" class="card" style="font-weight:800" hidden></p>
+  <div class="card scroll">
+    <label class="row" style="gap:6px;margin-bottom:6px;font-size:14px"><input type="checkbox" id="onlyOn"> Only students on Pixel Pals right now <span class="on-dot">●</span></label>
+    <table>
+      <thead><tr><th>Name</th><th>Mission</th><th>Tries here</th><th>Stars</th><th title="Missions where they changed the code themselves, and 🐞 bugs they fixed">🎨 Your turns</th><th title="🧠 guide lines typed from memory (not copied key by key) · 💎 missions mastered (3 stars, Your turn and Fix it) · 🔮 today's quiz, right of answered · 💡 questions about what code means, right first time">🧠 Learning</th><th>Drawings</th><th>🎬 Show</th><th>Trophies</th><th>Hang out</th><th>Last problem</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="none" style="margin:8px 0 0;color:var(--soft)" hidden>Nobody has opened Pixel Pals yet.</p>
+    <p id="bigShowNote" style="margin:8px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
+  </div>
+
+  <h2>🎉 Class party meter</h2>
+  <div class="card">
+    <div class="row"><b id="classStars" style="white-space:nowrap"></b><div class="bar" style="flex:1"><i id="classBar"></i></div></div>
+    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)" id="classGoal"></p>
+  </div>
+
+  </section>
+
+  <section class="tab" data-tab="run" aria-label="🎛️ Run the class">
   <h2 id="t-lesson">📚 Lesson time</h2>
   <div class="card">
     <div class="row">
@@ -185,16 +231,6 @@
     <p id="timerLeft" style="margin:8px 0 0;font-size:14px" hidden></p>
   </div>
 
-  <h2>🔋 Pal power</h2>
-  <div class="card">
-    <div class="row">
-      <span>Students code to keep playing in the Hang out:</span>
-      <select id="powerSpeed" aria-label="How long power lasts"><option value="off">Off</option><option value="relaxed">Relaxed (full lasts 20 min)</option><option value="normal">Normal (15 min)</option><option value="lots">Lots of coding (10 min)</option></select>
-    </div>
-    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">Changing a toy's code adds a third, a chest or a Code race about half, and a mission fills it. A sleepy pal can still walk and talk. Press Fill for someone having a hard day.</p>
-    <p id="powerWho" style="margin:8px 0 0;font-size:14px" hidden></p>
-  </div>
-
   <h2 id="t-note">📣 A note for everyone</h2>
   <div class="card row">
     <button class="btn" data-all="⏰ 5 minutes left! Finish what you're doing.">⏰ 5 minutes left</button>
@@ -206,37 +242,30 @@
     <span id="allNote" style="font-size:14px;color:var(--mint)" aria-live="polite"></span>
   </div>
 
-  <h2>🎉 Class party meter</h2>
+  <h2 id="t-hang">🎉 The Hang out</h2>
   <div class="card">
-    <div class="row"><b id="classStars" style="white-space:nowrap"></b><div class="bar" style="flex:1"><i id="classBar"></i></div></div>
-    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)" id="classGoal"></p>
-  </div>
-
-  <h2>📋 Today's recap</h2>
-  <div class="card">
-    <div class="row">
-      <button class="btn" id="recapGo">📋 Show today's recap</button>
-      <span style="font-size:14px;color:var(--soft)">A big, cheerful look at today on the projector. It closes by itself after 2 minutes.</span>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn" id="roomOpen"></button>
+      <button class="btn" id="party">🎉 Party now</button>
+      <button class="btn" id="eggs" title="Every student gets an egg to hatch in 🐾 Pets (they get it next time they come if they're away)">🥚 An egg for everyone</button>
+      <button class="btn" id="shower">🌠 Star shower now</button>
+      <button class="btn" id="rush" title="For 5 minutes every coding mission pays double coins. Every screen shows a countdown.">⚡ Double coins (5 min)</button>
+      <button class="btn" id="swarm" title="About 2 bugs for each student, spread over the Hang out for 5 minutes. Walking onto one shows a few lines of code: tap the line with the bug, then pick the fix. Each student gets code at their level. Everyone fills one class jar; when it's full, everyone who caught one gets a bonus. Press again to send it away.">🐞 Bug swarm (5 min)</button>
+      <button class="btn" id="classBreather" title="Every student's screen shows their own pal breathing slowly 3 times (about 30 seconds), next to a for loop that lights up line by line. Good after a loud moment. Students can stop it.">🫧 Class breather</button>
+      <button class="btn" id="codeRace">💻 Code race for everyone</button>
+      <button class="btn" id="endGame" hidden>⏹ End this game</button>
+      <button class="btn" id="photo">📸 Class photo</button>
     </div>
-    <p id="recapNote" style="margin:8px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
-  </div>
-
-  <h2 id="t-class">📊 Where the class is</h2>
-  <div class="card">
-    <div id="strip" class="strip" aria-label="Chapters: how many students are on each"></div>
-    <p id="stripHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Tap a tile to highlight those students. Tap it again to show everyone.</p>
-  </div>
-
-  <h2>Who's where</h2>
-  <p id="graspClass" class="card" style="font-weight:800" hidden></p>
-  <div class="card scroll">
-    <label class="row" style="gap:6px;margin-bottom:6px;font-size:14px"><input type="checkbox" id="onlyOn"> Only students on Pixel Pals right now <span class="on-dot">●</span></label>
-    <table>
-      <thead><tr><th>Name</th><th>Mission</th><th>Tries here</th><th>Stars</th><th title="Missions where they changed the code themselves, and 🐞 bugs they fixed">🎨 Your turns</th><th title="🧠 guide lines typed from memory (not copied key by key) · 💎 missions mastered (3 stars, Your turn and Fix it) · 🔮 today's quiz, right of answered · 💡 questions about what code means, right first time">🧠 Learning</th><th>Drawings</th><th>🎬 Show</th><th>Trophies</th><th>Hang out</th><th>Last problem</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-    <p id="none" style="margin:8px 0 0;color:var(--soft)" hidden>Nobody has opened Pixel Pals yet.</p>
-    <p id="bigShowNote" style="margin:8px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
+    <p id="roomGame" style="margin:8px 0 0;font-size:14px;font-weight:800" hidden></p>
+    <p id="roomOpenHouse" style="margin:4px 0 0;font-size:14px;font-weight:800" hidden></p>
+    <p id="roomPark" style="margin:8px 0 0;font-size:14px"></p>
+    <p id="roomJobs" style="margin:8px 0 0;font-size:14px"></p>
+    <p id="roomChests" style="margin:4px 0 0;font-size:14px"></p>
+    <p id="roomHere" style="margin:8px 0 0;font-size:14px"></p>
+    <p id="roomBirthday" style="margin:4px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
+    <p id="roomSaid" style="margin:4px 0 0;font-size:14px;color:var(--soft)"></p>
+    <div id="roomPlaced" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:14px"></div>
+    <div id="propPool" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:14px"></div>
   </div>
 
   <h2>🎯 Class goal</h2>
@@ -257,42 +286,45 @@
     <span style="font-size:14px;color:var(--soft)">Students can always go past this by finishing missions.</span>
   </div>
 
-  <h2 id="t-hang">🎉 The Hang out</h2>
+  <h2>📋 Today's recap</h2>
   <div class="card">
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <button class="btn" id="roomOpen"></button>
-      <button class="btn" id="party">🎉 Party now</button>
-      <button class="btn" id="eggs" title="Every student gets an egg to hatch in 🐾 Pets (they get it next time they come if they're away)">🥚 An egg for everyone</button>
-      <button class="btn" id="shower">🌠 Star shower now</button>
-      <button class="btn" id="rush" title="For 5 minutes every coding mission pays double coins. Every screen shows a countdown.">⚡ Double coins (5 min)</button>
-      <button class="btn" id="swarm" title="About 2 bugs for each student, spread over the Hang out for 5 minutes. Walking onto one shows a few lines of code: tap the line with the bug, then pick the fix. Each student gets code at their level. Everyone fills one class jar; when it's full, everyone who caught one gets a bonus. Press again to send it away.">🐞 Bug swarm (5 min)</button>
-      <button class="btn" id="classBreather" title="Every student's screen shows their own pal breathing slowly 3 times (about 30 seconds), next to a for loop that lights up line by line. Good after a loud moment. Students can stop it.">🫧 Class breather</button>
-      <button class="btn" id="codeRace">💻 Code race for everyone</button>
-      <button class="btn" id="endGame" hidden>⏹ End this game</button>
-      <button class="btn" id="photo">📸 Class photo</button>
-      <label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="roomTyping"> Let them type their own words</label>
-      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="When on, the guide shows less for a kind of line each time a student types it well: the whole line to look at and type, then gaps, then from memory. More help comes back by itself when they miss, but never key by key. When off, every line shows the whole line to look at and type."><input type="checkbox" id="memoryOn" checked> 🪜 Ease students into typing lines themselves</label>
-      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Before a new idea, students tap one part of some code and watch what changes. Before one line of a kind they know, they pick it by what it does. Labels under the keys say what each piece is for. No marks, no timer, and a Skip on each."><input type="checkbox" id="graspOn" checked> 💡 Help students see what code means</label>
-      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Bolt hides in the Hang out each day and does what its student codes. After a high-five, two students can each code half of a handshake. At Night, three students light three stones with code to open the Crystal cave. At home, students code a doorbell. When off, these rest. Nothing is lost."><input type="checkbox" id="boltOn" checked> 🤖 Bolt, handshakes, doorbells and the cave</label>
-      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Once a day, a student coming back taps how they feel (Happy, Calm, Silly, Sleepy, Sad, Cross). Only this page sees it, under 🙋 Needs you. Sad or Cross offers a 🫧 breather."><input type="checkbox" id="checkinOn" checked> 💛 Daily feelings check-in</label>
-      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Every few missions, the next one opens after three short questions about code the student already wrote. Nobody can fail: a wrong pick gets a hint and another go. When off, missions open straight away. Turning it back on never locks a mission a student already reached."><input type="checkbox" id="checksOn" checked> 🔮 Pip's check before some missions</label>
-      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="A student who finishes every mission of a chapter wins its magic: a trick their pal does in the Hang out, like growing giant. With every gem in the chapter it turns SUPER. When off, nobody can do magic or go on the Fun Park rides. Nothing is lost, titles stay, and coding still builds the park."><input type="checkbox" id="magicOn" checked> 🪄 Magic and rides in the Hang out</label>
-      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="Each new mission a student finishes washes a shell up on their own island (6 at most wait there). A shell opens into a creature for their island. When off, missions don't give shells. Shells already there and creatures stay."><input type="checkbox" id="shellsOn" checked> 🐚 Shells on islands after missions</label>
-      <label style="display:flex;gap:6px;align-items:center;font-weight:700" title="A new student starts with 6 Hang out buttons (Games, Do, Say, Go to, Me, Unlock). Coding opens the rest two at a time: Home and Pets after 5 missions, Your turns or Fix its, Shop and Art after 7, Make and Party after 9. Students who were in the Hang out before keep everything. Turn this off to open every button for everyone right now."><input type="checkbox" id="tabsSteps" checked> 🔓 Hang out opens step by step as students code</label>
-      <p id="tabsWho" class="small" hidden style="margin:4px 0 0;font-weight:700"></p>
+    <div class="row">
+      <button class="btn" id="recapGo">📋 Show today's recap</button>
+      <span style="font-size:14px;color:var(--soft)">A big, cheerful look at today on the projector. It closes by itself after 2 minutes.</span>
     </div>
-    <p id="roomGame" style="margin:8px 0 0;font-size:14px;font-weight:800" hidden></p>
-    <p id="roomOpenHouse" style="margin:4px 0 0;font-size:14px;font-weight:800" hidden></p>
-    <p id="roomPark" style="margin:8px 0 0;font-size:14px"></p>
-    <p id="roomJobs" style="margin:8px 0 0;font-size:14px"></p>
-    <p id="roomChests" style="margin:4px 0 0;font-size:14px"></p>
-    <p id="roomHere" style="margin:8px 0 0;font-size:14px"></p>
-    <p id="roomBirthday" style="margin:4px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
-    <p id="roomSaid" style="margin:4px 0 0;font-size:14px;color:var(--soft)"></p>
-    <div id="roomPlaced" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:14px"></div>
-    <div id="propPool" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:14px"></div>
+    <p id="recapNote" style="margin:8px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
   </div>
 
+  </section>
+
+  <section class="tab" data-tab="switches" aria-label="⚙️ Switches">
+  <h2 id="t-switches">⚙️ Switches for the whole class</h2>
+  <div class="card switches">
+  <label class="switch"><input type="checkbox" id="roomTyping"><span><b>Let them type their own words</b><small>On: students type their own words to say in the Hang out (rude words are turned away). Off: they pick from ready-made words.</small></span></label>
+  <label class="switch"><input type="checkbox" id="memoryOn" checked><span><b>🪜 Ease students into typing lines themselves</b><small>When on, the guide shows less for a kind of line each time a student types it well: the whole line to look at and type, then gaps, then from memory. More help comes back by itself when they miss, but never key by key. When off, every line shows the whole line to look at and type.</small></span></label>
+  <label class="switch"><input type="checkbox" id="graspOn" checked><span><b>💡 Help students see what code means</b><small>Before a new idea, students tap one part of some code and watch what changes. Before one line of a kind they know, they pick it by what it does. Labels under the keys say what each piece is for. No marks, no timer, and a Skip on each.</small></span></label>
+  <label class="switch"><input type="checkbox" id="boltOn" checked><span><b>🤖 Bolt, handshakes, doorbells and the cave</b><small>Bolt hides in the Hang out each day and does what its student codes. After a high-five, two students can each code half of a handshake. At Night, three students light three stones with code to open the Crystal cave. At home, students code a doorbell. When off, these rest. Nothing is lost.</small></span></label>
+  <label class="switch"><input type="checkbox" id="checkinOn" checked><span><b>💛 Daily feelings check-in</b><small>Once a day, a student coming back taps how they feel (Happy, Calm, Silly, Sleepy, Sad, Cross). Only this page sees it, under 🙋 Needs you. Sad or Cross offers a 🫧 breather.</small></span></label>
+  <label class="switch"><input type="checkbox" id="checksOn" checked><span><b>🔮 Pip's check before some missions</b><small>Every few missions, the next one opens after three short questions about code the student already wrote. Nobody can fail: a wrong pick gets a hint and another go. When off, missions open straight away. Turning it back on never locks a mission a student already reached.</small></span></label>
+  <label class="switch"><input type="checkbox" id="magicOn" checked><span><b>🪄 Magic and rides in the Hang out</b><small>A student who finishes every mission of a chapter wins its magic: a trick their pal does in the Hang out, like growing giant. With every gem in the chapter it turns SUPER. When off, nobody can do magic or go on the Fun Park rides. Nothing is lost, titles stay, and coding still builds the park.</small></span></label>
+  <label class="switch"><input type="checkbox" id="shellsOn" checked><span><b>🐚 Shells on islands after missions</b><small>Each new mission a student finishes washes a shell up on their own island (6 at most wait there). A shell opens into a creature for their island. When off, missions don't give shells. Shells already there and creatures stay.</small></span></label>
+  <label class="switch"><input type="checkbox" id="tabsSteps" checked><span><b>🔓 Hang out opens step by step as students code</b><small>A new student starts with 6 Hang out buttons (Games, Do, Say, Go to, Me, Unlock). Coding opens the rest two at a time: Home and Pets after 5 missions, Your turns or Fix its, Shop and Art after 7, Make and Party after 9. Students who were in the Hang out before keep everything. Turn this off to open every button for everyone right now.</small></span></label>
+  <p id="tabsWho" class="small" hidden style="margin:4px 0 0;font-weight:700"></p>
+  </div>
+
+  <h2>🔋 Pal power</h2>
+  <div class="card">
+    <div class="row">
+      <span>Students code to keep playing in the Hang out:</span>
+      <select id="powerSpeed" aria-label="How long power lasts"><option value="off">Off</option><option value="relaxed">Relaxed (full lasts 20 min)</option><option value="normal">Normal (15 min)</option><option value="lots">Lots of coding (10 min)</option></select>
+    </div>
+    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">Changing a toy's code adds a third, a chest or a Code race about half, and a mission fills it. A sleepy pal can still walk and talk. Press Fill for someone having a hard day.</p>
+    <p id="powerWho" style="margin:8px 0 0;font-size:14px" hidden></p>
+  </div>
+
+  </section>
+
+  <section class="tab" data-tab="work" aria-label="🎨 Their work">
   <h2 id="t-mural">🖼️ Class mural</h2>
   <div class="card">
     <div class="row" style="align-items:flex-start;gap:14px">
@@ -354,6 +386,9 @@
     <table class="made-list" id="bugList"></table>
   </div>
 
+  </section>
+
+  <section class="tab" data-tab="after" aria-label="📝 After class">
   <h2 id="t-students">📝 Today, student by student</h2>
   <div class="card">
     <p class="row" style="margin:0"><button class="btn" id="todayLook">👀 Show today</button><button class="btn" id="todayCsv">⬇️ Download as a spreadsheet (CSV)</button>
@@ -364,6 +399,9 @@
 
   <h2>Just now</h2>
   <div class="card"><ul class="feed" id="feed"></ul></div>
+
+  </section>
+
 </div>
 
 <div id="poster-page"><h1>Our Pixel Pals</h1><div id="posterGrid"></div></div>
@@ -895,6 +933,24 @@ $("rush").addEventListener("click", async () => {
   const out = await call({action: "rush", on: !rushOn}).catch(() => null);
   if (out && out.ok) paintRush(out.left);
 });
+// 🗂️ The page in 5 tabs. The one open is kept for a reload.
+function showTab(name) {
+  if (!document.querySelector(`section.tab[data-tab="${name}"]`)) name = "now";
+  document.querySelectorAll("section.tab").forEach(t => t.classList.toggle("on", t.dataset.tab === name));
+  document.querySelectorAll(".tab-btn").forEach(b => { b.classList.toggle("on", b.dataset.tab === name); b.setAttribute("aria-pressed", b.dataset.tab === name); });
+  try { sessionStorage.setItem("pixelTab", name); } catch (_) {}
+}
+document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => { showTab(b.dataset.tab); scrollTo(0, 0); }));
+let tabNow = "now";
+try { tabNow = sessionStorage.getItem("pixelTab") || "now"; } catch (_) {}
+showTab(tabNow);
+$("timerTop").addEventListener("click", () => { showTab("run"); $("t-timer").scrollIntoView({block: "start"}); });
+// 🙋 How many need you, on the Right now tab, so it shows from any tab.
+function paintNeedsBadge() {
+  const n = $("needs").querySelectorAll(".need").length, btn = document.querySelector('.tab-btn[data-tab="now"]');
+  btn.innerHTML = `🙋 Right now${n ? ` <b title="${n} need you">${n}</b>` : ""}`;
+}
+new MutationObserver(paintNeedsBadge).observe($("needs"), {childList: true});
 // ❄️ Freeze every student's screen, and 🕐 the hour in blocks on every screen.
 function paintFreeze(on) {
   $("freezeBtn").classList.toggle("on", on);
@@ -920,6 +976,8 @@ function paintTimer(t) {
   $("timerOn").hidden = !!(t && t.left);
   $("timerOff").hidden = !(t && t.left);
   $("timerLeft").hidden = !t;
+  $("timerTop").hidden = !t;
+  if (t) $("timerTop").textContent = t.left ? `⏱️ ${Math.floor(t.left / 60)}:${String(t.left % 60).padStart(2, "0")}` : "⏱️ Time's up";
   if (t) $("timerLeft").textContent = t.left ? `⏱️ ${Math.floor(t.left / 60)}:${String(t.left % 60).padStart(2, "0")} left, then ${$("timerThen").querySelector(`[value="${t.then}"]`).textContent}` : "⏱️ Time's up! Every screen shows what comes next.";
 }
 $("timerOn").addEventListener("click", async () => {
