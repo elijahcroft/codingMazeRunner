@@ -12404,6 +12404,85 @@ def museum_works():
     return sorted(works, key=lambda w: -w[1].get("shown_at", 0))
 
 
+# ---- 🖼️ The class gallery: everyone's pal and every Museum painting, for the projector and for ⭐ votes ----
+# Each student has VOTE_STARS stars to give to classmates' drawings (never their own), and can move them.
+# Kind by design: nobody sees a count. The projector only marks up to 3 🌟 Class favourites, each with
+# at least FAV_MIN stars, and nothing ever says which drawing has fewest.
+VOTE_STARS = 3
+FAV_MIN = 2
+FAV_TOP = 3
+
+
+def gallery_works():
+    works = []
+    for q in players.values():
+        entry = q.get("pixel")
+        if not isinstance(entry, dict) or entry.get("admin") or not entry.get("drawings"):
+            continue
+        pal = pixel_pal(pixel_entry(q))
+        if pal is pixel.PIP:
+            continue
+        works.append({"id": "pal:" + q["id"], "kind": "pal", "by": hang_name(q), "title": pal.get("title") or "",
+                      "pic": pixel_picture_of(pal), "owner": q["id"]})
+    for owner, t in museum_works():
+        works.append({"id": "art:" + t["key"], "kind": "art", "by": hang_name(owner), "title": t["title"],
+                      "art": t["art"], "frame": t["frame"], "owner": owner["id"]})
+    return works
+
+
+def gallery_votes():
+    return pixel_class.setdefault("votes", {})
+
+
+def gallery_favs(works):
+    """The ids of up to FAV_TOP class favourites. Counts stay on the server."""
+    here = {w["id"] for w in works}
+    count = {}
+    for picks in gallery_votes().values():
+        for wid in picks:
+            if wid in here:
+                count[wid] = count.get(wid, 0) + 1
+    top = sorted((wid for wid, n in count.items() if n >= FAV_MIN), key=lambda wid: -count[wid])[:FAV_TOP]
+    return set(top)
+
+
+def gallery_view(p=None):
+    works = gallery_works()
+    favs = gallery_favs(works)
+    mine = [wid for wid in gallery_votes().get(p["id"], []) if any(w["id"] == wid for w in works)] if p else []
+    out = []
+    for w in works:
+        row = {k: v for k, v in w.items() if k != "owner"}
+        row["fav"] = w["id"] in favs
+        if p:
+            row["mine"] = w["owner"] == p["id"]
+            row["starred"] = w["id"] in mine
+        out.append(row)
+    view = {"works": out, "paint": paint_kit()}
+    if p:
+        view["left"] = VOTE_STARS - len(mine)
+        view["stars"] = VOTE_STARS
+    return view
+
+
+def gallery_vote(p, wid, on):
+    works = {w["id"]: w for w in gallery_works()}
+    w = works.get(wid)
+    if not w:
+        return {"error": "That drawing isn't in the gallery any more."}
+    if w["owner"] == p["id"]:
+        return {"error": "Give your stars to a friend's drawing."}
+    votes = gallery_votes()
+    picks = [x for x in votes.get(p["id"], []) if x in works and x != wid]
+    if on:
+        if len(picks) >= VOTE_STARS:
+            return {"error": f"You gave all {VOTE_STARS} stars. Tap a ⭐ again to take one back."}
+        picks.append(wid)
+    votes[p["id"]] = picks
+    pixel_save_soon()
+    return {"ok": True, "left": VOTE_STARS - len(picks)}
+
+
 def museum_public(owner, t, p=None):
     return {"key": t["key"], "title": t["title"], "art": t["art"], "frame": t["frame"], "price": t["price"],
             "sold": t.get("sold", 0), "by": hang_name(owner), "mine": owner is p,
@@ -15484,6 +15563,9 @@ def pixel_get(path, query):
             except ValueError:
                 after = 0
             return pixel_class_board(after, set(query.get("have", [""])[0].split(",")))
+        if path == "/pixel/gallery":        # 🖼️ the class gallery: the projector (no id), or a student with their ⭐ stars
+            p = players.get(query.get("id", [""])[0])
+            return gallery_view(p if p and p.get("pixel") else None)
         if path == "/pixel/hush":           # ❄️ 🕐 small and quick, so a freeze lands within a few seconds
             return hush_view()
         if path == "/pixel/rush":           # ⚡ how long the teacher's Double coins has left, for every page to ask now and then
@@ -15585,6 +15667,8 @@ def pixel_post(path, data):
             if out.get("ok") and data.get("action") not in ("save", "keep", "new", "crash"):
                 arcade_changed()            # what the class sees may have changed: pages asking get it all again
             return out
+        if path == "/pixel/vote":          # ⭐ a star for a friend's drawing, or taken back
+            return gallery_vote(p, data.get("work"), bool(data.get("on")))
         if path == "/pixel/checkin":       # 💛 how a student feels today, for the teacher's eyes only
             feel = data.get("feel")
             if feel not in pixel.CHECKIN_FEELS:
@@ -16191,6 +16275,7 @@ PAGES = {
     "/pixel/arcade.js": ("pixel_arcade.js", "text/javascript; charset=utf-8"),
     "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),
     "/pixel/timer.js": ("pixel_timer.js", "text/javascript; charset=utf-8"),
+    "/pixel/vote.js": ("pixel_vote.js", "text/javascript; charset=utf-8"),
     "/pixel/checkin.js": ("pixel_checkin.js", "text/javascript; charset=utf-8"),
     "/pixel/games.js": ("pixel_games.js", "text/javascript; charset=utf-8"),
     "/pixel/prophunt.js": ("pixel_prophunt.js", "text/javascript; charset=utf-8"),

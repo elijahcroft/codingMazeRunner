@@ -1678,7 +1678,7 @@ function paintSlow(on) {
 $("slow").addEventListener("click", () => paintSlow($("slow").getAttribute("aria-pressed") !== "true"));
 try { paintSlow(localStorage.getItem("pixelSlow") === "1"); } catch (_) {}
 // Esc, or a click on the dark part around a sheet, closes it.
-const SHEETS = {bugSheet: "closeBugs", missions: "closeMissions", bookSheet: "closeBook", artSheet: "closeArt", thingSheet: "closeThing", beads: "closeBeads", win: "winClose"};
+const SHEETS = {gallerySheet: "closeGallery", bugSheet: "closeBugs", missions: "closeMissions", bookSheet: "closeBook", artSheet: "closeArt", thingSheet: "closeThing", beads: "closeBeads", win: "winClose"};
 function closeTopSheet() {
   for (const [sheet, button] of Object.entries(SHEETS)) if (!$(sheet).hidden) $(button).click();
 }

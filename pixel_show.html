@@ -41,6 +41,33 @@
   .views { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #efe8ff; }
   .views button { font: inherit; font-size: .82em; color: #2b1d52; border: 0; border-radius: 10px; padding: 4px 11px; background: none; cursor: pointer; }
   .views button[aria-pressed="true"] { background: #7b5cd6; color: #fff; }
+  /* 🖼️ the Gallery: one drawing big at a time, the 🌟 class favourites beside it */
+  #galleryBig { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 24%); gap: 14px;
+    padding: 14px; border: 3px solid #2b1d52; border-radius: 20px; background: #fffdf6; box-shadow: 0 5px 0 #2b1d5233; }
+  #galleryBig[hidden] { display: none; }
+  .gb-stage { display: grid; place-items: center; min-height: 0; min-width: 0; border-radius: 14px; background: radial-gradient(#fff7e0, #f3e3ff); }
+  .gb-slide { margin: 0; display: grid; justify-items: center; gap: 12px; position: relative; animation: gb-in .6s ease-out; }
+  @keyframes gb-in { from { opacity: 0; transform: scale(.94); } }
+  #gbPic { image-rendering: pixelated; background: #fff; border-radius: 10px; box-shadow: 0 8px 26px #2b1d5233; }
+  #gbPic.art { border: 14px solid #8a5a33; border-radius: 4px; }
+  .gb-slide figcaption { display: grid; text-align: center; gap: 2px; }
+  #gbTitle { font-size: clamp(22px, 2.6vw, 44px); font-weight: 900; }
+  #gbBy { font-size: clamp(16px, 1.6vw, 28px); font-weight: 700; color: #57506e; }
+  .gb-fav { position: absolute; top: -18px; left: 50%; transform: translateX(-50%) rotate(-3deg); z-index: 1; padding: 6px 18px; border: 3px solid #2b1d52; border-radius: 99px;
+    background: #ffd93b; font-size: clamp(16px, 1.5vw, 26px); font-weight: 900; white-space: nowrap; }
+  .gb-side { min-height: 0; overflow: hidden; display: grid; align-content: start; gap: 10px; }
+  .gb-side h2 { margin: 0; font-size: clamp(20px, 1.8vw, 32px); }
+  .gb-side p { margin: 0; color: #57506e; font-weight: 700; }
+  #gbFavs { display: grid; gap: 8px; }
+  #gbFavs div { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 3px solid #2b1d52; border-radius: 14px; background: #fff6cc; font-weight: 900; }
+  #gbFavs canvas { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; background: #fff; border-radius: 6px; }
+  #gbFavs small { display: block; font-weight: 700; color: #57506e; }
+  #gbDots { display: flex; flex-wrap: wrap; gap: 4px; }
+  #gbDots i { width: 10px; height: 10px; border-radius: 50%; background: #d8cff3; }
+  #gbDots i.on { background: #7b5cd6; }
+  #turnNext { font-weight: 900; }
+  #turnTag { position: fixed; right: 18px; bottom: 16px; z-index: 25; padding: 4px 12px; border: 2px solid #2b1d52; border-radius: 99px; background: #efe8ff; font-weight: 800; font-size: 15px; }
+  #turnTag[hidden] { display: none; }
   .track { height: 20px; background: #e8efe4; border-radius: 10px; overflow: hidden; }
   .track i { display: block; height: 100%; width: 0; border-radius: 10px; background: linear-gradient(90deg, #ff9fb5, #ffd27a, #8fd0c8); transition: width .5s ease; }
   #next { font-size: .85em; color: #7a6a40; overflow: hidden; text-overflow: ellipsis; }
@@ -316,7 +343,7 @@
   <div class="meter-row"><span class="logo">🎨 Pixel Pals</span><span class="py-tag">🐍 Learning Python<span id="todayPy" hidden></span></span><span class="join">Join in: <span class="address" id="address"></span></span>
     <span class="party" title="🎉 Class party"><span>🎉</span><div class="track"><i id="bar"></i></div><span id="words"></span></span><span id="next"></span>
     <span id="parkPill" hidden></span><div id="rushPill" role="status" hidden></div>
-    <div class="views" id="views" role="group" aria-label="What is big on this screen"><button data-big="auto">✨ Auto</button><button data-big="hang">🌳 Hang out</button><button data-big="code">🎬 Shows</button></div></div>
+    <div class="views" id="views" role="group" aria-label="What is big on this screen"><button data-big="auto">✨ Auto</button><button data-big="turns" title="Hang out, Shows and the Gallery take turns, 40 seconds each">🔁 Take turns</button><button data-big="hang">🌳 Hang out</button><button data-big="code">🎬 Shows</button><button data-big="gallery">🖼️ Gallery</button><button id="turnNext" hidden title="Skip to the next screen">⏭</button></div></div>
   <section class="room" id="roomBox"><div class="screen" id="host"><canvas id="back" aria-hidden="true"></canvas><canvas id="stage" aria-label="Everyone's pals, hanging out"></canvas>
     <div id="placeTag" hidden></div><div id="followTag" hidden></div><button id="savePhoto" hidden>💾 Save the photo</button><div id="places"></div><span id="camWord"></span>
     <div id="fashionSpot" hidden><canvas id="fashionBig" aria-label="The walker, up close"></canvas><div id="fashionName"></div><div id="fashionTheme"></div></div>
@@ -347,6 +374,12 @@
   </div>
 </div>
 <div id="banner" hidden></div>
+<div id="galleryBig" hidden aria-live="polite">
+  <div class="gb-stage"><figure class="gb-slide"><span class="gb-fav" hidden>🌟 Class favourite</span><canvas id="gbPic" aria-label="A drawing from the class"></canvas>
+    <figcaption><b id="gbTitle"></b><span id="gbBy"></span></figcaption></figure></div>
+  <div class="gb-side"><h2>🖼️ Our gallery</h2><p>Give ⭐ to friends' drawings: 🎨 Draw → 🖼️ Class gallery</p><div id="gbFavs"></div><div id="gbDots"></div></div>
+</div>
+<div id="turnTag" hidden></div>
 <div id="bigShow" hidden>
   <div class="bigshow-card">
     <div class="bigshow-bar">
@@ -1601,6 +1634,88 @@ function fitSlot(sl) {
 function fitShow() { slots.forEach(fitSlot); }
 new ResizeObserver(() => { if (slots.length) layoutSlots(); }).observe($("showsBody"));
 
+// ---- 🖼️ The Gallery: every pal and Museum painting, one big at a time, 🌟 class favourites first ----
+// Counts never come here: the server only says which few are favourites.
+const Gallery = (() => {
+  const LETTERS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const SLIDE_MS = 8000;
+  let works = [], kit = null, at = -1, on = false, timer = 0, asked = 0;
+  function draw(cv, w) {
+    const g = cv.getContext("2d");
+    if (w.kind === "pal") {
+      cv.width = cv.height = w.pic.size;
+      Array.from(w.pic.frame).forEach((ch, i) => {
+        if (ch === ".") return;
+        g.fillStyle = w.pic.palette[LETTERS.indexOf(ch)];
+        g.fillRect(i % w.pic.size, Math.floor(i / w.pic.size), 1, 1);
+      });
+      return;
+    }
+    const [aw, ah] = (kit.sizes || []).find(([sw, sh]) => sw * sh === w.art.length) || [kit.w, kit.h];
+    cv.width = aw; cv.height = ah;
+    for (let i = 0; i < w.art.length; i++) {
+      const c = kit.inks.indexOf(w.art[i]);
+      g.fillStyle = c >= 0 ? kit.colours[c] : kit.paper;
+      g.fillRect(i % aw, Math.floor(i / aw), 1, 1);
+    }
+  }
+  async function load() {
+    asked = performance.now();
+    const out = await fetch("/pixel/gallery").then(r => r.json()).catch(() => null);
+    if (!out || !out.works) return;
+    const was = works[at] && works[at].id;
+    kit = out.paint;
+    const favs = out.works.filter(w => w.fav), rest = out.works.filter(w => !w.fav);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    works = favs.concat(rest);
+    at = Math.max(0, works.findIndex(w => w.id === was));
+    paintFavs();
+  }
+  function paintFavs() {
+    const favs = works.filter(w => w.fav);
+    $("gbFavs").innerHTML = favs.length ? favs.map((w, i) => `<div><canvas data-fav="${i}"></canvas><span>🌟 ${esc(w.title || (w.kind === "pal" ? "Pal" : "Painting"))}<small>by ${esc(w.by)}</small></span></div>`).join("")
+      : `<p>🌟 Class favourites show here once friends give them stars.</p>`;
+    $("gbFavs").querySelectorAll("canvas[data-fav]").forEach(cv => draw(cv, favs[+cv.dataset.fav]));
+  }
+  function slide() {
+    if (!works.length) return;
+    at = (at + 1) % works.length;
+    const w = works[at], pic = $("gbPic"), stage = document.querySelector(".gb-stage").getBoundingClientRect();
+    draw(pic, w);
+    pic.classList.toggle("art", w.kind === "art");
+    const room = Math.max(120, Math.min(stage.width - 60, stage.height - 160));
+    const scale = Math.max(1, Math.floor(room / Math.max(pic.width, pic.height)));
+    pic.style.width = pic.width * scale + "px";
+    pic.style.height = pic.height * scale + "px";
+    $("gbTitle").textContent = w.title || (w.kind === "pal" ? "A pal" : "A painting");
+    $("gbBy").textContent = `by ${w.by}`;
+    document.querySelector(".gb-fav").hidden = !w.fav;
+    const slideEl = document.querySelector(".gb-slide");
+    slideEl.style.animation = "none"; void slideEl.offsetWidth; slideEl.style.animation = "";
+    $("gbDots").innerHTML = works.length <= 40 ? works.map((_, i) => `<i class="${i === at ? "on" : ""}"></i>`).join("") : "";
+  }
+  async function tick() {
+    if (!on) return;
+    if (performance.now() - asked > 20000) await load();
+    slide();
+    timer = setTimeout(tick, SLIDE_MS);
+  }
+  function show(want) {
+    if (want === on) return;
+    on = want;
+    $("galleryBig").hidden = !on;
+    clearTimeout(timer);
+    if (!on) return;
+    const head = document.querySelector(".meter-row").getBoundingClientRect();
+    $("galleryBig").style.top = head.bottom + 12 + "px";
+    at = -1;
+    load().then(tick);
+  }
+  load();
+  setInterval(() => { if (!on) load(); }, 60000);       // 🔁 Take turns needs to know if there is anything to show
+  return {show, count: () => works.length};
+})();
+
 // ---- What is big: the Hang out, or the shows. Auto picks where most of the class is -----------
 let bigMode = "auto", bigAsk = 0;
 try { bigMode = localStorage.getItem("pixelShowBig") || "auto"; } catch (_) {}
@@ -1619,8 +1734,38 @@ function bigPick(mode) {
   try { localStorage.setItem("pixelShowBig", mode); } catch (_) {}
   pickBig();
 }
+// 🔁 Take turns: Hang out, Shows and the Gallery each get TURN_MS, skipping any with nothing to show.
+const TURN_MS = 40000;
+let turnAt = 0, turnScreen = "hang";
+function turnHas(name) {
+  if (name === "hang") return !$("closed") || $("closed").hidden;
+  if (name === "code") return board.kids.some(k => k.view === "stage") || !!showPool.length;
+  if (name === "gallery") return Gallery.count() > 0;
+  return false;
+}
+function turnStep(skip) {
+  const order = ["hang", "code", "gallery"];
+  for (let i = 1; i <= order.length; i++) {
+    const next = order[(order.indexOf(turnScreen) + i) % order.length];
+    if (turnHas(next) || i === order.length) { turnScreen = next; break; }
+  }
+  turnAt = performance.now();
+  if (skip) pickBig();
+}
+function showScreen(name) {
+  Gallery.show(name === "gallery");
+  if (name !== "gallery") setBig(name === "code");
+}
 function pickBig() {
   for (const b of document.querySelectorAll("#views [data-big]")) b.setAttribute("aria-pressed", b.dataset.big === bigMode);
+  $("turnNext").hidden = bigMode !== "turns";
+  if (bigMode === "turns") {
+    if (!turnAt) turnAt = performance.now();
+    if (performance.now() - turnAt > TURN_MS || !turnHas(turnScreen)) turnStep();
+    return showScreen(turnScreen);
+  }
+  Gallery.show(bigMode === "gallery");
+  if (bigMode === "gallery") return;
   if (bigMode !== "auto") return setBig(bigMode === "code");
   const hang = people.length, coding = board.kids.filter(k => k.view === "stage").length;
   // Just coding, nobody in the Hang out: the code goes big straight away, even before the first show.
@@ -1630,6 +1775,14 @@ function pickBig() {
   if (performance.now() - bigAsk > 12000 || !hang) { bigAsk = 0; setBig(want); }     // only once it has been so for a while
 }
 $("views").addEventListener("click", e => { const b = e.target.closest("[data-big]"); if (b) bigPick(b.dataset.big); });
+$("turnNext").addEventListener("click", () => turnStep(true));
+setInterval(() => {         // the turn tag counts down, and the next screen comes on time even with no news
+  if (bigMode !== "turns") { $("turnTag").hidden = true; return; }
+  const left = Math.max(0, Math.ceil((TURN_MS - (performance.now() - turnAt)) / 1000));
+  $("turnTag").hidden = false;
+  $("turnTag").textContent = `🔁 Next screen in ${left}s`;
+  if (!left) pickBig();
+}, 1000);
 layoutSlots();
 paintShowCode();
 pickBig();

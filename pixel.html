@@ -61,7 +61,8 @@
   /* ---- The app --------------------------------------------------------------- */
   .app { height: 100vh; min-height: 500px; min-width: 980px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   @media (max-width: 1440px) { .brand { display: none; } .bar { gap: 5px; padding: 8px 9px; } .bar .btn { padding: 6px 7px; font-size: 15px; } .tabs button { padding: 4px 5px; font-size: 15px; } #title { padding: 6px 7px; font-size: 15px; } #saved { display: none; } }
-  @media (max-width: 1180px) { #mute .w, #ejPowers .w, #calm .w { display: none; } }     /* 1024 wide: Sound and Calm keep only their icons so the bar fits; Undo and Redo keep their words, kids look for them */
+  @media (max-width: 1180px) { #mute .w, #ejPowers .w, #calm .w, #openGallery .w { display: none; } }     /* 1024 wide: Sound and Calm keep only their icons so the bar fits; Undo and Redo keep their words, kids look for them */
+  #openGallery { padding-left: 6px; padding-right: 6px; }
   /* 1024 wide, Draw: the bar was 1093 wide once "Now code my pal" was in it. Tighter buttons fit it, with room for the drawing's name. */
   @media (max-width: 1180px) { .bar { gap: 4px; padding: 7px 6px; } .bar .btn { padding: 6px 5px; font-size: 14px; } .tabs button { padding: 4px 3px; font-size: 14px; }
                                #title { font-size: 14px; min-width: 76px; } }
@@ -430,6 +431,16 @@
   .sheet { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(27, 21, 48, .55); }
   .sheet-card { width: min(860px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 16px 18px 18px; }
   .sheet-card h3 { margin: 12px 0 6px; font-size: 16px; font-weight: 900; }
+  /* 🖼️ the class gallery */
+  .gal-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .gal-card { margin: 0; display: grid; gap: 6px; align-content: start; justify-items: center; padding: 10px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; }
+  .gal-card.starred { background: #fff6cc; }
+  .gal-card canvas { width: 120px; height: 120px; object-fit: contain; image-rendering: pixelated; background: #f6f3fd; border-radius: 8px; }
+  .gal-card.art canvas { border: 5px solid #8a5a33; border-radius: 2px; background: #fff; }
+  .gal-card figcaption { display: grid; text-align: center; line-height: 1.2; }
+  .gal-card figcaption small { color: var(--ink-soft); font-weight: 700; }
+  .gal-mine { font-weight: 900; color: #7a5ad1; padding: 6px 0; }
+  .gal-star { width: 100%; }
   /* Missions jumps to the mission you're on. Keep its title and Close button in reach. */
   #missions .sheet-card > .shelf-head { position: sticky; top: -16px; z-index: 2;
     padding: 12px 0 8px; margin: -12px 0 2px; background: var(--paper); }
@@ -1988,6 +1999,7 @@
     <span class="gap"></span>
     <span id="saved" class="draw-only" role="status"></span>
     <button class="btn draw-only" id="openShelf">My drawings</button>
+    <button class="btn draw-only" id="openGallery" title="Class gallery: everyone's drawings. Give ⭐ to the ones you like" aria-label="Class gallery">🖼️<span class="w">⭐</span></button>
     <button class="btn main draw-only" id="download">Download</button>
     <label class="namer stage-only" id="palPick" hidden>My pal <select id="palSelect"></select></label>
     <span id="lessonNote" role="status" hidden></span>
@@ -2308,6 +2320,14 @@
   </div>
 </section>
 
+<section id="gallerySheet" class="sheet" role="dialog" aria-modal="true" aria-label="Class gallery" hidden>
+  <div class="panel sheet-card">
+    <div class="shelf-head"><h2 style="margin:0;font-size:24px;font-weight:900">🖼️ Class gallery</h2><button class="btn" id="closeGallery">Close</button></div>
+    <p id="galleryLeft" style="margin:6px 0 10px"></p>
+    <div id="galleryList" class="gal-list"></div>
+  </div>
+</section>
+
 <section id="bookSheet" class="sheet" role="dialog" aria-modal="true" aria-label="All words" hidden>
   <div class="panel sheet-card">
     <div class="shelf-head"><h2 style="margin:0;font-size:24px;font-weight:900">All the words you know</h2><button class="btn" id="closeBook">Close</button></div>
@@ -2465,6 +2485,7 @@
 <script src="/pixel/bugs.js"></script>
 <script src="/pixel/breather.js"></script>
 <script src="/pixel/timer.js"></script>
+<script src="/pixel/vote.js"></script>
 <script src="/pixel/checkin.js"></script>
 <script src="/pixel/arcade.js"></script>
 <script src="/pixel/page.js"></script>
