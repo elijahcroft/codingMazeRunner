@@ -55,3 +55,74 @@ const ClassTimer = (() => {
   }
   return {update};
 })();
+
+// ❄️ Freeze and 🕐 the hour in blocks (server.py hush_view), asked every 3 seconds.
+// Freeze covers the whole page with 👀 Eyes on the teacher: no clicks or keys get through, and
+// nothing on the page is touched, so a student's work is just where they left it.
+// The blocks are the real clock's hour as 6 boxes of 10 minutes: a box colours in as its
+// 10 minutes pass, so the empty boxes are the time left, without reading a clock.
+const ClassHush = (() => {
+  const cover = document.createElement("div");
+  cover.id = "freezeCover";
+  cover.hidden = true;
+  cover.setAttribute("role", "alertdialog");
+  cover.setAttribute("aria-label", "Eyes on the teacher");
+  cover.tabIndex = -1;
+  cover.innerHTML = `<div><b>👀 Eyes on the teacher</b><small>Hands off the keyboard and mouse. Your work is safe, just as you left it.</small></div>`;
+  document.body.appendChild(cover);
+  const strip = document.createElement("span");
+  strip.id = "hourBlocks";
+  strip.className = "hour-blocks";
+  strip.hidden = true;
+  strip.setAttribute("role", "img");
+  strip.innerHTML = `${"<i><s></s></i>".repeat(6)}<b></b>`;
+  const chip = document.getElementById("timerChip");
+  if (chip) chip.after(strip);
+  let frozen = false, blocks = false;
+  const admin = () => typeof S !== "undefined" && S && S.you && S.you.admin;     // 👑 ej's own account is never frozen
+  function stop(e) {
+    if (!frozen) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+  for (const kind of ["keydown", "keyup", "keypress", "wheel", "contextmenu"]) window.addEventListener(kind, stop, {capture: true, passive: false});
+  function freeze(on) {
+    on = on && !admin();
+    if (on === frozen) return;
+    frozen = on;
+    cover.hidden = !on;
+    document.body.classList.toggle("frozen", on);
+    if (on) {
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();      // the Arcade game too
+      cover.focus();
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+    }
+  }
+  function paintBlocks() {
+    strip.hidden = !blocks;
+    if (!blocks) return;
+    const now = new Date(), into = now.getMinutes() + now.getSeconds() / 60;
+    strip.querySelectorAll("i").forEach((box, n) => {
+      const part = Math.max(0, Math.min(1, (into - n * 10) / 10));
+      box.querySelector("s").style.width = `${Math.round(part * 100)}%`;
+      box.classList.toggle("now", part > 0 && part < 1);
+    });
+    const left = 60 - Math.floor(into);
+    strip.querySelector("b").textContent = now.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+    strip.title = `${left} minute${left === 1 ? "" : "s"} left in this hour. Each box is 10 minutes. Empty boxes are the time left.`;
+    strip.setAttribute("aria-label", strip.title);
+  }
+  function ask() {
+    const app = document.getElementById("app");
+    if (document.hidden || (app && app.hidden)) return;
+    fetch("/pixel/hush").then(r => r.json()).then(o => {
+      freeze(!!o.freeze);
+      if (!!o.blocks !== blocks) { blocks = !!o.blocks; paintBlocks(); }
+    }).catch(() => {});
+  }
+  setInterval(ask, 3000);
+  setInterval(paintBlocks, 15000);
+  setTimeout(ask, 800);
+  document.addEventListener("visibilitychange", ask);
+  return {ask, get frozen() { return frozen; }};
+})();

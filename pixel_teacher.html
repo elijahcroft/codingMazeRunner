@@ -19,6 +19,13 @@
   .jump { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px -16px 0; padding: 6px 16px; background: var(--desk); border-bottom: 2px solid var(--ink); }     /* 🧭 a long page: jump to a part */
   .jump a { padding: 3px 10px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 800; text-decoration: none; }
   h2[id] { scroll-margin-top: 52px; }
+  /* ❄️ 🕐 always in reach, at the end of the sticky bar */
+  .jump .ctl { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  .jump .ctl .btn { font-size: 14px; }
+  #freezeBtn { background: #dff3ff; }
+  #freezeBtn.on { background: #1b6fd1; color: #fff; animation: freeze-glow 1.6s ease-in-out infinite; }
+  @keyframes freeze-glow { 50% { box-shadow: 0 0 0 4px #1b6fd155; } }
+  #blocksBtn.on { background: var(--sun); }
   button, select, input { font: inherit; }
   .btn { padding: 4px 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); font-weight: 800; cursor: pointer; }
   .btn:hover { background: #e7defd; }
@@ -128,6 +135,10 @@
   </div>
   <nav class="jump" aria-label="Jump to">
     <a href="#t-needs">🙋 Needs you</a><a href="#t-lesson">📚 Lesson time</a><a href="#t-timer">⏱️ Timer</a><a href="#t-note">📣 Note</a><a href="#t-class">📊 Class</a><a href="#t-hang">🎉 Hang out</a><a href="#t-mural">🖼️ Mural</a><a href="#t-students">📝 Students</a>
+    <span class="ctl">
+      <button class="btn" id="blocksBtn" aria-pressed="false" title="Every student's screen shows the hour as 6 boxes of 10 minutes, with the time. A box colours in as its 10 minutes pass, so the empty boxes are the minutes left. Uses this computer's clock.">🕐 Hour blocks</button>
+      <button class="btn" id="freezeBtn" aria-pressed="false" title="Covers every student's screen with 👀 Eyes on the teacher. No clicks or typing get through. Their work stays just as it is. Press again to unfreeze.">❄️ Freeze screens</button>
+    </span>
   </nav>
 
   <h2 id="t-needs">🙋 Needs you now</h2>
@@ -453,6 +464,8 @@ async function refresh() {
   $("graspOn").checked = data.grasp_on !== false;
   $("boltOn").checked = data.bolt_on !== false;
   $("checkinOn").checked = data.checkin_on !== false;
+  paintFreeze(!!data.freeze);
+  paintBlocks(!!data.blocks_on);
   $("checksOn").checked = data.checks_on !== false;
   $("arcadePlayOn").checked = data.arcade_play_on !== false;
   $("arcadeIdeasOn").checked = !!data.arcade_ideas_on;
@@ -871,6 +884,26 @@ function paintRush(left) {
 $("rush").addEventListener("click", async () => {
   const out = await call({action: "rush", on: !rushOn}).catch(() => null);
   if (out && out.ok) paintRush(out.left);
+});
+// ❄️ Freeze every student's screen, and 🕐 the hour in blocks on every screen.
+function paintFreeze(on) {
+  $("freezeBtn").classList.toggle("on", on);
+  $("freezeBtn").setAttribute("aria-pressed", on);
+  $("freezeBtn").textContent = on ? "❄️ Frozen: press to unfreeze" : "❄️ Freeze screens";
+}
+function paintBlocks(on) {
+  $("blocksBtn").classList.toggle("on", on);
+  $("blocksBtn").setAttribute("aria-pressed", on);
+  $("blocksBtn").textContent = on ? "🕐 Hour blocks: on" : "🕐 Hour blocks";
+}
+$("freezeBtn").addEventListener("click", async () => {
+  const out = await call({action: "freeze", on: !$("freezeBtn").classList.contains("on")}).catch(() => null);
+  if (out && out.ok) paintFreeze(out.on);
+});
+$("blocksBtn").addEventListener("click", async () => {
+  const on = !$("blocksBtn").classList.contains("on");
+  const out = await call({action: "blocks", on}).catch(() => null);
+  if (out && out.ok) paintBlocks(on);
 });
 // ⏱️ Class timer: the page asks the server what's left, so a reload shows it right.
 function paintTimer(t) {

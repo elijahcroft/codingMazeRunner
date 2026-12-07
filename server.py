@@ -6171,6 +6171,14 @@ def timer_view():
     return {"left": max(0, int(t["until"] - now + .999)), "of": t["of"], "then": t["then"], "n": t["n"]}
 
 
+pixel_freeze = {"on": False}     # ❄️ the teacher froze every student's screen, in memory only: a restart unfreezes
+
+
+def hush_view():
+    """What every student page asks every few seconds: ❄️ frozen, and 🕐 the hour in blocks."""
+    return {"freeze": pixel_freeze["on"], "blocks": bool(pixel_class.get("blocks_on"))}
+
+
 pixel_breather = {"at": 0}       # 🫧 when the teacher last pressed Class breather, in memory only
 BREATHER_SECONDS = 45            # pages that ask within this long after it join in
 
@@ -14450,7 +14458,7 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "prop_pool": len(pixel_class.get("prop_pool", [])), "memory": not pixel_class.get("memory_off"),
-            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "checks_on": not pixel_class.get("checks_off"), "arcade_play_on": not pixel_class.get("arcade_play_off"), "arcade_ideas_on": bool(pixel_class.get("arcade_ideas_on")), "arcade_ai_ready": arcade_ai.ready(), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
+            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "freeze": pixel_freeze["on"], "blocks_on": bool(pixel_class.get("blocks_on")), "checks_on": not pixel_class.get("checks_off"), "arcade_play_on": not pixel_class.get("arcade_play_off"), "arcade_ideas_on": bool(pixel_class.get("arcade_ideas_on")), "arcade_ai_ready": arcade_ai.ready(), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
                            "emoji": pixel_bugs.card(m["kind"])["emoji"]} for m in pixel_class.get("made_bugs", [])], "magic_on": not pixel_class.get("magic_off"), "shells_on": not pixel_class.get("shells_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
@@ -14798,6 +14806,13 @@ def pixel_teacher(data):
         pixel_class["arcade_play_off"] = not data.get("on")
         pixel_save_soon()
         arcade_changed()
+        return {"ok": True}
+    if action == "freeze":             # ❄️ every student's screen covered: 👀 Eyes on the teacher. Their work stays as it is
+        pixel_freeze["on"] = bool(data.get("on"))
+        return {"ok": True, "on": pixel_freeze["on"]}
+    if action == "blocks":             # 🕐 the hour as 6 blocks of 10 minutes on every student's screen
+        pixel_class["blocks_on"] = bool(data.get("on"))
+        pixel_save_soon()
         return {"ok": True}
     if action == "checkin":            # 💛 the daily check-in, on or off
         pixel_class["checkin_off"] = not data.get("on")
@@ -15446,6 +15461,8 @@ def pixel_get(path, query):
             except ValueError:
                 after = 0
             return pixel_class_board(after, set(query.get("have", [""])[0].split(",")))
+        if path == "/pixel/hush":           # ❄️ 🕐 small and quick, so a freeze lands within a few seconds
+            return hush_view()
         if path == "/pixel/rush":           # ⚡ how long the teacher's Double coins has left, for every page to ask now and then
             p = players.get(query.get("id", [""])[0])
             if p and p.get("pixel"):        # and 🙋 who is online, for the teacher
