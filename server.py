@@ -14589,6 +14589,26 @@ def pixel_look(q, now=None):
             "picture": pixel_picture(entry)}
 
 
+def pixel_ideas(entry):
+    """📄 Each Python idea (pixel.CHAPTER_PY) in chapter order, for one student. "got": every mission
+    with it finished, and a 💎 on one of them or a 🔁 Remember this? answered right. "learning": some
+    finished. "": not started."""
+    ideas, remember = {}, entry.get("remember") or {}
+    for lv in pixel.LEVELS:
+        ch = pixel.CHAPTERS[lv["chapter"]]["key"]
+        row = ideas.setdefault(pixel.CHAPTER_PY[ch], {"idea": pixel.CHAPTER_PY[ch], "done": 0, "of": 0, "gems": 0, "remember": 0})
+        row["of"] += 1
+        row["done"] += bool((entry["solved"].get(lv["key"]) or [False])[0])
+        row["gems"] += pixel_mastered(entry, lv["key"])
+    for ch, (right, _asked) in remember.items():
+        if pixel.CHAPTER_PY.get(ch) in ideas:
+            ideas[pixel.CHAPTER_PY[ch]]["remember"] += right
+    for row in ideas.values():
+        row["state"] = ("got" if row["done"] == row["of"] and (row["gems"] or row["remember"]) else
+                        "learning" if row["done"] else "")
+    return list(ideas.values())
+
+
 def pixel_book(q):
     """📘 One student's code book: every mission they've finished, chapter by chapter, with the code
     they wrote, the day, and how much of it they typed themselves. Missions finished before the book
@@ -14618,6 +14638,7 @@ def pixel_book(q):
             chapters.append({"name": ch["name"], "icon": ch["icon"], "missions": rows})
     done = sum(len(c["missions"]) for c in chapters)
     return {"name": q["name"], "picture": pixel_picture(entry), "done": done, "of": len(pixel.LEVELS),
+            "ideas": pixel_ideas(entry), "belt": (lambda n: pixel.BELTS[n - 1]["icon"] + " " + pixel.BELTS[n - 1]["name"] if n else "")(belt_view(entry)["have"]), "gems": sum(pixel_mastered(entry, k) for k in pixel.LEVEL_ORDER),
             "lines": pixel_lines(entry), "memory": entry.get("memory", 0),
             "turns": sum(k in pixel.LEVEL_BY_KEY for k in entry["remixed"]),
             "fixes": sum(k in pixel.LEVEL_BY_KEY for k in entry["fixed"]),
@@ -14673,7 +14694,13 @@ def pixel_overview():
     made = [{"mid": m["mid"], "by": players[m["pid"]]["name"], "goal": m["goal"], "code": m["code"], "ok": m["ok"],
              "checks": [pixel.KID_CHECKS[c][0] for c in m["checks"]], "done": len(m["done"])}
             for m in made_missions() if m["pid"] in players]
-    return {"students": rows, "forgets": quiz_forgets(), "made": made, "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
+    ideas = {}                                     # 📄 how many students have each Python idea
+    for q in players.values():
+        if q.get("pixel") and not q.get("admin"):
+            for row in pixel_ideas(pixel_entry(q)):
+                tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
+                tally[row["state"] or "not"] += 1
+    return {"students": rows, "forgets": quiz_forgets(), "made": made, "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(),
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],

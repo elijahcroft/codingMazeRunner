@@ -399,6 +399,11 @@
   </section>
 
   <section class="tab" data-tab="after" aria-label="📝 After class">
+  <h2>📄 Python ideas in the class</h2>
+  <div class="card">
+    <p style="margin:0 0 6px;font-size:14px;color:var(--soft)">How many students have each idea. ✅ got it: every mission with it done, and a 💎 or a 🔁 remembered answer. 🌱 still learning. ⬜ not started. Each student's own list is at the top of their 📘 Code book.</p>
+    <div id="classIdeas">No students yet.</div>
+  </div>
   <h2>🔁 Old ideas the class forgets</h2>
   <div class="card">
     <p id="forgets" style="margin:0">Nothing yet. Pip's Quiz asks one 🔁 Remember this? question a day about a mission finished a week ago or more.</p>
@@ -550,6 +555,7 @@ async function refresh() {
   paintLessonEach(data);
   paintSpeedEach(data);
   paintKidMissions(data.made || []);
+  paintClassIdeas(data.ideas || []);
   $("powerSpeed").value = data.power;
   const powered = data.power === "off" ? [] : data.students.filter(s => s.online || s.power.in);
   $("powerWho").hidden = !powered.length;
@@ -1150,6 +1156,15 @@ $("speedEachList").addEventListener("change", async e => {
   pick.blur();
   refresh();
 });
+// 📄 Each Python idea as a bar: ✅ got it, 🌱 learning, ⬜ not started.
+function paintClassIdeas(ideas) {
+  const n = ideas.length ? ideas[0].got + ideas[0].learning + ideas[0].not : 0;
+  $("classIdeas").innerHTML = !n ? "No students yet." : `<table style="width:100%;border-collapse:collapse;font-size:14px">${ideas.map(i => `<tr>
+      <td style="padding:2px 8px 2px 0;white-space:nowrap">${esc(i.idea)}</td>
+      <td style="width:100%"><div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:#eee" title="✅ ${i.got} · 🌱 ${i.learning} · ⬜ ${i.not}">
+        <span style="width:${100 * i.got / n}%;background:#2e9e64"></span><span style="width:${100 * i.learning / n}%;background:#b6e3a8"></span></div></td>
+      <td style="padding-left:8px;white-space:nowrap">✅ ${i.got} · 🌱 ${i.learning} · ⬜ ${i.not}</td></tr>`).join("")}</table>`;
+}
 // ✍️ Class missions students made: waiting ones first, to approve or take off.
 function paintKidMissions(made) {
   const list = made.slice().sort((a, b) => a.ok - b.ok);

@@ -29,6 +29,11 @@
   .extra { margin-top: 8px; border-left: 4px solid var(--line); padding-left: 10px; }
   .extra .label { font-size: 14px; font-weight: 700; }
   .empty { color: var(--soft); }
+  .ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .idea { background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 14px; }
+  .idea.got { border-color: var(--mint); background: var(--mint-bg); font-weight: 700; }
+  .idea.not { color: var(--soft); }
+  .idea small { color: var(--soft); }
   .note { font-size: 13px; color: var(--soft); margin-top: 24px; }
   @media print {
     body { background: #fff; }
@@ -91,7 +96,12 @@ function paint(b) {
       <div class="stat"><b>${b.memory}</b><small>lines typed from memory</small></div>
       <div class="stat"><b>${b.turns}</b><small>🎨 Your turns: changed the code their own way</small></div>
       <div class="stat"><b>${b.fixes}</b><small>🐞 bugs found and fixed</small></div>
-    </div>` +
+      <div class="stat"><b>${b.gems}</b><small>💎 missions mastered (3 stars, Your turn and Fix it)</small></div>
+      <div class="stat"><b>${b.belt ? esc(b.belt) : "–"}</b><small>🥋 belt${b.belt ? "" : " (none yet)"}</small></div>
+    </div>
+    <h2>📄 Python ideas</h2>
+    <div class="ideas">${b.ideas.map(i => `<span class="idea ${i.state || "not"}">${i.state === "got" ? "✅" : i.state === "learning" ? "🌱" : "⬜"} ${esc(i.idea)} <small>${i.done}/${i.of}</small></span>`).join("")}</div>
+    <p class="sub">✅ got it: every mission with it finished, and a 💎 or a 🔁 remembered answer on it. 🌱 still learning: some finished. ⬜ not started.</p>` +
     (b.chapters.some(c => c.missions.some(m => !m.at)) ? `<p class="sub">The code book started on Dec 2 2026. For missions finished before then, it shows the last code the student ran on that mission, with no date.</p>` : "") +
     (b.chapters.length ? b.chapters.map(c => `<h2>${esc(c.icon)} ${esc(c.name)}</h2>` + c.missions.map(m => `
       <div class="mission">
