@@ -1115,6 +1115,17 @@ async function pollLesson() {
   if (!data.lesson_id) { if (lessonAfter < 0 || data.n < lessonAfter) lessonAfter = data.n; return; }   // first ask, or the server restarted
   if (lessonAfter < 0) { lessonAfter = data.lesson_id; return; }      // one from before this page opened: not now
   lessonAfter = data.lesson_id;
+  if (data.kind === "idea") {        // 📅 Today's idea: the chapter, in kid words, with one short example
+    $("lessonTitle").textContent = `📅 Today's idea: ${data.icon} ${data.name}`;
+    const longest = Math.max(...data.code.split("\n").map(l => l.length)), size = Math.min(1, 36 / Math.max(1, longest));     // the longest line fits the card
+    $("lessonText").innerHTML = `${esc(data.learn)}<br><code style="display:inline-block;max-width:100%;text-align:left;white-space:pre;margin-top:10px;font-size:${size.toFixed(2)}em">${esc(data.code)}</code>`;
+    $("lessonLine").hidden = true;
+    $("lesson").querySelector(".lesson-foot").textContent = `🗺️ Find ${data.icon} ${data.name} on your Missions map. Stuck? Press Help me!`;
+    $("lesson").hidden = false;
+    clearTimeout(lessonTimer);
+    lessonTimer = setTimeout(closeLesson, 5 * 60000);
+    return;
+  }
   if (data.kind === "card") {        // 🗂️ Whose card? the card as Python, and the name once the teacher reveals it
     const q = v => /^-?\d+$/.test(v) ? v : `"${v}"`;
     $("lessonTitle").textContent = data.name ? `🗂️ It's ${data.name}'s card!` : "🗂️ Whose card is this?";

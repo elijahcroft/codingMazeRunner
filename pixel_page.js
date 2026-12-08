@@ -1658,7 +1658,7 @@ function openMissions() {
   // 📍 You are here: the chapter of the mission that's open, or else of the next one to do
   const all = S.chapters.flatMap(c => c.levels), at = all.find(l => l.key === mode) || all.find(l => l.open && !l.stars[0]);
   const hereCh = at && S.chapters.find(c => c.levels.includes(at));
-  $("missionList").innerHTML = Quest.mapTop() + S.chapters.map(ch => `<section class="map-ch${S.magic.won[ch.key] ? " done" : ""}${ch === hereCh ? " here-ch" : ""}"><h3>${ch.icon} ${esc(ch.name)}${ch === hereCh ? ` <span class="you-here">📍 You are here</span>` : ""}</h3>${ch.learn ? `<p class="map-ch-about">${esc(ch.learn)}</p>` : ""}<div class="lvls">${
+  $("missionList").innerHTML = Quest.mapTop() + S.chapters.map(ch => `<section class="map-ch${S.magic.won[ch.key] ? " done" : ""}${ch === hereCh ? " here-ch" : ""}"><h3>${ch.icon} ${esc(ch.name)}${ch === hereCh ? ` <span class="you-here">📍 You are here</span>` : ""}${S.idea === ch.key ? ` <span class="you-here idea">📅 Today's idea</span>` : ""}</h3>${ch.learn ? `<p class="map-ch-about">${esc(ch.learn)}</p>` : ""}<div class="lvls">${
     ch.levels.map(l => {
       const n = l.stars.filter(Boolean).length;
       // 🪙 what's still to earn here: the first finish and each star not got yet

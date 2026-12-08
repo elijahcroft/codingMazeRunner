@@ -8184,7 +8184,7 @@ def pixel_state(p):
                  "open": pixel.LEVEL_ORDER.index(lv["key"]) <= frontier}
                 for lv in pixel.LEVELS if lv["chapter"] == i]) for i, ch in enumerate(pixel.CHAPTERS)],
             "current": pixel_current(entry, frontier), "free_open": pixel_free_open(entry), "arcade": {"open": arcade_open(entry), "play": arcade_can_play(entry), "needs": arcade_needs(entry)},
-            "reading": reading_of(entry),
+            "reading": reading_of(entry), "idea": pixel_class.get("idea"),
             "stars": pixel_stars(entry), "max_stars": 3 * len(pixel.LEVELS),
             "badges": [dict(zip(("icon", "name", "how"), b), key=k, got=k in entry["badges"])
                        for k, b in PIXEL_BADGES.items()],
@@ -14585,6 +14585,7 @@ def pixel_overview():
         said += [e["text"]] if e["kind"] == "say" else [s["text"] for s in e["steps"] if s["do"] == "say"] if e["kind"] == "mymove" else []
     return {"students": rows, "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(),
+            "idea": pixel_class.get("idea"), "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS],
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],
                      "said": said[-8:], "game": game_brief(), "birthday": birthday_view(), "jobs": [" ".join(DAY_JOBS[k][:2]) for k in day_pick(day_order()[1])],
@@ -15137,6 +15138,20 @@ def pixel_teacher(data):
         line = data.get("line") if isinstance(data.get("line"), str) and pixel.made_name_ok(data.get("line")) else ""
         pixel_lesson["lesson"] = {"lesson_id": pixel_lesson["n"], "text": text.strip()[:300], "count": max(0, min(count, 99)), "line": line.strip()[:80]}
         return {"ok": True}
+    if action == "idea":               # 📅 Today's idea: one chapter big on the projector, and marked on everyone's Missions map
+        key = data.get("chapter")
+        if key in ("", None):
+            pixel_class.pop("idea", None)
+            return {"ok": True, "idea": None}
+        ch = next((c for c in pixel.CHAPTERS if c["key"] == key), None)
+        if ch is None:
+            return {"error": "Pick a chapter."}
+        pixel_class["idea"] = key
+        pixel_lesson["n"] += 1
+        pixel_lesson["lesson"] = {"lesson_id": pixel_lesson["n"], "kind": "idea", "icon": ch["icon"], "name": ch["name"],
+                                  "learn": pixel.CHAPTER_LEARN.get(key, ""), "code": pixel.idea_example(key)}
+        pixel_save_soon()
+        return {"ok": True, "idea": key}
     if action in ("card_board", "card_reveal"):      # 🗂️ Whose card? one student's card big on the projector, then whose it is
         q = players.get(data.get("id")) if isinstance(data.get("id"), str) else None
         facts = q and (q.get("pixel") or {}).get("card")

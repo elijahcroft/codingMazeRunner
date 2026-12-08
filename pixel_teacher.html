@@ -277,6 +277,15 @@
     <div id="propPool" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:14px"></div>
   </div>
 
+  <h2 id="t-idea">📅 Today's idea</h2>
+  <div class="card row">
+    <span>Today we learn:</span>
+    <select id="ideaPick" aria-label="Today's chapter"></select>
+    <button class="btn" id="ideaSet">📺 Show it on the projector</button>
+    <button class="btn" id="ideaClear">Clear it</button>
+    <span id="ideaNow" style="font-size:14px;color:var(--soft)">The projector shows the idea big, with an example, for 5 minutes. Everyone's 🗺️ Missions map marks that chapter, so students who are behind can find it.</span>
+  </div>
+
   <h2>🎯 Class goal</h2>
   <div class="card row">
     <span>Everyone finishes:</span>
@@ -504,6 +513,11 @@ async function refresh() {
     + stripTile("not", "🌱", "Not started", "Not started", strip.not_started)
     + stripTile("done", "🏁", "All done", "All done", strip.all_done);
   applyStrip();
+  if (!$("ideaPick").options.length && data.chapter_list)
+    $("ideaPick").innerHTML = data.chapter_list.map(c => `<option value="${esc(c.key)}">${c.icon} ${esc(c.name)}</option>`).join("");
+  const idea = data.idea && (data.chapter_list || []).find(c => c.key === data.idea);
+  $("ideaClear").hidden = !idea;
+  if (idea) $("ideaNow").textContent = `Now: ${idea.icon} ${idea.name}. Press 📺 again to show it once more.`;
   if (!$("goalPick").options.length)
     $("goalPick").innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
   $("goalNow").textContent = data.goal ? `Now: ${data.goal.icon} ${data.goal.name}, ${data.goal.of ? `${data.goal.done} of ${data.goal.of} there.` : "nobody has played today yet."}`
@@ -677,6 +691,8 @@ async function sendAll(text) {
 document.querySelectorAll("[data-all]").forEach(b => b.addEventListener("click", () => sendAll(b.dataset.all)));
 $("allSend").addEventListener("click", () => { if ($("allText").value.trim()) { sendAll($("allText").value); $("allText").value = ""; } });
 $("allText").addEventListener("keydown", e => { if (e.key === "Enter") $("allSend").click(); });
+$("ideaSet").addEventListener("click", () => call({action: "idea", chapter: $("ideaPick").value}).then(refresh).catch(() => null));
+$("ideaClear").addEventListener("click", () => call({action: "idea", chapter: ""}).then(refresh).catch(() => null));
 $("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
 $("goalClear").addEventListener("click", () => call({action: "goal", level: ""}).then(refresh).catch(() => null));
 // 📝 Today, student by student: a table here, or a CSV to keep.

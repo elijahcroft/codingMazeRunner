@@ -2009,6 +2009,13 @@ CHAPTER_LEARN = {
     "cl": "Make your own kind of thing with a class.",
 }
 
+def idea_example(chapter_key):
+    """📅 Today's idea: the code of the chapter's first mission, the short example the projector shows (6 lines at most)."""
+    at = next(i for i, ch in enumerate(CHAPTERS) if ch["key"] == chapter_key)
+    lines = next(lv for lv in LEVELS if lv["chapter"] == at)["reference"].split("\n")
+    return "\n".join(lines[:6])
+
+
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
 # A goal is (what it asks, check, and what Pip says when it's missing).
 # The last hint is always a program that does the job.
