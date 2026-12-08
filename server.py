@@ -13432,9 +13432,11 @@ def pet_school(p, spot, data):
     if not 0 <= i < len(entry["pets"]) or not spot.get("pet"):
         return {"error": "Take a pet out with you first, then teach it."}
     pet = entry["pets"][i]
+    classes = bool((entry["solved"].get(pixel_petschool.CLASS_PET_AFTER) or [False])[0])     # 🐣 they've met classes
     if code is None:
         return {"ok": True, "code": pet.get("code") or pixel_petschool.starter(pixel_power.level(entry["solved"])),
-                "chips": list(pixel_petschool.CHIPS), "name": pet["name"]}
+                "chips": list(pixel_petschool.CHIPS), "name": pet["name"],
+                "class_example": pixel_petschool.class_example(pet["name"]) if classes else None}
     if not isinstance(code, str) or len(code) > pixel_petschool.CODE_MAX:
         return {"error": "That code is too long for a pet."}
     if now - spot.get("schooled", 0) < pixel_petschool.SHOW_GAP and not no_wait(p):
@@ -13457,12 +13459,26 @@ def pet_school(p, spot, data):
         pixel_badge(p, "petschool", earned)
         reply["paid"] = pixel_pay(p, pixel_petschool.FIRST_COINS, play=False)
         pixel_feed_add(f"🎓 {hang_name(p)} taught {pet['name']} a routine in code!")
+    named = pixel_petschool.class_name(code) if classes else None     # 🐣 a class routine: its self.name names the pet
+    if named and named != pet["name"]:
+        if named in pixel.PET_NAMES or named == pixel.PETS[pet["kind"]]["name"]:
+            pet["name"] = named
+            spot["pet"] = pet_row(entry)                     # everyone sees the new name on the pet
+            room_event("pet", seat=spot["seat"], pet=spot["pet"])
+            reply["named"] = named
+        else:
+            reply["name_tip"] = f'Pet names come from the list, like "{pixel.PET_NAMES[0]}" or "{pixel.PET_NAMES[1]}". Try one of those in MyPet( ).'
+    if named and not entry.get("class_pet_paid"):
+        entry["class_pet_paid"] = True
+        reply["paid"] = reply.get("paid", 0) + pixel_pay(p, pixel_petschool.CLASS_PET_COINS, play=False)
+        pixel_feed_add(f"🐣 {hang_name(p)} made {pet['name']} from their own Python class!")
     pixel_save_soon()
     tricks = sum(isinstance(r, str) for r in routine)
     loop = pixel_petschool.used_loop(code)
     return dict(pets_view(entry), **reply, ran=True, badges=earned,
-                message=f"🎓 {pet['name']} learned it! {tricks} trick{'' if tricks == 1 else 's'}{' with a loop' if loop else ''}. "
-                        "Friends who pat your pet will see it too.")
+                message=f"🎓 {pet['name']} learned it! {tricks} trick{'' if tricks == 1 else 's'}{' with a loop' if loop else ''}"
+                        f"{' from your own class' if named else ''}. Friends who pat your pet will see it too."
+                        + (f" {reply['name_tip']}" if reply.get("name_tip") else ""))
 
 
 def daily_view(entry):

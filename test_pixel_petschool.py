@@ -2,6 +2,7 @@
 import os
 import unittest
 
+import pixel
 import pixel_petschool
 import server
 from test_pixel_power import Base
@@ -68,6 +69,31 @@ class School(Base):
         out = self.school('pet_trick("hop")')
         self.assertEqual(out["bug"]["key"], "bracket")
         self.assertEqual(server.pixel_entry(self.ana)["bugs"], {"bracket": 1})
+
+    def test_after_classes_a_routine_can_be_a_class_that_names_the_pet(self):
+        self.assertIsNone(self.school()["class_example"])              # 🐣 not before the classes chapter
+        entry = server.pixel_entry(self.ana)
+        entry["solved"][pixel_petschool.CLASS_PET_AFTER] = [True, False, False]
+        example = self.school()["class_example"]
+        self.assertIn("class MyPet", example)
+        self.school('pet_trick("hop")')                                # the first routine's coins, out of the way
+        name = pixel.PET_NAMES[2]
+        out = self.school(example.replace('MyPet("Rex")', f'MyPet("{name}")'))
+        self.assertTrue(out["ran"], out)
+        self.assertEqual(out["named"], name)
+        self.assertEqual(entry["pets"][0]["name"], name)
+        self.assertEqual(out["paid"], pixel_petschool.CLASS_PET_COINS)
+        self.assertEqual(entry["pets"][0]["routine"], ["hop", "spin", "love"])
+        self.assertNotIn("paid", self.school(example))                # paid once
+
+    def test_a_typed_name_that_is_not_on_the_list_is_not_used(self):
+        entry = server.pixel_entry(self.ana)
+        entry["solved"][pixel_petschool.CLASS_PET_AFTER] = [True, False, False]
+        out = self.school(pixel_petschool.class_example("Zzzbob"))
+        self.assertTrue(out["ran"])
+        self.assertNotIn("named", out)
+        self.assertEqual(entry["pets"][0]["name"], "Rex")
+        self.assertIn("from the list", out["message"])
 
     def test_no_pet_out_no_school(self):
         server.pixel_entry(self.ana)["pet_out"] = -1

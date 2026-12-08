@@ -70,6 +70,7 @@ function schoolHtml(pet) {
       <button class="wide school-run" data-school-run="1"><span>▶</span>Show me, ${esc(pet.name)}!</button>
       <p id="schoolMsg" class="me-note" role="status">${schoolMsg || `Each line is one trick. ${esc(pet.name)} does it for everyone here.`}</p>
       <div class="school-chips">${petSchool.chips.map(c => `<button class="chip" data-school-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      ${petSchool.class_example ? `<button class="wide" data-school-class="1"><span>🐣</span>Make it a class, like in My Own Kind of Thing</button>` : ""}
       <p class="me-note">💡 Try a loop: <code>for i in range(3):</code> then push the trick in under it. Up to 8 tricks.</p>
     </div>
     <button class="wide" data-school-close="1"><span>✔</span>Done</button>`;
@@ -83,7 +84,7 @@ function schoolBack() {
 async function schoolOpen() {
   const out = await tap("pet", {do: "school"});
   if (!out || !out.ok) { if (out && out.error) tipFor(out.error, 4000); return; }
-  petSchool = {code: out.code, chips: out.chips};
+  petSchool = {code: out.code, chips: out.chips, class_example: out.class_example};
   schoolDraft = schoolCaret = null; schoolMsg = "";
   PalStage.SFX.play("click");
   buildRoomButtons();
@@ -276,6 +277,13 @@ $("roomButtons").addEventListener("click", async e => {
   if (d.schoolOpen !== undefined) { schoolOpen(); return; }
   if (d.schoolClose !== undefined) { petSchool = null; schoolDraft = null; schoolMsg = ""; PalStage.SFX.play("click"); buildRoomButtons(); return; }
   if (d.schoolRun !== undefined) { schoolRun(); return; }
+  if (d.schoolClass !== undefined) {        // 🐣 the routine as a class: the box gets an example to change
+    const t = $("schoolCode");
+    if (t && petSchool && petSchool.class_example) { t.value = petSchool.class_example; schoolKeep(); t.focus(); }
+    schoolMsg = "🐣 Now it's a class! Change the tricks in show(), or the name in MyPet( ). Then press Show me.";
+    const m = $("schoolMsg"); if (m) m.textContent = schoolMsg;
+    return;
+  }
   if (d.schoolChip !== undefined) {         // a chip adds its line under the last one, pushed in like the line above
     const t = $("schoolCode"), lines = t.value.replace(/\s+$/, "").split("\n"), last = lines[lines.length - 1] || "";
     const pad = /:\s*$/.test(last) ? (last.match(/^\s*/)[0] + "    ") : last.match(/^\s*/)[0];

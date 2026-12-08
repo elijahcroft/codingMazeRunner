@@ -50,5 +50,26 @@ def run(code):
     return routine, None
 
 
+# 🐣 Class pets: after the classes chapter, a routine can be a class. The self.name it keeps becomes the
+# pet's name, but only a name from the list (pet names are picked, never typed).
+CLASS_PET_AFTER = "cl1"
+CLASS_PET_COINS = 15     # the first time a class names a pet
+
+
+def class_example(name):
+    return (f'class MyPet:\n    def __init__(self, name):\n        self.name = name\n    def show(self):\n'
+            f'        pet_trick("hop")\n        pet_trick("spin")\n        pet_trick("love")\nbuddy = MyPet("{name}")\nbuddy.show()\n')
+
+
+def class_name(code):
+    """The name a class routine keeps in self.name, or None when the routine isn't a class with a method."""
+    out = pixel.perform('pet("puppy")\n' + code, commands=COMMANDS)
+    r = out["report"]
+    if out["error"] or not r.classes or not r.methods_made:
+        return None
+    names = [t.fields.get("name") for t in r.things if isinstance(t.fields.get("name"), str)]
+    return names[0] if names else None
+
+
 def used_loop(code):
     return bool(re.search(r"^\s*(for|while)\b", code, re.M))
