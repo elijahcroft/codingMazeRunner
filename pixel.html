@@ -1490,6 +1490,10 @@
   .coach-steps li.done { background: #c9ecd9; color: #1f6b4a; }
   .coach-steps li.now { background: var(--pop-deep); color: #fff; }
   .coach-say { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; }
+  /* 🔈 Easy reading (the teacher's switch per student): bigger words with more room between them */
+  body.easy-read #pipSays, body.easy-read #job, body.easy-read .coach-say, body.easy-read .coach-mem, body.easy-read #verdict p {
+    font-size: 19px; line-height: 1.6; letter-spacing: .04em; word-spacing: .12em; }
+  body.easy-read .coach-say { font-size: 21px; }
   .coach-do { margin: 6px 0 2px; font-size: 14px; font-weight: 900; color: var(--pop-deep); }
   .coach-keys { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 3px; }
   .coach-keys kbd { min-width: 22px; padding: 2px 5px; border: 2px solid #c9c3b0; border-radius: 6px; background: #fff; color: var(--ink); font: 800 18px/22px var(--mono); text-align: center; }

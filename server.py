@@ -8257,7 +8257,7 @@ def pixel_state(p):
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
             "belt": belt_view(entry), "belts": pixel.BELTS,
-            "friends": map_friends(p), "class_missions": kid_missions_view(p), "team_goal": team_goal_view(), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
+            "friends": map_friends(p), "class_missions": kid_missions_view(p), "easy_read": bool(entry.get("easy_read")), "team_goal": team_goal_view(), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
             "chapters": [dict(ch, learn=pixel.CHAPTER_LEARN.get(ch["key"], ""), show_off=pixel.SHOW_OFF[ch["key"]][0], egg=pixel.CHAPTER_EGGS.get(ch["key"]),
                               arcade=any(lv["key"] in pixel.ARCADE_WON_AT for lv in pixel.LEVELS if lv["chapter"] == i), levels=[
                 {"key": lv["key"], "name": lv["name"],
@@ -14789,6 +14789,7 @@ def pixel_overview():
         rows[-1]["lesson"] = lesson_of(q)
         rows[-1]["lesson_own"] = entry.get("lesson_need")      # 📚 their own number, or None for the class's
         rows[-1]["speed"], rows[-1]["speed_hint"] = entry.get("speed", ""), speed_hint(entry)     # 🧭
+        rows[-1]["easy_read"] = bool(entry.get("easy_read"))     # 🔈
         rows[-1]["feel"] = checkin_today(entry)
         rows[-1]["bugs"] = len(entry.get("bugs", {}))
         rows[-1]["shut"] = hang_shut(entry)          # 🔓 Hang out buttons this student hasn't opened yet
@@ -15354,6 +15355,18 @@ def pixel_teacher(data):
                 pixel_feed_add(f"✍️ {maker['name']} made a class mission: {m['goal']}")
         else:
             kid_missions().remove(m)
+        pixel_save_soon()
+        return {"ok": True}
+    if action == "easy_read":          # 🔈 one student's easy reading: bigger words, and each step read out by itself
+        kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
+        if not kids:
+            return {"error": "No student with that name."}
+        for q in kids:
+            entry = pixel_entry(q)
+            if data.get("on"):
+                entry["easy_read"] = True
+            else:
+                entry.pop("easy_read", None)
         pixel_save_soon()
         return {"ok": True}
     if action == "speed":              # 🧭 one student's speed: "gentle", "fast", or "" for the usual

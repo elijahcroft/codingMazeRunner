@@ -1002,6 +1002,8 @@ function paintCoach() {
   // Once something is typed it says "finish", not "type": a kid who has typed was told to type.
   if ([CAPTION_START, CAPTION_TYPING, CAPTION_FINISH, CAPTION_TRY].includes($("caption").textContent))
     $("caption").textContent = tryShowing() ? CAPTION_TRY : typing ? ($("code").value.trim() ? CAPTION_FINISH : CAPTION_TYPING) : CAPTION_START;
+  document.body.classList.toggle("easy-read", !!S.easy_read);
+  if (S.easy_read) setTimeout(easyRead, 400);       // 🔈 once the step's words are on the screen
 }
 const CAPTION_START = "Press Show time! to see your code run.", CAPTION_TYPING = "👈 Type your code first.",
       CAPTION_FINISH = "👈 Finish the lines in the yellow box first.", CAPTION_TRY = "👈 Tap a choice, then watch your pal!";
@@ -1834,6 +1836,16 @@ function readAloud(text) {
   const line = new SpeechSynthesisUtterance(said);
   line.rate = .92;
   speechSynthesis.speak(line);
+}
+// 🔈 Easy reading (the teacher's switch): each new step and each new mission is read out once, by itself.
+let easySaid = "";
+function easyRead() {
+  if (!S.easy_read || !("speechSynthesis" in window) || !mode) return;
+  const text = coachMode() === "type" ? coachSpeech() : `${$("pipSays").textContent} ${$("job").textContent}`;     // with the typing guide on, only its steps
+  if (!text || !text.trim() || text === easySaid) return;
+  easySaid = text;
+  speechSynthesis.cancel();
+  setTimeout(() => readAloud(text), 120);
 }
 $("readOut").addEventListener("click", () => readAloud(coachWay && coachSpeech() || `${$("pipSays").textContent} ${$("job").textContent}`));
 $("hint").addEventListener("click", showHint);

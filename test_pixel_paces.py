@@ -37,6 +37,16 @@ class Speeds(unittest.TestCase):
         self.assertNotIn("speed", self.entry)
         self.assertIn("error", self.set("turbo"))
 
+    def test_easy_reading_is_a_switch_per_student(self):
+        self.assertFalse(server.pixel_state(self.p)["easy_read"])
+        self.assertEqual(server.pixel_teacher({"key": "k", "action": "easy_read", "name": "Ana", "on": True}), {"ok": True})
+        self.assertTrue(server.pixel_state(self.p)["easy_read"])
+        row = next(r for r in server.pixel_overview()["students"] if r["name"] == "Ana")
+        self.assertTrue(row["easy_read"])
+        server.pixel_teacher({"key": "k", "action": "easy_read", "name": "Ana", "on": False})
+        self.assertNotIn("easy_read", self.entry)
+        self.assertIn("error", server.pixel_teacher({"key": "k", "action": "easy_read", "name": "Nobody", "on": True}))
+
     def test_pip_suggests_from_the_last_missions(self):
         keys = pixel.LEVEL_ORDER[:pixel.PACE_LOOK]
         self.assertEqual(server.speed_hint(self.entry), "")

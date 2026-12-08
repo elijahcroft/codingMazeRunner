@@ -217,8 +217,8 @@
       <div id="lessonEachList" class="each-list"></div>
     </details>
     <details id="speedEach" style="margin-top:8px">
-      <summary>🧭 Speed for some students</summary>
-      <p style="margin:6px 0;font-size:14px;color:var(--soft)">🐢 Gentle: the guide shows every line to look at and stays on, even in the guide-off chapters. 🐇 Fast: every mission starts with the guide off (they can bring it back with 🖐 Show me). Pip's idea, from their last few missions, is in brackets. Students don't see this.</p>
+      <summary>🧭 Speed and 🔈 easy reading for some students</summary>
+      <p style="margin:6px 0;font-size:14px;color:var(--soft)">🐢 Gentle: the guide shows every line to look at and stays on, even in the guide-off chapters. 🐇 Fast: every mission starts with the guide off (they can bring it back with 🖐 Show me). Pip's idea, from their last few missions, is in brackets. 🔈 Easy reading: bigger words with more space, and each step is read out loud by itself. Students don't see this.</p>
       <div id="speedEachList" class="each-list"></div>
     </details>
   </div>
@@ -1161,14 +1161,17 @@ function paintSpeedEach(data) {
   if (list.contains(document.activeElement)) return;
   const words = {"": "Usual", gentle: "🐢 Gentle", fast: "🐇 Fast"};
   const set = data.students.filter(s => s.speed).length, ideas = data.students.filter(s => s.speed_hint && s.speed_hint !== s.speed).length;
-  $("speedEach").querySelector("summary").textContent = `🧭 Speed for some students${set ? ` (${set} set)` : ""}${ideas ? ` · Pip has ${ideas} idea${ideas === 1 ? "" : "s"}` : ""}`;
+  $("speedEach").querySelector("summary").textContent = `🧭 Speed and 🔈 easy reading for some students${set ? ` (${set} set)` : ""}${ideas ? ` · Pip has ${ideas} idea${ideas === 1 ? "" : "s"}` : ""}`;
   list.innerHTML = data.students.slice().sort((a, b) => a.name.localeCompare(b.name)).map(s => {
     const opts = Object.entries(words).map(([v, w]) => `<option value="${v}"${(s.speed || "") === v ? " selected" : ""}>${w}</option>`).join("");
     const idea = s.speed_hint && s.speed_hint !== s.speed ? ` <small title="Pip's idea">(Pip: ${words[s.speed_hint]})</small>` : "";
-    return `<label class="${s.speed ? "own" : ""}"><span>${esc(s.name)}${idea}</span><select data-speed="${esc(s.name)}" aria-label="Speed for ${esc(s.name)}">${opts}</select></label>`;
+    return `<label class="${s.speed ? "own" : ""}"><span>${esc(s.name)}${idea}</span><select data-speed="${esc(s.name)}" aria-label="Speed for ${esc(s.name)}">${opts}</select></label>
+      <label class="${s.easy_read ? "own" : ""}" title="Bigger words, and each step read out loud by itself"><input type="checkbox" data-easy="${esc(s.name)}"${s.easy_read ? " checked" : ""}> 🔈 Easy reading</label>`;
   }).join("") || `<span style="color:var(--soft)">No students yet.</span>`;
 }
 $("speedEachList").addEventListener("change", async e => {
+  const easy = e.target.closest("[data-easy]");
+  if (easy) { await call({action: "easy_read", name: easy.dataset.easy, on: easy.checked}); easy.blur(); refresh(); return; }
   const pick = e.target.closest("[data-speed]");
   if (!pick) return;
   await call({action: "speed", name: pick.dataset.speed, speed: pick.value});
