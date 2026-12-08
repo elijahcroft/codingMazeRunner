@@ -8591,6 +8591,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         entry["misses"][key] = entry["misses"].get(key, 0) + 1
     else:
         entry["misses"].pop(key, None)
+        entry["coded_day"] = pixel_day_name()          # ❄️ a mission done today opens today's winter calendar door
         pixel.ease_after(key, steps, eased, entry["ease"])
         pixel_badge(p, "first", earned)
         if pixel.LEVEL_BY_KEY[key]["chapter"] >= 1 and "for i in" in code:
@@ -11742,11 +11743,48 @@ def presents_today(entry):
     return entry["presents"]
 
 
+def calendar_view(entry):
+    """❄️ The winter calendar: what's behind each opened door, and whether today's can open."""
+    opened = (entry.get("calendar") or {}).get("days") or []
+    today = pixel_day_name()
+    doors = [{"kind": kind, "coins": what if kind == "coins" else 0,
+              "gift": what if kind == "gift" else None, "name": pixel.GIFTS[what]["name"] if kind == "gift" else f"{what} coins"}
+             for kind, what in pixel.WINTER_DOORS[:len(opened)]]
+    return {"doors": doors, "all": len(pixel.WINTER_DOORS), "today": today in opened,
+            "coded": entry.get("coded_day") == today, "done": len(opened) >= len(pixel.WINTER_DOORS)}
+
+
+def room_calendar(p):
+    """❄️ Opens today's door: only in winter, once a day, and after a coding mission today."""
+    if not winter():
+        return {"error": "The winter calendar is closed until next winter."}
+    entry = pixel_entry(p)
+    cal = entry.setdefault("calendar", {"days": []})
+    today = pixel_day_name()
+    if today in cal["days"]:
+        return {"error": "You opened today's door already! Come back next time for the next one."}
+    if len(cal["days"]) >= len(pixel.WINTER_DOORS):
+        return {"error": "You opened every door! ❄️"}
+    if entry.get("coded_day") != today:
+        return {"error": "Do a coding mission first. Then today's door opens!"}
+    kind, what = pixel.WINTER_DOORS[len(cal["days"])]
+    cal["days"].append(today)
+    out = {"ok": True, "door": len(cal["days"])}
+    if kind == "coins":
+        out["coins"] = pixel_pay(p, what, play=False)
+    elif what not in entry["gifts"]:
+        entry["gifts"].append(what)
+        out["gift"] = what
+    pixel_save_soon()
+    out["calendar"] = calendar_view(entry)
+    return out
+
+
 def winter_view(entry):
     if not winter():
         return {"on": False}
     mine = presents_today(entry)
-    return {"on": True, "count": entry["present_count"], "snowballs": entry["snowballs"],
+    return {"on": True, "count": entry["present_count"], "snowballs": entry["snowballs"], "calendar": calendar_view(entry),
             "presents": [dict(spot, found=i in mine["found"]) for i, spot in enumerate(pixel.presents_on(mine["day"]))]}
 
 
@@ -14197,6 +14235,8 @@ def room_do(p, data):
         return room_swarm(p, spot, data)
     elif what == "snowball":
         return room_snowball(p, spot)
+    elif what == "calendar":
+        return room_calendar(p)
     elif what == "ornament":
         return room_ornament(p, spot, data)
     elif what == "mural":

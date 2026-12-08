@@ -5262,7 +5262,15 @@ GIFTS = {
     "santa": {"name": "Santa hat", "slot": "hat", "goal": ["presents", 5]},
     "antlers": {"name": "Reindeer antlers", "slot": "hat", "goal": ["snowballs", 25]},
     "snowspark": {"name": "Snowflake sparkles", "slot": "sparkle", "goal": ["presents", 15]},
+    # ❄️ Behind doors of the winter calendar (plain winter, nothing Christmas)
+    "woollyhat": {"name": "Woolly hat", "slot": "hat", "calendar": True}, "snowgoggles": {"name": "Snow goggles", "slot": "face", "calendar": True},
+    "icespark": {"name": "Icicle sparkles", "slot": "sparkle", "calendar": True}, "frostcrown": {"name": "Frost crown", "slot": "hat", "calendar": True},
 }
+# ❄️ The winter calendar: one door a day, opened after a coding mission that day. Doors open in order,
+# so a student who was away gets the next one when they're back (nobody misses a door).
+WINTER_DOORS = (("coins", 15), ("coins", 15), ("coins", 20), ("gift", "woollyhat"), ("coins", 20), ("coins", 20), ("coins", 25),
+                ("gift", "snowgoggles"), ("coins", 25), ("coins", 25), ("coins", 30), ("gift", "icespark"), ("coins", 30), ("coins", 30),
+                ("gift", "frostcrown"))
 GIFTS.update(pixel_items.GIFTS)      # 🛹 rides, 🪽 things for the back, and more to wear
 FANCY_PRICE = 100          # wearables this dear go on the shop's ✨ Fancy shelf
 
@@ -5455,7 +5463,7 @@ PET_NAMES = ("Buttons", "Pickle", "Mochi", "Biscuit", "Peanut", "Sprinkles", "No
              "Pancake", "Doodle", "Sprout", "Ginger", "Kiwi", "Luna", "Bubblegum", "Marshmallow", "Pepper", "Ziggy Jr")
 
 
-BOX_GIFTS = tuple(key for key, gift in GIFTS.items() if not any(gift.get(k) for k in ("class", "price", "goal", "level", "admin")))
+BOX_GIFTS = tuple(key for key, gift in GIFTS.items() if not any(gift.get(k) for k in ("class", "price", "goal", "level", "admin", "calendar")))
 GOAL_GIFTS = tuple(key for key, gift in GIFTS.items() if gift.get("goal"))
 LEVEL_GIFTS = tuple(key for key, gift in GIFTS.items() if gift.get("level"))
 WEAR_SLOTS = ("hat", "face", "sparkle")

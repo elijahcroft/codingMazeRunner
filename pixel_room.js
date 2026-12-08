@@ -3152,7 +3152,21 @@ function winterCard() {
   return `<div class="jobs winter"><h4>❄️ Snow Village <small>open until 31 December</small></h4>
     <p class="job${found === S.hang.winter.presents.length ? " done" : ""}"><span>🎁</span>Presents found today <b>${found}/${S.hang.winter.presents.length}</b></p>
     <p class="job"><span>⛄</span>Class snowman <b>${man.balls}/${man.need}</b></p>
-    <p class="job"><span>🎄</span>Hang a drawing on the class tree${myOrnament ? " ✅" : ""}<button class="job-go" data-go-village="1">❄️ Take me</button></p></div>`;
+    <p class="job"><span>🎄</span>Hang a drawing on the class tree${myOrnament ? " ✅" : ""}<button class="job-go" data-go-village="1">❄️ Take me</button></p>${calendarHtml()}</div>`;
+}
+// ❄️ The winter calendar: one door a day, opened after any coding mission that day. Doors go in order,
+// so nobody misses one by being away. Opened doors show what was inside.
+function calendarHtml() {
+  const c = S.hang.winter && S.hang.winter.calendar;
+  if (!c) return "";
+  const doors = Array.from({length: c.all}, (_, i) => {
+    const d = c.doors[i];
+    return d ? `<i class="cal-door open" title="${esc(d.name)}">${d.gift ? "🎁" : "🪙"}</i>` : `<i class="cal-door${i === c.doors.length ? " next" : ""}">${i + 1}</i>`;
+  }).join("");
+  const now = c.done ? "You opened every door! ❄️" : c.today ? "✅ Today's door is open. The next one comes next time!"
+    : c.coded ? `<button class="job-go" data-calendar="1">❄️ Open today's door!</button>`
+    : `Do a coding mission, then today's door opens. <button class="job-go" data-go-code="1">💻 Go code</button>`;
+  return `<p class="job"><span>📅</span>Winter calendar <b>${c.doors.length}/${c.all}</b></p><div class="cal-doors">${doors}</div><p class="job-how">${now}</p>`;
 }
 function buildTreePane(box) {
   const pics = finishedDrawings(), tree = (roomStage && roomStage.state.tree) || [];
@@ -3178,5 +3192,15 @@ $("roomButtons").addEventListener("click", async e => {
   } else if (e.target.closest("[data-go-village]")) {
     PalStage.SFX.wake();
     tap("go", {name: "village"}).then(out => { if (out && out.error) tipFor(out.error); });
+  } else if (e.target.closest("[data-calendar]")) {
+    PalStage.SFX.wake();
+    const out = await tap("calendar");
+    if (!out || out.error) { tipFor(out && out.error || "That didn't work. Try again?"); return; }
+    S.hang.winter.calendar = out.calendar;
+    if (out.gift) { if (S.hang.gifts && !S.hang.gifts.includes(out.gift)) S.hang.gifts.push(out.gift); }
+    PalStage.SFX.play("gift");
+    const d = out.calendar.doors[out.door - 1];
+    banner(`❄️ Door ${out.door}: ${esc(d.name)}!<small>${d.gift ? "Put it on in 🧢 Me." : "The coins are yours."}</small>`, 5000);
+    buildRoomButtons();
   }
 });
