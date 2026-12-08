@@ -61,7 +61,7 @@
   /* ---- The app --------------------------------------------------------------- */
   .app { height: 100vh; min-height: 500px; min-width: 980px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   @media (max-width: 1440px) { .brand { display: none; } .bar { gap: 5px; padding: 8px 9px; } .bar .btn { padding: 6px 7px; font-size: 15px; } .tabs button { padding: 4px 5px; font-size: 15px; } #title { padding: 6px 7px; font-size: 15px; } #saved { display: none; } }
-  @media (max-width: 1180px) { #mute .w, #ejPowers .w, #calm .w, #openGallery .w { display: none; } }     /* 1024 wide: Sound and Calm keep only their icons so the bar fits; Undo and Redo keep their words, kids look for them */
+  @media (max-width: 1180px) { #mute .w, #ejPowers .w, #calm .w, #openGallery .w, #focus .w, #palPick .w, #logOut .w { display: none; } }     /* 1024 wide: Sound and Calm keep only their icons so the bar fits; Undo and Redo keep their words, kids look for them */
   #openGallery { padding-left: 6px; padding-right: 6px; }
   /* 1024 wide, Draw: the bar was 1093 wide once "Now code my pal" was in it. Tighter buttons fit it, with room for the drawing's name. */
   @media (max-width: 1180px) { .bar { gap: 4px; padding: 7px 6px; } .bar .btn { padding: 6px 5px; font-size: 14px; } .tabs button { padding: 4px 3px; font-size: 14px; }
@@ -2134,7 +2134,7 @@
     <button class="btn draw-only" id="openShelf">My drawings</button>
     <button class="btn draw-only" id="openGallery" title="Class gallery: everyone's drawings. Give ⭐ to the ones you like" aria-label="Class gallery">🖼️<span class="w">⭐</span></button>
     <button class="btn main draw-only" id="download">Download</button>
-    <label class="namer stage-only" id="palPick" hidden>My pal <select id="palSelect"></select></label>
+    <label class="namer stage-only" id="palPick" hidden title="My pal: who goes on the stage"><span class="w">My pal </span><select id="palSelect" aria-label="My pal"></select></label>
     <span id="lessonNote" role="status" hidden></span>
     <span id="starCount" class="stage-only" hidden></span>
     <button class="btn stage-only" id="openMissions" hidden>Missions</button>

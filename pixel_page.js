@@ -1762,7 +1762,7 @@ function openMissions() {
     madeShelf() +
     `<section class="map-ch"><h3>🕹️ Mini Arcade</h3><p class="map-about">Your first real game, one step at a time: move with the arrow keys, a star falls, catch it, game over.</p>` +
     `<div class="lvls"><button class="lvl" data-firstgame="1" ${S.arcade && S.arcade.play ? "" : "disabled"}>${S.arcade && S.arcade.play ? "" : "🔒 "}📘 First game, step by step` +
-    `<span class="none">${S.arcade && S.arcade.play ? "6 small steps, then post it" : "Opens with the 🕹️ Arcade"}</span></button></div></section>` +
+    `<span class="none">${S.arcade && S.arcade.play ? "A real game!" : "Opens with the Arcade"}</span></button></div></section>` +
     `<h3>🎬 Free stage</h3><div class="lvls"><button class="lvl${mode === "free" ? " here" : ""}" data-mission="free" ${S.free_open ? "" : "disabled"}>${S.free_open ? "" : "🔒 "}Free stage<span class="none">${S.free_open ? "Any show you like" : "Finish My Move"}</span></button></div>`;
   $("trophies").innerHTML = S.badges.map(b =>
     `<div class="trophy${b.got ? " got" : ""}"><i>${b.icon}</i><span><b>${esc(b.name)}</b>${esc(b.how)}</span></div>`).join("");
