@@ -291,7 +291,111 @@ const PalMagic = (() => {
         sparkle(g, c, c.big ? 14 : 8, 80, 70, c.big ? RAIN : ["#ffb03a", "#ffe14a", "#ffffff"]);
       },
     },
+    // The chapters after 🏁 Big Challenge.
+    wt: {
+      under: (g, c) => bubbles(g, c, false), over: (g, c) => bubbles(g, c, true),
+    },
+    hp: {
+      over(g, c) { const k = env(c); g.save(); g.globalAlpha = k; sparkle(g, c, c.big ? 30 : 18, c.big ? 170 : 120, 100, c.big ? RAIN : GOLD); g.restore(); },
+    },
+    df: {
+      under: (g, c) => notes(g, c, false), over: (g, c) => notes(g, c, true),
+    },
+    gr: {
+      over: (g, c) => pixelRain(g, c),
+    },
+    op: {
+      over(g, c) {
+        const k = env(c), pulse = c.calm ? 0 : Math.sin(c.t / 260) * 3;
+        glow(g, c.x, c.base - 26, 52 + pulse, c.big ? "#ffd93b" : "#7ab8ff", k * .35);
+        ring(g, c.x, c.base - 26, (34 + pulse) * k, (40 + pulse) * k, c.big ? "#ffd93b" : "#bfe3ff", 2);
+        sparkle(g, c, 6, 70, 70, ["#ffffff", "#bfe3ff"]);
+      },
+    },
+    gl: {
+      under: (g, c) => loopStars(g, c, false), over: (g, c) => loopStars(g, c, true),
+    },
+    cl: {
+      under: (g, c) => chicks(g, c, false), over: (g, c) => chicks(g, c, true),
+    },
+    pp: {
+      under(g, c) { glow(g, c.x, c.base - 40, 80, c.big ? "#ffd93b" : "#b98af0", env(c) * .4); },
+      over(g, c) {
+        const k = ease(env(c)), n = c.big ? 9 : 7, top = c.base - 78;
+        for (let i = 0; i < n; i++) {
+          const a = Math.PI * (i / (n - 1)), x = c.x + Math.cos(a) * 18 * k, y = top - Math.sin(a) * 10 - (c.calm ? 0 : Math.sin(c.t / 300 + i) * 2);
+          g.save(); g.globalAlpha = k; star(g, x, y, i % 2 ? 2 : 3, c.big ? RAIN[i % 6] : GOLD[i % 3]); g.restore();
+        }
+        if (c.big) fireworks(g, c);
+      },
+    },
   };
+  // 🫧 bubbles drift up round the pal and pop at the top
+  function bubbles(g, c, front) {
+    const n = c.big ? 16 : 10, k = env(c);
+    g.save();
+    for (let i = 0; i < n; i++) {
+      if ((i % 2 === 0) !== front) continue;
+      const rise = ((c.calm ? .3 : 1) * c.t / 2600 + rnd(i * 5 + c.seed)) % 1, r = 3 + rnd(i * 7) * (c.big ? 6 : 4);
+      const x = c.x + (rnd(i * 11 + c.seed) - .5) * (c.big ? 180 : 120) + Math.sin(c.t / 500 + i) * 5, y = c.base - rise * (c.base + 20);
+      g.globalAlpha = k * Math.min(1, (1 - rise) * 5) * .9;
+      ring(g, x, y, r, r, c.big ? RAIN[i % 6] : "#bfe3ff", 1.5); oval(g, x - r / 3, y - r / 3, r / 4, r / 4, "#ffffff");
+    }
+    g.restore();
+  }
+  // 🎵 music notes go round the pal, bobbing up and down
+  function notes(g, c, front) {
+    const n = c.big ? 8 : 5, k = ease(env2(c, 600));
+    g.save(); g.font = `900 ${c.big ? 18 : 15}px ui-rounded, Nunito, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    for (let i = 0; i < n; i++) {
+      const a = (c.calm ? .25 : 1) * c.t / 700 + i * Math.PI * 2 / n, near = Math.sin(a) >= 0;
+      if (near !== front) continue;
+      const x = c.x + Math.cos(a) * 46 * k, y = c.base - 30 + Math.sin(a) * 10 - Math.sin(c.t / 260 + i) * 6 * (c.calm ? 0 : 1), mark = i % 2 ? "♪" : "♫";
+      g.globalAlpha = k * (near ? 1 : .6);
+      g.fillStyle = "#1b1530"; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillText(mark, x + dx, y + dy);
+      g.fillStyle = c.big ? RAIN[i % 6] : ["#ff8fc7", "#7ab8ff", "#ffd93b"][i % 3]; g.fillText(mark, x, y);
+    }
+    g.restore();
+  }
+  // 🟩 little squares fall like rain round the pal, in rows, the way a grid fills up
+  function pixelRain(g, c) {
+    const n = c.big ? 36 : 22, life = c.calm ? 2600 : 1300, k = env(c);
+    g.save();
+    for (let i = 0; i < n; i++) {
+      const at = c.t + i * life / n, round = Math.floor(at / life), u = at % life / life;
+      const x = c.x + Math.round((rnd(i * 17 + round * 5 + c.seed) - .5) * (c.big ? 20 : 14)) * 8, y = -10 + u * (c.base + 14);
+      g.globalAlpha = k * Math.min(1, (1 - u) * 4);
+      box(g, x - 1, y - 1, 7, 7, "#1b1530"); box(g, x, y, 5, 5, c.big ? RAIN[(i + round) % 6] : ["#4fd08a", "#7be0a2", "#2fb56f"][i % 3]);
+    }
+    g.restore();
+  }
+  // 💫 stars fly a loop-the-loop round the pal
+  function loopStars(g, c, front) {
+    const n = c.big ? 10 : 6, k = ease(env2(c, 600));
+    g.save();
+    for (let i = 0; i < n; i++) {
+      const a = (c.calm ? .3 : 1) * c.t / 420 + i * Math.PI * 2 / n, near = Math.sin(a * 2) >= 0;
+      if (near !== front) continue;
+      const x = c.x + Math.sin(a) * 50 * k, y = c.base - 32 + Math.sin(a * 2) * 22 * k;
+      g.globalAlpha = k * (near ? 1 : .55);
+      star(g, x, y, near ? 3 : 2, c.big ? RAIN[i % 6] : GOLD[i % 3]);
+    }
+    g.restore();
+  }
+  // 🐣 little chicks hop in a ring round the pal
+  function chicks(g, c, front) {
+    const n = c.big ? 7 : 4, k = ease(env2(c, 600));
+    g.save();
+    for (let i = 0; i < n; i++) {
+      const a = (c.calm ? .2 : .6) * c.t / 1000 + i * Math.PI * 2 / n, near = Math.sin(a) >= 0;
+      if (near !== front) continue;
+      const hop = c.calm ? 0 : Math.abs(Math.sin(c.t / 220 + i * 1.7)) * 8, x = c.x + Math.cos(a) * 52 * k, y = c.base - 4 + Math.sin(a) * 8 - hop;
+      g.globalAlpha = k;
+      oval(g, x, y, 7, 6, "#1b1530"); oval(g, x, y, 6, 5, "#ffe14a"); oval(g, x + (Math.cos(a) > 0 ? 3 : -3), y - 3, 3.5, 3, "#ffe14a");
+      box(g, x + (Math.cos(a) > 0 ? 4 : -5), y - 4, 1, 1, "#1b1530"); box(g, x + (Math.cos(a) > 0 ? 6 : -8), y - 3, 2, 1, "#ff8f3f");
+    }
+    g.restore();
+  }
   function env2(c, ms) { return Math.max(0, Math.min(1, c.t / ms, (c.ms - c.t) / ms)); }
   function bounce(c) { const each = c.big ? 900 : 760, n = Math.floor(c.t / each); return {n, p: c.t % each / each}; }
   function parade(g, c, front) {
@@ -444,7 +548,8 @@ const PalMagic = (() => {
   }
   const dragon = c => PalItems.ride(c.big ? "gemdragon" : "dragonride", c.calm ? 0 : Math.floor(c.t / 150) % Math.max(1, (PalItems.RIDES[c.big ? "gemdragon" : "dragonride"] || {}).frames || 1));
 
-  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime", o: "whoosh", z: "ding", q: "whoosh", i: "yay", x: "fanfare"};
+  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime", o: "whoosh", z: "ding", q: "whoosh", i: "yay", x: "fanfare",
+                 wt: "pop", hp: "chime", df: "party", gr: "ding", op: "whoosh", gl: "boing", cl: "yay", pp: "fanfare"};
   const MOVE = {a: "cheer", v: "cheer", l: "dance", u: "dance", d: "dance", g: "cheer", j: "cheer", m: "cheer"};     // what the pal does as it starts
   /** Draws `pal` (a function that paints it at its spot) with a trick on it. */
   function draw(g, key, c, pal) {

@@ -20,7 +20,7 @@ import random
 import re
 from collections import Counter
 
-from cycles import Brain, BotError, _Break, _Continue, _Frame, _TooLong, syntax_message
+from cycles import Brain, BotError, _Break, _Continue, _Frame, _TooLong, _function_names, syntax_message
 import pixel_items
 
 SIZES = (16, 24, 32, 48, 64)
@@ -504,7 +504,33 @@ class Show:
         self.step("point", score=self.points)
 
 
+class Oops(BotError):
+    """🛟 A mistake  try: / except:  can catch: a word that isn't a number (ValueError), a fact a card
+    doesn't have (KeyError), a position past the end of a list (IndexError), dividing by 0
+    (ZeroDivisionError) or a fact a thing doesn't have (AttributeError). Not caught, it reads like
+    any other mistake. Running too long is never an Oops, so  try:  can't hide a stuck loop."""
+    def __init__(self, kind, message):
+        super().__init__(message)
+        self.kind = kind
+
+
+CATCHES = ("ValueError", "KeyError", "IndexError", "ZeroDivisionError", "AttributeError", "Exception")
+MAX_THINGS = 50             # 🐣 things made from classes in one show
+MAX_FACTS = 20              # facts on one thing (self.name, self.points, ...)
+
+
+class Thing:
+    """🐣 One thing made from a class the student wrote: which class, and its own facts (self.name = ...)."""
+    __slots__ = ("kind", "facts")
+
+    def __init__(self, kind):
+        self.kind = kind
+        self.facts = {}
+
+
 def show_value(value):
+    if isinstance(value, Thing):          # say(rex) says what it is: "a Pet"
+        return f"a {value.kind.name}"
     if value is True:
         return "True"
     if value is False:
@@ -809,6 +835,9 @@ class Director(Brain):
         self.steering = False
         self.depth = 0
         self.own_calls = Counter()
+        self.classes = {}            # 🐣 class Pet: ... by name
+        self.things = 0              # how many things the classes made
+        self.caught = []             # 🛟 the mistakes  except:  caught, by kind
         if len(code) > MAX_CODE:
             raise BotError(f"Your program is too long: {MAX_CODE} letters is the most "
                            f"(about 100 lines). Delete some lines you don't need.")
@@ -943,6 +972,8 @@ class Director(Brain):
         super().assign(name, value, frame)
 
     def math(self, op, a, b):
+        if isinstance(op, (ast.FloorDiv, ast.Mod)) and b == 0 and isinstance(b, int) and isinstance(a, int):
+            raise Oops("ZeroDivisionError", "You can't divide by zero.")
         if isinstance(op, ast.Add) and isinstance(a, str) and isinstance(b, str):
             if len(a) + len(b) > MAX_TEXT:
                 raise BotError("That text got too long.")
@@ -1035,11 +1066,22 @@ class Director(Brain):
             raise BotError('Use a list in square brackets, like  ["red", "blue"]')
         if isinstance(node, (ast.ListComp, ast.DictComp, ast.SetComp, ast.GeneratorExp, ast.Lambda)):
             raise BotError("That shortcut isn't part of Pixel Pals. Use a for loop instead.")
+        if isinstance(node, ast.Attribute) and self.classes and (not isinstance(node.value, ast.Name)
+                                                                 or node.value.id in frame.vars or node.value.id in self.globals.vars):
+            thing = self.eval(node.value, frame)
+            if isinstance(thing, Thing):          # 🐣 rex.name, self.points
+                self.tick()
+                if node.attr not in thing.facts:
+                    have = ", ".join(thing.facts) or "nothing yet"
+                    raise Oops("AttributeError", f"This {thing.kind.name} has no  {node.attr}  . It has: {have}. "
+                                                 f"Give it one in  __init__  , like  self.{node.attr} = 0")
+                return thing.facts[node.attr]
         if isinstance(node, ast.Attribute):
             held = self.globals.vars.get(node.value.id) if isinstance(node.value, ast.Name) else None
             if isinstance(frame.vars.get(getattr(node.value, "id", None)), dict) or isinstance(held, dict):
                 raise BotError(f'To read a fact from a card, use square brackets:  {node.value.id}["{node.attr}"]')
-            raise BotError("Dots aren't part of Pixel Pals, except  name.upper()  and  name.lower()")
+            raise BotError("Dots aren't part of Pixel Pals, except  name.upper()  ,  .replace()  ,  .split()  , "
+                           "and the facts of things made from your own class, like  rex.name")
         if isinstance(node, ast.Constant) and isinstance(node.value, float):
             raise BotError("Use whole numbers here, like 3 (not 3.5).")
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) > MAX_TEXT:
@@ -1067,8 +1109,8 @@ class Director(Brain):
         if -len(target) <= key < len(target):
             return target[key]
         if not target:
-            raise BotError(f"[{key}] can't work because it's empty.")
-        raise BotError(f"There's nothing at position {key}. It has {len(target)} "
+            raise Oops("IndexError", f"[{key}] can't work because it's empty.")
+        raise Oops("IndexError", f"There's nothing at position {key}. It has {len(target)} "
                        f"thing{'s' if len(target) != 1 else ''}, so the positions go from "
                        f"0 to {len(target) - 1}.")
 
@@ -1090,8 +1132,8 @@ class Director(Brain):
         near = [k for k in names if isinstance(key, str) and k.lower() == key.lower()] or \
             difflib.get_close_matches(str(key), names, 1, 0.7)
         if near:
-            raise BotError(f'This card has no  "{key}"  . Did you mean  "{near[0]}"  ? It has to match exactly.')
-        raise BotError(f'This card has no  "{key}"  on it. It has: {shown}.  To add one, write  {name}["{key}"] = ...  on its own line first.')
+            raise Oops("KeyError", f'This card has no  "{key}"  . Did you mean  "{near[0]}"  ? It has to match exactly.')
+        raise Oops("KeyError", f'This card has no  "{key}"  on it. It has: {shown}.  To add one, write  {name}["{key}"] = ...  on its own line first.')
 
     def number(self, value, what):
         if value is None:
@@ -1102,7 +1144,12 @@ class Director(Brain):
         return super().number(value, what)
 
     def call_user(self, fn, args):
-        need = len(fn.args.args)
+        need, spare = len(fn.args.args), getattr(fn, "_defaults", [])
+        if spare and need - len(spare) <= len(args) < need:       # 🎛️ def wave(times=2): the missing ones take their defaults
+            args = list(args) + spare[len(spare) - (need - len(args)):]
+        if spare and len(args) != need:
+            least = need - len(spare)
+            raise BotError(f"{fn.name}() takes {least} to {need} things in its ( ). You gave it {len(args) or 'nothing'}.")
         if len(args) != need:          # plainer than "expected 1 thing(s) but got 0"
             if not need:
                 raise BotError(f"{fn.name}() doesn't take anything in its ( ). Try  {fn.name}()")
@@ -1123,6 +1170,8 @@ class Director(Brain):
         if name in self.funcs:
             self.own_calls[name] += 1
             return self.call_user(self.funcs[name], [self.eval(a, frame) for a in node.args])
+        if name in self.classes:
+            return self.make_thing(self.classes[name], [self.eval(a, frame) for a in node.args])
         args = [self.eval(a, frame) for a in node.args]
         if name in COMMANDS or name in SENSORS:
             if name not in self.commands:
@@ -1174,7 +1223,12 @@ class Director(Brain):
                 raise BotError('int() takes one thing, like  int("8")')
             if isinstance(args[0], str) and re.fullmatch(r"\s*-?\d{1,9}\s*", args[0]):
                 return int(args[0])
-            return self.number(args[0], "int()")
+            try:
+                return self.number(args[0], "int()")
+            except _TooLong:
+                raise
+            except BotError as e:
+                raise Oops("ValueError", str(e)) from None      # 🛟  try: / except ValueError:  can catch it
         if name == "choice":
             if len(args) != 1 or not isinstance(args[0], (list, str)) or not args[0]:
                 raise BotError('choice() picks from a list, like  choice(["happy", "silly"])')
@@ -1186,11 +1240,23 @@ class Director(Brain):
             if lo > hi:
                 raise BotError("randint(a, b) needs a to be no bigger than b.")
             return self.show.rng.randint(lo, hi)
+        if name in ("max", "min") and len(args) == 1 and isinstance(args[0], list):     # 🧺 max(scores)
+            return self.pick_from(name, args[0])
         if name in ("max", "min"):
             if len(args) < 2:
-                raise BotError(f"{name}() needs at least two numbers, like  {name}(2, 5)")
+                raise BotError(f"{name}() needs at least two numbers, like  {name}(2, 5)  , or a list, like  {name}(scores)")
             nums = [self.number(a, f"{name}()") for a in args]
             return max(nums) if name == "max" else min(nums)
+        if name == "sum" and name not in self.funcs:          # 🧺 sum(scores)
+            if len(args) != 1 or not isinstance(args[0], list):
+                raise BotError("sum() adds up a list of numbers, like  sum(scores)")
+            self.ops += len(args[0])
+            return self.number(sum(self.number(n, "sum()") for n in args[0]), "sum()")
+        if name == "sorted" and name not in self.funcs:       # 🧺 sorted(names)
+            if len(args) != 1 or not isinstance(args[0], list):
+                raise BotError("sorted() puts a list in order, like  sorted(names)")
+            self.ops += len(args[0])
+            return sorted(args[0], key=self.order_key(args[0], "sorted()"))
         if name == "abs":
             if len(args) != 1:
                 raise BotError("abs() takes one number, like  abs(-3)")
@@ -1226,9 +1292,70 @@ class Director(Brain):
         raise BotError(f"I don't know the command '{name}'. Check the spelling, or make it "
                        f"yourself with  def {name}():")
 
+    def order_key(self, items, what):
+        """sorted() and max() of a list: all numbers or all words, not both."""
+        if all(isinstance(v, int) and not isinstance(v, bool) for v in items):
+            return None
+        if all(isinstance(v, str) for v in items):
+            return str.lower
+        raise BotError(f"{what} needs a list that's all numbers or all words, not both.")
+
+    def pick_from(self, name, items):
+        if not items:
+            raise Oops("ValueError", f"{name}() can't pick from an empty list.")
+        self.ops += len(items)
+        key = self.order_key(items, f"{name}()")
+        return (max if name == "max" else min)(items, key=key)
+
+    def make_thing(self, cls, args):
+        """🐣 Pet("Rex"): a new thing from the class, with __init__ run on it."""
+        self.tick()
+        self.things += 1
+        if self.things > MAX_THINGS:
+            raise BotError(f"That's a lot of things! Make fewer than {MAX_THINGS}.")
+        thing, init = Thing(cls), cls.methods.get("__init__")
+        if init is None:
+            if args:
+                raise BotError(f"{cls.name}() doesn't take anything in its ( ) yet. To give it something, "
+                               f"add  def __init__(self, name):  to the class.")
+            return thing
+        need = len(init.args.args) - 1
+        if len(args) != need:
+            raise BotError(f"{cls.name}() needs {need} thing{'s' if need != 1 else ''} in its ( ), one for each name "
+                           f"after self in  def __init__  . You gave it {len(args) or 'nothing'}.")
+        self.call_user(init, [thing] + list(args))
+        return thing
+
     def method(self, node, frame):
         name = node.func.attr
         target = self.eval(node.func.value, frame)
+        if isinstance(target, Thing):               # 🐣 rex.hello()
+            fn = target.kind.methods.get(name)
+            if fn is None or name == "__init__":
+                have = ", ".join(f"{m}()" for m in target.kind.methods if m != "__init__") or "none yet"
+                raise Oops("AttributeError", f"A {target.kind.name} can't  .{name}()  . Its own commands are: {have}.")
+            args = [self.eval(a, frame) for a in node.args]
+            need = len(fn.args.args) - 1
+            if len(args) != need:
+                raise BotError(f".{name}() needs {need} thing{'s' if need != 1 else ''} in its ( ) (self is filled in "
+                               f"by itself). You gave it {len(args) or 'nothing'}.")
+            self.own_calls[name] += 1
+            return self.call_user(fn, [target] + args)
+        if isinstance(target, str) and name == "replace":      # 🔠 "I like cats".replace("cats", "dogs")
+            args = [self.eval(a, frame) for a in node.args]
+            if len(args) != 2 or not all(isinstance(a, str) for a in args):
+                raise BotError('.replace() takes two words: the old one and the new one, like  .replace("cats", "dogs")')
+            self.ops += len(target)
+            out = target.replace(*args)
+            if len(out) > MAX_TEXT:
+                raise BotError("That text got too long.")
+            return out
+        if isinstance(target, str) and name == "split":        # 🔠 "red blue green".split()
+            args = [self.eval(a, frame) for a in node.args]
+            if len(args) > 1 or (args and (not isinstance(args[0], str) or not args[0])):
+                raise BotError('.split() cuts words apart at the spaces. To cut at something else, give it one thing, like  .split(",")')
+            self.ops += len(target)
+            return self.fits(target.split(*args))
         if name in ("len", "length", "size", "count") and isinstance(target, (str, list)) and isinstance(node.func.value, ast.Name):
             raise BotError(f"To count, put it inside  len( )  like this:  len({node.func.value.id})")
         if isinstance(target, str) and name in ("upper", "lower") and not node.args:
@@ -1243,10 +1370,99 @@ class Director(Brain):
             target.append(self.eval(node.args[0], frame))
             self.fits(target)
             return None
-        raise BotError(f".{name}() isn't part of Pixel Pals. You can use .upper(), .lower() "
+        raise BotError(f".{name}() isn't part of Pixel Pals. You can use .upper(), .lower(), .replace(), .split() "
                        f"and, on a list, .append()")
 
+    def run_try(self, node, frame):
+        """🛟 try: ... except: ... runs the except part when the try part makes a mistake it can catch."""
+        if node.orelse or node.finalbody:
+            raise BotError("Keep it to  try:  and  except:  here (no else: or finally:).")
+        for h in node.handlers:
+            if h.name:
+                raise_at(h.lineno, "Write just  except:  or  except ValueError:  here, without  as  .")
+            if h.type is not None and not (isinstance(h.type, ast.Name) and h.type.id in CATCHES):
+                raise_at(h.lineno, f"except can catch {', '.join(CATCHES[:-1])}. Or write just  except:  for any of them.")
+        self.tick()
+        try:
+            self.run_block(node.body, frame)
+        except Oops as oops:
+            h = next((h for h in node.handlers if h.type is None or h.type.id in ("Exception", oops.kind)), None)
+            if h is None:
+                raise
+            self.caught.append(oops.kind)
+            self.run_block(h.body, frame)
+
+    def make_class(self, node, frame):
+        """🐣 class Pet: with defs inside, each starting with self."""
+        if not frame.module:
+            raise BotError("Make each class at the top of your code, not inside a def or a loop.")
+        if node.bases or node.keywords or node.decorator_list:
+            raise BotError(f"Keep classes simple:  class {node.name}:  with nothing in brackets.")
+        if node.name in self.sensors or node.name in self.funcs:
+            raise BotError(f"{node.name} is already a command, so give your class another name.")
+        methods = {}
+        for item in node.body:
+            if isinstance(item, ast.Pass) or (isinstance(item, ast.Expr) and isinstance(item.value, ast.Constant)
+                                              and isinstance(item.value.value, str)):
+                continue
+            if not isinstance(item, ast.FunctionDef):
+                raise_at(item.lineno, f"Inside a class, each part is a def, like  def hello(self):")
+            a = item.args
+            if not a.args or a.args[0].arg != "self":
+                raise_at(item.lineno, f"Each def in a class starts with self, like  def {item.name}(self):")
+            if a.vararg or a.kwarg or a.kwonlyargs or a.posonlyargs or a.defaults or item.decorator_list:
+                raise_at(item.lineno, f"Keep it simple, like  def {item.name}(self, n):")
+            item._names = _function_names(item)
+            methods[item.name] = item
+        node.methods = methods
+        self.classes[node.name] = node
+
+    def make_def_with_defaults(self, node, frame):
+        """🎛️ def wave(times=2): a default is a number, words, True or False, written right there."""
+        a = node.args
+        if not frame.module:
+            raise BotError("Make each def at the top level, not inside another function.")
+        if a.vararg or a.kwarg or a.kwonlyargs or a.posonlyargs or node.decorator_list:
+            raise BotError("Keep functions simple, like  def wave(times=2):")
+        spare = []
+        for d in a.defaults:
+            if not (isinstance(d, ast.Constant) and isinstance(d.value, (int, str, bool)) and not isinstance(d.value, float)):
+                raise_at(node.lineno, "A default is a number or words written right there, like  times=2  or  word=\"Hi\"")
+            spare.append(d.value)
+        if node.name in self.funcs and self.funcs[node.name] is not node:
+            raise BotError(f"There are two  def {node.name}():  — keep just one.")
+        node._names = _function_names(node)
+        node._defaults = spare
+        self.funcs[node.name] = node
+
+    def set_fact(self, node, frame):
+        """🐣 self.name = name, self.points += 1"""
+        spot = node.target if isinstance(node, ast.AugAssign) else node.targets[0]
+        self.tick()
+        thing = self.eval(spot.value, frame)
+        if not isinstance(thing, Thing):
+            raise BotError("Only things made from your own class keep facts with a dot, like  self.name = name")
+        value = self.eval(node.value, frame)
+        if isinstance(node, ast.AugAssign):
+            if spot.attr not in thing.facts:
+                raise Oops("AttributeError", f"This {thing.kind.name} has no  {spot.attr}  yet, so there's nothing to add to. "
+                                             f"Start it in  __init__  , like  self.{spot.attr} = 0")
+            value = self.math(node.op, thing.facts[spot.attr], value)
+        thing.facts[spot.attr] = value
+        if len(thing.facts) > MAX_FACTS:
+            raise BotError(f"A thing can keep {MAX_FACTS} facts at most.")
+
     def run_statement(self, node, frame):
+        if isinstance(node, ast.Try):
+            return self.run_try(node, frame)
+        if isinstance(node, ast.ClassDef):
+            return self.make_class(node, frame)
+        if isinstance(node, ast.FunctionDef) and node.args.defaults and node.name not in self.sensors:
+            return self.make_def_with_defaults(node, frame)
+        if isinstance(node, (ast.Assign, ast.AugAssign)) and isinstance(node.target if isinstance(node, ast.AugAssign) else node.targets[0], ast.Attribute):
+            if isinstance(node, ast.Assign) and len(node.targets) != 1:
+                raise BotError("Give each one its own line, like  self.name = name")
+            return self.set_fact(node, frame)
         if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and frame.module \
                 and node.target.id not in self.globals.vars and node.target.id not in self.sensors and node.target.id not in self.funcs:
             name = node.target.id
@@ -1324,7 +1540,7 @@ class Director(Brain):
                                f"{v.left.id} = {shown}   Two  ==  is for asking if two things are the same.")
             raise BotError('That line doesn\'t do anything on its own. Words need  say("...")  '
                            'and commands need brackets, like  jump()')
-        if isinstance(node, (ast.Try, ast.With, ast.ClassDef, ast.Delete, ast.Raise,
+        if isinstance(node, (ast.With, ast.Delete, ast.Raise,
                              ast.Assert, ast.Nonlocal, ast.AsyncFunctionDef)) or \
                 type(node).__name__ in ("Match", "TypeAlias", "TryStar"):
             raise BotError("That kind of line isn't part of Pixel Pals.")
@@ -1507,6 +1723,23 @@ class Report:
         self.adds_to = {n.target.id for n in nodes if isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name)}
         self.card_adds = sum(1 for n in nodes if isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name)
                              and isinstance(n.value, ast.Subscript) and held_card(n.value))      # total += friend["stars"]
+        # The chapters after 🏁 Big Challenge: word tricks, helpers, defaults, grids, try, while True, classes.
+        self.caught = list(director.caught) if director else []        # 🛟 the kinds of mistake except: caught
+        self.made = director.things if director else 0                  # 🐣 things made from a class
+        self.tries = count(ast.Try)
+        self.classes = [n.name for n in nodes if isinstance(n, ast.ClassDef)]
+        self.methods_made = [f.name for c in nodes if isinstance(c, ast.ClassDef) for f in c.body if isinstance(f, ast.FunctionDef)]
+        self.self_facts = {t.attr for n in nodes if isinstance(n, (ast.Assign, ast.AugAssign))
+                           for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) if isinstance(t, ast.Attribute)}
+        self.fact_adds = sum(1 for n in nodes if isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Attribute))
+        self.defaults = sum(len(d.args.defaults) for d in defs)
+        spare = {d.name: (len(d.args.args), len(d.args.defaults)) for d in defs if d.args.defaults}
+        self.default_calls = sum(1 for n in nodes if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                                 and n.func.id in spare and len(n.args) < spare[n.func.id][0])      # wave_hi() leaves times to its default
+        self.while_trues = sum(1 for n in nodes if isinstance(n, ast.While) and isinstance(n.test, ast.Constant) and n.test.value is True)
+        self.loop_breaks = sum(1 for w in nodes if isinstance(w, (ast.While, ast.For)) for b in ast.walk(w) if isinstance(b, ast.Break))
+        self.grid_reads = sum(1 for n in nodes if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Subscript))
+        self.grids = [v for v in self.values.values() if isinstance(v, list) and v and all(isinstance(x, list) for x in v)]
         self.lines = len(tree.body) if tree else 0
         self.code_lines = sum(1 for line in code.split("\n")
                               if line.strip() and not line.strip().startswith("#"))
@@ -1669,6 +1902,16 @@ CHAPTERS = [
     {"key": "q", "name": "Shortcuts", "icon": "⏩"},
     {"key": "i", "name": "Team Cards", "icon": "👥"},
     {"key": "x", "name": "Big Challenge", "icon": "🏁"},
+    # After 🏁 Big Challenge (Dec 7): the bridge to the 🕹️ Arcade's real Python. Every letter was
+    # taken, so these keys have two letters.
+    {"key": "wt", "name": "Word Tricks", "icon": "🔠"},
+    {"key": "hp", "name": "Python's Helpers", "icon": "🧺"},
+    {"key": "df", "name": "Handy Defaults", "icon": "🎛️"},
+    {"key": "gr", "name": "Grid World", "icon": "🟩"},
+    {"key": "op", "name": "Oops-proof", "icon": "🛟"},
+    {"key": "gl", "name": "Game Loop", "icon": "🔄"},
+    {"key": "cl", "name": "My Own Kind of Thing", "icon": "🐣"},
+    {"key": "pp", "name": "Python Pro", "icon": "🎓"},
 ]
 
 # The teacher page's "Where the class is" strip has one tile per chapter, so
@@ -1681,6 +1924,8 @@ CHAPTER_SHORT = {
     "s": "Keep Score", "n": "Loop in Loop", "u": "Music", "p": "Word Play",
     "g": "Give Back", "o": "And Or Not", "f": "Fact Cards", "y": "Count It Up", "z": "Find It",
     "q": "Shortcuts", "i": "Team Cards", "x": "Challenge",
+    "wt": "Word Tricks", "hp": "Helpers", "df": "Defaults", "gr": "Grid World",
+    "op": "Oops-proof", "gl": "Game Loop", "cl": "Classes", "pp": "Python Pro",
 }
 
 # The projector says what each chapter teaches in Python's own words, so a visitor
@@ -1692,7 +1937,70 @@ CHAPTER_PY = {
     "j": "lists", "s": "elif", "n": "nested loops", "u": "def", "p": "strings",
     "g": "return", "o": "and / or / not", "f": "dictionaries", "y": "counting", "z": "searching",
     "q": "in / break", "i": "lists of dicts", "x": "challenges",
+    "wt": ".replace / .split", "hp": "sum / sorted", "df": "default values", "gr": "lists of lists",
+    "op": "try / except", "gl": "while True", "cl": "classes", "pp": "challenges",
 }
+
+# 🗺️ The Missions map says what each chapter teaches, in a kid's words.
+CHAPTER_LEARN = {
+    "a": "Give your pal its first commands.", "h": "Make your pal wave, feel and dance.",
+    "b": "Make your pal do things again and again.", "m": "Put it all together in your own move.",
+    "d": "Dress your pal up with a loop.", "e": "Get a pet and teach it tricks.",
+    "t": "Put numbers and words inside the ( ).", "l": "Go through a list, one thing at a time.",
+    "v": "Keep a word or a number with a name.", "w": "Make your pal decide with if.",
+    "r": "Let the computer pick by surprise.", "k": "Make your pal do things when you click.",
+    "c": "Keep going until something changes.", "j": "Keep a list and add to it.",
+    "s": "Count points and ask more questions.", "n": "Put a loop inside a loop.",
+    "u": "Play notes and make your own tunes.", "p": "Play with words and letters.",
+    "g": "Make commands that give an answer back.", "o": "Ask two questions at once.",
+    "f": "Keep facts on a card with names.", "y": "Count up facts and votes.",
+    "z": "Find the biggest, or find just some.", "q": "Quick ways to check and stop.",
+    "i": "Keep a whole team of cards in a list.", "x": "Show what you know, with the guide off.",
+    "wt": "Swap words and cut a sentence into words.", "hp": "Let Python add up and sort for you.",
+    "df": "Give your commands a usual number.", "gr": "Make a grid, like pixels in a drawing.",
+    "op": "Catch a mistake before it stops your show.", "gl": "Loop for ever, until something happens.",
+    "cl": "Invent your own kind of thing.", "pp": "Show what you know, with the guide off.",
+}
+
+# 🏗️ Show it off: after a chapter, an open build on the Free stage with no right answer. Pip only
+# checks the chapter's idea is in it. An extra: nothing waits for it.
+SHOW_OFF = {
+    "a": ("Make your pal put on a little show: 5 commands or more.", lambda r: len(r.log) >= 5),
+    "h": ("Make your pal feel 3 different ways in one show.", lambda r: len({a for c, a in r.log if c == "feel"}) >= 3),
+    "b": ("Make a dance with 2 loops.", lambda r: r.fors >= 2),
+    "m": ("Make a new move: a loop with 3 or more lines in it.", lambda r: r.fors >= 1 and len(r.log) >= 6),
+    "d": ("Have a fashion show: wear 3 things, with a loop.", lambda r: len(set(r.wears)) >= 3 and r.fors >= 1),
+    "e": ("Show off your pet: 4 tricks or more.", lambda r: r.n("pet_trick") >= 4),
+    "t": ("Use numbers in ( ) to make your pal grow, walk and wait.", lambda r: r.n("grow") + r.n("right") + r.n("left") + r.n("wait") >= 3),
+    "l": ("Make a list of 4 friends and greet each one.", lambda r: r.fors >= 1 and len(r.said) >= 4),
+    "v": ("Keep your pal's name in a variable and use it twice.", lambda r: bool(r.values) and len(r.said) >= 2),
+    "w": ("Use if to make your pal do something only sometimes.", lambda r: r.ifs >= 1),
+    "r": ("Make a show that's different every time, with choice() or randint().", lambda r: r.randoms >= 1),
+    "k": ("Make your pal do a trick when it's clicked.", lambda r: bool(r.events)),
+    "c": ("Use a while loop in your show.", lambda r: r.whiles >= 1),
+    "j": ("Make a list and add to it with .append().", lambda r: r.methods["append"] >= 1),
+    "s": ("Keep score with += and say it at the end.", lambda r: r.adds >= 1 and bool(r.said)),
+    "n": ("Make a pattern with a loop inside a loop.", lambda r: r.loop_depth >= 2),
+    "u": ("Write your own tune with 6 notes or more.", lambda r: len(r.notes) >= 6),
+    "p": ("Play with a word: say it, say how long it is, and say its first letter.", lambda r: r.calls["len"] >= 1 and bool(r.positions)),
+    "g": ("Make a def that returns something, and use it.", lambda r: r.return_values >= 1),
+    "o": ("Ask two questions at once with and, or, or !=.", lambda r: r.ands + r.ors + r.not_sames >= 1),
+    "f": ("Make a card about your favourite animal, and say 2 facts.", lambda r: r.cards >= 1 and r.card_reads >= 2),
+    "y": ("Count something with a card: votes, snacks, anything.", lambda r: r.card_counts >= 1),
+    "z": ("Find the biggest, or keep only some, in a list of your own.", lambda r: bool(r.keeps or r.filters)),
+    "q": ("Use in or break in your own show.", lambda r: r.ins + r.breaks >= 1),
+    "i": ("Make a team of 3 cards and show each one.", lambda r: r.cards >= 3 and r.fors >= 1),
+    "x": ("Make the longest show you can: 20 steps or more.", lambda r: len(r.log) >= 20),
+    "wt": ("Cut a sentence into words with .split() and do something for each.", lambda r: r.methods["split"] >= 1 and r.fors >= 1),
+    "hp": ("Use sum(), sorted(), max() or min() on a list of your own.", lambda r: r.calls["sum"] + r.calls["sorted"] + r.calls["max"] + r.calls["min"] >= 1),
+    "df": ("Make a def with a default, and use it with and without a number.", lambda r: r.defaults >= 1 and r.default_calls >= 1),
+    "gr": ("Make a grid picture and go through it with two loops.", lambda r: bool(r.grids) and r.loop_depth >= 2),
+    "op": ("Use try and except so a mistake doesn't stop your show.", lambda r: r.tries >= 1),
+    "gl": ("Make a game loop: while True, with a break when something happens.", lambda r: r.while_trues >= 1 and r.loop_breaks >= 1),
+    "cl": ("Invent a class of your own and make 2 things from it.", lambda r: r.made >= 2),
+    "pp": ("Make anything you like with a class, a loop and an if.", lambda r: r.made >= 1 and r.fors + r.whiles >= 1 and r.ifs >= 1),
+}
+SHOW_OFF_COINS = 20        # once per chapter
 
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
 # A goal is (what it asks, check, and what Pip says when it's missing).
@@ -3046,7 +3354,519 @@ LEVELS = [
      "hints": ['First the def, with  if n > 4:  and  return "happy"  , then  return "sad"  . Then loop through the cards.',
                'def mood_for(n):\n    if n > 4:\n        return "happy"\n    return "sad"\nana = {"name": "Ana", "stars": 6}\nben = {"name": "Ben", "stars": 2}\nfor buddy in [ana, ben]:\n    say(buddy["name"])\n    feel(mood_for(buddy["stars"]))'],
      "reference": 'def mood_for(n):\n    if n > 4:\n        return "happy"\n    return "sad"\nana = {"name": "Ana", "stars": 6}\nben = {"name": "Ben", "stars": 2}\nfor buddy in [ana, ben]:\n    say(buddy["name"])\n    feel(mood_for(buddy["stars"]))'},
+    # 🔠 Word Tricks: words can change themselves. .replace() swaps a word, .split() cuts a sentence into a list of words.
+    {"key": "wt1", "chapter": 26, "name": "Swap a word", "adds": [], "python": ["replace"],
+     "pip": "Words have tricks! .replace() swaps one word for another. Your pal loves cats, but let's make it dogs.",
+     "job": 'Put "I love cats" in line. Swap cats for dogs with .replace(), then say line.',
+     "coach": [
+               ('line = "I love cats"', "Some words to change."),
+               ('line = line.replace("cats", "dogs")', "Swap cats for dogs."),
+               ('say(line)', "Say the new words."),
+     ],
+     "goals": [("Your pal says the new words", lambda r: len(r.said) == 1 and r.said[0].startswith("I love ") and r.said[0] != "I love cats",
+                lambda r: f"Your pal said {r.said[:3]}. Say line once, after the replace line." if r.said else 'Add  say(line)  at the bottom.'),
+               ("The swap is done with .replace()", lambda r: r.methods["replace"] >= 1,
+                'Use  line.replace("cats", "dogs")  , and keep it:  line = ...'),
+               ("The new words are kept in line", lambda r: bool(r.said) and r.values.get("line") == r.said[0],
+                'Keep the new words:  line = line.replace("cats", "dogs")')],
+     "hints": ['line.replace("cats", "dogs")  makes new words. Keep them:  line = line.replace("cats", "dogs")',
+               'line = "I love cats"\nline = line.replace("cats", "dogs")\nsay(line)'],
+     "reference": 'line = "I love cats"\nline = line.replace("cats", "dogs")\nsay(line)'},
+
+    {"key": "wt2", "chapter": 26, "name": "Word by word", "adds": [], "python": ["split", "for"],
+     "pip": ".split() cuts a sentence at the spaces and gives you a list of words. Then a loop can take them one at a time!",
+     "job": 'Split "red blue green" into a list of words. Loop through it: say each word and jump.',
+     "coach": [
+               ('words = "red blue green".split()', "Cut it into a list of words."),
+               ('for w in words:', "Take one word at a time."),
+               ('    say(w)', "Say this word."),
+               ('    jump()', "Jump for each word."),
+     ],
+     "goals": [("Your pal says red, blue, green", lambda r: bool(_list_of(r, "words")) and r.said == _list_of(r, "words") and len(r.said) >= 3,
+                lambda r: "Make the list with .split(), then loop through it:  for w in words:" if not _list_of(r, "words")
+                else f"Your pal said {r.said[:4]}. Say each word in the loop:  say(w)"),
+               ("The list comes from .split()", lambda r: r.methods["split"] >= 1, 'Write  words = "red blue green".split()'),
+               ("One jump for each word", lambda r: len(r.said) >= 3 and r.n("jump") == len(r.said),
+                "Push  jump()  in under the for line, next to  say(w)  .")],
+     "hints": ['words = "red blue green".split()  , then  for w in words:  with  say(w)  and  jump()  pushed in.',
+               'words = "red blue green".split()\nfor w in words:\n    say(w)\n    jump()'],
+     "reference": 'words = "red blue green".split()\nfor w in words:\n    say(w)\n    jump()'},
+
+    {"key": "wt3", "chapter": 26, "name": "How many words?", "adds": [], "python": ["split", "len"],
+     "pip": "A split sentence is a list, so len() can count its words. Then your pal spins once for each one!",
+     "job": 'Split "my pal can dance" into words. Say how many words there are, then spin that many times.',
+     "coach": [
+               ('sentence = "my pal can dance"', "The sentence to count."),
+               ('words = sentence.split()', "Cut it into words."),
+               ('say(len(words))', "Say how many words."),
+               ('for i in range(len(words)):', "Once for each word."),
+               ('    spin()', "Spin!"),
+     ],
+     "goals": [("Your pal says 4", lambda r: bool(_list_of(r, "words")) and r.said[:1] == [str(len(_list_of(r, "words")))],
+                lambda r: "Say how many words:  say(len(words))" if _list_of(r, "words") else 'Split the sentence:  words = sentence.split()'),
+               ("One spin for each word", lambda r: bool(_list_of(r, "words")) and r.n("spin") == len(_list_of(r, "words")),
+                "Loop  for i in range(len(words)):  and push in  spin()  ."),
+               ("The words come from .split()", lambda r: r.methods["split"] >= 1 and r.calls["len"] >= 1,
+                "Use .split() to make the list, and len() to count it.")],
+     "hints": ['words = sentence.split()  makes a list. len(words) counts it. Use len(words) in say() and in range().',
+               'sentence = "my pal can dance"\nwords = sentence.split()\nsay(len(words))\nfor i in range(len(words)):\n    spin()'],
+     "reference": 'sentence = "my pal can dance"\nwords = sentence.split()\nsay(len(words))\nfor i in range(len(words)):\n    spin()'},
+    # 🧺 Python's Helpers: sum() adds up a list, sorted() puts it in order, max() and min() find the biggest and smallest.
+    {"key": "hp1", "chapter": 27, "name": "Add them all", "adds": [], "python": ["sum"],
+     "pip": "In Add them up you used a loop to add. Python has a helper for that: sum() adds up a whole list in one go!",
+     "job": "Your team scored 3, 5 and 2. Put the scores in a list, add them up with sum(), say the total, then cheer.",
+     "coach": [
+               ('scores = [3, 5, 2]', "Three scores in a list."),
+               ('total = sum(scores)', "sum() adds them all up."),
+               ('say(total)', "Say the total."),
+               ('cheer()', "Hooray!"),
+     ],
+     "goals": [("Your pal says 10", lambda r: bool(_list_of(r, "scores")) and r.said[:1] == [str(sum(n for n in _list_of(r, "scores") if isinstance(n, int)))],
+                lambda r: f"Your pal said {r.said[:3]}. Say the total:  say(total)" if r.said else "Add  say(total)  ."),
+               ("The adding is done by sum()", lambda r: r.calls["sum"] >= 1 and r.fors == 0,
+                "No loop needed:  total = sum(scores)"),
+               ("A cheer at the end", lambda r: r.n("cheer") == 1 and bool(r.log) and r.log[-1][0] == "cheer", "Put  cheer()  at the bottom.")],
+     "hints": ['total = sum(scores)  adds the whole list. Then  say(total)  and  cheer()  .',
+               'scores = [3, 5, 2]\ntotal = sum(scores)\nsay(total)\ncheer()'],
+     "reference": 'scores = [3, 5, 2]\ntotal = sum(scores)\nsay(total)\ncheer()'},
+
+    {"key": "hp2", "chapter": 27, "name": "In order", "adds": [], "python": ["sorted", "for"],
+     "pip": "sorted() puts a list in order: A to Z for words, small to big for numbers. Line up the friends!",
+     "job": "Mia, Ben and Ana want to line up A to Z. Loop through sorted(names): say each name and wave.",
+     "coach": [
+               ('names = ["Mia", "Ben", "Ana"]', "Not in order yet."),
+               ('for n in sorted(names):', "Go through them A to Z."),
+               ('    say(n)', "Say this name."),
+               ('    wave()', "Wave hello!"),
+     ],
+     "goals": [("Your pal says Ana, Ben, Mia", lambda r: bool(_list_of(r, "names")) and r.said == sorted(_list_of(r, "names"), key=str.lower),
+                lambda r: "Loop through  sorted(names)  , not names." if r.calls["sorted"] < 1 else f"Your pal said {r.said[:4]}. Say each name in the loop."),
+               ("The order comes from sorted()", lambda r: r.calls["sorted"] >= 1, "Write  for n in sorted(names):"),
+               ("One wave for each name", lambda r: len(r.said) >= 3 and r.n("wave") == len(r.said), "Push  wave()  in under the for line.")],
+     "hints": ['for n in sorted(names):  then push in  say(n)  and  wave()  .',
+               'names = ["Mia", "Ben", "Ana"]\nfor n in sorted(names):\n    say(n)\n    wave()'],
+     "reference": 'names = ["Mia", "Ben", "Ana"]\nfor n in sorted(names):\n    say(n)\n    wave()'},
+
+    {"key": "hp3", "chapter": 27, "name": "Best and worst", "adds": [], "python": ["maxlist"],
+     "pip": "max() finds the biggest in a list, and min() the smallest. No loop needed!",
+     "job": "The scores are 4, 9, 2 and 7. Say the biggest with max(), then the smallest with min(). Then jump the smallest number of times.",
+     "coach": [
+               ('scores = [4, 9, 2, 7]', "Four scores."),
+               ('say(max(scores))', "The biggest one."),
+               ('say(min(scores))', "The smallest one."),
+               ('for i in range(min(scores)):', "As many times as the smallest."),
+               ('    jump()', "Jump!"),
+     ],
+     "goals": [("Your pal says 9, then 2", lambda r: _nums_list(r, "scores") and r.said[:2] == [str(max(_nums_list(r, "scores"))), str(min(_nums_list(r, "scores")))],
+                lambda r: f"Your pal said {r.said[:3]}. First  say(max(scores))  , then  say(min(scores))  ."),
+               ("Your pal jumps 2 times", lambda r: _nums_list(r, "scores") and r.n("jump") == min(_nums_list(r, "scores")),
+                "Loop  for i in range(min(scores)):  and push in  jump()  ."),
+               ("max() and min() do the finding", lambda r: r.calls["max"] >= 1 and r.calls["min"] >= 1 and not r.keeps,
+                "Use  max(scores)  and  min(scores)  : no if needed.")],
+     "hints": ['say(max(scores))  then  say(min(scores))  . Then  for i in range(min(scores)):  with  jump()  .',
+               'scores = [4, 9, 2, 7]\nsay(max(scores))\nsay(min(scores))\nfor i in range(min(scores)):\n    jump()'],
+     "reference": 'scores = [4, 9, 2, 7]\nsay(max(scores))\nsay(min(scores))\nfor i in range(min(scores)):\n    jump()'},
+    # 🎛️ Handy Defaults: def wave_hi(times=2): gives a value to use when the call leaves it out.
+    {"key": "df1", "chapter": 28, "name": "Wave twice", "adds": [], "python": ["default"],
+     "pip": "A def can have a default. times=2 means 2, unless you give another number.",
+     "job": "Make wave_hi(times=2) that waves times times. Use it once with nothing in the ( ), then once with 4.",
+     "coach": [
+               ('def wave_hi(times=2):', "times is 2, unless you say."),
+               ('    for i in range(times):', "Repeat times times."),
+               ('        wave()', "Wave!"),
+               ('wave_hi()', "Nothing in ( ): 2 waves."),
+               ('wave_hi(4)', "This time: 4 waves."),
+     ],
+     "goals": [("Your pal waves 6 times", lambda r: r.n("wave") >= 6,
+                lambda r: f"Your pal waved {r.n('wave')} times. Use both: wave_hi() waves 2, and wave_hi(4) waves 4."),
+               ("The def has a default, like times=2", lambda r: r.defaults >= 1, "Write the def line like this:  def wave_hi(times=2):"),
+               ("You use it once with nothing in the ( )", lambda r: r.default_calls >= 1 and len(r.own_calls) >= 1,
+                "Add a line  wave_hi()  with nothing in the brackets.")],
+     "hints": ['def wave_hi(times=2):  then a loop inside it. Use it twice:  wave_hi()  and  wave_hi(4)  .',
+               'def wave_hi(times=2):\n    for i in range(times):\n        wave()\nwave_hi()\nwave_hi(4)'],
+     "reference": 'def wave_hi(times=2):\n    for i in range(times):\n        wave()\nwave_hi()\nwave_hi(4)'},
+
+    {"key": "df2", "chapter": 28, "name": "Hi or Hello", "adds": [], "python": ["default", "fstring"],
+     "pip": "Only the last things in a def can have defaults. greet(name, word=\"Hi\") needs a name, and says Hi unless you pick another word.",
+     "job": 'Make greet(name, word="Hi") that says the word and the name. Greet Ana with the default, then Ben with "Hello".',
+     "coach": [
+               ('def greet(name, word="Hi"):', "word is Hi, unless you say."),
+               ('    say(f"{word}, {name}!")', "Say the word and the name."),
+               ('greet("Ana")', "Hi, Ana!"),
+               ('greet("Ben", "Hello")', "Hello, Ben!"),
+     ],
+     "goals": [("Your pal says Hi, Ana! then Hello, Ben!", lambda r: len(r.said) >= 2 and r.said[0].endswith(", Ana!") and r.said[1] == "Hello, Ben!",
+                lambda r: f"Your pal said {r.said[:3]}. Use  say(f\"{{word}}, {{name}}!\")  in the def."),
+               ("word has a default", lambda r: r.defaults >= 1, 'Write  def greet(name, word="Hi"):'),
+               ("Ana gets the default word", lambda r: r.default_calls >= 1, 'Use  greet("Ana")  with only the name.')],
+     "hints": ['def greet(name, word="Hi"):  and inside,  say(f"{word}, {name}!")  . Then  greet("Ana")  and  greet("Ben", "Hello")  .',
+               'def greet(name, word="Hi"):\n    say(f"{word}, {name}!")\ngreet("Ana")\ngreet("Ben", "Hello")'],
+     "reference": 'def greet(name, word="Hi"):\n    say(f"{word}, {name}!")\ngreet("Ana")\ngreet("Ben", "Hello")'},
+
+    {"key": "df3", "chapter": 28, "name": "Cheer up", "adds": [], "python": ["default"],
+     "pip": "Defaults work for words too. cheer_up() makes your pal happy, unless you ask for another mood!",
+     "job": 'Make cheer_up(mood="happy") that feels the mood and cheers. Use it with nothing, then with "silly".',
+     "coach": [
+               ('def cheer_up(mood="happy"):', "mood is happy, unless you say."),
+               ('    feel(mood)', "Show the mood."),
+               ('    cheer()', "And cheer!"),
+               ('cheer_up()', "Happy."),
+               ('cheer_up("silly")', "Silly this time."),
+     ],
+     "goals": [("Your pal feels happy, then silly", lambda r: _feel_list(r)[:2] == ["happy", "silly"],
+                lambda r: f"Your pal felt {_feel_list(r)[:3]}. Use  feel(mood)  in the def: cheer_up() is happy, and cheer_up(\"silly\") is silly."),
+               ("Two cheers", lambda r: r.n("cheer") == 2, "Put  cheer()  inside the def, under  feel(mood)  ."),
+               ("mood has a default, and the first one uses it", lambda r: r.defaults >= 1 and r.default_calls >= 1,
+                'Write  def cheer_up(mood="happy"):  and use  cheer_up()  once with nothing in it.')],
+     "hints": ['def cheer_up(mood="happy"):  with  feel(mood)  and  cheer()  inside. Then  cheer_up()  and  cheer_up("silly")  .',
+               'def cheer_up(mood="happy"):\n    feel(mood)\n    cheer()\ncheer_up()\ncheer_up("silly")'],
+     "reference": 'def cheer_up(mood="happy"):\n    feel(mood)\n    cheer()\ncheer_up()\ncheer_up("silly")'},
+    # 🟩 Grid World: a list of lists is a grid. grid[row][spot] picks one square; a loop in a loop visits them all.
+    {"key": "gr1", "chapter": 29, "name": "Rows and rows", "adds": [], "python": ["grid", "nested"],
+     "pip": "A list can hold lists! Each inner list is a row, like the rows on your drawing. A loop in a loop visits every square.",
+     "job": "Make a grid of two rows: [1, 0, 1] and [0, 1, 0]. Go through every square: jump on a 1, wave on a 0.",
+     "coach": [
+               ('grid = [[1, 0, 1], [0, 1, 0]]', "Two rows of squares."),
+               ('for row in grid:', "Take one row."),
+               ('    for spot in row:', "Take each square in the row."),
+               ('        if spot == 1:', "Is it a 1?"),
+               ('            jump()', "Yes: jump."),
+               ('        else:', "No, it's a 0."),
+               ('            wave()', "Wave."),
+     ],
+     "goals": [("Your pal jumps 3 times and waves 3 times", lambda r: bool(r.grids) and (r.n("jump"), r.n("wave")) == _grid_count(r),
+                lambda r: "Make a grid: a list with lists inside,  [[1, 0, 1], [0, 1, 0]]" if not r.grids
+                else f"Your pal jumped {r.n('jump')} and waved {r.n('wave')} times. Jump on each 1 and wave on each 0."),
+               ("A loop in a loop", lambda r: r.loop_depth >= 2, "Inside  for row in grid:  , push in  for spot in row:"),
+               ("The grid has 2 rows of 3", lambda r: bool(r.grids) and len(r.grids[0]) >= 2 and all(len(row) >= 3 for row in r.grids[0]),
+                "Make each row its own list of 3:  [1, 0, 1]")],
+     "hints": ['for row in grid:  then pushed in  for spot in row:  , then an if: jump on 1, else wave.',
+               'grid = [[1, 0, 1], [0, 1, 0]]\nfor row in grid:\n    for spot in row:\n        if spot == 1:\n            jump()\n        else:\n            wave()'],
+     "reference": 'grid = [[1, 0, 1], [0, 1, 0]]\nfor row in grid:\n    for spot in row:\n        if spot == 1:\n            jump()\n        else:\n            wave()'},
+
+    {"key": "gr2", "chapter": 29, "name": "One square", "adds": [], "python": ["grid"],
+     "pip": "grid[0] is the first row. grid[0][1] is the second square in the first row. Two [ ] in a row!",
+     "job": 'Make a grid: ["cat", "dog"] on top and ["fish", "bird"] under it. Say the square at grid[0][1], then grid[1][0].',
+     "coach": [
+               ('grid = [["cat", "dog"], ["fish", "bird"]]', "Two rows, two squares each."),
+               ('say(grid[0][1])', "Top row, second square."),
+               ('say(grid[1][0])', "Next row, first square."),
+     ],
+     "goals": [("Your pal says dog, then fish", lambda r: bool(r.grids) and _grid_at(r, 0, 1) is not None and r.said[:2] == [_grid_at(r, 0, 1), _grid_at(r, 1, 0)],
+                lambda r: f"Your pal said {r.said[:3]}. Rows count from 0:  grid[0][1]  is the top row, second square."),
+               ("Each square is picked with two [ ]", lambda r: r.grid_reads >= 2, "Write  grid[0][1]  : the row, then the square."),
+               ("No loop needed", lambda r: r.grid_reads >= 1 and r.fors == 0, "Use  grid[0][1]  straight away, with no for loop.")],
+     "hints": ['say(grid[0][1])  says the top row\'s second square. Rows and squares both count from 0.',
+               'grid = [["cat", "dog"], ["fish", "bird"]]\nsay(grid[0][1])\nsay(grid[1][0])'],
+     "reference": 'grid = [["cat", "dog"], ["fish", "bird"]]\nsay(grid[0][1])\nsay(grid[1][0])'},
+
+    {"key": "gr3", "chapter": 29, "name": "Count the stars", "adds": [], "python": ["grid", "nested", "change"],
+     "pip": "The sky is a grid: 1 is a star, 0 is dark. Count every star with a loop in a loop!",
+     "job": "The sky has 3 rows. Count the 1s in every row, say the count, then make stars().",
+     "coach": [
+               ('sky = [[0, 1, 0], [1, 1, 0], [0, 0, 1]]', "1 is a star. 0 is dark."),
+               ('count = 0', "No stars counted yet."),
+               ('for row in sky:', "Take one row."),
+               ('    for spot in row:', "Take each spot in it."),
+               ('        if spot == 1:', "Is it a star?"),
+               ('            count += 1', "Count it."),
+               ('say(count)', "After the loops, say it."),
+               ('stars()', "Sparkle!"),
+     ],
+     "goals": [("Your pal says 4", lambda r: bool(r.grids) and r.said[:1] == [str(_grid_count(r)[0])],
+                lambda r: f"Your pal said {r.said[:3]}. Say count once, after both loops: not pushed in."),
+               ("count goes up with +=", lambda r: r.adds >= 1 and r.loop_depth >= 2, "Inside the if, push in  count += 1  ."),
+               ("Stars at the end", lambda r: r.n("stars") == 1 and bool(r.log) and r.log[-1][0] == "stars", "Put  stars()  at the bottom.")],
+     "hints": ['count = 0  , then  for row in sky:  and  for spot in row:  and  if spot == 1:  with  count += 1  .',
+               'sky = [[0, 1, 0], [1, 1, 0], [0, 0, 1]]\ncount = 0\nfor row in sky:\n    for spot in row:\n        if spot == 1:\n            count += 1\nsay(count)\nstars()'],
+     "reference": 'sky = [[0, 1, 0], [1, 1, 0], [0, 0, 1]]\ncount = 0\nfor row in sky:\n    for spot in row:\n        if spot == 1:\n            count += 1\nsay(count)\nstars()'},
+    # 🛟 Oops-proof: try: runs some code, and except: runs instead if it makes a mistake.
+    {"key": "op1", "chapter": 30, "name": "Not a number", "adds": [], "python": ["try"],
+     "pip": "Sometimes code makes a mistake, like int(\"seven\"). try: has a go, and except: catches the mistake so the show goes on!",
+     "job": 'Try to make a number from "seven" with int(). If that goes wrong, say That is not a number! instead.',
+     "coach": [
+               ('word = "seven"', "Words, not digits."),
+               ('try:', "Have a go."),
+               ('    n = int(word)', "This goes wrong!"),
+               ('    say(n)', "Skipped, because of the mistake."),
+               ('except ValueError:', "Caught it!"),
+               ('    say("That is not a number!")', "Say this instead."),
+     ],
+     "goals": [("Your pal says That is not a number!", lambda r: len(r.said) == 1 and (r.said[0] == "That is not a number!" or r.said[0].isdigit()),
+                lambda r: f"Your pal said {r.said[:3]}. Under  except ValueError:  push in the say line."),
+               ("The mistake is caught by except", lambda r: "ValueError" in r.caught, "Put  int(word)  inside  try:  , pushed in."),
+               ("try and except are in your code", lambda r: r.tries >= 1, "try: goes first, then  except ValueError:  , both not pushed in.")],
+     "hints": ['try:  then pushed in  n = int(word)  and  say(n)  . Then  except ValueError:  and the say line pushed in.',
+               'word = "seven"\ntry:\n    n = int(word)\n    say(n)\nexcept ValueError:\n    say("That is not a number!")'],
+     "reference": 'word = "seven"\ntry:\n    n = int(word)\n    say(n)\nexcept ValueError:\n    say("That is not a number!")'},
+
+    {"key": "op2", "chapter": 30, "name": "Some are numbers", "adds": [], "python": ["try", "for"],
+     "pip": "Put try: inside a loop, and one mistake doesn't stop the rest. Jump for each number, and say oops for the one that isn't!",
+     "job": 'Go through "3", "two" and "2". Jump that many times for each number. If it isn\'t a number, say Oops and the word.',
+     "coach": [
+               ('for t in ["3", "two", "2"]:', "Three things to try."),
+               ('    try:', "Have a go."),
+               ('        for i in range(int(t)):', "That many times."),
+               ('            jump()', "Jump!"),
+               ('    except ValueError:', "Not a number?"),
+               ('        say("Oops: " + t)', "Say which one."),
+     ],
+     "goals": [("Your pal jumps 5 times", lambda r: r.n("jump") >= 5, lambda r: f"Your pal jumped {r.n('jump')} times. 3 and 2 make 5."),
+               ("Your pal says Oops: two", lambda r: "Oops: two" in r.said and all(s.startswith("Oops: ") for s in r.said), lambda r: f"Your pal said {r.said[:3]}. Under except, say  \"Oops: \" + t  ."),
+               ("try is inside the loop", lambda r: r.tries >= 1 and "ValueError" in r.caught and r.n("jump") >= 3,
+                "Push  try:  in under the for line, so the loop keeps going after a mistake.")],
+     "hints": ['In the loop:  try:  , and inside it  for i in range(int(t)):  with  jump()  . Then  except ValueError:  with the say.',
+               'for t in ["3", "two", "2"]:\n    try:\n        for i in range(int(t)):\n            jump()\n    except ValueError:\n        say("Oops: " + t)'],
+     "reference": 'for t in ["3", "two", "2"]:\n    try:\n        for i in range(int(t)):\n            jump()\n    except ValueError:\n        say("Oops: " + t)'},
+
+    {"key": "op3", "chapter": 30, "name": "Missing fact", "adds": [], "python": ["try", "card"],
+     "pip": "Reading a fact a card doesn't have is a KeyError. Catch it, then give the card that fact!",
+     "job": 'Rex\'s card has a name but no age. Try to say dog["age"]. If it\'s missing, say No age yet, set the age to 3, then say it.',
+     "coach": [
+               ('dog = {"name": "Rex"}', "No age on this card."),
+               ('try:', "Have a go."),
+               ('    say(dog["age"])', "There's no age!"),
+               ('except KeyError:', "Caught it."),
+               ('    say("No age yet")', "Say so."),
+               ('    dog["age"] = 3', "Give it an age."),
+               ('say(dog["age"])', "Now it has one."),
+     ],
+     "goals": [("Your pal says No age yet, then 3", lambda r: len(r.said) == 2 and r.said[0] in ("No age yet", r.said[1]) and r.said[1].isdigit(),
+                lambda r: f"Your pal said {r.said[:3]}. Under except: say No age yet and set the age. After it, say the age."),
+               ("The KeyError is caught", lambda r: "KeyError" in r.caught, 'Put  say(dog["age"])  inside  try:  , and  except KeyError:  under it.'),
+               ("The card gets an age", lambda r: r.card_sets >= 1, 'Under except, push in  dog["age"] = 3  .')],
+     "hints": ['try:  with  say(dog["age"])  , then  except KeyError:  with the say and  dog["age"] = 3  . Then say the age again.',
+               'dog = {"name": "Rex"}\ntry:\n    say(dog["age"])\nexcept KeyError:\n    say("No age yet")\n    dog["age"] = 3\nsay(dog["age"])'],
+     "reference": 'dog = {"name": "Rex"}\ntry:\n    say(dog["age"])\nexcept KeyError:\n    say("No age yet")\n    dog["age"] = 3\nsay(dog["age"])'},
+    # 🔄 Game Loop: while True: goes round for ever, and break gets out. Every game in the Arcade is built like this.
+    {"key": "gl1", "chapter": 31, "name": "Until three", "adds": [], "python": ["whiletrue", "change"],
+     "pip": "while True: goes round and round for ever! The only way out is break. Games are made like this.",
+     "job": "Start n at 0. In a while True: loop, jump and add 1 to n. Break when n is 3. Then cheer.",
+     "coach": [
+               ('n = 0', "No jumps yet."),
+               ('while True:', "Round and round!"),
+               ('    jump()', "Jump."),
+               ('    n += 1', "Count it."),
+               ('    if n == 3:', "Is that 3?"),
+               ('        break', "Yes: get out."),
+               ('cheer()', "After the loop."),
+     ],
+     "goals": [("Your pal jumps 3 times, then cheers", lambda r: r.n("jump") >= 3 and r.n("cheer") == 1 and bool(r.log) and r.log[-1][0] == "cheer",
+                lambda r: f"Your pal jumped {r.n('jump')} times. Break when n == 3, and put  cheer()  after the loop."),
+               ("The loop is while True:", lambda r: r.while_trues >= 1, "Write  while True:  , with a capital T."),
+               ("break gets out of it", lambda r: r.loop_breaks >= 1, "Under  if n == 3:  push in  break  .")],
+     "hints": ['while True:  with  jump()  ,  n += 1  and  if n == 3:  then  break  , all pushed in. Then  cheer()  .',
+               'n = 0\nwhile True:\n    jump()\n    n += 1\n    if n == 3:\n        break\ncheer()'],
+     "reference": 'n = 0\nwhile True:\n    jump()\n    n += 1\n    if n == 3:\n        break\ncheer()'},
+
+    {"key": "gl2", "chapter": 31, "name": "Roll a six", "adds": [], "python": ["whiletrue", "random"], "seeds": range(12),
+     "pip": "You can't know how many rolls it takes to get a 6! while True: keeps rolling, and break stops at the 6.",
+     "job": "Keep rolling a dice with randint(1, 6) and say each roll. Stop when it's a 6. Then cheer.",
+     "coach": [
+               ('while True:', "Keep rolling."),
+               ('    roll = randint(1, 6)', "Roll the dice."),
+               ('    say(roll)', "Say the roll."),
+               ('    if roll == 6:', "A six?"),
+               ('        break', "Stop rolling."),
+               ('cheer()', "We got a six!"),
+     ],
+     "goals": [("Your pal keeps rolling until a 6", lambda r: bool(r.said) and r.said[-1] in "123456" and r.said[-1] not in r.said[:-1],
+                lambda r: f"Your pal said {r.said[:6]}. Say each roll, and break right after a 6."),
+               ("while True: and break", lambda r: r.while_trues >= 1 and r.loop_breaks >= 1, "Use  while True:  and, under  if roll == 6:  ,  break  ."),
+               ("A cheer at the end", lambda r: r.n("cheer") == 1 and bool(r.log) and r.log[-1][0] == "cheer", "Put  cheer()  after the loop, not pushed in.")],
+     "hints": ['In  while True:  :  roll = randint(1, 6)  ,  say(roll)  , and  if roll == 6:  with  break  .',
+               'while True:\n    roll = randint(1, 6)\n    say(roll)\n    if roll == 6:\n        break\ncheer()'],
+     "reference": 'while True:\n    roll = randint(1, 6)\n    say(roll)\n    if roll == 6:\n        break\ncheer()'},
+
+    {"key": "gl3", "chapter": 31, "name": "Get to 10", "adds": [], "python": ["whiletrue", "random", "change"], "seeds": range(12),
+     "pip": "A game adds points until you win. Add a surprise 1 to 3 points each go, and stop at 10 or more!",
+     "job": "Start points at 0. In while True:, add randint(1, 3) and jump. Break when points is 10 or more. Then say points.",
+     "coach": [
+               ('points = 0', "The game starts."),
+               ('while True:', "Each go."),
+               ('    points += randint(1, 3)', "1, 2 or 3 points."),
+               ('    jump()', "Jump each go."),
+               ('    if points >= 10:', "10 or more?"),
+               ('        break', "You win!"),
+               ('say(points)', "Say the final score."),
+     ],
+     "goals": [("Your pal says a score of 10 or more", lambda r: len(r.said) == 1 and r.said[0].isdigit() and int(r.said[0]) >= 10 and _num(r, "points") == int(r.said[0]),
+                lambda r: f"Your pal said {r.said[:3]}. Break when  points >= 10  , then say points after the loop."),
+               ("One jump each go", lambda r: r.n("jump") >= 4 and r.adds >= 1, "Push  jump()  in under while, next to the  points +=  line."),
+               ("while True: and break", lambda r: r.while_trues >= 1 and r.loop_breaks >= 1, "Use  while True:  and break under the if.")],
+     "hints": ['points += randint(1, 3)  and  jump()  in the loop. Then  if points >= 10:  and  break  .',
+               'points = 0\nwhile True:\n    points += randint(1, 3)\n    jump()\n    if points >= 10:\n        break\nsay(points)'],
+     "reference": 'points = 0\nwhile True:\n    points += randint(1, 3)\n    jump()\n    if points >= 10:\n        break\nsay(points)'},
+    # 🐣 My Own Kind of Thing: class Pet: is a recipe for things. Each one keeps its own facts (self.name) and has its own commands.
+    {"key": "cl1", "chapter": 32, "name": "My first class", "adds": [], "python": ["class", "self"],
+     "pip": "A class is a recipe for making things. Pet(\"Rex\") makes one pet, and self.name is that pet's own name!",
+     "job": 'Make a class Pet. __init__ keeps the name in self.name. hello() says Hi, I am and the name. Make Rex and say hello.',
+     "coach": [
+               ('class Pet:', "A recipe for pets."),
+               ('    def __init__(self, name):', "Runs when a pet is made."),
+               ('        self.name = name', "Keep this pet's name."),
+               ('    def hello(self):', "A command every pet has."),
+               ('        say(f"Hi, I am {self.name}!")', "Say its own name."),
+               ('rex = Pet("Rex")', "Make a pet called Rex."),
+               ('rex.hello()', "Rex says hello."),
+     ],
+     "goals": [("Your pal says Hi, I am Rex!", lambda r: r.said[:1] == ["Hi, I am Rex!"] and all(s.startswith("Hi, I am ") for s in r.said),
+                lambda r: f"Your pal said {r.said[:3]}. In hello(), say  f\"Hi, I am {{self.name}}!\"" if r.said else "Use it:  rex.hello()"),
+               ("A class with __init__ that keeps self.name", lambda r: "__init__" in r.methods_made and "name" in r.self_facts,
+                "Inside the class:  def __init__(self, name):  and pushed in  self.name = name"),
+               ("Rex is made from the class", lambda r: r.made >= 1 and r.own_calls["hello"] >= 1, 'Write  rex = Pet("Rex")  , then  rex.hello()  .')],
+     "hints": ['class Pet:  with two defs pushed in. Each def starts with self. Then  rex = Pet("Rex")  and  rex.hello()  .',
+               'class Pet:\n    def __init__(self, name):\n        self.name = name\n    def hello(self):\n        say(f"Hi, I am {self.name}!")\nrex = Pet("Rex")\nrex.hello()'],
+     "reference": 'class Pet:\n    def __init__(self, name):\n        self.name = name\n    def hello(self):\n        say(f"Hi, I am {self.name}!")\nrex = Pet("Rex")\nrex.hello()'},
+
+    {"key": "cl2", "chapter": 32, "name": "Two from one", "adds": [], "python": ["class", "self", "for"],
+     "pip": "One recipe, lots of things! Make two pals from one class. Each keeps its own name.",
+     "job": 'Make a class Pal with a name and a hello() that says the name and waves. Make Ana and Ben, then loop through them and say hello.',
+     "coach": [
+               ('class Pal:', "A recipe for pals."),
+               ('    def __init__(self, name):', "When a pal is made."),
+               ('        self.name = name', "Its own name."),
+               ('    def hello(self):', "Every pal can say hello."),
+               ('        say(self.name)', "Say its name."),
+               ('        wave()', "And wave."),
+               ('ana = Pal("Ana")', "One pal."),
+               ('ben = Pal("Ben")', "Another pal."),
+               ('for p in [ana, ben]:', "Take each pal."),
+               ('    p.hello()', "This pal says hello."),
+     ],
+     "goals": [("Your pal says Ana, then Ben", lambda r: r.said[:2] == ["Ana", "Ben"],
+                lambda r: f"Your pal said {r.said[:3]}. In hello(), say  self.name  ."),
+               ("Two pals made from one class", lambda r: r.made >= 2 and len(r.classes) == 1, 'Make two:  ana = Pal("Ana")  and  ben = Pal("Ben")'),
+               ("A loop says hello to each, with a wave", lambda r: r.fors >= 1 and r.n("wave") == 2 and r.own_calls["hello"] >= 2,
+                "Loop  for p in [ana, ben]:  and push in  p.hello()  .")],
+     "hints": ['The class is like Pet, with  say(self.name)  and  wave()  in hello(). Then make two and loop:  p.hello()  .',
+               'class Pal:\n    def __init__(self, name):\n        self.name = name\n    def hello(self):\n        say(self.name)\n        wave()\nana = Pal("Ana")\nben = Pal("Ben")\nfor p in [ana, ben]:\n    p.hello()'],
+     "reference": 'class Pal:\n    def __init__(self, name):\n        self.name = name\n    def hello(self):\n        say(self.name)\n        wave()\nana = Pal("Ana")\nben = Pal("Ben")\nfor p in [ana, ben]:\n    p.hello()'},
+
+    {"key": "cl3", "chapter": 32, "name": "Keep score", "adds": [], "python": ["class", "self", "change"],
+     "pip": "A thing can change its own facts. add() puts points on self.points, and the thing remembers them!",
+     "job": "Make a class Score. It starts with self.points at 0. add(n) adds n to self.points and jumps. Add 2, then 5, then say the points.",
+     "coach": [
+               ('class Score:', "A recipe for scores."),
+               ('    def __init__(self):', "When it's made."),
+               ('        self.points = 0', "It starts at 0."),
+               ('    def add(self, n):', "Add some points."),
+               ('        self.points += n', "Its own points go up."),
+               ('        jump()', "Jump for joy."),
+               ('s = Score()', "Make a score."),
+               ('s.add(2)', "2 points."),
+               ('s.add(5)', "5 more."),
+               ('say(s.points)', "How many now?"),
+     ],
+     "goals": [("Your pal says 7", lambda r: len(r.said) == 1 and r.said[0].isdigit() and int(r.said[0]) >= 7, lambda r: f"Your pal said {r.said[:3]}. Say  s.points  at the end."),
+               ("add() changes self.points", lambda r: r.fact_adds >= 1 and "points" in r.self_facts, "In add(), push in  self.points += n  ."),
+               ("Two adds, two jumps", lambda r: r.own_calls["add"] >= 2 and r.n("jump") == 2, "Use  s.add(2)  and  s.add(5)  , and jump in add().")],
+     "hints": ['__init__ sets  self.points = 0  . add(self, n) does  self.points += n  and  jump()  . Then make it and add twice.',
+               'class Score:\n    def __init__(self):\n        self.points = 0\n    def add(self, n):\n        self.points += n\n        jump()\ns = Score()\ns.add(2)\ns.add(5)\nsay(s.points)'],
+     "reference": 'class Score:\n    def __init__(self):\n        self.points = 0\n    def add(self, n):\n        self.points += n\n        jump()\ns = Score()\ns.add(2)\ns.add(5)\nsay(s.points)'},
+    # 🎓 Python Pro: no guide. Ideas from the new chapters, mixed together.
+    {"key": "pp1", "chapter": 33, "name": "Cat counter", "adds": [], "python": [], "own": True,
+     "pip": "🎓 Python Pro! No guide: you write it. Split the words, count the cats, and jump once for each. Stuck? Press Help me.",
+     "job": 'The words are "cat dog cat bird cat". Split them, count how many are cat, say the count, then jump that many times.',
+     "coach": [
+               ('words = "cat dog cat bird cat".split()', "A list of words."),
+               ('count = 0', "No cats yet."),
+               ('for w in words:', "Each word."),
+               ('    if w == "cat":', "A cat?"),
+               ('        count += 1', "Count it."),
+               ('say(count)', "How many cats."),
+               ('for i in range(count):', "That many times."),
+               ('    jump()', "Jump!"),
+     ],
+     "goals": [("Your pal says 3 and jumps 3 times", lambda r: bool(_list_of(r, "words")) and r.said[-1:] == [str(r.n("jump"))]
+                and r.n("jump") in [_list_of(r, "words").count(w) for w in ("cat", "dog")] and r.n("jump") > 0,
+                lambda r: f"Your pal said {r.said[:3]} and jumped {r.n('jump')} times. Count the cats, say it once, then jump that many."),
+               ("The words come from .split()", lambda r: r.methods["split"] >= 1, 'Start with  words = "cat dog cat bird cat".split()'),
+               ("A loop counts with +=", lambda r: r.adds >= 1 and r.fors >= 1, 'In a loop:  if w == "cat":  then  count += 1  .')],
+     "hints": ['Split, then count like Count It Up:  if w == "cat":  and  count += 1  . Say count, then a jump loop.',
+               'words = "cat dog cat bird cat".split()\ncount = 0\nfor w in words:\n    if w == "cat":\n        count += 1\nsay(count)\nfor i in range(count):\n    jump()'],
+     "reference": 'words = "cat dog cat bird cat".split()\ncount = 0\nfor w in words:\n    if w == "cat":\n        count += 1\nsay(count)\nfor i in range(count):\n    jump()'},
+
+    {"key": "pp2", "chapter": 33, "name": "Pet parade", "adds": [], "python": [], "own": True,
+     "pip": "🎓 Python Pro! No guide. Make a Pet class where each pet has a name and a number of hops. Then parade them!",
+     "job": 'Pet(name, hops) keeps both. show() says the name, then jumps hops times. Make Rex with 2 hops and Tom with 1. Put them in a list and show each.',
+     "coach": [
+               ('class Pet:', "The recipe."),
+               ('    def __init__(self, name, hops):', "Two things to keep."),
+               ('        self.name = name', "Its name."),
+               ('        self.hops = hops', "How many hops."),
+               ('    def show(self):', "Its turn in the parade."),
+               ('        say(self.name)', "Say the name."),
+               ('        for i in range(self.hops):', "Hop that many times."),
+               ('            jump()', "Hop!"),
+               ('pets = [Pet("Rex", 2), Pet("Tom", 1)]', "Two pets in a list."),
+               ('for p in pets:', "Each pet."),
+               ('    p.show()', "Its turn!"),
+     ],
+     "goals": [("Your pal says Rex, then Tom, with 3 jumps", lambda r: r.said[:2] == ["Rex", "Tom"] and r.n("jump") >= 3,
+                lambda r: f"Your pal said {r.said[:3]} and jumped {r.n('jump')} times. Make Rex with 2 hops and Tom with 1."),
+               ("Each pet keeps its name and hops", lambda r: {"name", "hops"} <= r.self_facts and r.made >= 2,
+                "In __init__, keep both:  self.name = name  and  self.hops = hops  ."),
+               ("A loop shows each pet", lambda r: r.fors >= 2 and r.own_calls["show"] >= 2, "Loop through the list and use  p.show()  .")],
+     "hints": ['Like Two from one, with a second fact:  self.hops = hops  . show() says the name and loops  range(self.hops)  .',
+               'class Pet:\n    def __init__(self, name, hops):\n        self.name = name\n        self.hops = hops\n    def show(self):\n        say(self.name)\n        for i in range(self.hops):\n            jump()\npets = [Pet("Rex", 2), Pet("Tom", 1)]\nfor p in pets:\n    p.show()'],
+     "reference": 'class Pet:\n    def __init__(self, name, hops):\n        self.name = name\n        self.hops = hops\n    def show(self):\n        say(self.name)\n        for i in range(self.hops):\n            jump()\npets = [Pet("Rex", 2), Pet("Tom", 1)]\nfor p in pets:\n    p.show()'},
+
+    {"key": "pp3", "chapter": 33, "name": "Safe adder", "adds": [], "python": [], "own": True,
+     "pip": "🎓 Python Pro! No guide. Add up the numbers in a list of words. Skip the words that aren't numbers.",
+     "job": 'Go through "4", "x" and "3". Add each number to total. For one that isn\'t a number, say Skip and the word. Then say total.',
+     "coach": [
+               ('total = 0', "Nothing added yet."),
+               ('for t in ["4", "x", "3"]:', "Each one."),
+               ('    try:', "Have a go."),
+               ('        total += int(t)', "Add it."),
+               ('    except ValueError:', "Not a number?"),
+               ('        say("Skip " + t)', "Say which one."),
+               ('say(total)', "The total."),
+     ],
+     "goals": [("Your pal says Skip x, then 7", lambda r: r.said[:1] == ["Skip x"] and len(r.said) >= 2 and r.said[-1].isdigit() and int(r.said[-1]) >= 7,
+                lambda r: f"Your pal said {r.said[:3]}. Say Skip under except, and the total after the loop."),
+               ("try catches the mistake inside the loop", lambda r: "ValueError" in r.caught and r.fors >= 1,
+                "Push  try:  in under the for line, with  total += int(t)  inside it."),
+               ("total adds up with +=", lambda r: r.adds >= 1 and _num(r, "total") == 7, "Inside try:  total += int(t)")],
+     "hints": ['Like Some are numbers:  try:  in the loop,  total += int(t)  , and  except ValueError:  with the say.',
+               'total = 0\nfor t in ["4", "x", "3"]:\n    try:\n        total += int(t)\n    except ValueError:\n        say("Skip " + t)\nsay(total)'],
+     "reference": 'total = 0\nfor t in ["4", "x", "3"]:\n    try:\n        total += int(t)\n    except ValueError:\n        say("Skip " + t)\nsay(total)'},
 ]
+
+# Small reads of what a program ended with, for the chapters after 🏁 Big Challenge.
+def _list_of(r, name):
+    held = r.values.get(name)
+    return held if isinstance(held, list) else []
+
+
+def _nums_list(r, name):
+    held = _list_of(r, name)
+    return held if held and all(isinstance(n, int) and not isinstance(n, bool) for n in held) else []
+
+
+def _num(r, name):
+    held = r.values.get(name)
+    return held if isinstance(held, int) and not isinstance(held, bool) else None
+
+
+def _feel_list(r):
+    return [a[0] for n, a in r.log if n == "feel"]
+
+
+def _grid_count(r):
+    """(how many 1s, how many 0s) in the first grid the program made."""
+    rows = r.grids[0] if r.grids else []
+    return sum(row.count(1) for row in rows), sum(row.count(0) for row in rows)
+
+
+def _grid_at(r, row, spot):
+    rows = r.grids[0] if r.grids else []
+    try:
+        return str(rows[row][spot])
+    except (IndexError, TypeError):
+        return None
+
 
 # "Your turn": after a mission, one change for the student to make with the guide off.
 # (what it asks, check, a hint that says where to change). The guide's own code never passes.
@@ -3226,6 +4046,79 @@ REMIXES = {
            lambda r: len(r.team) >= 3 and _feels(r)[:len(r.team)] == ["happy" if isinstance(c.get("stars"), int) and c["stars"] > 4 else "sad" for c in r.team]
            and _feels(r).count("happy") >= 2 and r.return_values >= 2,
            'Add  cy = {"name": "Cy", "stars": 5}  , then  , cy  inside the [ ] of the for line.'),
+    "wt1": ('Swap cats for a different word this time, like frogs.',
+            lambda r: len(r.said) == 1 and r.said[0].startswith("I love ") and r.said[0] not in ("I love cats", "I love dogs") and r.methods["replace"] >= 1,
+            'Change only "dogs" in the replace line.'),
+    "wt2": ('Add a fourth colour to the sentence, like pink.',
+            lambda r: len(_list_of(r, "words")) >= 4 and r.said == _list_of(r, "words") and r.n("jump") == len(r.said) and r.methods["split"] >= 1,
+            'Add a word inside the quotes on the first line.'),
+    "wt3": ('Use your own sentence with 6 words or more.',
+            lambda r: len(_list_of(r, "words")) >= 6 and r.said[:1] == [str(len(_list_of(r, "words")))] and r.n("spin") == len(_list_of(r, "words")),
+            'Change only the words in the first line.'),
+    "hp1": ('Add a fourth score, 10, to the list.',
+            lambda r: len(_nums_list(r, "scores")) >= 4 and r.said[:1] == [str(sum(_nums_list(r, "scores")))] and r.calls["sum"] >= 1,
+            'Add  , 10  inside the [ ] of the first line.'),
+    "hp2": ('Add two more friends to the list. sorted() puts them in order too.',
+            lambda r: len(_list_of(r, "names")) >= 5 and r.said == sorted(_list_of(r, "names"), key=str.lower) and r.calls["sorted"] >= 1,
+            'Add two names inside the [ ] of the first line.'),
+    "hp3": ('Change the scores so the smallest is 3. Your pal jumps 3 times.',
+            lambda r: _nums_list(r, "scores") and min(_nums_list(r, "scores")) == 3 and r.n("jump") == 3 and r.calls["min"] >= 1,
+            'Change the 2 in the scores list to a bigger number, and put in a 3.'),
+    "df1": ('Change the default to 3, so wave_hi() waves 3 times.',
+            lambda r: r.n("wave") == 7 and r.defaults >= 1 and r.default_calls >= 1,
+            'Change only the def line:  times=3'),
+    "df2": ('Change the default word to Hey.',
+            lambda r: r.said[:2] == ["Hey, Ana!", "Hello, Ben!"] and r.default_calls >= 1,
+            'Change only the def line:  word="Hey"'),
+    "df3": ('Add one more line at the end:  cheer_up("sleepy")',
+            lambda r: _feel_list(r)[:3] == ["happy", "silly", "sleepy"] and r.n("cheer") == 3,
+            'Add  cheer_up("sleepy")  at the very bottom.'),
+    "gr1": ('Add a third row to the grid: [1, 1, 1].',
+            lambda r: bool(r.grids) and len(r.grids[0]) >= 3 and (r.n("jump"), r.n("wave")) == _grid_count(r),
+            'Add  , [1, 1, 1]  just before the last  ]  of the first line.'),
+    "gr2": ('Add a third row, ["frog", "owl"], and say grid[2][1] too.',
+            lambda r: bool(r.grids) and len(r.grids[0]) >= 3 and _grid_at(r, 2, 1) is not None and _grid_at(r, 2, 1) in r.said and r.grid_reads >= 3,
+            'Add the row to the grid, then a new line  say(grid[2][1])  .'),
+    "gr3": ('Add a fourth row to the sky with two stars: [1, 0, 1].',
+            lambda r: bool(r.grids) and len(r.grids[0]) >= 4 and r.said[:1] == [str(_grid_count(r)[0])] and _grid_count(r)[0] >= 6,
+            'Add  , [1, 0, 1]  just before the last  ]  of the first line.'),
+    "op1": ('Change the word to "7". Now int() works, so your pal says 7.',
+            lambda r: r.said == ["7"] and r.tries >= 1,
+            'Change only the first line:  word = "7"'),
+    "op2": ('Add "four" and "1" to the list.',
+            lambda r: "Oops: four" in r.said and "Oops: two" in r.said and r.n("jump") == 6,
+            'Add  , "four", "1"  inside the [ ] of the first line.'),
+    "op3": ('Give Rex an age of 5 on the first line. Now there\'s no mistake to catch.',
+            lambda r: r.said == ["5", "5"] and r.tries >= 1,
+            'Change the first line:  dog = {"name": "Rex", "age": 5}'),
+    "gl1": ('Make your pal jump 5 times before the cheer.',
+            lambda r: r.n("jump") == 5 and r.while_trues >= 1 and bool(r.log) and r.log[-1][0] == "cheer",
+            'Change the number in the if line.'),
+    "gl2": ('Stop at a 1 instead of a 6.',
+            lambda r: bool(r.said) and r.said[-1] == "1" and "1" not in r.said[:-1] and r.while_trues >= 1,
+            'Change the number in the if line.'),
+    "gl3": ('Make the game go to 20 instead of 10.',
+            lambda r: len(r.said) == 1 and r.said[0].isdigit() and int(r.said[0]) >= 20 and _num(r, "points") == int(r.said[0]) and r.while_trues >= 1,
+            'Change the number in the if line.'),
+    "cl1": ('Make a second pet called Tom, and have it say hello too.',
+            lambda r: len(r.said) >= 2 and all(s.startswith("Hi, I am ") for s in r.said) and len(set(r.said)) >= 2 and r.made >= 2,
+            'Add  tom = Pet("Tom")  and  tom.hello()  at the bottom.'),
+    "cl2": ('Make a third pal, Cy, and add it to the loop.',
+            lambda r: len(r.said) >= 3 and r.made >= 3 and r.n("wave") == len(r.said),
+            'Add  cy = Pal("Cy")  , then  , cy  inside the [ ] of the for line.'),
+    "cl3": ('Add 10 more points with one more add(). Your pal says 17.',
+            lambda r: r.said == ["17"] and r.own_calls["add"] >= 3,
+            'Add  s.add(10)  just above the say line.'),
+    "pp1": ('Count the dogs instead of the cats.',
+            lambda r: bool(_list_of(r, "words")) and r.said[:1] == [str(_list_of(r, "words").count("dog"))] and r.n("jump") == _list_of(r, "words").count("dog")
+            and _list_of(r, "words").count("dog") != _list_of(r, "words").count("cat"),
+            'Change "cat" in the if line to "dog".'),
+    "pp2": ('Add a third pet, Bo, who hops 3 times.',
+            lambda r: len(r.said) >= 3 and r.made >= 3 and r.n("jump") >= 6,
+            'Add  , Pet("Bo", 3)  inside the [ ] of the pets line.'),
+    "pp3": ('Add "ten" and "5" to the list.',
+            lambda r: "Skip ten" in r.said and r.said[-1:] == ["12"],
+            'Add  , "ten", "5"  inside the [ ] of the for line.'),
 }
 # "Guess first": before the first run of the guide's code, one question about what it will do.
 # (question, choices, the right choice). test_pixel_turn.py checks each answer against a real run.
@@ -3299,6 +4192,30 @@ GUESSES = {
     "x1": ("What will your pal say?", ["pie", "cake", "3"], 1),
     "x2": ("What number will your pal say?", ["6", "3", "2"], 1),
     "x3": ("How will your pal feel at the end?", ["Happy", "Sad", "Silly"], 1),
+    "wt1": ("What will your pal say?", ["I love dogs", "I love cats", "dogs"], 0),
+    "wt2": ("How many times will your pal jump?", ["1", "3", "13"], 1),
+    "wt3": ("What number will your pal say?", ["4", "16", "1"], 0),
+    "hp1": ("What number will your pal say?", ["3", "10", "352"], 1),
+    "hp2": ("Which name will your pal say first?", ["Mia", "Ana", "Ben"], 1),
+    "hp3": ("How many times will your pal jump?", ["9", "2", "4"], 1),
+    "df1": ("How many times will your pal wave?", ["2", "4", "6"], 2),
+    "df2": ("What will your pal say first?", ["Hi, Ana!", "Hello, Ana!", "Ana"], 0),
+    "df3": ("How will your pal feel at the end?", ["Happy", "Silly", "Sad"], 1),
+    "gr1": ("How many times will your pal jump?", ["2", "3", "6"], 1),
+    "gr2": ("What will your pal say first?", ["cat", "dog", "fish"], 1),
+    "gr3": ("What number will your pal say?", ["3", "4", "9"], 1),
+    "op1": ("What will your pal say?", ["seven", "7", "That is not a number!"], 2),
+    "op2": ("How many times will your pal jump?", ["5", "3", "0"], 0),
+    "op3": ("What will your pal say last?", ["3", "No age yet", "Rex"], 0),
+    "gl1": ("How many times will your pal jump?", ["1", "3", "For ever"], 1),
+    "gl2": ("What will your pal say last?", ["1", "6", "It changes"], 1),
+    "gl3": ("Can the score your pal says be less than 10?", ["Yes", "No"], 1),
+    "cl1": ("What will your pal say?", ["Hi, I am Rex!", "Hi, I am self.name!", "Pet"], 0),
+    "cl2": ("How many times will your pal wave?", ["1", "2", "3"], 1),
+    "cl3": ("What number will your pal say?", ["2", "5", "7"], 2),
+    "pp1": ("What number will your pal say?", ["3", "5", "1"], 0),
+    "pp2": ("How many times will your pal jump?", ["2", "3", "1"], 1),
+    "pp3": ("What will your pal say last?", ["7", "43", "Skip x"], 0),
 }
 # "Fix it": after a mission, Pip's code for it with one bug in it, to find and fix.
 # (what went wrong, the code with the bug, check that it's fixed, a hint that says where to look).
@@ -3494,6 +4411,78 @@ FIXES = {
     "x3": ("Pip gave mood_for the name, not the stars, so the show stops!", 'def mood_for(n):\n    if n > 4:\n        return "happy"\n    return "sad"\nana = {"name": "Ana", "stars": 6}\nben = {"name": "Ben", "stars": 2}\nfor buddy in [ana, ben]:\n    say(buddy["name"])\n    feel(mood_for(buddy["name"]))',
            lambda r: _feels(r)[:2] == ["happy", "sad"] and r.return_values >= 2,
            'Look at the last line. mood_for needs the stars:  buddy["stars"]  .'),
+    "wt1": ("Pip's pal still loves cats!", 'line = "I love cats"\nline.replace("cats", "dogs")\nsay(line)',
+            lambda r: r.said == ["I love dogs"],
+            "Look at line 2. .replace() makes new words, but they're not kept. Write  line = line.replace(...)  ."),
+    "wt2": ("Pip's pal says one letter at a time!", 'words = "red blue green"\nfor w in words:\n    say(w)\n    jump()',
+            lambda r: r.said == ["red", "blue", "green"] and r.n("jump") == 3,
+            "Look at line 1. Without  .split()  the loop goes letter by letter."),
+    "wt3": ("Pip's pal counts letters, not words!", 'sentence = "my pal can dance"\nwords = sentence.split()\nsay(len(sentence))\nfor i in range(len(words)):\n    spin()',
+            lambda r: r.said[:1] == ["4"] and r.n("spin") == 4,
+            "Look at line 3. Count the words list, not the sentence."),
+    "hp1": ("Pip's pal says the whole list, not the total!", 'scores = [3, 5, 2]\ntotal = sum(scores)\nsay(scores)\ncheer()',
+            lambda r: r.said[:1] == ["10"],
+            "Look at line 3. Say the total."),
+    "hp2": ("Pip's friends aren't in order!", 'names = ["Mia", "Ben", "Ana"]\nfor n in names:\n    say(n)\n    wave()',
+            lambda r: r.said == ["Ana", "Ben", "Mia"] and r.calls["sorted"] >= 1,
+            "Look at line 2. Go through  sorted(names)  ."),
+    "hp3": ("Pip's pal jumps far too many times!", 'scores = [4, 9, 2, 7]\nsay(max(scores))\nsay(min(scores))\nfor i in range(max(scores)):\n    jump()',
+            lambda r: r.n("jump") == 2,
+            "Look at line 4. Jump as many times as the smallest score."),
+    "df1": ("Pip's def has no default, so the show stops!", 'def wave_hi(times):\n    for i in range(times):\n        wave()\nwave_hi()\nwave_hi(4)',
+            lambda r: r.n("wave") == 6 and r.defaults >= 1,
+            "Look at line 1. Give times a default:  times=2"),
+    "df2": ("Python says no to Pip's def line!", 'def greet(word="Hi", name):\n    say(f"{word}, {name}!")\ngreet("Ana")\ngreet("Ben", "Hello")',
+            lambda r: r.said[:2] == ["Hi, Ana!", "Hello, Ben!"],
+            "Look at line 1. Put the one with a default last, after name."),
+    "df3": ("Pip's pal never feels silly!", 'def cheer_up(mood="happy"):\n    feel("happy")\n    cheer()\ncheer_up()\ncheer_up("silly")',
+            lambda r: _feel_list(r)[:2] == ["happy", "silly"],
+            "Look at line 2. Use the mood it was given:  feel(mood)"),
+    "gr1": ("Pip's pal never jumps!", 'grid = [[1, 0, 1], [0, 1, 0]]\nfor row in grid:\n    for spot in grid:\n        if spot == 1:\n            jump()\n        else:\n            wave()',
+            lambda r: (r.n("jump"), r.n("wave")) == (3, 3),
+            "Look at line 3. Go through the spots in this row:  for spot in row:"),
+    "gr2": ("Pip's show stops on the first square!", 'grid = [["cat", "dog"], ["fish", "bird"]]\nsay(grid[0][2])\nsay(grid[1][0])',
+            lambda r: r.said[:2] == ["dog", "fish"],
+            "Look at line 2. A row of 2 has positions 0 and 1."),
+    "gr3": ("Pip's pal counts the empty squares!", 'sky = [[0, 1, 0], [1, 1, 0], [0, 0, 1]]\ncount = 0\nfor row in sky:\n    for spot in row:\n        if spot == 0:\n            count += 1\nsay(count)\nstars()',
+            lambda r: r.said[:1] == ["4"],
+            "Look at line 5. A star is a 1. Count those."),
+    "op1": ("Pip's show stops with a mistake!", 'word = "seven"\ntry:\n    n = int(word)\n    say(n)\nexcept KeyError:\n    say("That is not a number!")',
+            lambda r: r.said == ["That is not a number!"],
+            "Look at line 5. int() of words is a ValueError, not a KeyError."),
+    "op2": ("Pip's show stops right away!", 'for t in ["3", "two", "2"]:\n    try:\n        for i in range(t):\n            jump()\n    except ValueError:\n        say("Oops: " + t)',
+            lambda r: r.n("jump") == 5,
+            'Look at line 3. t is a word, like "3". Turn it into a number first with int().'),
+    "op3": ("Pip's show stops at the end!", 'dog = {"name": "Rex"}\ntry:\n    say(dog["age"])\nexcept KeyError:\n    say("No age yet")\n    dog["name"] = 3\nsay(dog["age"])',
+            lambda r: r.said == ["No age yet", "3"],
+            "Look at line 6. It changes the card's name. Give the card an age instead."),
+    "gl1": ("Pip's loop never stops!", 'n = 0\nwhile True:\n    jump()\n    n -= 1\n    if n == 3:\n        break\ncheer()',
+            lambda r: r.n("jump") == 3,
+            "Look at line 4. n goes down, so it's never 3. Make it go up."),
+    "gl2": ("Pip's pal rolls for ever!", 'while True:\n    roll = randint(1, 6)\n    say(roll)\n    if roll == 7:\n        break\ncheer()',
+            lambda r: bool(r.said) and r.said[-1] == "6",
+            "Look at line 4. A dice only goes up to 6."),
+    "gl3": ("Pip's game ends after one go!", 'points = 0\nwhile True:\n    points += randint(1, 3)\n    jump()\n    if points >= 1:\n        break\nsay(points)',
+            lambda r: len(r.said) == 1 and r.said[0].isdigit() and int(r.said[0]) >= 10,
+            "Look at line 5. The game is won at 10, not 1."),
+    "cl1": ("Pip's pet forgets its name!", 'class Pet:\n    def __init__(self, name):\n        self.name = name\n    def hello(self):\n        say(f"Hi, I am {name}!")\nrex = Pet("Rex")\nrex.hello()',
+            lambda r: r.said == ["Hi, I am Rex!"],
+            "Look at line 5. In hello(), the name is kept in  self.name  ."),
+    "cl2": ("Both of Pip's pals are called Ana!", 'class Pal:\n    def __init__(self, name):\n        self.name = "Ana"\n    def hello(self):\n        say(self.name)\n        wave()\nana = Pal("Ana")\nben = Pal("Ben")\nfor p in [ana, ben]:\n    p.hello()',
+            lambda r: r.said == ["Ana", "Ben"],
+            "Look at line 3. Keep the name it was given:  self.name = name"),
+    "cl3": ("Pip's score is always 0!", 'class Score:\n    def __init__(self):\n        self.points = 0\n    def add(self, n):\n        points = self.points + n\n        jump()\ns = Score()\ns.add(2)\ns.add(5)\nsay(s.points)',
+            lambda r: r.said == ["7"],
+            "Look at line 5. Change the thing's own points:  self.points += n"),
+    "pp1": ("Pip's pal counts every word!", 'words = "cat dog cat bird cat".split()\ncount = 0\nfor w in words:\n    if w == "cat":\n    count += 1\nsay(count)\nfor i in range(count):\n    jump()',
+            lambda r: r.said[-1:] == ["3"] and r.n("jump") == 3,
+            "Look at line 5.  count += 1  should only happen for a cat: push it in under the if."),
+    "pp2": ("Pip's pets all hop once!", 'class Pet:\n    def __init__(self, name, hops):\n        self.name = name\n        self.hops = hops\n    def show(self):\n        say(self.name)\n        for i in range(1):\n            jump()\npets = [Pet("Rex", 2), Pet("Tom", 1)]\nfor p in pets:\n    p.show()',
+            lambda r: r.said == ["Rex", "Tom"] and r.n("jump") == 3,
+            "Look at line 7. Hop as many times as this pet's own hops:  range(self.hops)"),
+    "pp3": ("Pip's adder stops at x!", 'total = 0\nfor t in ["4", "x", "3"]:\n    try:\n        total += int(t)\n    except KeyError:\n        say("Skip " + t)\nsay(total)',
+            lambda r: r.said == ["Skip x", "7"],
+            "Look at line 5. int() of a word is a ValueError."),
 }
 for _lv in LEVELS:
     _lv["remix"] = REMIXES[_lv["key"]]
@@ -4003,6 +4992,23 @@ GIFTS = {
     "finishspark": {"name": "Finish sparkles", "slot": "sparkle"},
     "abacushat": {"name": "Abacus hat", "slot": "hat"}, "scorehat": {"name": "Scoreboard hat", "slot": "hat"},
     "numberspark": {"name": "Number sparkles", "slot": "sparkle"},
+    # The chapters after 🏁 Big Challenge: a hat, a face or hat thing, and sparkles each.
+    "abchat": {"name": "Letter tiles hat", "slot": "hat"}, "quotemark": {"name": "Quote marks", "slot": "face"},
+    "wordspark": {"name": "Word sparkles", "slot": "sparkle"},
+    "baskethat": {"name": "Basket hat", "slot": "hat"}, "helperbadge": {"name": "Helper badge", "slot": "face"},
+    "helperspark": {"name": "Helper sparkles", "slot": "sparkle"},
+    "knobhat": {"name": "Big knob hat", "slot": "hat"}, "dialglasses": {"name": "Dial glasses", "slot": "face"},
+    "dialspark": {"name": "Dial sparkles", "slot": "sparkle"},
+    "gridhat": {"name": "Grid hat", "slot": "hat"}, "pixelcheeks": {"name": "Pixel cheeks", "slot": "face"},
+    "gridspark": {"name": "Grid sparkles", "slot": "sparkle"},
+    "lifering": {"name": "Life ring hat", "slot": "hat"}, "safetygoggles": {"name": "Safety goggles", "slot": "face"},
+    "safespark": {"name": "Safe sparkles", "slot": "sparkle"},
+    "arcadehat": {"name": "Joystick hat", "slot": "hat"}, "gamevisor": {"name": "Game visor", "slot": "face"},
+    "gamespark": {"name": "Game sparkles", "slot": "sparkle"},
+    "eggshell": {"name": "Eggshell hat", "slot": "hat"}, "chickbeak": {"name": "Chick beak", "slot": "face"},
+    "chickspark": {"name": "Chick sparkles", "slot": "sparkle"},
+    "pythoncrown": {"name": "Python crown", "slot": "hat"}, "proshades": {"name": "Pro shades", "slot": "face"},
+    "prospark": {"name": "Pro sparkles", "slot": "sparkle"},
     # 👗 Dress Up: three showy things from the new chapter's gift boxes.
     "showhat": {"name": "Show hat", "slot": "hat"}, "diva": {"name": "Diva shades", "slot": "face"},
     "glamspark": {"name": "Glam sparkles", "slot": "sparkle"},
@@ -4227,6 +5233,7 @@ PET_NAMES = ("Buttons", "Pickle", "Mochi", "Biscuit", "Peanut", "Sprinkles", "No
              "Pancake", "Doodle", "Sprout", "Ginger", "Kiwi", "Luna", "Bubblegum", "Marshmallow", "Pepper", "Ziggy Jr")
 
 
+ARCADE_AFTER = "gl3"        # 🕹️ the Arcade opens by itself after this mission, the end of 🔄 Game Loop
 BOX_GIFTS = tuple(key for key, gift in GIFTS.items() if not any(gift.get(k) for k in ("class", "price", "goal", "level", "admin")))
 GOAL_GIFTS = tuple(key for key, gift in GIFTS.items() if gift.get("goal"))
 LEVEL_GIFTS = tuple(key for key, gift in GIFTS.items() if gift.get("level"))

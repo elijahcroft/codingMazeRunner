@@ -266,6 +266,23 @@ const PalStage = (() => {
     // 🎉 The class party meter's Bubble helmet: a glass dome you can see the pal through.
     bubblehelmet: {rows: ["..bbbbbbb..", ".bww.....b.", "bw........b", "b.........b", "b.........b", ".b.......b.", "..bbbbbbb.."],
                    ink: {b: "#3f8fc8", w: "#ffffff"}},
+    // The chapters after 🏁 Big Challenge (2026-12-07): a hat, a face or hat thing, and sparkles each.
+    abchat: {rows: ["kkk.kkk.kkk", "krk.kbk.kgk", "kkk.kkk.kkk", "wwwwwwwwwww"], ink: {k: "#1b1530", r: "#e8294f", b: "#4aa8f0", g: "#4fd08a", w: "#c98a4a"}},
+    quotemark: {rows: ["kk.kk.....kk.kk", "kk.kk.....kk.kk", ".k..k......k..k"], ink: {k: "#ff5fa2"}},
+    baskethat: {rows: ["..o.....o..", "...o...o...", "oooooooooo.", "obobobobobo", "ooooooooooo", ".obobobobo."], ink: {o: "#c98a4a", b: "#8a5a2d"}},
+    helperbadge: {rows: [".yyy.", "yyryy", "yrrry", "yyryy", ".yyy."], ink: {y: "#ffd93b", r: "#4fd08a"}},
+    knobhat: {rows: ["....kkk....", "...kwwwk...", "..kwwrwwk..", "..kwwwwwk..", "...kwwwk...", "kkkkkkkkkkk"], ink: {k: "#1b1530", w: "#c5c9d6", r: "#e8294f"}},
+    dialglasses: {rows: [".kkk...kkk.", "kwrwk.kwbwk", "kwwwkkkwwwk", ".kkk...kkk."], ink: {k: "#1b1530", w: "#ffffff", r: "#e8294f", b: "#4aa8f0"}},
+    gridhat: {rows: ["kkkkkkkkkkk", "kgkwkgkwkgk", "kkkkkkkkkkk", "kwkgkwkgkwk", "kkkkkkkkkkk"], ink: {k: "#1b1530", g: "#4fd08a", w: "#ffffff"}},
+    pixelcheeks: {rows: ["pp.......pp", "pp.......pp"], ink: {p: "#ff8fc7"}},
+    lifering: {rows: ["..rwwwr..", ".rw...wr.", "rw.....wr", "rr.....rr", ".rw...wr."], ink: {r: "#e8294f", w: "#ffffff"}},
+    safetygoggles: {rows: ["kkkkkkkkkkk", "kyyykkkyyyk", "kyyyk.kyyyk", "kkkkk.kkkkk"], ink: {k: "#1b1530", y: "#ffe14a"}},
+    arcadehat: {rows: ["...kkkkk...", "..krrrrrk..", "..krrrrrk..", "...kkkkk...", "....kwk....", "kkkkkkkkkkk", "kbkkrkkykgk"], ink: {k: "#1b1530", r: "#e8294f", w: "#c5c9d6", b: "#4aa8f0", y: "#ffd93b", g: "#4fd08a"}},
+    gamevisor: {rows: ["kkkkkkkkkkk", "kgggggggggk", "kgkgggggkgk", "kkkkkkkkkkk"], ink: {k: "#1b1530", g: "#5bf08b"}},
+    eggshell: {rows: ["...wwwww...", "..wwwwwww..", ".wwywwwyww.", "w.w.w.w.w.w"], ink: {w: "#fff6e0", y: "#ffd93b"}},
+    chickbeak: {rows: ["...oo....", "..oooo...", "...oo...."], ink: {o: "#ff9a3c"}},
+    pythoncrown: {rows: ["y...y...y", "yb.yby.by", "yyyyyyyyy", "ybyyyyyby", "yyyyyyyyy"], ink: {y: "#ffd93b", b: "#4aa8f0"}},
+    proshades: {rows: ["kkkkkkkkkkk", "kbbbkkkyyyk", ".kbk...kyk."], ink: {k: "#1b1530", b: "#4aa8f0", y: "#ffd93b"}},
   };
   // Sparkles are a few colours that fly off a pal while it moves.
   const SPARKLE_INK = {goldspark: ["#ffd93b", "#fff2a6"], heartspark: ["#ff5fa2", "#ffc9e3"], rainbow: ["#ff5fa2", "#ffd93b", "#35d0bd", "#7ab8ff", "#c5a3ff"],
@@ -285,6 +302,10 @@ const PalStage = (() => {
                        zipspark: ["#ffd93b", "#fff2a6", "#7ab8ff"], teamspark: ["#e8294f", "#ffd93b", "#4aa8f0", "#4fd08a"],
                        finishspark: ["#ffffff", "#1b1530", "#ffd93b"],
                        numberspark: ["#5bf08b", "#7ab8ff", "#ffd93b", "#ff5fa2"],
+                       wordspark: ["#ff5fa2", "#ffffff", "#4aa8f0"], helperspark: ["#4fd08a", "#ffd93b", "#ffffff"],
+                       dialspark: ["#e8294f", "#c5c9d6", "#4aa8f0"], gridspark: ["#4fd08a", "#2fb56f", "#ffffff"],
+                       safespark: ["#e8294f", "#ffffff", "#ffe14a"], gamespark: ["#5bf08b", "#e8294f", "#4aa8f0", "#ffd93b"],
+                       chickspark: ["#ffe14a", "#fff6e0", "#ff9a3c"], prospark: ["#4aa8f0", "#ffd93b", "#ffffff"],
                        glamspark: ["#ff5fa2", "#ffd93b", "#c5a3ff", "#ffffff"], pawspark: ["#8a5a3c", "#ffb3c8", "#ffffff", "#d9a066"],
                        bonespark: ["#ffffff", "#f3ead2", "#d9a066"], ladyspark: ["#e8294f", "#1b1530", "#ffffff"]};
   Object.assign(SPARKLE_INK, MORE.SPARKLES || {});

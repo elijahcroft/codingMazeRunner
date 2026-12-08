@@ -221,7 +221,7 @@ class DressOverHttp(unittest.TestCase):
         state = self.get(f"/pixel/state?id={me}")
         chapter = next(ch for ch in state["chapters"] if ch["name"] == "Dress Up")
         self.assertEqual(len(chapter["levels"]), 3)
-        self.assertEqual(state["max_stars"], 207)      # 69 missions since 🏁 Big Challenge
+        self.assertEqual(state["max_stars"], 279)      # 93 missions since 🎓 Python Pro
 
 
 if __name__ == "__main__":

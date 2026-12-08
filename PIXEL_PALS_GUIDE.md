@@ -4,6 +4,29 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: eight more chapters after 🏁 Big Challenge (Dec 7)
+
+24 more missions (93 now). They teach the Python the 🕹️ Arcade uses, so the jump to making
+games is smaller. Each has a Your turn, a Fix it, a Guess first and its own 🪄 Magic.
+
+| Chapter | Missions | What they write |
+|---|---|---|
+| 🔠 Word Tricks | Swap a word, Word by word, How many words? | `.replace("cats", "dogs")`, `.split()` a sentence into a list of words |
+| 🧺 Python's Helpers | Add them all, In order, Best and worst | `sum(scores)`, `sorted(names)`, `max(scores)` / `min(scores)` |
+| 🎛️ Handy Defaults | Wave twice, Hi or Hello, Cheer up | `def wave_hi(times=2):` called as `wave_hi()` and `wave_hi(4)` |
+| 🟩 Grid World | Rows and rows, One square, Count the stars | A list of lists: `grid[0][1]`, a loop in a loop over rows and squares |
+| 🛟 Oops-proof | Not a number, Some are numbers, Missing fact | `try:` / `except ValueError:` (also KeyError, IndexError, ZeroDivisionError) |
+| 🔄 Game Loop | Until three, Roll a six, Get to 10 | `while True:` with `break` when something happens |
+| 🐣 My Own Kind of Thing | My first class, Two from one, Keep score | `class Pet:`, `__init__(self, name)`, `self.name`, a method, two things from one class |
+| 🎓 Python Pro | Cat counter, Pet parade, Safe adder | Nothing new, guide off to start: mixes split, classes and try |
+
+**The 🕹️ Arcade now opens after 🔄 Game Loop**, not after the very last mission. Anyone who
+already had it keeps it. 🎓 Python Pro has the golden egg now.
+
+Kept out on purpose: `class A(Base):`, anything with two underscores except `__init__`,
+`except ... as e`, `finally:`, and classes inside a def. A stuck `while True` is still stopped
+and explained, never caught by a `try`.
+
 ## New: nine more missions at the end (Dec 4)
 
 Two students had finished all 60 missions, so three chapters go after 🔍 Find It (69 missions
@@ -566,6 +589,14 @@ for going further.
 | ⏩ Shortcuts | Is it in?, Stop right there, Count by twos | `in`, `break`, and `range()` counting in steps |
 | 👥 Team Cards | Team cards, Add them up, Top of the team | A list of cards: read each one, add them up, find the top one |
 | 🏁 Big Challenge | Vote winner, Count the vowels, Star moods | Mixes earlier chapters, with the guide off to start |
+| 🔠 Word Tricks | Swap a word, Word by word, How many words? | `.replace()` and `.split()` |
+| 🧺 Python's Helpers | Add them all, In order, Best and worst | `sum()`, `sorted()`, `max()` and `min()` on a list |
+| 🎛️ Handy Defaults | Wave twice, Hi or Hello, Cheer up | A `def` with a default: `times=2` |
+| 🟩 Grid World | Rows and rows, One square, Count the stars | A list of lists, `grid[row][square]` |
+| 🛟 Oops-proof | Not a number, Some are numbers, Missing fact | `try:` / `except ValueError:` |
+| 🔄 Game Loop | Until three, Roll a six, Get to 10 | `while True:` and `break` (the 🕹️ Arcade opens after this) |
+| 🐣 My Own Kind of Thing | My first class, Two from one, Keep score | `class`, `__init__`, `self.`, methods |
+| 🎓 Python Pro | Cat counter, Pet parade, Safe adder | Mixes the last chapters, with the guide off to start |
 
 The last thirty-six come after My Move on purpose, so a student who has already made their
 move doesn't have it locked behind new missions. They start easy (one new command each)

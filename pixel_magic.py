@@ -35,6 +35,14 @@ SPELLS = {
     "q": {"icon": "🌠", "name": "Zoom stars", "say": "Stars zoom past you!", "ms": 6000, "title": "Shortcut Pro"},
     "i": {"icon": "🎉", "name": "Balloons", "say": "Balloons float up all round you!", "ms": 7000, "title": "Team Captain"},
     "x": {"icon": "🎆", "name": "Fireworks", "say": "Fireworks burst over you!", "ms": 7000, "title": "Challenge Champ"},
+    "wt": {"icon": "🫧", "name": "Bubbles", "say": "Bubbles float up all round you!", "ms": 7000, "title": "Word Trickster"},
+    "hp": {"icon": "✨", "name": "Sparkle storm", "say": "Sparkles swirl round you!", "ms": 6500, "title": "Helper Hero"},
+    "df": {"icon": "🎵", "name": "Music notes", "say": "Music notes dance round you!", "ms": 7000, "title": "Default Ace"},
+    "gr": {"icon": "🟩", "name": "Pixel rain", "say": "Pixels rain down all round you!", "ms": 6500, "title": "Grid Master"},
+    "op": {"icon": "🛡️", "name": "Shield", "say": "A shining shield wraps round you!", "ms": 6500, "title": "Bug Proof"},
+    "gl": {"icon": "💫", "name": "Loop-the-loop", "say": "Stars loop round and round you!", "ms": 7000, "title": "Game Maker"},
+    "cl": {"icon": "🐣", "name": "Chicks", "say": "Little chicks hop all round you!", "ms": 7500, "title": "Class Act"},
+    "pp": {"icon": "👑", "name": "Star crown", "say": "A crown of stars shines over you!", "ms": 8000, "title": "Python Pro"},
 }
 GAP = 5                    # seconds after one trick ends before the next
 SUPER_MORE = 1.4           # SUPER magic lasts this much longer

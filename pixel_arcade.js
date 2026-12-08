@@ -229,7 +229,7 @@ const Arcade = (() => {
   function paintLists() {
     el("arcClass").innerHTML = data.class.length ? data.class.map(g => card(g, "class")).join("")
       : `<p class="arc-empty">No games yet. Yours could be the first!</p>`;
-    el("arcMine").innerHTML = !data.open ? `<p class="arc-empty">🔒 Make your own games when every mission is done${data.needs ? ` (${data.needs} more)` : ""}.</p>`
+    el("arcMine").innerHTML = !data.open ? `<p class="arc-empty">🔒 Make your own games when you finish 🔄 Game Loop${data.needs ? ` (${data.needs} more missions)` : ""}.</p>`
       : data.mine.map(g => card(g, "mine")).join("") || `<p class="arc-empty">Start one with ➕ New game.</p>`;
     el("arcNew").hidden = !data.open;
     if (!data.open) return;
@@ -282,7 +282,7 @@ const Arcade = (() => {
         <h2>🕹️ The Class Arcade</h2>
         <p>Your classmates made these games in <b>real Python</b>. Pick one on the left to play it,
           try to get on its 🏆 table, and press 👀 Code to see how it works.</p>
-        <p>When every mission is done${data.needs ? ` (${data.needs} more to go)` : ""}, you can make your own games here too.</p>`;
+        <p>When you finish 🔄 Game Loop${data.needs ? ` (${data.needs} more missions to go)` : ""}, you can make your own games here too.</p>`;
       return;
     }
     const group = (level, title) => {

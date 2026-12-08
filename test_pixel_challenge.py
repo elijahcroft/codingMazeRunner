@@ -16,17 +16,17 @@ def run(key, code=None):
 
 class TheChapters(unittest.TestCase):
     def test_they_come_last(self):
-        self.assertEqual([ch["key"] for ch in pixel.CHAPTERS[-3:]], ["q", "i", "x"])
-        self.assertEqual(pixel.LEVEL_ORDER[-9:], KEYS)
-        self.assertEqual(len(pixel.LEVELS), 69)
-        self.assertEqual(pixel.CHAPTER_EGGS["x"], "golden")
+        self.assertEqual([ch["key"] for ch in pixel.CHAPTERS[-11:-8]], ["q", "i", "x"])     # the 8 chapters after them came on 2026-12-07
+        self.assertEqual(pixel.LEVEL_ORDER[-33:-24], KEYS)
+        self.assertEqual(len(pixel.LEVELS), 93)
+        self.assertEqual(pixel.CHAPTER_EGGS["pp"], "golden")
         self.assertEqual([pixel_magic.SPELLS[k]["title"] for k in "qix"], ["Shortcut Pro", "Team Captain", "Challenge Champ"])
         for key in ("rockethat", "speedgoggles", "zipspark", "captaincap", "teamband", "teamspark", "checkcap", "champshades", "finishspark"):
             self.assertIn(key, pixel.BOX_GIFTS)
 
-    def test_only_the_big_challenge_starts_with_the_guide_off(self):
-        self.assertEqual([k for k in pixel.LEVEL_ORDER if pixel.LEVEL_BY_KEY[k].get("own")], ["x1", "x2", "x3"])
-        for key in ("x1", "x2", "x3"):
+    def test_only_the_big_challenge_and_python_pro_start_with_the_guide_off(self):
+        self.assertEqual([k for k in pixel.LEVEL_ORDER if pixel.LEVEL_BY_KEY[k].get("own")], ["x1", "x2", "x3", "pp1", "pp2", "pp3"])
+        for key in ("x1", "x2", "x3", "pp1", "pp2", "pp3"):
             self.assertEqual(pixel.LEVEL_BY_KEY[key]["python"], [])      # nothing new: it mixes what they know
 
     def test_each_reference_earns_all_three_stars(self):

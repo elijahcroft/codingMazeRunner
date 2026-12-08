@@ -51,15 +51,28 @@ class Base(unittest.TestCase):
 
 
 class Opening(Base):
-    def test_it_opens_after_the_last_mission_and_stays_open(self):
+    def test_it_opens_after_game_loop_and_stays_open(self):
         self.assertTrue(server.arcade_view(self.leo)["open"])
         view = server.arcade_view(self.mia)
         self.assertFalse(view["open"])
-        self.assertEqual(view["needs"], len(pixel.LEVEL_ORDER))
+        self.assertEqual(view["needs"], pixel.LEVEL_ORDER.index("gl3") + 1)
         self.assertIn("🔒", self.do(self.mia, "new")["error"])
         server.arcade_view(self.leo)       # once won, a new chapter added later doesn't lock it again
-        server.pixel_entry(self.leo)["solved"].pop(pixel.LEVEL_ORDER[-1])
+        server.pixel_entry(self.leo)["solved"].pop("gl3")
         self.assertTrue(server.arcade_view(self.leo)["open"])
+
+    def test_game_loop_opens_it_before_the_last_chapters(self):
+        entry = server.pixel_entry(self.mia)
+        for key in pixel.LEVEL_ORDER[:pixel.LEVEL_ORDER.index("gl3")]:
+            entry["solved"][key] = [True, True, True]
+        self.assertEqual(server.arcade_view(self.mia)["needs"], 1)
+        entry["solved"]["gl3"] = [True, True, True]
+        self.assertTrue(server.arcade_view(self.mia)["open"])
+
+    def test_who_had_it_before_the_new_chapters_keeps_it(self):
+        entry = server.pixel_entry(self.mia)
+        entry["arcade"] = {"won": True}         # opened after 🏁 Big Challenge, back when that was the end
+        self.assertTrue(server.arcade_view(self.mia)["open"])
 
     def test_the_teacher_can_let_one_student_in_early_and_lock_again(self):
         with patch.object(server, "ADMIN_KEY", "k"):

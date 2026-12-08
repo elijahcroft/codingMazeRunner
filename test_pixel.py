@@ -347,7 +347,9 @@ class TheShow(unittest.TestCase):
 
     def test_unsafe_python_is_turned_away(self):
         for code in ('import os', 'open("x")', '().__class__', 'exec("1")', '__import__("os")',
-                     'class A:\n    pass', 'x = [i for i in range(3)]', 'lambda: 1'):
+                     'class A(object):\n    pass', 'x = [i for i in range(3)]', 'lambda: 1',
+                     # 🐣 a thing's dots only reach its own facts, never Python's insides
+                     'class A:\n    def f(self):\n        say(self.__class__)\nA().f()', 'class A:\n    pass\nsay(A().__dict__)'):
             with self.subTest(code=code):
                 self.assertIsNotNone(pixel.perform(code)["error"])
 
