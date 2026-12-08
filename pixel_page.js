@@ -1852,6 +1852,7 @@ function easyRead() {
 $("readOut").addEventListener("click", () => readAloud(coachWay && coachSpeech() || `${$("pipSays").textContent} ${$("job").textContent}`));
 $("hint").addEventListener("click", showHint);
 // 🙋 Ask a friend: the stuck student asks; a classmate who finished it gets a card.
+$("verdict").addEventListener("click", e => { if (e.target.closest("[data-grid-paint]") && lastGridPic) paintGridInDraw(lastGridPic); });
 $("verdict").addEventListener("click", async e => {
   const b = e.target.closest("[data-ask-friend]");
   if (!b) return;
@@ -1924,14 +1925,37 @@ function bugDayCard(day) {
 $("symbolsOpen").addEventListener("click", () => Symbols.open());       // ⌨️
 $("journeyOpen").addEventListener("click", () => Journey.open());       // 🎞️
 // 🖼️ A grid of colour numbers in the code, shown as the picture it is.
+let lastGridPic = null;
 function gridPicHtml(pic) {
+  lastGridPic = pic;
   const cols = pic.rows[0].length, px = Math.max(4, Math.min(22, Math.floor(104 / Math.max(cols, pic.rows.length))));
   const cells = pic.rows.flat().map(n => `<i style="background:${n ? pic.ink[n] : "transparent"}"></i>`).join("");
   const used = [...new Set(pic.rows.flat())].filter(n => n).sort((a, b) => a - b);
   return `<div class="grid-pic"><div class="gp-cells" style="grid-template-columns:repeat(${cols},${px}px);grid-auto-rows:${px}px">${cells}</div>
     <p>🖼️ Your <code>${esc(pic.name)}</code> is a picture! To a computer, every picture is rows of numbers.<br>
     ${used.map(n => `<span class="gp-key"><i style="background:${pic.ink[n]}"></i>${n}</span>`).join(" ")} <span class="gp-key"><i></i>0 is empty</span>
-    <br><small>Try other numbers from 0 to 9 for other colours.</small></p></div>`;
+    <br><small>Try other numbers from 0 to 9 for other colours.</small>
+    <br><button class="btn" data-grid-paint="1">🎨 Paint it in Draw</button></p></div>`;
+}
+// 🎨 The grid becomes a new drawing: scaled up to fill it, each number the nearest Studio colour.
+async function paintGridInDraw(pic) {
+  if (shelfList.length >= limits.max_drawings) { flashToast("Your drawing shelf is full. Delete one in Draw first."); return; }
+  const rows = pic.rows.length, cols = pic.rows[0].length, size = Math.max(rows, cols) <= 16 ? 16 : 24;
+  const k = Math.floor(size / Math.max(rows, cols)), ox = Math.floor((size - cols * k) / 2), oy = Math.floor((size - rows * k) / 2);
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const nearest = hex => {
+    const want = rgb(hex);
+    return A.PALETTE.reduce((best, h, i) => { const d = rgb(h).reduce((s, v, j) => s + (v - want[j]) ** 2, 0); return d < best[1] ? [i, d] : best; }, [0, Infinity])[0];
+  };
+  const pixels = A.blank(size);
+  pic.rows.forEach((row, y) => row.forEach((n, x) => {
+    if (!n) return;
+    const c = nearest(pic.ink[n]);
+    for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) pixels[(oy + y * k + dy) * size + ox + x * k + dx] = c;
+  }));
+  await showView("draw");
+  startDrawing(size, pixels, pic.name);
+  flashToast("🎨 Your grid is a drawing now! Keep painting, then save it.");
 }
 // 🧪 Try a line: one line of Python on its own, answered straight away.
 $("tryOpen").addEventListener("click", () => { $("tryLine").hidden = !$("tryLine").hidden; if (!$("tryLine").hidden) $("tryText").focus(); });
