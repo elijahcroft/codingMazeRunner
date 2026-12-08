@@ -81,6 +81,7 @@ the creatures on it only come from coding.
 | ⭐ **Island levels** | 🏝️ Island, at the top | Sandbar → Little isle → Cozy isle → Palm isle → Sunny isle → Treasure isle → Dream isle → Paradise. Points come from size, pieces, creatures (golden count more) and hearts. Each new level pays 15 🪙 and goes in the class feed |
 | 🗺️ **Where you are + big map** | Top left of the Hang out picture | Always says where you are (*📍 🌳 Park*, *📍 🛋️ Kitchen*, *📍 🏝️ My island*). 🗺️ Map (or the 🗺️ Go to button) covers the picture with every place as a big picture card: its name, 📍 You're here, and which friends are there (*👫 Mia, Ben +1*), plus 🏠 My home and 🏝️ My island. Click a card to go; ✖ Close or Esc shuts it. At home, 🏗️ House opens the house plan for the rooms |
 | 🧭 **Buttons in three groups** | Under the Hang out picture | A thin line splits them: things to do (🎯 Games, 👋 Do, 💬 Say, 🎉 Party), places to go (🗺️ Go to, 🏠 Home, 🏝️ Island) and my things (🧢 Me, 🛍️ Shop, 🐾 Pets, 🖼️ Art, ✏️ Make, 🏆 Unlock) |
+| 🧱 **A tidy side panel** | Right of the Hang out picture | Top to bottom, always the same: what's open (*🛍️ Shop*) with 🪙 your coins on the same line; then its buttons, which never scroll sideways; then 💻 coding at the bottom, past a dashed line (💻 Next mission or 🎬 Free stage, ✨ My Move, 👏 Clap). 🗺️ Go to no longer fills the side with places: it opens the big map |
 | 🚪 **One room at a time** | 🏠 Homes and outside | The picture now rests on the room or place your pal is in, and slides when they walk through. Each side has a sign saying where it goes (*◀ 🛋️ Living room*, *Kitchen ▶*), and clicking near that edge walks through. The name of where you are fades in at the top as you arrive. Doorways show the next room's colours through them, and rooms have depth: a ceiling trim, shadowy corners, a skirting board and floors that go back in perspective |
 
 **On the teacher page:** **🐚 Shells on islands after missions** (🎉 Hang out box) turns the shells off. Shells already on beaches and creatures found stay.
@@ -819,13 +820,13 @@ later visit.
   hides it, so they never lose it. Grass, sand or snow along the bottom edge passes in front.
   Little animals potter about (a bird in the Park, a crab at the Beach, a cat at Night, a
   bunny on the Snowy hill) and birds cross the sky. All of it holds still in 🌿 Calm.
-- **🗺️ Map:** 🗺️ Go to shows a little picture of every place with 👫 how many friends are
+- **🗺️ Map:** 🗺️ Go to opens the big map over the picture (the side panel stays as it was): a picture of every place with 👫 which friends are
   there and a 📍 on the place you're in. Clicking one goes there. A full party meter makes the world
   longer. 🗺️ Go to jumps just that student somewhere, not the whole class. A student
   arriving, or jumping somewhere, lands on a free spot with room around it, so a whole
   class arriving at once fills the Park and then spills into the next place instead of
   landing in one heap.
-- **Walking:** click the ground. Arrow keys and W A S D work too (the letters rest while a kid types, paints or has a sheet open). 🗺️ Go to also lists everyone outside under
+- **Walking:** click the ground. Arrow keys and W A S D work too (the letters rest while a kid types, paints or has a sheet open). The big map also lists everyone outside under
   **👫 Go to a friend**, which puts your pal right next to them.
 - **Toys (pink rings):** click the fountain, trampoline, snowman, rocket, bubble vent and so on. The pal
   walks over and it goes off for everyone nearby.

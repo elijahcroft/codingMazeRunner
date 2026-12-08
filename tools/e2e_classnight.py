@@ -338,7 +338,7 @@ def students_to_wedding(drivers, report):
         ok = False
         for attempt in range(4):
             pane(d, "place")
-            click_css(d, '#roomButtons [data-tap="go"][data-name="wedding"]')
+            click_css(d, '#bigMap [data-bm-go="wedding"]')
             ok = d.wait("return roomInfo && roomInfo.people && roomInfo.people.some(p => p.seat === roomInfo.you && p.where === 'wedding')",
                         4, "")
             if ok:

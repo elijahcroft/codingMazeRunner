@@ -208,6 +208,9 @@ def click_text(d, selector, text):
 
 def pane(d, name):
     click_js(d, f'#roomTabs [data-pane="{name}"]')
+    if name == "place":     # 🗺️ Go to opens the big map over the picture; the side panel stays as it was
+        wait(d, "return !document.getElementById('bigMap').hidden", 4, "the big map")
+        return
     wait(d, f"return roomPane === {json.dumps(name)}", 4, f"the {name} pane")
 
 
@@ -568,7 +571,7 @@ def walk_checks(a, b, p, report):
     # every place, by Go to
     for place in ("park", "wedding", "beach", "night", "snowy", "candy", "space", "sea"):
         pane(a, "place")
-        click_room(a, f'[data-name="{place}"]')
+        click_js(a, f'#bigMap [data-bm-go="{place}"]')
         ok = wait(a, f"return document.getElementById('hangView').dataset.place === {json.dumps(place)}", 7, f"Go to {place}")
         report.check(f"Go to works for {place}", ok, a.js("return document.getElementById('hangView').dataset.place"))
         collect_console(a, "Go to " + place, report)
@@ -590,7 +593,7 @@ def do_sit_toy_gem_fish_chest(a, b, p, report):
     time.sleep(.7)
     # A toy: click a pink ring in the park
     pane(a, "place")
-    click_room(a, '[data-name="park"]')
+    click_js(a, '#bigMap [data-bm-go="park"]')
     time.sleep(1)
     toy = a.js("""return (() => { const places = roomStage.state.places;
       for (let i = 0; i < places.length; i++)
@@ -617,7 +620,7 @@ def do_sit_toy_gem_fish_chest(a, b, p, report):
         Math.floor((m.x || 0) / PalStage.W) === roomInfo.places.indexOf(p)));
     })()""") or "park"
     pane(a, "place")
-    click_room(a, f'[data-name="{empty}"]')
+    click_js(a, f'#bigMap [data-bm-go="{empty}"]')
     time.sleep(1)
     press_key(a, KEYS["Right"])
     time.sleep(.6)
@@ -647,7 +650,7 @@ def do_sit_toy_gem_fish_chest(a, b, p, report):
         report.problem("could not find a gem anywhere")
     # Fishing at the pier
     pane(a, "place")
-    click_room(a, '[data-name="beach"]')
+    click_js(a, '#bigMap [data-bm-go="beach"]')
     time.sleep(1.2)
     pier = a.js("""return (() => { const p = roomStage.state.places;
       for (let i = 0; i < p.length; i++) { const f = PalHang.fishAt(p, i * PalStage.W + 140, 120); if (f) return f; }
@@ -672,7 +675,7 @@ def do_sit_toy_gem_fish_chest(a, b, p, report):
     chest = next((c for c in a.js("return S.hang.chests") if c["place"] == "wedding"), None)
     if chest:
         pane(a, "place")
-        click_room(a, '[data-name="wedding"]')
+        click_js(a, '#bigMap [data-bm-go="wedding"]')
         time.sleep(1.2)
         gx = a.js("return roomInfo.places.indexOf('wedding') * PalStage.W + arguments[0]", chest["x"])
         for _ in range(8):
@@ -727,7 +730,7 @@ def do_sit_toy_gem_fish_chest(a, b, p, report):
 def say_do_party(a, b, c, report):
     # Keep Cy out of the way of the high-five click.
     pane(c, "place")
-    click_room(c, '[data-name="night"]')
+    click_js(c, '#bigMap [data-bm-go="night"]')
     time.sleep(.8)
     # 💬 Say with a tap word
     pane(a, "say")
@@ -765,11 +768,11 @@ def say_do_party(a, b, c, report):
     # 🏃 Go to a friend, then high-five them
     for d in (a, b):
         pane(d, "place")
-        click_room(d, '[data-name="park"]')
+        click_js(d, '#bigMap [data-bm-go="park"]')
         time.sleep(.8)
     bseat = room(b).get("you")
     pane(a, "place")
-    click_room(a, f'[data-friend="{bseat}"]')
+    click_js(a, f'#bigMap [data-bm-friend="{bseat}"]')
     time.sleep(1.2)
     bpos = next((m for m in members(a) if m["seat"] == bseat and not m["me"]), None)
     report.check("Go to a friend puts you beside them",
@@ -944,7 +947,7 @@ def shop_me_art_home(a, b, c, p, report):
     # 🖼️ Art: both in the Park, place the coded drawing, then a friend clicks it
     for d in (a, b):
         pane(d, "place")
-        click_room(d, '[data-name="park"]')
+        click_js(d, '#bigMap [data-bm-go="park"]')
         time.sleep(.8)
     pane(a, "art")
     click_js(a, '[data-art="e2epal"]')
@@ -1337,7 +1340,7 @@ def shower_check(base, a, b, p, report):
         star = next((s for s in stars if a.js("return roomInfo.places[Math.floor(arguments[0] / PalStage.W)]", s["x"]) != "village"), stars[0])
         place = a.js("return roomInfo.places[Math.floor(arguments[0] / PalStage.W)]", star["x"])
         pane(a, "place")
-        click_room(a, f'[data-name="{place}"]')
+        click_js(a, f'#bigMap [data-bm-go="{place}"]')
         time.sleep(1)
         # Walk under it with the arrow keys, so no friend or toy can swallow the click.
         for _ in range(18):

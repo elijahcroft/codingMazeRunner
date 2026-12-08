@@ -24,7 +24,7 @@ class HangoutNav(unittest.TestCase):
 
     def test_every_way_in_opens_the_big_map(self):
         self.assertIn('if (b.dataset.mmMap) { openBigMap(); return; }', self.room)      # 🗺️ Map in the corner
-        self.assertIn('if (b && b.dataset.pane === "place") openBigMap();', self.room)   # 🗺️ Go to
+        self.assertIn('if (b && b.dataset.pane === "place") { freshTabs(null, "place"); paintShutTabs(); openBigMap(); return; }', self.room)   # 🗺️ Go to
         self.assertIn('if (where === "map") { openBigMap(); return; }', self.room)       # ✨ the news card's Show me
 
     def test_a_card_goes_there_and_the_market_is_one_place(self):
@@ -37,6 +37,18 @@ class HangoutNav(unittest.TestCase):
         self.assertIn('a: "left", d: "right", w: "up", s: "down"', self.room)
         self.assertIn('e.target.matches("input, textarea, select, [contenteditable]")', self.room)
         self.assertIn('document.querySelector(".sheet:not([hidden])") || studioIsOpen()', self.room)
+
+    def test_the_side_panel_is_title_and_coins_then_buttons_then_coding(self):
+        side = self.html[self.html.index('<section class="hang-side">'):self.html.index('id="hangNews"')]
+        order = [side.index(x) for x in ('class="side-head"', 'id="paneTitle"', 'id="coinBar"', 'id="roomButtons"', 'class="side-code"', 'id="nextMission"', 'id="myMove"')]
+        self.assertEqual(order, sorted(order))
+        self.assertIn(".room-buttons { flex: 1; min-height: 0; overflow: hidden auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));", self.html)
+
+    def test_go_to_opens_only_the_big_map_with_friends_on_it(self):
+        self.assertIn('if (b && b.dataset.pane === "place") { freshTabs(null, "place"); paintShutTabs(); openBigMap(); return; }', self.room)
+        self.assertNotIn('roomPane === "place"', self.room)
+        self.assertIn('data-bm-friend="${m.seat}"', self.room)
+        self.assertIn('if (d.bmFriend) { tap("go", {seat: +d.bmFriend})', self.room)
 
 
 if __name__ == "__main__":

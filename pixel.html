@@ -620,6 +620,10 @@
   #bigMap .bm-grid i { position: absolute; top: .55em; left: .55em; padding: .05em .45em; border-radius: 8px; background: #fffdf6; font-style: normal; font-size: .85em; font-weight: 900; color: #b8323f; box-shadow: 0 1px 0 #1b153033; }
   #bigMap .bm-grid .here { outline: 3px solid #ff8fa8; outline-offset: -1px; background: #fff0f3; }
   #bigMap .bm-grid .bm-mine { background: #fff6dc; }
+  #bigMap .bm-friends { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .4em; max-height: 5.2em; overflow: auto; }
+  #bigMap .bm-friends b { font-weight: 900; color: #1f3d3c; }
+  #bigMap .bm-friends button { padding: .25em .7em; border: 0; border-radius: 99px; background: #efe7ff; box-shadow: 0 2px 0 #d3c4f3; color: #3b1f6b; font: inherit; font-weight: 800; cursor: pointer; }
+  #bigMap .bm-friends button:hover { background: #e2d6ff; }
   .hang-screen { border: 0; border-radius: 20px; box-shadow: 0 0 0 7px #fffdf6, 0 7px 0 7px var(--place-ink); background: #bfe3dc; overflow: hidden; transition: box-shadow .9s ease; }
   .hang-screen canvas { position: absolute; inset: 0; }
   .hang-screen #hangBack { image-rendering: auto; }
@@ -1031,14 +1035,6 @@
   @keyframes coin-bump { 40% { transform: scale(1.5); color: #d9477e; } }
   body.calm #coinBar.bump b { animation: none; }
   .room-buttons button small { font-size: 13px; font-weight: 700; color: #5a4a10; }
-  /* 🗺️ The map in Go to: a little picture of each place, two across. */
-  .room-buttons .world-map { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .room-buttons .map-place { position: relative; display: grid; gap: 3px; padding: 5px 5px 6px; justify-items: stretch; text-align: left; }
-  .room-buttons .map-place canvas { width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: 8px; image-rendering: pixelated; }
-  .room-buttons .map-place b { font-size: 14px; line-height: 1.15; }
-  .room-buttons .map-place i { position: absolute; top: 8px; left: 8px; padding: 1px 6px; border-radius: 8px; background: #fffdf6; font-style: normal; font-size: 12px; font-weight: 900; color: #b8323f; box-shadow: 0 1px 0 #1b153033; }
-  .room-buttons .map-place small { position: absolute; top: 8px; right: 8px; padding: 1px 6px; border-radius: 8px; background: #fffdf6e8; font-size: 12px; }
-  .room-buttons .map-place.here { outline: 3px solid #ff8fa8; outline-offset: -1px; }
   .room-buttons button.dear { opacity: .6; }
   .room-buttons button.locked { background: #f1efe6; box-shadow: none; color: #6d6a58; }
   .room-buttons button.locked canvas { opacity: .5; filter: saturate(.5); }
@@ -1333,9 +1329,21 @@
   .room-tabs button span { font-size: 24px; line-height: 1.15; }
   .pane-title { flex: none; margin: 2px 2px 0; font-size: 20px; font-weight: 900; color: #1f3d3c; }
   .pane-title:empty { display: none; }
+  /* The side panel's top: what's open on the left, your coins on the right, one line. A saving-up bar or a
+     note makes the coins take the whole line under the title. */
+  .side-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .side-head .pane-title { flex: 1 1 auto; margin: 0 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .side-head #coinBar { margin-left: auto; padding: 3px 12px; font-size: 14px; }
+  .side-head #coinBar b { font-size: 19px; }
+  .side-head #coinBar:has(#coinNote:not(:empty)), .side-head #coinBar:has(#coinWish:not([hidden])), .side-head #coinBar:has(#coinNudge:not([hidden])) { flex-basis: 100%; }
+  /* 💻 Coding lives at the bottom of the side panel, always in the same spot, away from the list. */
+  .side-code { flex: none; display: grid; gap: 6px; margin-top: auto; }
+  .side-code:has(> :not([hidden])) { padding-top: 8px; border-top: 2px dashed #e3ddc8; }
+  .hang-view:is(.playing, .racing, .chesting) .side-code:not(:has(#clapGo:not([hidden]))),
+  .hang-view.decorating .side-code:not(:has(#clapGo:not([hidden]), #myMove:not([hidden]))) { display: none; }     /* in a round its buttons are hidden: no empty line either */
   .room-tabs button:hover { background: #eef5e8; }
   .room-tabs button[aria-pressed="true"] { background: var(--place-ink); border-color: var(--place-ink); color: #fffdf6; transition: background-color .9s ease; }
-  .room-buttons { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: max-content; gap: 7px; align-content: start; padding: 2px 3px 5px 0; }
+  .room-buttons { flex: 1; min-height: 0; overflow: hidden auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: max-content; gap: 7px; align-content: start; padding: 2px 3px 5px 0; }     /* three columns that never push wider than the panel: no sideways scrolling */
   .room-buttons button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 62px; min-width: 0; padding: 7px 3px; border: 0; border-radius: 14px; background: #f3f5ea; box-shadow: 0 3px 0 #dbe2cf; color: #2c5352; font-weight: 800; font-size: 14px; line-height: 1.15; overflow-wrap: anywhere; cursor: pointer; }
   .room-buttons button span { font-size: 24px; line-height: 1.1; }
   /* A laptop's browser bars leave little height: the cards above the Hang out buttons get
@@ -1351,7 +1359,9 @@
     .room-tabs button span { font-size: 21px; }
     .room-buttons button[data-perform] small { display: none; }     /* the label says enough */
   }
-  @media (max-height: 650px) { #nextMission { display: none; } }     /* 1024x600: the top bar's button already says it; the buttons get the room */
+  @media (max-height: 650px) { #nextMission { display: none; } }
+  @media (max-height: 650px) { .side-code:not(:has(#clapGo:not([hidden]), #myMove:not([hidden]))) { display: none; } }     /* nothing left in the coding strip: no empty line */
+  @media (max-width: 1180px) { .side-head .coin-word { display: none; } }     /* 🪙 and the number fit next to the title */     /* 1024x600: the top bar's button already says it; the buttons get the room */
   @media (max-height: 650px) {     /* 1024x600: a slimmer button row and tip, so the picture stays big */
     .room-tabs { padding: 3px; }
     .room-tabs button { padding: 2px 1px 3px; font-size: 13px; }
@@ -1363,7 +1373,7 @@
   .room-buttons button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #dbe2cf; }
   .room-buttons button[aria-pressed="true"], .room-buttons button[aria-pressed="true"]:hover:not(:disabled) { background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; }
   .hang-view button:focus-visible { outline: 3px solid var(--place-ink); outline-offset: 2px; }
-  .room-buttons.words { grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; gap: 6px; }     /* 💬 Say: two roomy columns of real buttons */
+  .room-buttons.words { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; gap: 6px; }     /* 💬 Say: two roomy columns of real buttons */
   .room-buttons.words button { min-height: 42px; padding: 7px 8px; border: 2px solid #dbe2cf; font-size: 15px; text-align: center; }
   .room-buttons h4 { grid-column: 1 / -1; margin: 7px 0 0; font-size: 15px; color: #27484a; }
   .room-buttons h4:first-child { margin-top: 0; }
@@ -2456,17 +2466,22 @@
       <p id="roomTip">Walk to the edge to explore! Gold ring: sit. Pink ring: play. Blue ring: fish. Find the 💎 gems!</p>
     </section>
     <section class="hang-side">
-      <div id="coinBar">🪙 <b id="coinCount">0</b> coins<small id="coinNote"></small><span id="coinWish" hidden><small id="coinWishName"></small><i class="goal-bar"><i id="coinWishBar"></i></i></span><button id="coinNudge" type="button" hidden>🛍️ You can buy something! See the Shop →</button></div>
-      <button id="nextMission" hidden></button>
-      <button id="myMove"></button>
-      <button id="clapGo" hidden></button>
+      <!-- The side panel, top to bottom: what's open and your coins | its buttons | 💻 coding, always at the bottom -->
+      <div class="side-head">
+        <h3 id="paneTitle" class="pane-title"></h3>
+        <div id="coinBar">🪙 <b id="coinCount">0</b><span class="coin-word"> coins</span><small id="coinNote"></small><span id="coinWish" hidden><small id="coinWishName"></small><i class="goal-bar"><i id="coinWishBar"></i></i></span><button id="coinNudge" type="button" hidden>🛍️ You can buy something! See the Shop →</button></div>
+      </div>
       <div id="palStrip" hidden><canvas id="palStripPic"></canvas><span>You are <b id="palStripName"></b></span><button id="palSwitch">🔄 Switch</button><button id="palFollow" aria-pressed="true"></button><button id="palProp" aria-pressed="false" title="Turn your pal into a still picture with no face or name, so friends have to find you">🪑 Be a prop</button></div>
-      <h3 id="paneTitle" class="pane-title"></h3>
       <div class="room-buttons" id="roomButtons"></div>
       <form id="roomType" class="life-say" hidden>
         <input id="roomWords" maxlength="60" placeholder="Type what your pal says" aria-label="Type what your pal says" autocomplete="off">
         <button class="btn main">Say</button>
       </form>
+      <div class="side-code">
+        <button id="clapGo" hidden></button>
+        <button id="nextMission" hidden></button>
+        <button id="myMove"></button>
+      </div>
     </section>
     <div id="hangNews" role="dialog" aria-modal="true" aria-labelledby="hangNewsTitle" hidden>
       <div class="news-card">

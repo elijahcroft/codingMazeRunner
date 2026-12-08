@@ -4,7 +4,7 @@
 "use strict";
 
 let roomStage = null, stopRoom = null, stopBack = null, roomInfo = null, roomJoining = false, roomPane = "do";
-let artArmed = null, moveReadyAt = 0, clapFor = null, clapTimer = 0, bannerTimer = 0, placesSeen = "";
+let artArmed = null, moveReadyAt = 0, clapFor = null, clapTimer = 0, bannerTimer = 0;
 let furnArmed = null, buyArmed = null, fishing = null, homeSeen = "", peopleSeen = "", coinsSeen = null, houseSeen = "";
 let weddingAsk = null, weddingSeen = "", birthdayPartySeen = 0, birthdayBannerUntil = 0;
 let houseBusy = false, houseInviteSeen = null;
@@ -318,19 +318,6 @@ function buildRoomButtons() {
     const groups = Object.entries(S.room_words).sort(([a], [b]) => (here !== "wedding") * ((a === "Wedding") - (b === "Wedding")));
     box.innerHTML = groups.map(([group, words]) =>
       `<h4>${esc(group)}</h4>` + words.map(w => `<button data-tap="say" data-name="${esc(w)}">${esc(w)}</button>`).join("")).join("");
-  } else if (roomPane === "place") {
-    const friends = ((roomInfo && roomInfo.people) || []).filter(m => !m.loc && m.seat !== roomInfo.you);
-    // 🗺️ The map: a little picture of each place, who's there, and a pin where you are.
-    const me = myMember(), places = roomStage && roomStage.state.places, here = !atHome() && me && places ? places[Math.floor(me.x / PalStage.W)] : "";
-    box.innerHTML = `<h4>🗺️ Map: click a place to go there</h4><div class="world-map">` +
-      ((roomInfo && roomInfo.world) || ["park"]).filter(n => n !== "street").map(n => {      // 🛍️ the Market and Market Street are one street: one place on the map
-        const there = friends.filter(m => m.where === n || (n === "market" && m.where === "street")).length;
-        return `<button class="map-place${n === here || (n === "market" && here === "street") ? " here" : ""}" data-tap="go" data-name="${n}"><canvas data-placepic="${n}"></canvas>` +
-          `<b>${PLACE_NAMES[n][0]} ${esc(PLACE_NAMES[n][1])}</b>${n === here || (n === "market" && here === "street") ? `<i>📍 You</i>` : ""}${there ? `<small>👫 ${there}</small>` : ""}</button>`;
-      }).join("") + `</div>` +
-      `<button data-home="mine"><span>🏠</span>My home</button>` +
-      (friends.length ? `<h4>👫 Go to a friend</h4>` + friends.map(m => `<button data-friend="${m.seat}"><span>🏃</span>${esc(m.name)}</button>`).join("") : "");
-    paintPanePictures(box);
   } else if (roomPane === "shop") {
     buildShopPane(box);
   } else if (roomPane === "island") {
@@ -1803,8 +1790,6 @@ function roomState(data) {
     roomJoining = true;
     tap("join").finally(() => { roomJoining = false; });
   }
-  const places = data.places.join() + "|" + data.people.filter(m => !m.loc).map(m => m.seat + m.name).join();     // places, and who's outside to go to
-  if (places !== placesSeen) { placesSeen = places; if (roomPane === "place") buildRoomButtons(); }
   for (const e of data.events) roomEvent(e, data.you);
   if (data.mural && roomPane === "mural") muralRefresh();
   paintAfterState(data);
@@ -2470,7 +2455,10 @@ function paintBigMap() {
     }).join("") +
     (homeOpen ? `<button type="button" class="bm-mine${myHome() ? " here" : ""}" data-bm-home="1"><span class="bm-emoji" aria-hidden="true">🏠</span><b>🏠 My home</b>${myHome() ? `<i>📍 You're here</i>` : ""}</button>` : "") +
     (isleOpen ? `<button type="button" class="bm-mine${myIsland() ? " here" : ""}" data-bm-isle="1"><span class="bm-emoji" aria-hidden="true">🏝️</span><b>🏝️ My island</b>${myIsland() ? `<i>📍 You're here</i>` : ""}</button>` : "") +
-    `</div>`;
+    `</div>` +
+    // 👫 Go to a friend: your pal lands right next to them (it used to live in the side panel)
+    (friends.some(m => !m.loc) ? `<div class="bm-friends"><b>👫 Go to a friend</b>` +
+      friends.filter(m => !m.loc).map(m => `<button type="button" data-bm-friend="${m.seat}">🏃 ${esc(m.name)}</button>`).join("") + `</div>` : "");
   paintPanePictures(box);
   box.querySelector(".bm-grid").scrollTop = keepScroll;
 }
@@ -2483,6 +2471,7 @@ $("bigMap").addEventListener("click", e => {
   closeBigMap();
   if (d.bmHome) { if (!myHome()) goHome("mine"); return; }
   if (d.bmIsle) { if (!myIsland()) goIsland({}); return; }
+  if (d.bmFriend) { tap("go", {seat: +d.bmFriend}).then(out => { if (out && out.error) tipFor(out.error); }); return; }
   if (d.bmGo && d.bmGo !== herePlace()) {
     PalStage.SFX.play("whoosh");
     tap("go", {name: d.bmGo}).then(out => { if (out && out.error && out.error.length > 3) tipFor(out.error, 4500); });
@@ -2684,8 +2673,9 @@ $("weddingCard").addEventListener("click", e => {
 });
 $("roomTabs").addEventListener("click", e => {
   const b = e.target.closest("[data-pane]");
+  // 🗺️ Go to only opens the big map over the picture: the side panel keeps what it was showing
+  if (b && b.dataset.pane === "place") { freshTabs(null, "place"); paintShutTabs(); openBigMap(); return; }
   if (b) { roomPane = b.dataset.pane; freshTabs(null, roomPane); artArmed = furnArmed = buyArmed = null; moving = false; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
-  if (b && b.dataset.pane === "place") openBigMap();     // 🗺️ the big map over the picture; the side keeps the list and friends
 });
 $("roomButtons").addEventListener("click", e => {
   // dataset keys are camelCase: data-mural-ink is dataset.muralInk

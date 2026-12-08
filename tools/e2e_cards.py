@@ -149,7 +149,7 @@ def main():
             if seat:
                 break
             time.sleep(.5)
-        hang.click_room(d, f'[data-friend="{seat}"]')
+        hang.click_js(d, f'#bigMap [data-bm-friend="{seat}"]')
         time.sleep(1.5)
         banner = ""
         for _ in range(3):
