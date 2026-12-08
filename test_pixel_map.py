@@ -86,7 +86,7 @@ class ShowItOff(TheMap):
 
 
 class Belts(TheMap):
-    """🥋 A belt is a group of chapters: every mission finished and a 💎 in each chapter, in order."""
+    """🪐 A planet (a "belt" in the code) is a group of chapters: every mission finished and a 💎 in each chapter, in order."""
     def master(self, entry, keys):
         for k in keys:
             entry["solved"][k] = [True, True, True]
@@ -113,7 +113,7 @@ class Belts(TheMap):
         self.assertEqual(server.belt_view(entry)["next"]["gems"], ["h"])
         self.master(entry, [self.keys(["h"])[0]])
         self.assertEqual(server.belt_view(entry)["have"], 1)
-        self.assertEqual(server.belt_icon(entry), "⬜")
+        self.assertEqual(server.belt_icon(entry), "🌙")
         self.assertEqual(server.pixel_state(p)["belt"]["have"], 1)
 
     def test_a_run_that_earns_one_says_so_once(self):
@@ -129,8 +129,8 @@ class Belts(TheMap):
             got2 = server.pixel_record(p, last, lv["reference"], dict(out, fix=False), fixing=True)
         rewards = [g for g in (got, got2) if "belt" in g]
         self.assertEqual(len(rewards), 1)
-        self.assertEqual(rewards[0]["belt"]["icon"], "⬜")
-        self.assertTrue(any("⬜ White belt" in c.args[0] for c in feed.call_args_list))
+        self.assertEqual(rewards[0]["belt"]["icon"], "🌙")
+        self.assertTrue(any("🌙 Moon Planet" in c.args[0] for c in feed.call_args_list))
 
 
 if __name__ == "__main__":

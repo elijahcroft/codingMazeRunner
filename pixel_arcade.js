@@ -1098,5 +1098,16 @@ hero.move()</pre><p><code>vx</code> and <code>vy</code> are its speed. <code>mov
     if (e.target.closest("#mute")) setTimeout(() => toFrame({type: "mute", muted: StageSFX.muted}), 0);
   });
 
-  return {open, close, isOpen: () => !el("arcadeView").hidden};
+  // 🕹️ Mini Arcade: the way in from the last mission and the Missions map. Opens their 📘 First game,
+  // step by step, the one they started before if there is one, so they carry on where they were.
+  async function firstGame() {
+    for (let i = 0; i < 40 && !data; i++) await new Promise(r => setTimeout(r, 250));      // open() is still loading
+    if (!data) await open();
+    if (!data || !data.play) { flashToast("🔒 The Arcade isn't open for you yet."); return; }
+    const had = (data.mine || []).find(g => data.steps_mark && g.code.startsWith(data.steps_mark));
+    if (had) { await edit(had.gid); return; }
+    await newGame({starter: "steps"});
+  }
+
+  return {open, close, firstGame, isOpen: () => !el("arcadeView").hidden};
 })();

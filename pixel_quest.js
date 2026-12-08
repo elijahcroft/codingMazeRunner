@@ -230,7 +230,7 @@ const Quest = (() => {
     const c = chapters().find(x => x.levels.some(l => l.key === mode)), s = c && spell(c.key);
     const prize = !c ? "" : r.spell ? `<p class="win-quest got">🎉 ${r.egg ? "And treasure" : "Chapter finished! Treasure"} is waiting!</p>`
       : c.left ? `<p class="win-quest">${s.icon} ${esc(s.name)} magic: <b>${more(c.left)}</b> ${pips(c.done, c.all)}</p>` : "";
-    const belt = r.belt ? `<p class="win-quest got">🥋 You earned the <b>${r.belt.icon} ${esc(r.belt.name)}</b>: ${esc(r.belt.about)}!</p>` : "";
+    const belt = r.belt ? `<p class="win-quest got">🪐 You reached the <b>${r.belt.icon} ${esc(r.belt.name)}</b>: ${esc(r.belt.about)}!</p>` : "";
     const fewer = !r.fewer ? "" : r.fewer.done ? `<p class="win-quest got">⛳ Just ${r.fewer.lines} lines, like Pip! +${r.fewer.coins} 🪙</p>`
       : `<p class="win-quest">⛳ Extra challenge: can you do it in <b>${r.fewer.pip} lines</b>? Yours has ${r.fewer.lines}. (+${r.fewer.coins} 🪙)</p>`;
     const door = r.door ? `<p class="win-quest got">📅 Door ${r.door.n} of your winter calendar opened! +${r.door.coins} 🪙</p>` : "";
@@ -267,13 +267,13 @@ const Quest = (() => {
     return `<button class="treasure${level ? " got" : ""}${level === 2 ? " super" : ""}" data-magic="${key}"><span class="t-icon" aria-hidden="true">${level ? s.icon : chestPic()}</span>
       <span><b>${level ? "" : s.icon + " "}${esc(s.name)}</b><small>${words}</small></span></button>`;
   }
-  /** 🥋 The belt line at the top of the Missions map: the belt they have, and what the next one needs. */
+  /** 🪐 The planet line at the top of the Missions map: the planet they're on, and what the next one needs. */
   function beltLine() {
     const b = S.belt, have = b.have ? S.belts[b.have - 1] : null, next = b.next ? S.belts[b.have] : null;
     const names = keys => keys.map(k => { const c = S.chapters.find(x => x.key === k); return c ? `${c.icon} ${esc(c.name)}` : k; }).join(", ");
     const needs = next ? [b.next.missions ? more(b.next.missions) : "", b.next.gems.length ? `a 💎 in ${names(b.next.gems)}` : ""].filter(Boolean).join(", and ") : "";
-    return `<p class="belt-line"><b>🥋 ${have ? `${have.icon} ${esc(have.name)}` : "No belt yet"}</b><small>${next
-      ? `Next: ${next.icon} ${esc(next.name)} (${esc(next.about)}). It needs ${needs}.` : "Every belt! You're a Python black belt."}</small></p>`;
+    return `<p class="belt-line"><b>🪐 ${have ? `${have.icon} ${esc(have.name)}` : "No planet yet"}</b><small>${next
+      ? `Next: ${next.icon} ${esc(next.name)} (${esc(next.about)}). It needs ${needs}.` : "Every planet! You've been all the way round the Python galaxy."}</small></p>`;
   }
   function mapTop() {
     const won = Object.keys(S.magic.won).length, all = S.chapters.length, c = target(), p = S.park;

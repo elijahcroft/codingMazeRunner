@@ -2071,9 +2071,9 @@ const PalStage = (() => {
         if (m.tag && !m.me) m.tag.style.display = m.hid ? "none" : "";
       } else if (e.kind === "card" && m) {        // 🗂️
         m.card = e.card;
-      } else if (e.kind === "belt" && m) {        // 🥋 a new belt on the name tag
+      } else if (e.kind === "belt" && m) {        // 🪐 a new planet on the name tag
         m.belt = e.belt;
-        floatUp(`🥋 ${e.belt} ${e.name}`, m.x, roomBase(m) - 70, "combo");
+        floatUp(`🪐 ${e.belt} ${e.name}`, m.x, roomBase(m) - 70, "combo");
         if (sound) SFX.play("pop");
       } else if (e.kind === "title" && m) {
         m.title = e.title;

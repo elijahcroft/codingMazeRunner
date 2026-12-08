@@ -8847,7 +8847,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     if belt > had_belt:                 # 🥋 a new belt: on the win card, the class feed and the name tag
         b = pixel.BELTS[belt - 1]
         rewards["belt"] = {"icon": b["icon"], "name": b["name"], "about": b["about"]}
-        pixel_feed_add(f"🥋 {p['name']} earned the {b['icon']} {b['name']}!")
+        pixel_feed_add(f"🪐 {p['name']} reached the {b['icon']} {b['name']}!")
         spot = pixel_room["here"].get(p["id"])
         if spot:
             spot["belt"] = b["icon"]
@@ -12596,7 +12596,7 @@ def gallery_works():
                       "pic": pixel_picture_of(pal), "owner": q["id"]})
     for owner, t in museum_works():
         works.append({"id": "art:" + t["key"], "kind": "art", "by": hang_name(owner), "title": t["title"],
-                      "art": t["art"], "frame": t["frame"], "owner": owner["id"]})
+                      "art": t["art"], "frame": t["frame"], "owner": owner["id"], "theme": museum_theme_of(t)})
     return works
 
 
@@ -12628,7 +12628,8 @@ def gallery_view(p=None):
             row["mine"] = w["owner"] == p["id"]
             row["starred"] = w["id"] in mine
         out.append(row)
-    view = {"works": out, "paint": paint_kit()}
+    out.sort(key=lambda w: not w.get("theme"))         # 🌟 the week's theme first: the projector's Opening day
+    view = {"works": out, "paint": paint_kit(), "theme": pixel_class.get("museum_theme", "")}
     if p:
         view["left"] = VOTE_STARS - len(mine)
         view["stars"] = VOTE_STARS
@@ -15436,6 +15437,8 @@ def kid_missions():
 
 def kid_missions_view(p):
     """✍️ What a student sees: the class's approved missions by others, and their own with how they're doing."""
+    if not pixel.KID_MISSIONS_ON:
+        return {"list": [], "off": True}
     rows = []
     for m in kid_missions():
         maker = players.get(m["pid"])
@@ -15449,6 +15452,8 @@ def kid_missions_view(p):
 
 
 def kid_mission_new(p, data):
+    if not pixel.KID_MISSIONS_ON:
+        return {"error": "Class missions are turned off."}
     """✍️ A student turns their Free stage show into a mission for the class. Pip runs it first."""
     entry = pixel_entry(p)
     if not pixel_free_open(entry):
@@ -15478,7 +15483,7 @@ def kid_mission_new(p, data):
 
 def kid_mission_open(p, mid):
     """The approved class mission with this id that this student may play (not their own), or None."""
-    return next((m for m in kid_missions() if m["mid"] == mid and m["ok"] and m["pid"] != p["id"]), None) if isinstance(mid, str) else None
+    return next((m for m in kid_missions() if m["mid"] == mid and m["ok"] and m["pid"] != p["id"]), None) if isinstance(mid, str) and pixel.KID_MISSIONS_ON else None
 
 
 def kid_mission_won(p, m, out):

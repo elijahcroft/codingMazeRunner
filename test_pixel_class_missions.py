@@ -17,6 +17,9 @@ class ClassMissions(unittest.TestCase):
         self.addCleanup(back)
         server.players = {}
         server.pixel_class.pop("kid_missions", None)
+        on = patch.object(pixel, "KID_MISSIONS_ON", True)      # ej switched them off (Dec 8); these tests check they still work if turned on
+        on.start()
+        self.addCleanup(on.stop)
         for name in ("pixel_save_soon", "save_state", "pixel_feed_add"):
             p = patch.object(server, name)
             p.start()
@@ -79,3 +82,13 @@ class ClassMissions(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TurnedOff(unittest.TestCase):
+    def test_off_unless_turned_on(self):
+        self.assertFalse(pixel.KID_MISSIONS_ON)
+        p = {"id": "id-Ana", "name": "Ana"}
+        self.assertTrue(server.kid_missions_view(p)["off"])
+        self.assertIn("error", server.kid_mission_new(p, {"goal": "x", "code": SHOW}))
+        self.assertIsNone(server.kid_mission_open(p, "abc"))
+

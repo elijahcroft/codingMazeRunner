@@ -403,8 +403,8 @@
   </section>
 
   <section class="tab" data-tab="work" aria-label="🎨 Their work">
-  <h2 id="t-kidmissions">✍️ Class missions students made</h2>
-  <div class="card">
+  <h2 id="t-kidmissions" hidden>✍️ Class missions students made</h2>
+  <div class="card" hidden>
     <p style="margin:0 0 6px;font-size:14px;color:var(--soft)">A student turns a Free stage show into a mission for the class. Pip has already checked their own code does it. Nobody sees it until you approve it.</p>
     <div id="kidMissions">None yet.</div>
   </div>
@@ -595,7 +595,7 @@ async function refresh() {
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
     <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}"${s.online ? " data-on" : ""}${$("onlyOn").checked && !s.online ? " hidden" : ""}>
-      <td><div class="who"><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}<button class="look-name" data-look="${esc(s.name)}" title="See their mission and code">${esc(s.name)}${s.belt ? ` <span title="Their 🥋 belt">${s.belt}</span>` : ""} <span aria-hidden="true">👀</span></button></div></td>
+      <td><div class="who"><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}<button class="look-name" data-look="${esc(s.name)}" title="See their mission and code">${esc(s.name)}${s.belt ? ` <span title="Their 🪐 planet">${s.belt}</span>` : ""} <span aria-hidden="true">👀</span></button></div></td>
       <td>${esc(s.level_name)}<br><small style="color:var(--soft)">${esc(s.chapter)}</small></td>
       <td>${s.misses >= 3 ? `<b style="color:var(--warn)">${s.misses} misses</b>` : s.runs_here}</td>
       <td>${s.stars}</td><td>${s.turns}${s.fixes ? ` · 🐞 ${s.fixes}` : ""}</td><td>${learnCell(s)}</td><td>${s.drawings}</td>

@@ -53,6 +53,7 @@
   .gb-slide figcaption { display: grid; text-align: center; gap: 2px; }
   #gbTitle { font-size: clamp(22px, 2.6vw, 44px); font-weight: 900; }
   #gbBy { font-size: clamp(16px, 1.6vw, 28px); font-weight: 700; color: #57506e; }
+  .gb-fav.gb-theme { top: auto; bottom: -18px; background: #2f6fe4; color: #fff; }
   .gb-fav { position: absolute; top: -18px; left: 50%; transform: translateX(-50%) rotate(-3deg); z-index: 1; padding: 6px 18px; border: 3px solid #2b1d52; border-radius: 99px;
     background: #ffd93b; font-size: clamp(16px, 1.5vw, 26px); font-weight: 900; white-space: nowrap; }
   .gb-side { min-height: 0; overflow: hidden; display: grid; align-content: start; gap: 10px; }
@@ -446,7 +447,7 @@
 </div>
 <div id="banner" hidden></div>
 <div id="galleryBig" hidden aria-live="polite">
-  <div class="gb-stage"><figure class="gb-slide"><span class="gb-fav" hidden>🌟 Class favourite</span><canvas id="gbPic" aria-label="A drawing from the class"></canvas>
+  <div class="gb-stage"><figure class="gb-slide"><span class="gb-fav" hidden>🌟 Class favourite</span><span class="gb-fav gb-theme" hidden></span><canvas id="gbPic" aria-label="A drawing from the class"></canvas>
     <figcaption><b id="gbTitle"></b><span id="gbBy"></span></figcaption></figure></div>
   <div class="gb-side"><h2>🖼️ Our gallery</h2><p>Give ⭐ to friends' drawings: 🎨 Draw → 🖼️ Class gallery</p><div id="gbFavs"></div><div id="gbDots"></div></div>
 </div>
@@ -1718,7 +1719,7 @@ new ResizeObserver(() => { if (slots.length) layoutSlots(); }).observe($("showsB
 const Gallery = (() => {
   const LETTERS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const SLIDE_MS = 8000;
-  let works = [], kit = null, at = -1, on = false, timer = 0, asked = 0;
+  let works = [], kit = null, at = -1, on = false, timer = 0, asked = 0, theme = "";
   function draw(cv, w) {
     const g = cv.getContext("2d");
     if (w.kind === "pal") {
@@ -1744,9 +1745,10 @@ const Gallery = (() => {
     if (!out || !out.works) return;
     const was = works[at] && works[at].id;
     kit = out.paint;
-    const favs = out.works.filter(w => w.fav), rest = out.works.filter(w => !w.fav);
+    theme = out.theme || "";
+    const themed = out.works.filter(w => w.theme), favs = out.works.filter(w => w.fav && !w.theme), rest = out.works.filter(w => !w.fav && !w.theme);
     for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
-    works = favs.concat(rest);
+    works = themed.concat(favs, rest);          // 🏛️ Opening day: the week's theme first
     at = Math.max(0, works.findIndex(w => w.id === was));
     paintFavs();
   }
@@ -1769,6 +1771,9 @@ const Gallery = (() => {
     $("gbTitle").textContent = w.title || (w.kind === "pal" ? "A pal" : "A painting");
     $("gbBy").textContent = `by ${w.by}`;
     document.querySelector(".gb-fav").hidden = !w.fav;
+    const th = document.querySelector(".gb-theme");         // 🏛️ Opening day: the week's theme paintings come first, and say so
+    th.hidden = !w.theme;
+    th.textContent = w.theme ? `🏛️ Opening day: ${theme}` : "";
     const slideEl = document.querySelector(".gb-slide");
     slideEl.style.animation = "none"; void slideEl.offsetWidth; slideEl.style.animation = "";
     $("gbDots").innerHTML = works.length <= 40 ? works.map((_, i) => `<i class="${i === at ? "on" : ""}"></i>`).join("") : "";

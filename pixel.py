@@ -2009,18 +2009,19 @@ SHOW_OFF = {
 }
 SHOW_OFF_COINS = 20        # once per chapter
 
-# 🥋 Python belts: a rank for what a student understands, not how fast they went. A belt is a group
-# of chapters in mission order: every mission in it finished, and a 💎 in each of its chapters.
-# Squares, not circles, so a belt never looks like a 🔵 / 🟠 team on a name tag.
+# 🪐 Python planets (ej picked planets over belts, Dec 8): a rank for what a student understands, not how
+# fast they went. A planet is a group of chapters in mission order: every mission in it finished, and a 💎
+# in each of its chapters. Each has its own picture, never a plain coloured circle, so a planet never looks
+# like a 🔵 / 🟠 team on a name tag. (The code still says "belt": only the words and pictures changed.)
 BELTS = [
-    {"key": "white", "icon": "⬜", "name": "White belt", "about": "first commands", "chapters": ["a", "h"]},
-    {"key": "yellow", "icon": "🟨", "name": "Yellow belt", "about": "loops", "chapters": ["b", "m", "d", "e", "t"]},
-    {"key": "orange", "icon": "🟧", "name": "Orange belt", "about": "lists, variables and if", "chapters": ["l", "v", "w", "r", "k"]},
-    {"key": "green", "icon": "🟩", "name": "Green belt", "about": "clever loops", "chapters": ["c", "j", "s", "n"]},
-    {"key": "blue", "icon": "🟦", "name": "Blue belt", "about": "def and words", "chapters": ["u", "p", "g", "o"]},
-    {"key": "purple", "icon": "🟪", "name": "Purple belt", "about": "facts and finding", "chapters": ["f", "y", "z", "q", "i", "x"]},
-    {"key": "brown", "icon": "🟫", "name": "Brown belt", "about": "Python's helpers", "chapters": ["fs", "wt", "hp", "dv"]},
-    {"key": "black", "icon": "⬛", "name": "Black belt", "about": "Python pro", "chapters": ["op", "gl", "gr", "cl"]},
+    {"key": "moon", "icon": "🌙", "name": "Moon Planet", "about": "first commands", "chapters": ["a", "h"]},
+    {"key": "comet", "icon": "☄️", "name": "Comet Planet", "about": "loops", "chapters": ["b", "m", "d", "e", "t"]},
+    {"key": "earth", "icon": "🌍", "name": "Earth Planet", "about": "lists, variables and if", "chapters": ["l", "v", "w", "r", "k"]},
+    {"key": "volcano", "icon": "🌋", "name": "Volcano Planet", "about": "clever loops", "chapters": ["c", "j", "s", "n"]},
+    {"key": "ice", "icon": "🧊", "name": "Ice Planet", "about": "def and words", "chapters": ["u", "p", "g", "o"]},
+    {"key": "flower", "icon": "🌸", "name": "Flower Planet", "about": "facts and finding", "chapters": ["f", "y", "z", "q", "i", "x"]},
+    {"key": "ring", "icon": "🪐", "name": "Ring Planet", "about": "Python's helpers", "chapters": ["fs", "wt", "hp", "dv"]},
+    {"key": "star", "icon": "🌟", "name": "Star Planet", "about": "Python pro", "chapters": ["op", "gl", "gr", "cl"]},
 ]
 
 # 🧭 Two speeds, set by the teacher per student. 🐢 gentle: every guide line starts as a whole line to
@@ -2044,6 +2045,7 @@ KID_CHECKS = {
     "var": ("It keeps something in a variable", lambda r: bool(r.values)),
     "long": ("The show has 10 steps or more", lambda r: len(r.log) >= 10),
 }
+KID_MISSIONS_ON = False    # ✍️ class missions made by students: ej said skip it (Dec 8), so it's off. True turns it back on.
 KID_MISSION_MAX = 3        # live class missions a student can have at once (waiting or approved)
 KID_GOAL_MAX = 80          # letters in a goal
 KID_SOLVE_COINS = 15       # for finishing a classmate's mission, once each
