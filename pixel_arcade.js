@@ -311,7 +311,7 @@ const Arcade = (() => {
           <input id="arcTitle" maxlength="${data.title_max}" placeholder="Name your game" aria-label="Game name" autocomplete="off">
           <button class="btn main" id="arcRun" title="Ctrl+Enter">▶ Run</button>
           <button class="btn" id="arcStop">⏹ Stop</button>
-          <button class="btn" id="arcFull" title="Play it full screen. Esc comes back">⛶</button>
+          <button class="btn" id="arcFull" title="Play it full screen. Esc comes back">⛶ Full screen</button>
           <button class="btn" id="arcPost"></button>
           <button class="btn" id="arcRevert" title="Throw away the changes since you last posted it">↩ Back to posted</button>
           <button class="btn" id="arcHelp">📖 Game kit</button>

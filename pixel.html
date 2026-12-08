@@ -1845,7 +1845,7 @@
   .arc-top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
   .arc-top:empty { display: none; }
   .arc-top .gap { flex: 1; }
-  .arc-top input { min-width: 0; width: 240px; padding: 7px 10px; border: 2px solid var(--ink); border-radius: 8px; }
+  .arc-top input { min-width: 0; width: 200px; padding: 7px 10px; border: 2px solid var(--ink); border-radius: 8px; }
   .arc-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .arc-title small { font-size: 14px; color: var(--ink-soft); }
   #arcSaved { font-size: 14px; color: var(--ink-soft); }
@@ -1882,8 +1882,10 @@
   .arc-stage:fullscreen { border: 0; border-radius: 0; background: #000; }
   .arc-stage iframe { display: block; width: 100%; height: 100%; border: 0; }
   /* 📘 First game, step by step: the yellow box is what to do now */
-  .arc-main.stepping { grid-template-rows: auto minmax(0, 1fr) minmax(150px, 70%); }
-  @media (max-height: 680px) { .arc-main.stepping { grid-template-rows: auto minmax(0, 1fr) minmax(150px, 64%); } }
+  /* the box is as tall as what it says (up to 70%), the game gets the rest */
+  .arc-main.stepping { grid-template-rows: auto minmax(0, 1fr) fit-content(70%); }
+  .arc-main.stepping .arc-out { min-height: 150px; }
+  @media (max-height: 680px) { .arc-main.stepping { grid-template-rows: auto minmax(0, 1fr) fit-content(64%); } }
   .arc-step { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 10px;
     background: #fff6cc; font-weight: 600; font-size: 15px; line-height: 1.35; }
   .arc-step p, .arc-step ul { margin: 4px 0; }
