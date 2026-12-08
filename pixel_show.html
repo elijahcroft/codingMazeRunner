@@ -262,6 +262,14 @@
   #swRow > div { flex: 1; min-width: 0; }
   #swRow pre { margin: 0; padding: 12px 16px; border-radius: 14px; background: #1b1530; color: #e8f5ff; font: 700 clamp(14px, 1.6vw, 30px)/1.35 ui-monospace, monospace; white-space: pre-wrap; }
   #swRow b { display: block; margin: 8px 0 0; font-size: clamp(18px, 2vw, 34px); }
+  /* ⌨️ Symbol race: one class total, no names */
+  #srBig { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; background: #1b1530cc; pointer-events: none; }
+  #srBig[hidden] { display: none; }
+  #srBig > div { min-width: min(80vw, 900px); padding: 26px 44px; border-radius: 28px; background: #fffdf6; border: 6px solid #7a3fe4; box-shadow: 0 18px 60px #0008; color: #3b1f6b; text-align: center; }
+  #srBig h2 { margin: 0; font-size: clamp(26px, 3.2vw, 54px); }
+  #srTotal { display: block; margin: 6px 0; font-size: clamp(70px, 11vw, 200px); line-height: 1; color: #7a3fe4; }
+  #srBig p { margin: 6px 0; font-size: clamp(18px, 2.1vw, 36px); font-weight: 800; }
+  #srMissing code { margin: 0 6px; padding: 2px 12px; border-radius: 10px; background: #1b1530; color: #ffd27a; font: 900 clamp(24px, 3vw, 52px) ui-monospace, monospace; }
   #goalDone { position: fixed; inset: 0; z-index: 57; display: flex; align-items: center; justify-content: center; background: #1b153099; pointer-events: none; }
   #goalDone[hidden] { display: none; }
   #goalDone > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 50px; border-radius: 28px; background: #fffdf6; border: 6px solid #f5b83d;
@@ -450,6 +458,7 @@
   <div class="bd-body"><div id="bdRows"></div><div class="shows-stage" id="bdHost" hidden><canvas id="bdStage" aria-label="The fixed program playing"></canvas></div></div>
   <p class="fix" id="bdFix" hidden></p></div></div>
 <div id="swBig" role="status" hidden><div><h2 id="swTitle"></h2><p class="ask" id="swAsk"></p><div id="swRow"></div></div></div>
+<div id="srBig" role="status" hidden><div><h2 id="srTitle"></h2><b id="srTotal"></b><p id="srMore"></p><p id="srMissing"></p></div></div>
 <div id="goalDone" role="status" hidden><div><b>🎉 We did it!</b><span id="goalDoneWhat"></span></div></div>
 <div id="lesson" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" hidden>
   <div class="lesson-card">
@@ -1863,6 +1872,15 @@ async function refresh() {
     $("goalDoneWhat").textContent = `All ${goal.of} of us finished ${goal.icon} ${goal.name}!`;
     $("goalDone").hidden = false;
     setTimeout(() => { $("goalDone").hidden = true; }, 8000);
+  }
+  const sr = over.symbol_race;       // ⌨️ one class total: nobody is named
+  $("srBig").hidden = !sr;
+  if (sr) {
+    $("srTitle").textContent = sr.left ? `⌨️ Symbol race! ${sr.left} s left` : "🏁 Symbol race: together we typed";
+    $("srTotal").textContent = sr.total;
+    $("srMore").textContent = `symbols · ${sr.kids} racing`;
+    $("srMissing").innerHTML = sr.missing.length && sr.missing.length < 11 ? `Nobody has typed yet: ${sr.missing.map(() => "<code></code>").join("")}` : "";
+    $("srMissing").querySelectorAll("code").forEach((c, i) => { c.textContent = sr.missing[i]; });
   }
   const sw = over.short_wall;        // ⛳ names only once the teacher shows them
   $("swBig").hidden = !sw;

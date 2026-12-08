@@ -6165,7 +6165,9 @@ BUG_DAY_KEEP = 12          # recent ones not picked again
 SYMBOL_KEYS = ("(", ")", ":", '"', "[", "]", "{", "}", "=", "_", ",")
 SYMBOL_COINS = 3           # once a day, for a warm-up with SYMBOL_PAID_AT hits or more
 SYMBOL_PAID_AT = 5
-SYMBOL_KEEP = 300          # class times kept per symbol, for the teacher
+SYMBOL_KEEP = 300
+SYMBOL_RACE_SECONDS = 60   # ⌨️ the teacher's Symbol race: everyone at once, a class total
+SYMBOL_RACE_STAY = 20      # the projector keeps the final total up this long          # class times kept per symbol, for the teacher
 SHORT_WALL_SHOW = 3         # ⛳ the shortest working answers on the projector
 TRY_LINE_MAX = 120         # 🧪 letters in a Try a line line
 TODAY_IDEA_BIG = 5 * 60    # 📅 seconds the projector shows today's idea big, after the teacher picks it

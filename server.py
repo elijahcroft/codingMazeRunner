@@ -6176,8 +6176,9 @@ pixel_freeze = {"on": False}     # ❄️ the teacher froze every student's scre
 
 def hush_view():
     """What every student page asks every few seconds: ❄️ frozen, and 🕐 the hour in blocks."""
-    day = bug_day_now()           # 🐛 just enough to know when to ask /pixel/bugday
-    return {"freeze": pixel_freeze["on"], "blocks": bool(pixel_class.get("blocks_on")), "bug_day": [day["bid"], day["reveal"]] if day else None}
+    day, race = bug_day_now(), symbol_race_now()      # 🐛 just enough to know when to ask /pixel/bugday; ⌨️ a race to join
+    return {"freeze": pixel_freeze["on"], "blocks": bool(pixel_class.get("blocks_on")), "bug_day": [day["bid"], day["reveal"]] if day else None,
+            "symbol_race": [race["rid"], round((race["until"] - time.time()) * 1000)] if race and time.time() < race["until"] - 3 else None}
 
 
 pixel_breather = {"at": 0}       # 🫧 when the teacher last pressed Class breather, in memory only
@@ -14890,7 +14891,7 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "short_wall": short_wall_view(), "short_missions": short_wall_missions(),
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "short_missions": short_wall_missions(),
             "helps": [{k: h[k] for k in ("helper", "helped", "mission", "day")} for h in pixel_class.get("helps", [])][-20:][::-1], "today_idea": today_idea_view(),
             "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
@@ -15185,6 +15186,37 @@ def symbols_done(p, data):
         out["coins"] = pixel_pay(p, pixel.SYMBOL_COINS, play=False)
     pixel_save_soon()
     return out
+
+
+def symbol_race_now():
+    race = pixel_class.get("symbol_race")
+    if race and time.time() > race["until"] + pixel.SYMBOL_RACE_STAY:
+        pixel_class.pop("symbol_race", None)
+        race = None
+    return race
+
+
+def symbol_race_view():
+    """⌨️ For the projector: the class total, how many are racing, and symbols nobody has typed yet. No names."""
+    race = symbol_race_now()
+    if not race:
+        return None
+    return {"left": max(0, round(race["until"] - time.time())), "total": sum(race["hits"].values()), "kids": len(race["hits"]),
+            "missing": [s for s in pixel.SYMBOL_KEYS if not race["found"].get(s)]}
+
+
+def symbol_race_hit(p, data):
+    """⌨️ A racing page's running total and the symbols it typed since it last said."""
+    race, hits, typed = symbol_race_now(), data.get("hits"), data.get("typed")
+    if not race or race["rid"] != data.get("rid") or time.time() > race["until"] + 5:
+        return {"error": "The race is over."}
+    if not isinstance(hits, int) or isinstance(hits, bool) or not 0 <= hits <= 300 or not isinstance(typed, list):
+        return {"error": "bad"}
+    race["hits"][p["id"]] = max(hits, race["hits"].get(p["id"], 0))
+    for sym in typed[:60]:
+        if sym in pixel.SYMBOL_KEYS:
+            race["found"][sym] = race["found"].get(sym, 0) + 1
+    return {"ok": True, "total": sum(race["hits"].values())}
 
 
 def symbols_class():
@@ -15536,6 +15568,15 @@ def pixel_teacher(data):
             return {"error": "bad"}
         pixel_save_soon()
         return {"ok": True, "bug_day": bug_day_view()}
+    if action == "symbol_race":        # ⌨️ a one-minute Symbol warm-up for everyone at once
+        if data.get("do") == "start":
+            now = time.time()
+            pixel_class["symbol_race"] = {"rid": "%08x" % random.getrandbits(32), "until": now + pixel.SYMBOL_RACE_SECONDS, "hits": {}, "found": {}}
+        elif data.get("do") == "end":
+            pixel_class.pop("symbol_race", None)
+        else:
+            return {"error": "bad"}
+        return {"ok": True, "symbol_race": symbol_race_view()}
     if action == "short_wall":         # ⛳ the shortest working answers to one mission, on the projector
         do = data.get("do")
         if do == "start":
@@ -16411,7 +16452,7 @@ def pixel_get(path, query):
         if path == "/pixel/overview":       # the projector has no login, so no student rows
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
-                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view(), "bug_day": bug_day_view(), "short_wall": short_wall_view()}
+                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view(), "bug_day": bug_day_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view()}
         if path == "/pixel/class":          # 💻 the projector's board: everyone here, and the newest shows
             try:
                 after = int(query.get("after", ["0"])[0])
@@ -16526,6 +16567,8 @@ def pixel_post(path, data):
             if out.get("ok") and data.get("action") not in ("save", "keep", "new", "crash"):
                 arcade_changed()            # what the class sees may have changed: pages asking get it all again
             return out
+        if path == "/pixel/symbol_race":       # ⌨️ a running total in the teacher's Symbol race
+            return symbol_race_hit(p, data)
         if path == "/pixel/symbols":           # ⌨️ a finished Symbol warm-up
             return symbols_done(p, data)
         if path == "/pixel/bugvote":           # 🐛 Bug of the day: which line has the bug?

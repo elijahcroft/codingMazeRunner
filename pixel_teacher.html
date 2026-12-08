@@ -291,6 +291,13 @@
     <span id="ideaNow" style="font-size:14px;color:var(--soft)">The projector shows it big for 5 minutes, with one example. Each student's Missions map points them to it: keep going if they're behind, its 🏗️ Show it off build if they're past it.</span>
   </div>
 
+  <h2>⌨️ Symbol race</h2>
+  <div class="card row">
+    <button class="btn" id="srStart">⌨️ Start a 1-minute race for everyone</button>
+    <button class="btn" id="srEnd" hidden>Finish</button>
+    <span id="srNow" style="font-size:14px;color:var(--soft)">Every student's screen opens the ⌨️ Symbol warm-up at once. The projector shows one class total and the symbols nobody has typed yet. No names, no ranking.</span>
+  </div>
+
   <h2>⛳ Shortest code</h2>
   <div class="card row">
     <select id="swPick" aria-label="Which mission"></select>
@@ -594,6 +601,8 @@ async function refresh() {
   if (swWas && [...$("swPick").options].some(o => o.value === swWas)) $("swPick").value = swWas;
   $("swReveal").hidden = !data.short_wall || data.short_wall.reveal;
   $("swEnd").hidden = !data.short_wall;
+  $("srEnd").hidden = !data.symbol_race;
+  if (data.symbol_race) $("srNow").textContent = `${data.symbol_race.left ? `${data.symbol_race.left} s left. ` : "Finished! "}${data.symbol_race.total} symbols together, ${data.symbol_race.kids} racing.`;
   $("symbolsBox").hidden = !(data.symbols || []).length;
   $("symbolsList").innerHTML = (data.symbols || []).map(r => `<li><code style="font-size:18px;font-weight:800">${esc(r.sym)}</code> ${(r.ms / 1000).toFixed(1)} s${r.wrong ? ` · ${r.wrong} wrong` : ""} <small>(${r.n} typed)</small></li>`).join("");
   $("helpsBox").hidden = !(data.helps || []).length;
@@ -1288,6 +1297,8 @@ function paintStuck(st) {
   $("stuckWho").textContent = st.names.join(", ");
   $("stuckBug").hidden = !st.bug_ok;
 }
+for (const [id, d] of [["srStart", "start"], ["srEnd", "end"]])
+  $(id).addEventListener("click", () => call({action: "symbol_race", do: d}).then(refresh).catch(() => null));
 for (const [id, d] of [["swStart", "start"], ["swReveal", "reveal"], ["swEnd", "end"]])
   $(id).addEventListener("click", async () => {
     const out = await call({action: "short_wall", do: d, mission: $("swPick").value}).catch(() => null);

@@ -40,6 +40,31 @@ class Symbols(unittest.TestCase):
         self.send(hits=3, ms={"(": [900, 1100, 1000], "{": [4000, 3000]}, misses={"{": 2})
         self.assertEqual(server.symbols_class(), [{"sym": "{", "ms": 4000, "n": 2, "wrong": 2}, {"sym": "(", "ms": 1000, "n": 3, "wrong": 0}])
 
+    def test_the_class_race(self):
+        ben = {"id": "id-Ben", "name": "Ben"}
+        server.players[ben["id"]] = ben
+        server.pixel_entry(ben)
+        race = server.pixel_teacher({"key": server.ADMIN_KEY, "action": "symbol_race", "do": "start"})["symbol_race"]
+        self.assertEqual((race["total"], race["kids"], len(race["missing"])), (0, 0, len(pixel.SYMBOL_KEYS)))
+        rid, left = server.hush_view()["symbol_race"]
+        self.assertGreater(left, 50000)
+        hit = lambda p, **d: server.pixel_post("/pixel/symbol_race", dict(id=p["id"], rid=rid, **d))
+        self.assertEqual(hit(self.p, hits=4, typed=["(", "(", "{", "nope"]), {"ok": True, "total": 4})
+        self.assertEqual(hit(ben, hits=3, typed=[")"])["total"], 7)
+        self.assertEqual(hit(self.p, hits=2, typed=[])["total"], 7)          # a late, smaller send never takes away
+        view = server.symbol_race_view()
+        self.assertEqual((view["total"], view["kids"]), (7, 2))
+        self.assertNotIn("(", view["missing"])
+        self.assertIn(":", view["missing"])
+        self.assertNotIn("Ana", str(view))
+        self.assertIn("error", hit(self.p, hits=-1, typed=[]))
+        self.assertIn("error", server.pixel_post("/pixel/symbol_race", {"id": self.p["id"], "rid": "old", "hits": 1, "typed": []}))
+        server.pixel_class["symbol_race"]["until"] -= pixel.SYMBOL_RACE_SECONDS     # the minute is up
+        self.assertIsNone(server.hush_view()["symbol_race"])                        # no new page joins
+        self.assertEqual(server.symbol_race_view()["left"], 0)                       # the projector keeps the total up
+        server.pixel_class["symbol_race"]["until"] -= pixel.SYMBOL_RACE_STAY + 1
+        self.assertIsNone(server.symbol_race_view())
+
     def test_bad_sends(self):
         for data in ({"hits": -1, "ms": {}, "misses": {}}, {"hits": 3, "ms": {"x": [500]}, "misses": {}},
                      {"hits": 3, "ms": [], "misses": {}}, {"hits": "3", "ms": {}, "misses": {}}):

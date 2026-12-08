@@ -15,7 +15,8 @@ const Symbols = (() => {
   sheet.setAttribute("aria-label", "Symbol warm-up");
   sheet.hidden = true;
   document.body.appendChild(sheet);
-  let on = false, hits = 0, ms = {}, misses = {}, cur = "", shownAt = 0, endAt = 0, clock = 0;
+  let on = false, hits = 0, ms = {}, misses = {}, cur = "", shownAt = 0, endAt = 0, clock = 0, length = SECONDS * 1000;
+  let race = null, raced = new Set(), raceClock = 0;      // ⌨️ the teacher's Symbol race: {rid, typed since the last send}
 
   const best = () => (S && S.symbol_best) || 0;
   const crossSeconds = () => Math.max(2.5, 7 - best() * 0.1);
@@ -37,7 +38,7 @@ const Symbols = (() => {
   }
   function paintClock() {
     const left = Math.max(0, endAt - performance.now());
-    sheet.querySelector(".sym-time i").style.width = `${100 * left / (SECONDS * 1000)}%`;
+    sheet.querySelector(".sym-time i").style.width = `${100 * left / length}%`;
     sheet.querySelector(".sym-score").textContent = `⭐ ${hits}`;
     if (!left) finish();
   }
@@ -51,9 +52,11 @@ const Symbols = (() => {
     sheet.hidden = false;
     sheet.querySelector("[data-sym-go]").focus();
   }
-  function start() {
+  function start(raceId = "", raceMs = 0) {
     hits = 0; ms = {}; misses = {}; cur = "";
-    sheet.innerHTML = `<div class="panel sym-card sym-play"><div class="sym-top"><span class="sym-score"></span><span class="sym-time"><i></i></span>
+    race = raceId ? {rid: raceId, typed: []} : null;
+    length = raceId ? raceMs : SECONDS * 1000;
+    sheet.innerHTML = `<div class="panel sym-card sym-play">${race ? `<h2 class="sym-race">⌨️ Symbol race! The whole class together</h2>` : ""}<div class="sym-top"><span class="sym-score"></span><span class="sym-time"><i></i></span>
       <button class="btn" data-sym-close="1">Stop</button></div>
       <div class="sym-lane"><div class="sym-fly"><b></b><small></small></div></div>
       <p class="sym-tip">Type the symbol. Hold <b>Shift</b> for the ones on top of a key.</p></div>`;
@@ -63,15 +66,26 @@ const Symbols = (() => {
       next();
     });
     on = true;
-    endAt = performance.now() + SECONDS * 1000;
+    endAt = performance.now() + length;
     clock = setInterval(paintClock, 200);
+    clearInterval(raceClock);
+    if (race) raceClock = setInterval(sendRace, 3000);
     paintClock();
     next();
+  }
+  function sendRace() {
+    if (!race) return Promise.resolve(null);
+    const typed = race.typed;
+    race.typed = [];
+    return post("/pixel/symbol_race", {id: me, rid: race.rid, hits, typed}).catch(() => null);
   }
   async function finish() {
     if (!on) return;
     on = false;
     clearInterval(clock);
+    clearInterval(raceClock);
+    const raceOut = race ? await sendRace() : null;
+    race = null;
     const slow = Object.entries(ms).map(([k, t]) => [k, t.reduce((a, b) => a + b, 0) / t.length])
       .concat(Object.keys(misses).filter(k => !ms[k]).map(k => [k, 99999])).sort((a, b) => b[1] - a[1])[0];
     sheet.innerHTML = `<div class="panel sym-card"><h2>⌨️ ${hits} symbol${hits === 1 ? "" : "s"}!</h2><p class="sym-result">…</p>
@@ -82,11 +96,14 @@ const Symbols = (() => {
     if (!box) return;
     if (!out || out.error) { box.textContent = "That didn't save, but well done!"; return; }
     if (S) S.symbol_best = out.best;
-    box.textContent = (out.new_best ? `🎉 New best! ` : `Your best: ${out.best}. `) + (out.coins ? `+${out.coins} 🪙 for today's warm-up.` : "");
+    box.textContent = (raceOut && raceOut.total ? `🏁 The whole class typed ${raceOut.total} together! ` : "")
+      + (out.new_best ? `🎉 New best! ` : `Your best: ${out.best}. `) + (out.coins ? `+${out.coins} 🪙 for today's warm-up.` : "");
   }
   function close() {
     on = false;
     clearInterval(clock);
+    clearInterval(raceClock);
+    race = null;
     sheet.hidden = true;
   }
   document.addEventListener("keydown", e => {
@@ -98,6 +115,7 @@ const Symbols = (() => {
     if (e.key === cur) {
       hits++;
       (ms[cur] = ms[cur] || []).push(Math.round(performance.now() - shownAt));
+      if (race) race.typed.push(cur);
       fly.classList.remove("sym-miss");
       next();
       paintClock();
@@ -112,5 +130,13 @@ const Symbols = (() => {
     if (e.target.closest("[data-sym-go]")) start();
     else if (e.target.closest("[data-sym-close]")) close();
   });
-  return {open, close, get playing() { return on; }};
+  /** ⌨️ The teacher started a Symbol race: join it once, straight into the game, ending when it ends. */
+  function raceNow(rid, msLeft) {
+    if (on || raced.has(rid) || msLeft < 5000) return;
+    raced.add(rid);
+    if (document.activeElement) document.activeElement.blur();
+    sheet.hidden = false;
+    start(rid, msLeft);
+  }
+  return {open, close, race: raceNow, get playing() { return on; }};
 })();
