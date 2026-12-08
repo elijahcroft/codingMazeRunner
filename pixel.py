@@ -1944,6 +1944,43 @@ CHAPTER_PY = {
     "op": "try / except", "gl": "while True", "cl": "classes",
 }
 
+# 🗺️ The Missions map says what each chapter teaches, in a kid's words (one short line, no jargon first).
+CHAPTER_LEARN = {
+    "a": "Give your pal commands, one line at a time.",
+    "h": "Wave, make faces and dance: more commands.",
+    "b": "Do something again and again with a loop.",
+    "m": "Make up your very own move.",
+    "d": "Dress up, using loops for the twirls.",
+    "e": "Bring out a pet and teach it tricks.",
+    "t": "Put a number or a word in the brackets.",
+    "l": "Keep lots of things in one list.",
+    "v": "Give something a name tag: a variable.",
+    "w": "Let your pal decide with if.",
+    "r": "Surprise! Pick something at random.",
+    "k": "Make your pal do things when you click it.",
+    "c": "Keep going until something changes: while.",
+    "j": "Add to a list and count what's in it.",
+    "s": "Keep score with if, elif and else.",
+    "n": "Put a loop inside a loop.",
+    "u": "Play notes and make your own commands.",
+    "p": "Play with words and their letters.",
+    "g": "Make commands that hand back an answer.",
+    "o": "Ask two questions at once: and, or, not.",
+    "f": "Keep facts on a card: a dictionary.",
+    "y": "Count things up on a card.",
+    "z": "Find the biggest, or find if it's there.",
+    "q": "Shortcuts: in, break, and counting in steps.",
+    "i": "A list of cards: a whole team.",
+    "x": "Mix it all up, with no guide to start.",
+    "fs": "Fill names and sums into words with f-strings.",
+    "wt": "Swap letters and cut sentences into words.",
+    "hp": "Python's helpers: add up, find the biggest, sort.",
+    "dv": "Commands that work with or without a number.",
+    "op": "Catch a mistake so the show goes on.",
+    "gl": "A game loop that runs until a break.",
+    "cl": "Make your own kind of thing with a class.",
+}
+
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
 # A goal is (what it asks, check, and what Pip says when it's missing).
 # The last hint is always a program that does the job.

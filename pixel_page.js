@@ -1643,7 +1643,10 @@ function nameThen(done) {
 
 // ---- Missions and trophies ---------------------------------------------------------------------
 function openMissions() {
-  $("missionList").innerHTML = Quest.mapTop() + S.chapters.map(ch => `<section class="map-ch${S.magic.won[ch.key] ? " done" : ""}"><h3>${ch.icon} ${esc(ch.name)}</h3><div class="lvls">${
+  // 📍 You are here: the chapter of the mission that's open, or else of the next one to do
+  const all = S.chapters.flatMap(c => c.levels), at = all.find(l => l.key === mode) || all.find(l => l.open && !l.stars[0]);
+  const hereCh = at && S.chapters.find(c => c.levels.includes(at));
+  $("missionList").innerHTML = Quest.mapTop() + S.chapters.map(ch => `<section class="map-ch${S.magic.won[ch.key] ? " done" : ""}${ch === hereCh ? " here-ch" : ""}"><h3>${ch.icon} ${esc(ch.name)}${ch === hereCh ? ` <span class="you-here">📍 You are here</span>` : ""}</h3>${ch.learn ? `<p class="map-ch-about">${esc(ch.learn)}</p>` : ""}<div class="lvls">${
     ch.levels.map(l => {
       const n = l.stars.filter(Boolean).length;
       // 🪙 what's still to earn here: the first finish and each star not got yet
@@ -1657,7 +1660,7 @@ function openMissions() {
   $("trophies").innerHTML = S.badges.map(b =>
     `<div class="trophy${b.got ? " got" : ""}"><i>${b.icon}</i><span><b>${esc(b.name)}</b>${esc(b.how)}</span></div>`).join("");
   $("missions").hidden = false;
-  const here = $("missionList").querySelector(".here");
+  const here = $("missionList").querySelector(".here") || $("missionList").querySelector(".here-ch");
   if (here) here.scrollIntoView({block: "center"});         // eighteen chapters: start where they are
 }
 function closeSheets() {

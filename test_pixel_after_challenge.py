@@ -191,5 +191,14 @@ class MiniArcade(unittest.TestCase):
         self.assertTrue(server.arcade_of({"solved": {"cl3": [True, False, False]}})["won"])
 
 
+class TheMapSaysWhatEachChapterTeaches(unittest.TestCase):
+    def test_every_chapter_has_one_short_line(self):
+        self.assertEqual(set(pixel.CHAPTER_LEARN), {ch["key"] for ch in pixel.CHAPTERS})
+        for key, words in pixel.CHAPTER_LEARN.items():
+            with self.subTest(chapter=key):
+                self.assertLessEqual(len(words.split()), 10, words)
+                self.assertTrue(words.endswith("."), words)
+
+
 if __name__ == "__main__":
     unittest.main()

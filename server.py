@@ -8167,7 +8167,7 @@ def pixel_state(p):
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
-            "chapters": [dict(ch, levels=[
+            "chapters": [dict(ch, learn=pixel.CHAPTER_LEARN.get(ch["key"], ""), levels=[
                 {"key": lv["key"], "name": lv["name"],
                  "stars": entry["solved"].get(lv["key"], [False] * 3),
                  "remixed": lv["key"] in entry["remixed"],
