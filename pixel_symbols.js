@@ -17,10 +17,13 @@ const Symbols = (() => {
   document.body.appendChild(sheet);
   let on = false, hits = 0, ms = {}, misses = {}, cur = "", shownAt = 0, endAt = 0, clock = 0, length = SECONDS * 1000;
   let race = null, raced = new Set(), raceClock = 0;      // ⌨️ the teacher's Symbol race: {rid, typed since the last send}
+  let focus = "", focusEnd = 0;                            // 🎯 a race starts with only the class's slowest key
+  const focusing = () => focus && performance.now() < focusEnd;
 
   const best = () => (S && S.symbol_best) || 0;
   const crossSeconds = () => Math.max(2.5, 7 - best() * 0.1);
   function pick() {
+    if (focusing()) return focus;
     // A symbol missed more comes round more often, never the same one twice in a row.
     const pool = KEYS.filter(k => k !== cur).flatMap(k => Array(1 + Math.min(3, misses[k] || 0)).fill(k));
     return pool[Math.floor(Math.random() * pool.length)];
@@ -40,6 +43,8 @@ const Symbols = (() => {
     const left = Math.max(0, endAt - performance.now());
     sheet.querySelector(".sym-time i").style.width = `${100 * left / length}%`;
     sheet.querySelector(".sym-score").textContent = `⭐ ${hits}`;
+    const head = sheet.querySelector(".sym-race");
+    if (head) head.textContent = focusing() ? `🎯 First, everyone: only ${focus}` : "⌨️ Symbol race! The whole class together";
     if (!left) finish();
   }
   function open() {
@@ -52,8 +57,10 @@ const Symbols = (() => {
     sheet.hidden = false;
     sheet.querySelector("[data-sym-go]").focus();
   }
-  function start(raceId = "", raceMs = 0) {
+  function start(raceId = "", raceMs = 0, raceFocus = "", focusMs = 0) {
     hits = 0; ms = {}; misses = {}; cur = "";
+    focus = KEYS.includes(raceFocus) ? raceFocus : "";
+    focusEnd = performance.now() + focusMs;
     race = raceId ? {rid: raceId, typed: []} : null;
     length = raceId ? raceMs : SECONDS * 1000;
     sheet.innerHTML = `<div class="panel sym-card sym-play">${race ? `<h2 class="sym-race">⌨️ Symbol race! The whole class together</h2>` : ""}<div class="sym-top"><span class="sym-score"></span><span class="sym-time"><i></i></span>
@@ -131,12 +138,12 @@ const Symbols = (() => {
     else if (e.target.closest("[data-sym-close]")) close();
   });
   /** ⌨️ The teacher started a Symbol race: join it once, straight into the game, ending when it ends. */
-  function raceNow(rid, msLeft) {
+  function raceNow(rid, msLeft, raceFocus = "", focusMs = 0) {
     if (on || raced.has(rid) || msLeft < 5000) return;
     raced.add(rid);
     if (document.activeElement) document.activeElement.blur();
     sheet.hidden = false;
-    start(rid, msLeft);
+    start(rid, msLeft, raceFocus, focusMs);
   }
   return {open, close, race: raceNow, get playing() { return on; }};
 })();

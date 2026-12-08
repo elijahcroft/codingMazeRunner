@@ -1876,13 +1876,17 @@ async function refresh() {
   const sr = over.symbol_race;       // ⌨️ one class total: nobody is named
   $("srBig").hidden = !sr;
   if (sr) {
-    $("srTitle").textContent = sr.left ? `⌨️ Symbol race! ${sr.left} s left` : "🏁 Symbol race: together we typed";
+    $("srTitle").textContent = sr.focus ? `🎯 First, everyone: only ${sr.focus}` : sr.left ? `⌨️ Symbol race! ${sr.left} s left` : "🏁 Symbol race: together we typed";
     $("srTotal").textContent = sr.total;
     const beat = sr.best && sr.total > sr.best ? " · 🏆 A new class best!" : sr.last && sr.total > sr.last ? " · 🎉 We beat last time!"
       : sr.last ? ` · Last time: ${sr.last}${sr.best > sr.last ? ` · Our best: ${sr.best}` : ""}` : "";
     $("srMore").textContent = `symbols · ${sr.kids} racing${beat}`;
     $("srMissing").innerHTML = sr.missing.length && sr.missing.length < 11 ? `Nobody has typed yet: ${sr.missing.map(() => "<code></code>").join("")}` : "";
     $("srMissing").querySelectorAll("code").forEach((c, i) => { c.textContent = sr.missing[i]; });
+    if (sr.next_focus) {           // 🎯 after the race: the key to practise, and the next race starts with it
+      $("srMissing").innerHTML = `🎯 Our slowest key: <code></code> The next race starts with it!`;
+      $("srMissing").querySelector("code").textContent = sr.next_focus;
+    }
   }
   const sw = over.short_wall;        // ⛳ names only once the teacher shows them
   $("swBig").hidden = !sw;

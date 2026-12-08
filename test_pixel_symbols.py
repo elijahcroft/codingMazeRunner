@@ -46,7 +46,7 @@ class Symbols(unittest.TestCase):
         server.pixel_entry(ben)
         race = server.pixel_teacher({"key": server.ADMIN_KEY, "action": "symbol_race", "do": "start"})["symbol_race"]
         self.assertEqual((race["total"], race["kids"], len(race["missing"])), (0, 0, len(pixel.SYMBOL_KEYS)))
-        rid, left = server.hush_view()["symbol_race"]
+        rid, left = server.hush_view()["symbol_race"][:2]
         self.assertGreater(left, 50000)
         hit = lambda p, **d: server.pixel_post("/pixel/symbol_race", dict(id=p["id"], rid=rid, **d))
         self.assertEqual(hit(self.p, hits=4, typed=["(", "(", "{", "nope"]), {"ok": True, "total": 4})
@@ -64,6 +64,23 @@ class Symbols(unittest.TestCase):
         self.assertEqual(server.symbol_race_view()["left"], 0)                       # the projector keeps the total up
         server.pixel_class["symbol_race"]["until"] -= pixel.SYMBOL_RACE_STAY + 1
         self.assertIsNone(server.symbol_race_view())
+
+    def test_a_race_starts_with_the_class_slowest_key(self):            # 🎯
+        server.pixel_class["symbol_ms"] = {"(": [500, 600], "{": [3000, 4000, 3500], "_": [900]}
+        clock = [1000.0]
+        with patch.object(server.time, "time", lambda: clock[0]):
+            server.pixel_teacher({"key": server.ADMIN_KEY, "action": "symbol_race", "do": "start"})
+            race = server.pixel_class["symbol_race"]
+            self.assertEqual(race["focus"], "{")
+            self.assertEqual(server.symbol_race_view()["focus"], "{")
+            self.assertEqual(server.hush_view()["symbol_race"][2:], ["{", pixel.SYMBOL_RACE_FOCUS * 1000])
+            clock[0] += pixel.SYMBOL_RACE_FOCUS + 1
+            self.assertEqual((server.symbol_race_view()["focus"], server.symbol_race_view()["next_focus"]), ("", ""))
+            clock[0] = race["until"] + 1
+            self.assertEqual(server.symbol_race_view()["next_focus"], "{")
+        server.pixel_class.pop("symbol_ms")
+        server.pixel_teacher({"key": server.ADMIN_KEY, "action": "symbol_race", "do": "start"})
+        self.assertEqual(server.pixel_class["symbol_race"]["focus"], "")          # no warm-ups yet: no focus
 
     def test_the_class_races_itself(self):
         server.pixel_class["symbol_totals"] = {"2026-01-05": 200, "2026-01-06": 150}

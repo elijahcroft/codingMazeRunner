@@ -6178,7 +6178,8 @@ def hush_view():
     """What every student page asks every few seconds: ❄️ frozen, and 🕐 the hour in blocks."""
     day, race = bug_day_now(), symbol_race_now()      # 🐛 just enough to know when to ask /pixel/bugday; ⌨️ a race to join
     return {"freeze": pixel_freeze["on"], "blocks": bool(pixel_class.get("blocks_on")), "bug_day": [day["bid"], day["reveal"]] if day else None,
-            "symbol_race": [race["rid"], round((race["until"] - time.time()) * 1000)] if race and time.time() < race["until"] - 3 else None}
+            "symbol_race": [race["rid"], round((race["until"] - time.time()) * 1000), race.get("focus", ""),
+                            max(0, round((race.get("focus_until", 0) - time.time()) * 1000))] if race and time.time() < race["until"] - 3 else None}
 
 
 pixel_breather = {"at": 0}       # 🫧 when the teacher last pressed Class breather, in memory only
@@ -15231,7 +15232,9 @@ def symbol_race_view():
     before = [d for d in sorted(totals) if d != today]
     return {"left": max(0, round(race["until"] - time.time())), "total": sum(race["hits"].values()), "kids": len(race["hits"]),
             "missing": [s for s in pixel.SYMBOL_KEYS if not race["found"].get(s)],
-            "last": totals[before[-1]] if before else 0, "best": max((totals[d] for d in before), default=0)}
+            "last": totals[before[-1]] if before else 0, "best": max((totals[d] for d in before), default=0),
+            "focus": race.get("focus", "") if time.time() < race.get("focus_until", 0) else "",
+            "next_focus": (symbols_class() or [{"sym": ""}])[0]["sym"] if time.time() >= race["until"] else ""}
 
 
 def symbol_race_hit(p, data):
@@ -15605,7 +15608,9 @@ def pixel_teacher(data):
     if action == "symbol_race":        # ⌨️ a one-minute Symbol warm-up for everyone at once
         if data.get("do") == "start":
             now = time.time()
-            pixel_class["symbol_race"] = {"rid": "%08x" % random.getrandbits(32), "until": now + pixel.SYMBOL_RACE_SECONDS, "hits": {}, "found": {}}
+            slow = symbols_class()            # 🎯 the class's slowest key first, all together
+            pixel_class["symbol_race"] = {"rid": "%08x" % random.getrandbits(32), "until": now + pixel.SYMBOL_RACE_SECONDS, "hits": {}, "found": {},
+                                          "focus": slow[0]["sym"] if slow else "", "focus_until": now + pixel.SYMBOL_RACE_FOCUS}
         elif data.get("do") == "end":
             pixel_class.pop("symbol_race", None)
         else:

@@ -6167,6 +6167,7 @@ SYMBOL_COINS = 3           # once a day, for a warm-up with SYMBOL_PAID_AT hits 
 SYMBOL_PAID_AT = 5
 SYMBOL_KEEP = 300
 SYMBOL_RACE_SECONDS = 60   # ⌨️ the teacher's Symbol race: everyone at once, a class total
+SYMBOL_RACE_FOCUS = 10     # 🎯 a race starts with this many seconds of only the class's slowest key
 SYMBOL_RACE_STAY = 20      # the projector keeps the final total up this long          # class times kept per symbol, for the teacher
 SHORT_WALL_SHOW = 3         # ⛳ the shortest working answers on the projector
 TRY_LINE_MAX = 120         # 🧪 letters in a Try a line line
