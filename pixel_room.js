@@ -34,7 +34,7 @@ const PLACE_NAMES = {park: ["🌳", "Park"], wedding: ["💒", "Wedding"], beach
                      snowy: ["⛄", "Snowy hill"], candy: ["🍭", "Candy land"], space: ["🚀", "Space"], sea: ["🌊", "Under the sea"],
                      petpark: ["🐾", "Pet Park"], market: ["🛍️", "Market Street"], street: ["🛍️", "Market Street"], artpark: ["🎨", "Art Park"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"], funpark: ["🎡", "Fun Park"]};
 const SLOT_NAMES = {ride: "🛹 Rides", back: "🪽 Wings and capes", hat: "Hats", face: "Faces", sparkle: "Sparkles"};
-const ROOM_TIP = "👆 Click the ground to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
+const ROOM_TIP = "👆 Click the ground or press W A S D to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
 const HOME_TIP = "Click the floor to walk. Walk through doorways, and click the stairs to go up or down! 🏗️ My house plan shows every room. The brown door goes outside.";
 // While you're in a round, the tip under the world says what to do in that game.
 function gameTip(g) {
@@ -2995,14 +2995,19 @@ $("roomCanvas").addEventListener("click", async e => {
   if (through) { walkTo(through, y < PalStage.GROUND_TOP - 8 ? mine.ty : PalStage.depthAt(y)); return; }
   walkTo(Math.max(8, Math.min(worldEnd(), x)), y < PalStage.GROUND_TOP - 8 ? mine.ty : PalStage.depthAt(y));
 });
+// ⌨️ Arrow keys or W A S D walk. The letters only count when nothing is being typed or painted:
+// not in a text box, not with Ctrl (Ctrl+S, Ctrl+D), and not while a sheet like 🎨 the studio is open.
+const WALK_KEYS = {ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", a: "left", d: "right", w: "up", s: "down"};
 addEventListener("keydown", e => {
-  if ($("hangView").hidden || e.target.matches("input, textarea") || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+  const way = WALK_KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if ($("hangView").hidden || !way || e.target.matches("input, textarea, select, [contenteditable]")) return;
+  if (e.key.length === 1 && (e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".sheet:not([hidden])") || studioIsOpen())) return;
   const mine = myMember();
   if (!mine) return;
   e.preventDefault();
   gamePendingCover = null;
   fishing = null;
-  const dx = {ArrowLeft: -26, ArrowRight: 26}[e.key] || 0, dy = {ArrowUp: -.25, ArrowDown: .25}[e.key] || 0;
+  const dx = {left: -26, right: 26}[way] || 0, dy = {up: -.25, down: .25}[way] || 0;
   // Step from where the pal is, not where it is headed, so letting go of the key stops it.
   walkTo(Math.max(8, Math.min(worldEnd(), mine.x + dx)), Math.max(0, Math.min(1, mine.y + dy)));
 });

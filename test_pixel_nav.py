@@ -33,6 +33,11 @@ class HangoutNav(unittest.TestCase):
         self.assertIn('if (d.bmHome) { if (!myHome()) goHome("mine"); return; }', self.room)
         self.assertIn('if (d.bmIsle) { if (!myIsland()) goIsland({}); return; }', self.room)
 
+    def test_wasd_walks_like_the_arrows_but_not_while_typing_or_painting(self):
+        self.assertIn('a: "left", d: "right", w: "up", s: "down"', self.room)
+        self.assertIn('e.target.matches("input, textarea, select, [contenteditable]")', self.room)
+        self.assertIn('document.querySelector(".sheet:not([hidden])") || studioIsOpen()', self.room)
+
 
 if __name__ == "__main__":
     unittest.main()

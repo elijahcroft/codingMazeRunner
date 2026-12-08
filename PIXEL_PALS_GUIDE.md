@@ -825,7 +825,7 @@ later visit.
   arriving, or jumping somewhere, lands on a free spot with room around it, so a whole
   class arriving at once fills the Park and then spills into the next place instead of
   landing in one heap.
-- **Walking:** click the ground. Arrow keys work too. 🗺️ Go to also lists everyone outside under
+- **Walking:** click the ground. Arrow keys and W A S D work too (the letters rest while a kid types, paints or has a sheet open). 🗺️ Go to also lists everyone outside under
   **👫 Go to a friend**, which puts your pal right next to them.
 - **Toys (pink rings):** click the fountain, trampoline, snowman, rocket, bubble vent and so on. The pal
   walks over and it goes off for everyone nearby.
