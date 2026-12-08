@@ -1922,6 +1922,7 @@ function bugDayCard(day) {
   el.hidden = false;
 }
 $("symbolsOpen").addEventListener("click", () => Symbols.open());       // ⌨️
+$("journeyOpen").addEventListener("click", () => Journey.open());       // 🎞️
 // 🖼️ A grid of colour numbers in the code, shown as the picture it is.
 function gridPicHtml(pic) {
   const cols = pic.rows[0].length, px = Math.max(4, Math.min(22, Math.floor(104 / Math.max(cols, pic.rows.length))));

@@ -1071,6 +1071,17 @@
   .bd-line.bug { border-color: #e0245e; background: #4a1530; }
   .bd-line:disabled { cursor: default; }
   .bd-note { margin: 8px 0 0; font-weight: 700; }
+  .jy-card { width: min(96vw, 900px); }
+  .jy-card h2 { margin: 0; font-size: 22px; font-weight: 900; }
+  .jy-path { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 34px 6px; padding: 38px 6px 8px; }
+  .jy-stop { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 2px dashed #c9c1de; border-radius: 14px; background: #f6f3fc; opacity: .55; transition: opacity .3s, background .3s, transform .3s; }
+  .jy-stop b { font-size: 24px; }
+  .jy-stop small { font-size: 11px; font-weight: 700; text-align: center; line-height: 1.15; }
+  .jy-stop.jy-done { opacity: 1; border: 2px solid #f5b83d; background: #fff6d8; transform: scale(1.08); }
+  .jy-pal { position: absolute; left: 0; top: 0; width: 40px; height: 40px; image-rendering: pixelated; transition: transform .6s ease-in-out; z-index: 2; }
+  .jy-pal.jy-still { transition: none; }
+  .jy-say { min-height: 26px; margin: 10px 0 0; font-weight: 800; font-size: 18px; text-align: center; }
+  .jy-end { margin: 8px 0 0; text-align: center; font-size: 18px; }
   .sym-sheet { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: #1b153088; }
   .sym-card { width: min(94vw, 640px); padding: 18px 22px; background: #fffdf5; }
   .sym-card h2 { margin: 0 0 8px; }
@@ -2410,7 +2421,7 @@
 
 <section id="missions" class="sheet" role="dialog" aria-modal="true" aria-label="Missions" hidden>
   <div class="panel sheet-card">
-    <div class="shelf-head"><h2 style="margin:0;font-size:24px;font-weight:900">Missions</h2><button class="btn" id="symbolsOpen" title="A one-minute game with the keys coding needs">⌨️ Symbol warm-up</button><button class="btn" id="closeMissions">Close</button></div>
+    <div class="shelf-head"><h2 style="margin:0;font-size:24px;font-weight:900">Missions</h2><button class="btn" id="symbolsOpen" title="A one-minute game with the keys coding needs">⌨️ Symbol warm-up</button><button class="btn" id="journeyOpen" title="Watch your pal walk through every chapter you finished">🎞️ My journey</button><button class="btn" id="closeMissions">Close</button></div>
     <div id="missionList"></div>
     <h3>Trophies</h3>
     <div class="trophies" id="trophies"></div>
@@ -2582,6 +2593,7 @@
 <script src="/pixel/bugs.js"></script>
 <script src="/pixel/breather.js"></script>
 <script src="/pixel/symbols.js"></script>
+<script src="/pixel/journey.js"></script>
 <script src="/pixel/timer.js"></script>
 <script src="/pixel/vote.js"></script>
 <script src="/pixel/checkin.js"></script>

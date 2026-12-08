@@ -17042,6 +17042,7 @@ PAGES = {
     "/pixel/arcade.js": ("pixel_arcade.js", "text/javascript; charset=utf-8"),
     "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),
     "/pixel/symbols.js": ("pixel_symbols.js", "text/javascript; charset=utf-8"),
+    "/pixel/journey.js": ("pixel_journey.js", "text/javascript; charset=utf-8"),
     "/pixel/timer.js": ("pixel_timer.js", "text/javascript; charset=utf-8"),
     "/pixel/vote.js": ("pixel_vote.js", "text/javascript; charset=utf-8"),
     "/pixel/checkin.js": ("pixel_checkin.js", "text/javascript; charset=utf-8"),
