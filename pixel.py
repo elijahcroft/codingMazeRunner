@@ -2023,6 +2023,11 @@ BELTS = [
     {"key": "black", "icon": "⬛", "name": "Black belt", "about": "Python pro", "chapters": ["op", "gl", "gr", "cl"]},
 ]
 
+# 🧭 Two speeds, set by the teacher per student. 🐢 gentle: every guide line starts as a whole line to
+# look at, and the guide stays on in guide-off chapters. 🐇 fast: every mission starts with the guide off.
+PACES = {"gentle": "🐢 Gentle", "fast": "🐇 Fast"}
+PACE_LOOK = 6             # Pixel Pals' suggestion looks at this many of their last finished missions
+
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
 # A goal is (what it asks, check, and what Pip says when it's missing).
 # The last hint is always a program that does the job.

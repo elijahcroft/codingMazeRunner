@@ -216,6 +216,11 @@
       <p style="margin:6px 0;font-size:14px;color:var(--soft)">Some students need fewer missions, some more. Pick a number for them, and Lesson time asks them for that one instead. It stays set for the next lessons too, until you pick "Class number" again.</p>
       <div id="lessonEachList" class="each-list"></div>
     </details>
+    <details id="speedEach" style="margin-top:8px">
+      <summary>🧭 Speed for some students</summary>
+      <p style="margin:6px 0;font-size:14px;color:var(--soft)">🐢 Gentle: the guide shows every line to look at and stays on, even in the guide-off chapters. 🐇 Fast: every mission starts with the guide off (they can bring it back with 🖐 Show me). Pip's idea, from their last few missions, is in brackets. Students don't see this.</p>
+      <div id="speedEachList" class="each-list"></div>
+    </details>
   </div>
 
   <h2 id="t-timer">⏱️ Class timer</h2>
@@ -538,6 +543,7 @@ async function refresh() {
     `${esc(s.name)} ${s.lesson.done}/${s.lesson.need} <button class="btn" data-let-go="${esc(s.name)}" title="Opens everything for this student now">🔓 Let go</button>`).join(" ") : "Nobody here is still working.")
     + (through.length ? `<br>✅ Done: ${through.map(s => esc(s.name)).join(", ")}` : "");
   paintLessonEach(data);
+  paintSpeedEach(data);
   $("powerSpeed").value = data.power;
   const powered = data.power === "off" ? [] : data.students.filter(s => s.online || s.power.in);
   $("powerWho").hidden = !powered.length;
@@ -1115,6 +1121,26 @@ $("lessonEachList").addEventListener("change", async e => {
   const pick = e.target.closest("[data-each]");
   if (!pick) return;
   await call({action: "lesson_each", name: pick.dataset.each, need: pick.value === "" ? null : +pick.value});
+  pick.blur();
+  refresh();
+});
+// 🧭 Each student's speed, with Pixel Pals' idea next to it.
+function paintSpeedEach(data) {
+  const list = $("speedEachList");
+  if (list.contains(document.activeElement)) return;
+  const words = {"": "Usual", gentle: "🐢 Gentle", fast: "🐇 Fast"};
+  const set = data.students.filter(s => s.speed).length, ideas = data.students.filter(s => s.speed_hint && s.speed_hint !== s.speed).length;
+  $("speedEach").querySelector("summary").textContent = `🧭 Speed for some students${set ? ` (${set} set)` : ""}${ideas ? ` · Pip has ${ideas} idea${ideas === 1 ? "" : "s"}` : ""}`;
+  list.innerHTML = data.students.slice().sort((a, b) => a.name.localeCompare(b.name)).map(s => {
+    const opts = Object.entries(words).map(([v, w]) => `<option value="${v}"${(s.speed || "") === v ? " selected" : ""}>${w}</option>`).join("");
+    const idea = s.speed_hint && s.speed_hint !== s.speed ? ` <small title="Pip's idea">(Pip: ${words[s.speed_hint]})</small>` : "";
+    return `<label class="${s.speed ? "own" : ""}"><span>${esc(s.name)}${idea}</span><select data-speed="${esc(s.name)}" aria-label="Speed for ${esc(s.name)}">${opts}</select></label>`;
+  }).join("") || `<span style="color:var(--soft)">No students yet.</span>`;
+}
+$("speedEachList").addEventListener("change", async e => {
+  const pick = e.target.closest("[data-speed]");
+  if (!pick) return;
+  await call({action: "speed", name: pick.dataset.speed, speed: pick.value});
   pick.blur();
   refresh();
 });

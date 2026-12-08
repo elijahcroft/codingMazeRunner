@@ -8301,7 +8301,8 @@ def pixel_level(entry, key):
             "chapter_new": [c for x in pixel.LEVELS if x["chapter"] == lv["chapter"] for c in x["adds"]],
             "python": sorted({w for x in pixel.LEVELS[:pixel.LEVEL_ORDER.index(key) + 1] for w in x["python"]}),
             "fresh_python": lv["python"], "number": lv["chapter"],
-            "code": entry["code"].get(key, ""), "coach": lv["coach"], "build": lv.get("build", False), "own": lv.get("own", False),
+            "code": entry["code"].get(key, ""), "coach": lv["coach"], "build": lv.get("build", False),
+            "own": not lv.get("build") and entry.get("speed") != "gentle" and (lv.get("own", False) or entry.get("speed") == "fast"),     # 🧭
             "ease": pixel_ease(entry, key), "try_first": None, "pick": None, "grasp": False, **pixel_meaning(entry, key),
             "remix": {"ask": lv["remix"][0], "hint": lv["remix"][2], "done": key in entry["remixed"],
                       "coins": pixel.REMIX_COINS},
@@ -8570,8 +8571,24 @@ def pixel_ease_raw(entry, key):
 def pixel_ease(entry, key):
     """🪜 The step each line of this mission's guide starts at: 1 is the whole line to look at, 3 is
     from memory. Nobody types key by key any more: a new kind of line starts at 1, and so does every
-    line when the teacher turns easing off."""
+    line when the teacher turns easing off, or for a 🐢 gentle student."""
+    if entry.get("speed") == "gentle":
+        return [1] * len(pixel.LEVEL_BY_KEY[key]["coach"])
     return [max(1, s) for s in pixel_ease_raw(entry, key)]
+
+
+def speed_hint(entry):
+    """🧭 Pixel Pals' suggestion for the teacher, from their last few finished missions: "gentle" when
+    they miss a lot, "fast" when they hardly miss and make 💎s, or "" (nothing to say yet)."""
+    done = [k for k in pixel.LEVEL_ORDER if (entry["solved"].get(k) or [False])[0]][-pixel.PACE_LOOK:]
+    if len(done) < pixel.PACE_LOOK:
+        return ""
+    misses = sum(entry["misses"].get(k, 0) for k in done) / len(done)
+    if misses >= 3:
+        return "gentle"
+    if misses <= .5 and sum(pixel_mastered(entry, k) for k in done) >= pixel.PACE_LOOK // 2:
+        return "fast"
+    return ""
 
 
 def pixel_meaning(entry, key):
@@ -14643,6 +14660,7 @@ def pixel_overview():
         rows[-1]["need"] = pixel_need(q, rows[-1])
         rows[-1]["lesson"] = lesson_of(q)
         rows[-1]["lesson_own"] = entry.get("lesson_need")      # 📚 their own number, or None for the class's
+        rows[-1]["speed"], rows[-1]["speed_hint"] = entry.get("speed", ""), speed_hint(entry)     # 🧭
         rows[-1]["feel"] = checkin_today(entry)
         rows[-1]["bugs"] = len(entry.get("bugs", {}))
         rows[-1]["shut"] = hang_shut(entry)          # 🔓 Hang out buttons this student hasn't opened yet
@@ -15096,6 +15114,21 @@ def pixel_teacher(data):
                 room_leave(q["id"])                # more to do now: out of the Hang out until it's done
         pixel_save_soon()
         room_event("lesson", loc=None)
+        return {"ok": True}
+    if action == "speed":              # 🧭 one student's speed: "gentle", "fast", or "" for the usual
+        speed = data.get("speed")
+        kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
+        if not kids:
+            return {"error": "No student with that name."}
+        if speed not in ("", *pixel.PACES):
+            return {"error": "Pick a speed."}
+        for q in kids:
+            entry = pixel_entry(q)
+            if speed:
+                entry["speed"] = speed
+            else:
+                entry.pop("speed", None)
+        pixel_save_soon()
         return {"ok": True}
     if action == "lesson_let_go":      # 📚 the teacher says this student has done enough
         lesson = pixel_class.get("lesson")
