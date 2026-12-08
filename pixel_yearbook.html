@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pals · End of term</title>
+<style>
+  :root { --ink: #2b2740; --soft: #6b6680; --line: #ddd8ea; --gold: #c9962c; --paper: #fbfaf6; --purple: #7a3fe4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .bar button, .bar input { font: inherit; padding: 6px 12px; border: 2px solid var(--line); border-radius: 8px; background: #fff; }
+  .bar button { cursor: pointer; font-weight: 700; }
+  .bar button[aria-pressed="true"] { border-color: var(--purple); background: #efe7ff; }
+  h1 { margin: 0 0 4px; font-size: 30px; }
+  .sub { color: var(--soft); margin: 0 0 16px; }
+  .empty { color: var(--soft); }
+  canvas.pal { image-rendering: pixelated; width: 96px; height: 96px; }
+  /* 📖 the yearbook: a page of everyone */
+  .year { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+  .kid { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px; break-inside: avoid; display: grid; grid-template-columns: 96px 1fr; gap: 6px 12px; }
+  .kid h2 { margin: 0; font-size: 22px; }
+  .kid .facts { margin: 0; color: var(--soft); font-size: 14px; }
+  .kid pre { grid-column: 1 / -1; margin: 0; padding: 8px 10px; background: #f4f2fa; border-radius: 8px; font: 13px/1.35 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .kid .kind { grid-column: 1 / -1; margin: 0; font-size: 14px; }
+  .kid .kind span { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; border-radius: 999px; background: #fff1f6; border: 1px solid #f5c2d6; }
+  /* 🎓 certificates: one a page */
+  .cert { background: #fff; border: 10px double var(--gold); border-radius: 18px; padding: 34px 40px; margin: 0 0 24px; text-align: center; break-after: page; }
+  .cert small { display: block; font-size: 18px; color: var(--soft); letter-spacing: .08em; text-transform: uppercase; }
+  .cert h2 { margin: 6px 0; font-size: 46px; color: var(--purple); }
+  .cert canvas.pal { width: 150px; height: 150px; margin: 6px auto; display: block; }
+  .cert p { margin: 8px 0; font-size: 19px; }
+  .cert .chapters { font-size: 26px; letter-spacing: .1em; }
+  .cert .sign { margin-top: 28px; display: flex; justify-content: space-around; color: var(--soft); }
+  .cert .sign span { border-top: 2px solid var(--line); padding-top: 4px; min-width: 200px; }
+  @media print {
+    body { background: #fff; }
+    .bar, .no-print { display: none !important; }
+    main { padding: 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <button id="showYear" aria-pressed="true">📖 Yearbook</button>
+    <button id="showCerts" aria-pressed="false">🎓 Certificates</button>
+    <button id="print">🖨️ Print or save as PDF</button>
+    <span id="keyBox" hidden><input id="key" type="password" placeholder="Admin key"> <button id="keyGo">Open</button></span>
+    <span id="msg" class="empty"></span>
+  </div>
+  <div id="out"></div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
+const LETTERS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+// The teacher page opens this with #key=... The key is kept for this tab and taken out of the address.
+const hash = new URLSearchParams(location.hash.slice(1));
+let key = hash.get("key") || "", rows = null, view = "year";
+try { if (key) sessionStorage.setItem("pixelKey", key); else key = sessionStorage.getItem("pixelKey") || ""; } catch (_) {}
+history.replaceState(null, "", location.pathname);
+
+function palCanvas(pic) {
+  return pic ? `<canvas class="pal" data-picture="${esc(JSON.stringify(pic))}"></canvas>` : `<canvas class="pal" hidden></canvas>`;
+}
+function paintPals() {
+  document.querySelectorAll("canvas[data-picture]").forEach(cv => {
+    const pic = JSON.parse(cv.dataset.picture);
+    cv.width = cv.height = pic.size;
+    const g = cv.getContext("2d");
+    Array.from(pic.frame).forEach((ch, i) => {
+      if (ch === ".") return;
+      g.fillStyle = pic.palette[LETTERS.indexOf(ch)];
+      g.fillRect(i % pic.size, Math.floor(i / pic.size), 1, 1);
+    });
+  });
+}
+function yearbook() {
+  return `<h1>📖 Our Pixel Pals yearbook</h1><p class="sub">Everyone's pal, some code they wrote, and kind words from classmates.</p>
+    <div class="year">${rows.map(r => `<div class="kid">${palCanvas(r.picture)}
+      <div><h2>${esc(r.name)}</h2><p class="facts">${r.belt ? `🥋 ${esc(r.belt)} · ` : ""}⭐ ${r.missions} missions · 💻 ${r.lines} lines${r.gems ? ` · 💎 ${r.gems}` : ""}</p>
+      <p class="facts">${r.chapters.map(c => esc(c.icon)).join(" ")}</p></div>
+      ${r.code ? `<pre>${esc(r.code)}</pre>` : ""}
+      ${r.kind.length ? `<p class="kind">💌 ${r.kind.map(k => `<span>${esc(k.word)} <small>from ${esc(k.by)}</small></span>`).join("")}</p>` : ""}
+    </div>`).join("")}</div>`;
+}
+function certificates() {
+  const when = new Date().toLocaleDateString(undefined, {month: "long", year: "numeric"});
+  return rows.map(r => `<div class="cert"><small>Pixel Pals · Learning Python · ${esc(when)}</small>
+    <p>This certificate goes to</p><h2>${esc(r.name)}</h2>${palCanvas(r.picture)}
+    <p>for finishing <b>${r.missions} of ${r.of} missions</b> and writing <b>${r.lines} lines of Python</b>${r.gems ? `, with <b>💎 ${r.gems} mastered</b>` : ""}.</p>
+    ${r.belt ? `<p>🥋 <b>${esc(r.belt)}</b></p>` : ""}
+    ${r.chapters.length ? `<p>Chapters finished:</p><p class="chapters">${r.chapters.map(c => `<span title="${esc(c.name)}">${esc(c.icon)}</span>`).join(" ")}</p>` : ""}
+    <div class="sign"><span>Teacher</span><span>Date</span></div></div>`).join("");
+}
+function paint() {
+  $("showYear").setAttribute("aria-pressed", view === "year");
+  $("showCerts").setAttribute("aria-pressed", view === "certs");
+  document.title = `Pixel Pals · ${view === "year" ? "Yearbook" : "Certificates"}`;
+  $("out").innerHTML = !rows.length ? `<p class="empty">No students yet.</p>` : view === "year" ? yearbook() : certificates();
+  paintPals();
+}
+async function load() {
+  const r = await fetch("/pixel/teacher", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({key, action: "yearbook"})})
+    .then(x => x.json()).catch(() => null);
+  if (!r) { $("msg").textContent = "Couldn't reach the server."; return; }
+  if (r.error) { $("keyBox").hidden = false; $("msg").textContent = r.error; return; }
+  $("keyBox").hidden = true;
+  $("msg").textContent = "";
+  rows = r.rows;
+  paint();
+}
+$("showYear").addEventListener("click", () => { view = "year"; if (rows) paint(); });
+$("showCerts").addEventListener("click", () => { view = "certs"; if (rows) paint(); });
+$("print").addEventListener("click", () => print());
+$("keyGo").addEventListener("click", () => {
+  key = $("key").value.trim();
+  try { sessionStorage.setItem("pixelKey", key); } catch (_) {}
+  load();
+});
+load();
+</script>
+</body>
+</html>

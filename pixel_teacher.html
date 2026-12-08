@@ -419,6 +419,11 @@
   </section>
 
   <section class="tab" data-tab="after" aria-label="📝 After class">
+  <h2>🎓 End of term</h2>
+  <div class="card row">
+    <button class="btn" id="yearbookOpen">🎓 Yearbook and certificates</button>
+    <span style="font-size:14px;color:var(--soft)">Opens a page to print: a 📖 yearbook (every pal, some code they wrote, 💌 kind words classmates picked for them) and a 🎓 certificate for each student.</span>
+  </div>
   <h2>📄 Python ideas in the class</h2>
   <div class="card">
     <p style="margin:0 0 6px;font-size:14px;color:var(--soft)">How many students have each idea. ✅ got it: every mission with it done, and a 💎 or a 🔁 remembered answer. 🌱 still learning. ⬜ not started. Each student's own list is at the top of their 📘 Code book.</p>
@@ -722,6 +727,7 @@ $("allSend").addEventListener("click", () => { if ($("allText").value.trim()) { 
 $("allText").addEventListener("keydown", e => { if (e.key === "Enter") $("allSend").click(); });
 $("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
 $("goalClear").addEventListener("click", () => call({action: "goal", level: ""}).then(refresh).catch(() => null));
+$("yearbookOpen").addEventListener("click", () => window.open("/pixel/yearbook"));     // the new tab gets this tab's key; it's never in the address
 $("ideaSet").addEventListener("click", () => call({action: "today_idea", ch: $("ideaPick").value}).then(refresh).catch(() => null));
 $("ideaClear").addEventListener("click", () => call({action: "today_idea", ch: ""}).then(refresh).catch(() => null));
 $("themeSet").addEventListener("click", () => call({action: "museum_theme", text: $("themeText").value}).then(refresh).catch(() => null));

@@ -1221,6 +1221,21 @@ async function saveCard() {
   PalStage.SFX.play("pop");
   tipFor("🗂️ Saved! Friends see your card when they high-five you.", 5000);
 }
+/** 💌 One kind word for each friend you've high-fived, picked from a list. They go in the class yearbook. */
+function kindWordsHtml(friends) {
+  const words = S.hang.kind_words, given = S.hang.kind_given || {};
+  if (!friends.length || !words) return "";
+  return `<h4>💌 Kind words for friends</h4><p class="me-note">Pick a kind word for a friend. It goes in the class yearbook at the end of term!</p>` +
+    friends.map(name => `<label class="kind-row"><span>${esc(name)}</span><select data-kind="${esc(name)}" aria-label="A kind word for ${esc(name)}">
+      <option value="">Pick a kind word…</option>${Object.entries(words).map(([k, w]) => `<option value="${k}"${given[name] === k ? " selected" : ""}>${esc(w)}</option>`).join("")}</select></label>`).join("");
+}
+$("roomButtons").addEventListener("change", async e => {
+  const pick = e.target.closest("[data-kind]");
+  if (!pick) return;
+  const out = await tap("kind", {to: pick.dataset.kind, word: pick.value});
+  if (out && out.ok) { S.hang.kind_given = out.kind_given; tipFor(pick.value ? `💌 ${S.hang.kind_words[pick.value]}: sent to ${pick.dataset.kind}!` : "💌 Taken back.", 2500); }
+  else tipFor(out && out.error && out.error !== "bad" ? out.error : "That didn't work. Try again!");
+});
 function showFriendCard(m) {
   if (!m || !m.card || !m.card.length) return;
   banner(`🗂️ <b>${esc(m.hid ? "Secret pal" : m.name)}</b>'s card<div class="card-show">${cardFacts(m.card)}</div>`, 6500, false, true);
@@ -1249,6 +1264,7 @@ function buildMePane(box) {
   const hide = `<button class="wide" data-hidename aria-pressed="${!!S.hang.hide_name}"><span>🙈</span>${S.hang.hide_name ? "Your name tag is invisible to others. Click to show it." : "Make my name tag disappear"}</button>`;
   box.innerHTML = hide + Quest.titlesHtml() + cardHtml() + who + ownWearHtml(pics) + goals + (gifts.length ? "" : `<p class="me-note">Finish a mission or all 3 of today's 🎯 jobs to get a gift box! Click a 🔒 thing to see how to get it.</p>`) + slots +
     `<h4>🙌 Friends you've high-fived: ${friends.length}</h4><p class="me-note">${friends.length ? friends.map(esc).join(", ") : "Click a friend's pal to high-five them."}</p>` +
+    kindWordsHtml(friends) +
     `<h4>🎣 Fish book: ${Object.keys(fish).length} of ${Object.keys(book).length}</h4><p class="me-note fish-book">${Object.keys(book).map(k =>
       fish[k] ? `<span title="${esc(book[k][1])}">${book[k][0]}<small>×${fish[k]}</small></span>` : "❔").join(" ")}</p>` +
     (Object.keys(fish).length ? "" : `<p class="me-note">Click the pier at the Beach (the blue ring) to go fishing.</p>`);

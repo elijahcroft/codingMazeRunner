@@ -8275,7 +8275,7 @@ def pixel_state(p):
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
             "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")), "made_bug": made_view(p), "make_after": pixel_bugs.MAKE_AFTER,
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
-                     "wear": entry["wear"], "friends": entry["friends"], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
+                     "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
                      "found": entry["found"], "gems": len(pixel.HANG_FINDS), "place_max": pixel.PLACED_EACH, "chests": chests_view(entry),
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
@@ -14338,6 +14338,8 @@ def room_do(p, data):
             day_job(p, "clap")
     elif what == "five":
         return room_high_five(p, spot, data.get("seat"))
+    elif what == "kind":
+        return kind_word(p, data.get("to"), data.get("word"))
     elif what == "catch":
         return room_catch(p, spot, data.get("star"))
     elif what == "wear":
@@ -14633,6 +14635,50 @@ def today_idea_view(entry=None):
         view["me"] = "done" if done else "behind" if at < i else "here"
         view["show_off"] = done and t["ch"] in pixel.SHOW_OFF and t["ch"] not in entry.get("show_offs", [])
     return view
+
+
+def kind_given(p):
+    """💌 {friend's name: the kind word I gave them} for the friends I've high-fived."""
+    out = {}
+    for name in pixel_entry(p)["friends"]:
+        them = next((q for q in players.values() if q.get("pixel") and q is not p and hang_name(q) == name), None)
+        word = them and (pixel_entry(them).get("kind_words") or {}).get(p["id"])
+        if word in pixel.KIND_WORDS:
+            out[name] = word
+    return out
+
+
+def kind_word(p, to, word):
+    """💌 Give a friend I've high-fived one kind word from the list ("" takes it back)."""
+    if not isinstance(to, str) or to not in pixel_entry(p)["friends"] or word not in ("", *pixel.KIND_WORDS):
+        return {"error": "bad"}
+    them = next((q for q in players.values() if q.get("pixel") and q is not p and hang_name(q) == to), None)
+    if not them:
+        return {"error": "That friend isn't here any more."}
+    words = pixel_entry(them).setdefault("kind_words", {})
+    if word:
+        words[p["id"]] = word
+    else:
+        words.pop(p["id"], None)
+    pixel_save_soon()
+    return {"ok": True, "kind_given": kind_given(p)}
+
+
+def yearbook_row(q):
+    """🎓 One student's page in the end of term yearbook and on their certificate."""
+    entry = pixel_entry(q)
+    won = magic_won(entry)
+    belt = belt_view(entry)["have"]
+    finished = [k for k in pixel.LEVEL_ORDER if (entry["solved"].get(k) or [False])[0]]
+    shows = [c for c in [*(entry.get("free_shows") or []), entry.get("free_code") or ""] if c.strip()]
+    code = max(shows, key=lambda c: c.count("\n")) if shows else max((entry["code"].get(k, "") for k in finished), key=lambda c: c.count("\n"), default="")
+    kind = [{"word": pixel.KIND_WORDS[w], "by": players[pid]["name"]} for pid, w in (entry.get("kind_words") or {}).items()
+            if w in pixel.KIND_WORDS and pid in players]
+    return {"name": q["name"], "picture": pixel_picture(entry), "missions": len(finished), "of": len(pixel.LEVELS),
+            "lines": pixel_lines(entry), "gems": sum(pixel_mastered(entry, k) for k in finished),
+            "belt": pixel.BELTS[belt - 1]["icon"] + " " + pixel.BELTS[belt - 1]["name"] if belt else "",
+            "chapters": [{"icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS if c["key"] in won],
+            "code": "\n".join(code.strip().split("\n")[:12]), "kind": kind}
 
 
 def team_count(entry, what):
@@ -15236,6 +15282,9 @@ def pixel_teacher(data):
         if not q:
             return {"error": "No student with that name."}
         return {"ok": True, "look": pixel_look(q)}
+    if action == "yearbook":           # 🎓 everyone's page for the end of term yearbook and certificates
+        return {"ok": True, "rows": sorted((yearbook_row(q) for q in players.values() if q.get("pixel") and not q.get("admin")),
+                                           key=lambda r: r["name"].lower())}
     if action == "book":               # 📘 one student's code book, or the list of names to pick from
         q = next((q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")), None)
         if q:
@@ -16718,6 +16767,7 @@ PAGES = {
     "/pixel": ("pixel.html", "text/html; charset=utf-8"),
     "/pixel/teacher": ("pixel_teacher.html", "text/html; charset=utf-8"),
     "/pixel/book": ("pixel_book.html", "text/html; charset=utf-8"),
+    "/pixel/yearbook": ("pixel_yearbook.html", "text/html; charset=utf-8"),
     "/pixel/show": ("pixel_show.html", "text/html; charset=utf-8"),
     "/pixel/arcade/frame": ("pixel_arcade_frame.html", "text/html; charset=utf-8"),
     "/pixel/art.js": ("pixel_art.js", "text/javascript; charset=utf-8"),
