@@ -15295,6 +15295,14 @@ def try_line(line, code=""):
     With the code in the box, a value is worked out after that code has run, so  count  shows what it held."""
     line = line.strip()
     code = code.rstrip()
+    m = re.fullmatch(r"(?:list\()?range\((\d+)(?:,\s*(\d+))?\)\)?", line)     # 🔢 the numbers a range gives a for loop
+    if m and line.count("(") == line.count(")"):
+        start, stop = (int(m[1]), int(m[2])) if m[2] else (0, int(m[1]))
+        nums = list(range(start, min(stop, start + 21)))
+        if not nums:
+            return {"ok": True, "said": "No numbers at all: a for loop with this would do nothing."}
+        shown = ", ".join(map(str, nums[:20])) + (", …" if len(nums) > 20 else "")
+        return {"ok": True, "said": f"{shown}   (a for loop visits these, one at a time)", "value": True}
     if code and not line.endswith(":"):
         alone, got = pixel.perform(code), pixel.perform(f"{code}\nsay({line})")
         last = got["steps"][-1] if got["steps"] else {}

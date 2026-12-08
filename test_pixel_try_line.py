@@ -36,6 +36,15 @@ class TryLine(unittest.TestCase):
         self.assertEqual(server.pixel_post("/pixel/tryline", {"id": p["id"], "line": "2 + 2", "code": 7})["said"], "4")
 
 
+class Ranges(unittest.TestCase):            # 🔢 what a range gives a for loop
+    def test_the_numbers(self):
+        said = lambda l: server.try_line(l).get("said")
+        self.assertEqual(said("range(1, 4)"), "1, 2, 3   (a for loop visits these, one at a time)")
+        self.assertTrue(said("list(range(3))").startswith("0, 1, 2 "))
+        self.assertTrue(said("range(99)").startswith("0, 1, 2") and "19, …" in said("range(99)"))
+        self.assertIn("No numbers", said("range(3, 1)"))
+        self.assertIn("error", server.try_line("range(1, 4))"))
+
 class LineShow(unittest.TestCase):          # 🧪 the teacher tries a line on the projector
     def setUp(self):
         saved = server.pixel_class
