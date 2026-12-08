@@ -288,6 +288,7 @@
     <select id="ideaPick" aria-label="Today's chapter"></select>
     <button class="btn" id="ideaSet">📅 Show it</button>
     <button class="btn" id="ideaClear">Clear it</button>
+    <button class="btn" id="stripsOpen" title="A page to print: this chapter's code as strips to cut out and put in order">✂️ Paper strips</button>
     <span id="ideaNow" style="font-size:14px;color:var(--soft)">The projector shows it big for 5 minutes, with one example. Each student's Missions map points them to it: keep going if they're behind, its 🏗️ Show it off build if they're past it.</span>
   </div>
 
@@ -780,7 +781,8 @@ $("allSend").addEventListener("click", () => { if ($("allText").value.trim()) { 
 $("allText").addEventListener("keydown", e => { if (e.key === "Enter") $("allSend").click(); });
 $("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
 $("goalClear").addEventListener("click", () => call({action: "goal", level: ""}).then(refresh).catch(() => null));
-$("yearbookOpen").addEventListener("click", () => window.open("/pixel/yearbook"));     // the new tab gets this tab's key; it's never in the address
+$("yearbookOpen").addEventListener("click", () => window.open("/pixel/yearbook"));
+$("stripsOpen").addEventListener("click", () => window.open("/pixel/strips#ch=" + encodeURIComponent($("ideaPick").value)));   // ✂️ the key comes from this tab, never the address     // the new tab gets this tab's key; it's never in the address
 $("ideaSet").addEventListener("click", () => call({action: "today_idea", ch: $("ideaPick").value}).then(refresh).catch(() => null));
 $("ideaClear").addEventListener("click", () => call({action: "today_idea", ch: ""}).then(refresh).catch(() => null));
 $("themeSet").addEventListener("click", () => call({action: "museum_theme", text: $("themeText").value}).then(refresh).catch(() => null));

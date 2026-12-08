@@ -38,5 +38,14 @@ class LinesOrder(unittest.TestCase):
         self.assertEqual(server.puzzle_week(), [{"name": "Ana", "n": 1}])
 
 
+    def test_paper_strips_for_a_chapter(self):            # ✂️
+        out = server.pixel_teacher({"action": "strips", "chapter": "b"})
+        self.assertEqual(out["chapter"], "b")
+        self.assertEqual(out["missions"][0], {"name": "Bounce!", "job": "Make your pal jump 5 times with a loop.",
+                                              "lines": ["for i in range(5):", "    jump()"]})
+        self.assertTrue(all(len(m["lines"]) >= 2 for m in out["missions"]))
+        self.assertEqual(server.pixel_teacher({"action": "strips", "chapter": "nope"})["chapter"], server.pixel.CHAPTERS[0]["key"])
+        self.assertEqual(server.pixel_post("/pixel/teacher", {"action": "strips"}), {"error": "Wrong admin key."})
+
 if __name__ == "__main__":
     unittest.main()

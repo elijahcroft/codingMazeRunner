@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pals · Paper strips</title>
+<style>
+  :root { --ink: #2b2740; --soft: #6b6680; --line: #ddd8ea; --paper: #fbfaf6; --purple: #7a3fe4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .bar button, .bar input, .bar select { font: inherit; padding: 6px 12px; border: 2px solid var(--line); border-radius: 8px; background: #fff; }
+  .bar button { cursor: pointer; font-weight: 700; }
+  h1 { margin: 0 0 4px; font-size: 30px; }
+  .sub, .empty { color: var(--soft); }
+  /* ✂️ one mission: the job, then its lines as strips to cut out */
+  .mission { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 16px 20px; margin: 0 0 18px; break-inside: avoid; }
+  .mission h2 { margin: 0 0 4px; font-size: 22px; }
+  .mission .job { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
+  .strip { width: fit-content; min-width: 45%; margin: 0 0 8px; padding: 10px 14px; border: 2px dashed var(--ink); border-radius: 4px; font: 800 24px ui-monospace, monospace; white-space: pre; }
+  .strip::before { content: "✂️ "; font-size: 14px; }
+  .how { background: #fff8e1; border: 2px solid #f0d58a; border-radius: 12px; padding: 10px 16px; margin: 0 0 18px; }
+  .answers { break-before: page; }
+  .answers pre { margin: 4px 0 12px; padding: 8px 12px; background: #f3f0fb; border-radius: 8px; font: 700 15px ui-monospace, monospace; }
+  @media print {
+    .bar { display: none; }
+    body { background: #fff; }
+    main { padding: 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <select id="chapter" aria-label="Chapter"></select>
+    <button id="print">🖨️ Print or save as PDF</button>
+    <span id="keyBox" hidden><input id="key" type="password" placeholder="Admin key"> <button id="keyGo">Open</button></span>
+    <span id="msg" class="empty"></span>
+  </div>
+  <div id="out"></div>
+</main>
+<script>
+"use strict";
+// ✂️ Paper strips: a chapter's missions with their lines shuffled, to cut out and put in order on
+// the desk, the same puzzle as 🧩 Lines in order. Answers for the teacher on the last page.
+// The key comes from this tab's session (the teacher page opened it), never from the address.
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
+let key = "", chapter = new URLSearchParams(location.hash.slice(1)).get("ch") || "";
+try { key = sessionStorage.getItem("pixelKey") || ""; } catch (_) {}
+
+function shuffle(list) {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out.length > 1 && out.every((x, i) => x === list[i]) ? out.slice(1).concat(out[0]) : out;      // never already in order
+}
+function paint(r) {
+  const ch = r.chapters.find(c => c.key === r.chapter);
+  $("chapter").innerHTML = r.chapters.map(c => `<option value="${esc(c.key)}" ${c.key === r.chapter ? "selected" : ""}>${esc(c.icon)} ${esc(c.name)}</option>`).join("");
+  document.title = `Pixel Pals · Paper strips · ${ch.name}`;
+  const loops = r.missions.some(m => m.lines.some(l => /^\s/.test(l)));
+  $("out").innerHTML = `<h1>${esc(ch.icon)} ${esc(ch.name)}: put the lines in order</h1>
+    <div class="how">✂️ Cut out the strips. Read the job. Put the strips in order, top to bottom, so the pal does the job.${loops
+      ? " A line ending in <b>:</b> is the boss of the lines under it: slide those strips a little to the right." : ""}</div>
+    ${r.missions.map(m => `<div class="mission"><h2>${esc(m.name)}</h2><p class="job">${esc(m.job)}</p>
+      ${shuffle(m.lines.map(l => l.trim())).map(l => `<div class="strip">${esc(l)}</div>`).join("")}</div>`).join("")}
+    <div class="answers"><h2>Answers (for the teacher)</h2>
+      ${r.missions.map(m => `<b>${esc(m.name)}</b><pre>${esc(m.lines.join("\n"))}</pre>`).join("")}</div>`;
+}
+async function load() {
+  const r = await fetch("/pixel/teacher", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({key, action: "strips", chapter})})
+    .then(x => x.json()).catch(() => null);
+  if (!r) { $("msg").textContent = "Couldn't reach the server."; return; }
+  if (r.error) { $("keyBox").hidden = false; $("msg").textContent = r.error; return; }
+  $("keyBox").hidden = true;
+  $("msg").textContent = "";
+  chapter = r.chapter;
+  paint(r);
+}
+$("chapter").addEventListener("change", () => { chapter = $("chapter").value; load(); });
+$("print").addEventListener("click", () => print());
+$("keyGo").addEventListener("click", () => {
+  key = $("key").value.trim();
+  try { sessionStorage.setItem("pixelKey", key); } catch (_) {}
+  load();
+});
+load();
+</script>
+</body>
+</html>

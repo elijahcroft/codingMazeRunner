@@ -15701,6 +15701,14 @@ def pixel_teacher(data):
         if not q:
             return {"error": "No student with that name."}
         return {"ok": True, "look": pixel_look(q)}
+    if action == "strips":             # ✂️ one chapter's missions as lines to cut out, for a lesson away from screens
+        keys = [c["key"] for c in pixel.CHAPTERS]
+        at = keys.index(data["chapter"]) if data.get("chapter") in keys else 0
+        missions = [{"name": lv["name"], "job": lv["job"], "lines": [l for l in lv["reference"].split("\n") if l.strip()]}
+                    for lv in pixel.LEVELS if lv["chapter"] == at]
+        missions = [m for m in missions if len(m["lines"]) >= 2]          # one line is nothing to put in order
+        return {"ok": True, "chapter": keys[at], "missions": missions,
+                "chapters": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS]}
     if action == "yearbook":           # 🎓 everyone's page for the end of term yearbook and certificates
         return {"ok": True, "rows": sorted((yearbook_row(q) for q in players.values() if q.get("pixel") and not q.get("admin")),
                                            key=lambda r: r["name"].lower())}
@@ -17212,6 +17220,7 @@ PAGES = {
     "/pixel/teacher": ("pixel_teacher.html", "text/html; charset=utf-8"),
     "/pixel/book": ("pixel_book.html", "text/html; charset=utf-8"),
     "/pixel/yearbook": ("pixel_yearbook.html", "text/html; charset=utf-8"),
+    "/pixel/strips": ("pixel_strips.html", "text/html; charset=utf-8"),
     "/pixel/show": ("pixel_show.html", "text/html; charset=utf-8"),
     "/pixel/arcade/frame": ("pixel_arcade_frame.html", "text/html; charset=utf-8"),
     "/pixel/art.js": ("pixel_art.js", "text/javascript; charset=utf-8"),
