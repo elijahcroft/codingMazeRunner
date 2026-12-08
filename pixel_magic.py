@@ -39,6 +39,7 @@ SPELLS = {
     "wt": {"icon": "🔠", "name": "Word swirl", "say": "Letters swirl round you!", "ms": 7000, "title": "Word Bender"},
     "hp": {"icon": "🧺", "name": "Number spray", "say": "Numbers spray up round you!", "ms": 7000, "title": "Helper Hero"},
     "dv": {"icon": "🎛️", "name": "Balloon party", "say": "Balloons float up round you!", "ms": 7000, "title": "Default Pro"},
+    "gr": {"icon": "🟩", "name": "Pixel rain", "say": "Coloured squares rain down round you!", "ms": 7000, "title": "Grid Painter"},
     "op": {"icon": "🛟", "name": "Shield", "say": "A glowing shield keeps you safe!", "ms": 7000, "title": "Safe Coder"},
     "gl": {"icon": "🔄", "name": "Star ring", "say": "Stars race round and round you!", "ms": 7000, "title": "Game Maker"},
     "cl": {"icon": "🐣", "name": "Hatchlings", "say": "Little copies of you hatch out!", "ms": 8000, "title": "Class Act"},

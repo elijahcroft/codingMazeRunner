@@ -1,5 +1,5 @@
-"""The 7 chapters after 🏁 Big Challenge: 💬 f-strings, 🔠 .replace/.split, 🧺 sum/max/sorted,
-🎛️ defaults, 🛟 try/except, 🔄 while True, 🐣 classes. Plus the Python they open up."""
+"""The 8 chapters after 🏁 Big Challenge: 💬 f-strings, 🔠 .replace/.split, 🧺 sum/max/sorted,
+🎛️ defaults, 🟩 lists of lists, 🛟 try/except, 🔄 while True, 🐣 classes. Plus the Python they open up."""
 import re
 import unittest
 
@@ -8,7 +8,7 @@ import pixel_grasp
 import pixel_magic
 import server
 
-CHAPTERS = ["fs", "wt", "hp", "dv", "op", "gl", "cl"]
+CHAPTERS = ["fs", "wt", "hp", "dv", "gr", "op", "gl", "cl"]
 KEYS = [f"{ch}{n}" for ch in CHAPTERS for n in (1, 2, 3)]
 ACTIONS = ("type", "add", "put", "push", "try", "use", "change", "check", "say", "make", "move", "keep",
            "write", "count", "take", "give", "start", "loop", "jump", "dance")
@@ -30,8 +30,8 @@ def sentences(text):
 
 class TheChapters(unittest.TestCase):
     def test_they_come_after_the_big_challenge(self):
-        self.assertEqual([ch["key"] for ch in pixel.CHAPTERS[-7:]], CHAPTERS)
-        self.assertEqual(pixel.LEVEL_ORDER[-21:], KEYS)
+        self.assertEqual([ch["key"] for ch in pixel.CHAPTERS[-8:]], CHAPTERS)
+        self.assertEqual(pixel.LEVEL_ORDER[-24:], KEYS)
         self.assertEqual(pixel.CHAPTER_EGGS["cl"], "golden")
         for ch in CHAPTERS:
             self.assertIn(ch, pixel_magic.SPELLS)
@@ -117,6 +117,24 @@ class Defaults(unittest.TestCase):
 
     def test_too_few_still_says_so(self):
         self.assertIn("needs", show("def hop(a, times=2):\n    jump()\nhop()")[0])
+
+
+class GridWorld(unittest.TestCase):
+    def test_paint_fills_a_square_and_none_rubs_it_out(self):
+        out = pixel.perform('paint(0, 1, "red")\npaint(7, 7, "blue")\npaint(0, 1, "none")')
+        self.assertIsNone(out["error"])
+        self.assertEqual(out["report"].painted, {(7, 7): "blue"})
+
+    def test_paint_mistakes_say_what_to_do(self):
+        self.assertIn("off the edge", show('paint(8, 0, "red")')[0])
+        self.assertIn("Did you mean", show('paint(0, 0, "rde")')[0])
+        self.assertIn("a row, a spot and a colour", show('paint(0, "red")')[0])
+
+    def test_the_stage_draws_the_board(self):
+        from pathlib import Path
+        stage = (Path(__file__).parent / "pixel_stage.js").read_text(encoding="utf-8")
+        self.assertIn("async paint(s, t)", stage)
+        self.assertIn("function paintBoard", stage)
 
 
 class TryExcept(unittest.TestCase):

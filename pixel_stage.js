@@ -246,6 +246,8 @@ const PalStage = (() => {
     helpergoggles: {rows: [".kkk...kkk.", "kgggkkkgggk", "kgwgk.kgwgk", ".kkk...kkk."], ink: {k: "#1b1530", g: "#5bc84b", w: "#ffffff"}},
     dialhat: {rows: ["....kkk....", "...kwwwk...", "..kwwrwwk..", "..kwwrwwk..", "...kwwwk...", "kkkkkkkkkkk"], ink: {k: "#1b1530", w: "#d0d6e0", r: "#e8294f"}},
     slidershades: {rows: ["kkkkkkkkkkk", "kbbbkkkbbbk", ".kkk...kkk."], ink: {k: "#1b1530", b: "#7a3fe4"}},
+    pixelhat: {rows: ["rrryyybbb..", "rrryyybbb..", "gggpppooo..", "gggpppooo..", "kkkkkkkkkkk"], ink: {r: "#e8294f", y: "#ffd93b", b: "#4a8cf0", g: "#4fd08a", p: "#ff8fc7", o: "#ff9a3c", k: "#1b1530"}},
+    gridshades: {rows: ["kkkkkkkkkkk", "kgkgkkkgkgk", "kkkkk.kkkkk"], ink: {k: "#1b1530", g: "#4fd08a"}},
     ringhat: {rows: ["..rrwwwrr..", ".r.......r.", "w.........w", ".r.......r.", "..rrwwwrr.."], ink: {r: "#e8294f", w: "#ffffff"}},
     safetygoggles: {rows: [".ooo...ooo.", "obbbooobbbo", ".ooo...ooo."], ink: {o: "#ff9a3c", b: "#bfe8ff"}},
     arcadecap: {rows: ["...ppppp...", "..ppppppp..", ".ppgpppypp.", ".ppppppppp.", "kkkkkkkkkk."], ink: {p: "#7a3fe4", g: "#5bf08b", y: "#ffd93b", k: "#1b1530"}},
@@ -301,7 +303,7 @@ const PalStage = (() => {
                        numberspark: ["#5bf08b", "#7ab8ff", "#ffd93b", "#ff5fa2"],
                        chatspark: ["#ffffff", "#4a6cf0", "#ff5fa2"], swapspark: ["#f3d08a", "#e8294f", "#4aa8f0"],
                        helperspark: ["#c98a4a", "#5bc84b", "#ffd93b"], dialspark: ["#d0d6e0", "#e8294f", "#7a3fe4"],
-                       safespark: ["#e8294f", "#ffffff", "#4fd08a"], gamespark: ["#5bf08b", "#ff5fa2", "#ffd93b", "#4a6cf0"],
+                       gridspark: ["#e8294f", "#ffd93b", "#4a8cf0", "#4fd08a"], safespark: ["#e8294f", "#ffffff", "#4fd08a"], gamespark: ["#5bf08b", "#ff5fa2", "#ffd93b", "#4a6cf0"],
                        hatchspark: ["#fff6e0", "#ffe14a", "#ff9a3c"],
                        glamspark: ["#ff5fa2", "#ffd93b", "#c5a3ff", "#ffffff"], pawspark: ["#8a5a3c", "#ffb3c8", "#ffffff", "#d9a066"],
                        bonespark: ["#ffffff", "#f3ead2", "#d9a066"], ladyspark: ["#e8294f", "#1b1530", "#ffffff"]};
@@ -686,7 +688,7 @@ const PalStage = (() => {
               move: null, moveFrom: 0, jump: 0, mood: null, talk: false, aim: null,
               wear: {}, sparkAt: 0,
               friend: null, crew: [], pet: null,
-              marks: [], props: {}, score: null, weather: null};
+              marks: [], props: {}, painted: {}, score: null, weather: null};
     }
 
     // 🐾 pet("puppy") on the Code stage: it trots behind the pal and does pet_trick()s.
@@ -733,6 +735,21 @@ const PalStage = (() => {
       return friendPups[kind];
     }
 
+    // 🟩 paint(row, col, colour): an 8 by 8 picture board hung at the top of the stage, like a little easel.
+    const PAINT_INK = {red: "#e8294f", orange: "#ff9a3c", yellow: "#ffd93b", green: "#4fd08a", blue: "#4a8cf0",
+                       purple: "#8a5ae0", pink: "#ff8fc7", white: "#ffffff", black: "#1b1530", brown: "#8a5a3c"};
+    function paintBoard(painted) {
+      const cell = Math.max(6, Math.floor((FLOOR - 40) / 9 / 1.6)), size = cell * 8, x0 = Math.round(W / 2 - size / 2), y0 = 14;
+      g.fillStyle = "#6a4a30"; g.fillRect(x0 - 5, y0 - 5, size + 10, size + 10);
+      g.fillStyle = "#d6cfe4"; g.fillRect(x0, y0, size, size);          // grey-lilac, so painted white still shows
+      g.fillStyle = "rgba(27,21,48,.08)";
+      for (let i = 1; i < 8; i++) { g.fillRect(x0 + i * cell, y0, 1, size); g.fillRect(x0, y0 + i * cell, size, 1); }
+      for (const [at, colour] of Object.entries(painted)) {
+        const [row, col] = at.split(",").map(Number);
+        g.fillStyle = PAINT_INK[colour] || "#ffffff";
+        g.fillRect(x0 + col * cell, y0 + row * cell, cell, cell);
+      }
+    }
     function paint() {
       const s = state;
       g.setTransform(sharp, 0, 0, sharp, 0, 0);
@@ -746,6 +763,7 @@ const PalStage = (() => {
         g.beginPath(); g.moveTo(x - 6, 0); g.lineTo(x + 6, 0); g.lineTo(x + 24, FLOOR + 6); g.lineTo(x - 24, FLOOR + 6); g.fill();
         g.fillStyle = "rgba(255,240,170,.75)"; g.fillRect(x - 24, FLOOR + 2, 48, 5);
       }
+      if (Object.keys(s.painted).length) paintBoard(s.painted);
       for (const [spot, prop] of Object.entries(s.props)) {
         const img = PROPS[prop], bob = Math.round(Math.sin(performance.now() / 260 + +spot) * 2);
         g.drawImage(img, Math.round(spotX(+spot) - img.width / 2), FLOOR - img.height - 8 + bob);
@@ -2544,6 +2562,11 @@ const PalStage = (() => {
       async snooze(s, t) {
         burst(i => ({x: state.x + 14, y: FLOOR - 50, vx: .3, vy: -.5, img: ZED, life: 900 + i * 350}), 2);
         await sleep(1800, t);
+      },
+      async paint(s, t) {
+        if (s.colour === "none") delete state.painted[`${s.row},${s.col}`]; else state.painted[`${s.row},${s.col}`] = s.colour;
+        SFX.play("pop");
+        await sleep(110, t);
       },
       async put(s, t) {
         SFX.play("pop");

@@ -65,6 +65,7 @@ const WORDS = {
   clicks: "How many times your pal has been clicked so far: 1, then 2, then 3...",
   x: "The spot your pal is on, from 0 at the left to 10 at the right.",
   put: "Puts a thing on a spot: a star, gem, cake or ball. Spots go from 0 to 10.",
+  paint: "Paints one square of the picture board: paint(row, spot, colour). Rows and spots go from 0 to 7.",
   take: "Picks up the thing your pal is standing on.",
   touching: "True if your pal is standing on that thing, like a star.",
   scene: "Changes the place: stage, wedding, park, beach, night, snowy, candy, space or castle.",
@@ -78,13 +79,13 @@ const WORDS = {
   pet: "Brings a pet on stage, like puppy, kitten, bunny, frog, panda or unicorn. pet(\"none\") sends it home. It is pretend.",
   pet_trick: "Your pet does a trick: hop, spin, love, nap or fetch.",
 };
-const SAMPLE = {pet: 'pet("puppy")', pet_trick: 'pet_trick("hop")', scene: 'scene("beach")', sound: 'sound("tada")', note: 'note("C", 2)', friend: 'friend("cat")', friend_say: 'friend_say("Hi!")', say: 'say("Hello!")', right: "right(3)", left: "left(3)", wait: "wait(2)", feel: 'feel("happy")', look: 'look("left")', put: 'put("star", 8)', take: 'take("star")', touching: 'touching("star")'};
+const SAMPLE = {pet: 'pet("puppy")', pet_trick: 'pet_trick("hop")', scene: 'scene("beach")', sound: 'sound("tada")', note: 'note("C", 2)', friend: 'friend("cat")', friend_say: 'friend_say("Hi!")', say: 'say("Hello!")', right: "right(3)", left: "left(3)", wait: "wait(2)", feel: 'feel("happy")', look: 'look("left")', paint: 'paint(0, 1, "red")', put: 'put("star", 8)', take: 'take("star")', touching: 'touching("star")'};
 const sample = name => SAMPLE[name] || name + "()";
 // The short line under each chip: what it does, in a few plain words, so nobody has to hover.
 const SHORT = {
   wave: "👋 waves", dance: "💃 dances", cheer: "🙌 cheers", feel: "🙂 changes its face", say: "💬 talks",
   right: "➡️ walks right", left: "⬅️ walks left", jump: "⬆️ jumps", spin: "🌀 spins", wait: "⏳ waits",
-  put: "⭐ puts a thing", take: "✋ picks it up", touching: "👀 on it?",
+  put: "⭐ puts a thing", take: "✋ picks it up", touching: "👀 on it?", paint: "🟩 paints a square",
   hearts: "💗 hearts", stars: "⭐ stars", confetti: "🎉 confetti", grow: "🔼 gets bigger", shrink: "🔽 gets smaller",
   shake: "〰️ wobbles", look: "👀 moves its eyes", clicks: "🖱️ how many clicks", x: "📍 where it stands",
   scene: "🏞️ changes the place", sound: "🔔 plays a sound", note: "🎵 sings a note", wear: "👑 puts something on",
@@ -130,6 +131,7 @@ const PYTHON = {
   change: ["+=", "points += 2", "Changes a number variable: adds to what it already is."],
   elif: ["elif", "elif roll >= 4:\n    ", "Goes after an if, lined up with it. Asks a second question when the first answer was no."],
   param: ["def with a number", "def hop(n):\n    ", "Makes a command that takes a number. n is whatever goes in its ( )."],
+  grid: ["list of lists", 'grid = [["red", "blue"], ["green", "pink"]]', "A list of rows. grid[1][0] is row 1, spot 0. Both start at 0."],
   nested: ["loop in a loop", "for i in range(3):\n    for j in range(2):\n        ", "A loop pushed in under another loop. The inside loop runs all the way through each time the outside loop goes round."],
   return: ["return", "return n * 2", "Hands a value back out of a def, so say(double(3)) can use it."],
   and: ["and", "if n > 3 and n < 7:\n    ", "Asks two questions at once. Both have to be yes."],

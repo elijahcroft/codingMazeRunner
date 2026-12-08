@@ -570,11 +570,12 @@ for going further.
 | 🔠 Word Tricks | Swap a letter, Cut into words, Count the words | `.replace("c", "h")`, `.split()`, `len(line.split())` |
 | 🧺 Python's Helpers | Add them all, Biggest and smallest, In order | `sum()`, `max()` / `min()` of a list, `sorted()`: one line instead of a loop |
 | 🎛️ Handy Defaults | A default number, Hi friend, Two defaults | `def hop(times=2):` used with and without a number |
+| 🟩 Grid World | Pick a square, Paint a row, Paint a picture | A list of lists: `grid[1][0]`, a loop that paints a row, two loops that paint a picture with `paint(row, spot, "red")` on a board on the stage |
 | 🛟 Oops-proof | Not a number, Check every answer, Share the cakes | `try:` / `except ValueError:` and `except ZeroDivisionError:` |
 | 🔄 Game Loop | Roll for a six, Catch the star, Game over | `while True:` with a `break`, lives that count down |
 | 🐣 My Own Kind of Thing | A new kind of thing, Every pet says hi, Snack time | `class Pet:`, `__init__`, `self.name`, methods: the step before the Arcade's `Actor` |
 
-The seven chapters after 🏁 Big Challenge (Dec 2026) teach the Python the 🕹️ Arcade games use.
+The eight chapters after 🏁 Big Challenge (Dec 2026) teach the Python the 🕹️ Arcade games use.
 Kids who had already finished 🏁 Star moods keep the Arcade open. Only the two kinds of mistake
 in 🛟 Oops-proof can be caught by a `try:`; a typo or a loop that never ends still stops the show.
 

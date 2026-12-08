@@ -140,6 +140,8 @@ KEYS = ("left", "right", "up", "down", "space")
 FEELINGS = ("happy", "sad", "surprised", "angry", "sleepy", "silly", "cool", "calm")
 CHECKIN_FEELS = ("happy", "calm", "silly", "sleepy", "sad", "angry")      # 💛 the daily check-in (pixel_checkin.js)
 LOOKS = ("left", "right", "up", "down", "front")
+GRID = 8                   # 🟩 paint(row, col, colour) fills a square of an 8 by 8 picture board on the stage
+PAINTS = ("red", "orange", "yellow", "green", "blue", "purple", "pink", "white", "black", "brown", "none")
 EVERYONE = ("dance", "wave", "cheer", "jump")
 MAX_CREW = 3
 
@@ -156,6 +158,7 @@ USAGE = {
     "friend_jump": "friend_jump()", "bye": "bye()", "eat": "eat()", "nap": "nap()",
     "put": 'put("star", 7)', "take": 'take("star")', "point": "point()", "wave": "wave()", "dance": "dance()",
     "cheer": "cheer()", "look": 'look("left")', "feel": 'feel("happy")', "everyone": 'everyone("dance")',
+    "paint": 'paint(0, 1, "red")',
 }
 COMMANDS = tuple(USAGE)
 SENSORS = {"x": "x()", "clicks": "clicks()", "hungry": "hungry()", "sleepy": "sleepy()",
@@ -200,6 +203,7 @@ class Show:
         self.crew = []               # friends on stage, newest last
         self.pet = None              # 🐾 the pet on stage with the pal (pretend, like wear)
         self.props = {}              # spot -> what's there
+        self.painted = {}            # 🟩 (row, spot) -> colour on the picture board
         self.points = 0
         self.click_count = 0
         self.since_food = 3          # a new pet is hungry
@@ -481,6 +485,25 @@ class Show:
         if not args or args[0] not in PROPS:
             raise BotError(pick_one(name, args[:1], PROPS, f"Pick a thing, like  {USAGE[name]}.", "The things are"))
         return args[0]
+
+    def c_paint(self, name, *args):
+        """🟩 paint(row, col, "red"): one square of the picture board. "none" rubs it out."""
+        if len(args) != 3:
+            raise BotError('paint() needs a row, a spot and a colour, like  paint(0, 1, "red")')
+        row, col, colour = args
+        for n, what in ((row, "row"), (col, "spot")):
+            if isinstance(n, bool) or not isinstance(n, int):
+                raise BotError(f'paint() needs a whole number for the {what}, like  paint(0, 1, "red")')
+            if not 0 <= n < GRID:
+                raise BotError(f"The board has {what}s 0 to {GRID - 1}, so {what} {n} is off the edge.")
+        if colour not in PAINTS:
+            raise BotError(pick_one(name, [colour] if isinstance(colour, str) else [], PAINTS[:-1],
+                                    'Pick a colour, like  paint(0, 1, "red")  .', "The colours are"))
+        if colour == "none":
+            self.painted.pop((row, col), None)
+        else:
+            self.painted[(row, col)] = colour
+        self.step("paint", row=row, col=col, colour=colour)
 
     def c_put(self, name, *args):
         prop = self.prop_word(name, args)
@@ -1638,6 +1661,9 @@ class Report:
             for a in n.iter.args if isinstance(a, ast.Call) and isinstance(a.func, ast.Name))
         self.upper = sum(1 for n in nodes if isinstance(n, ast.Attribute) and n.attr in ("upper", "lower"))
         self.tree = tree
+        self.painted = dict(show.painted)
+        # 🟩 Grid World: reading a square of a list of lists, like grid[r][c]
+        self.grid_reads = sum(1 for n in nodes if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Subscript))
         self.strings = {n.value for n in nodes if isinstance(n, ast.Constant) and isinstance(n.value, str)}
         # 🔠 Word Tricks: len() of a .split()
         self.len_split = sum(1 for n in nodes if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "len"
@@ -1912,6 +1938,7 @@ CHAPTERS = [
     {"key": "wt", "name": "Word Tricks", "icon": "🔠"},
     {"key": "hp", "name": "Python's Helpers", "icon": "🧺"},
     {"key": "dv", "name": "Handy Defaults", "icon": "🎛️"},
+    {"key": "gr", "name": "Grid World", "icon": "🟩"},
     {"key": "op", "name": "Oops-proof", "icon": "🛟"},
     {"key": "gl", "name": "Game Loop", "icon": "🔄"},
     {"key": "cl", "name": "My Own Kind of Thing", "icon": "🐣"},
@@ -1927,7 +1954,7 @@ CHAPTER_SHORT = {
     "s": "Keep Score", "n": "Loop in Loop", "u": "Music", "p": "Word Play",
     "g": "Give Back", "o": "And Or Not", "f": "Fact Cards", "y": "Count It Up", "z": "Find It",
     "q": "Shortcuts", "i": "Team Cards", "x": "Challenge",
-    "fs": "Say It Nicely", "wt": "Word Tricks", "hp": "Helpers", "dv": "Defaults",
+    "fs": "Say It Nicely", "wt": "Word Tricks", "hp": "Helpers", "dv": "Defaults", "gr": "Grid World",
     "op": "Oops-proof", "gl": "Game Loop", "cl": "Classes",
 }
 
@@ -1940,7 +1967,7 @@ CHAPTER_PY = {
     "j": "lists", "s": "elif", "n": "nested loops", "u": "def", "p": "strings",
     "g": "return", "o": "and / or / not", "f": "dictionaries", "y": "counting", "z": "searching",
     "q": "in / break", "i": "lists of dicts", "x": "challenges",
-    "fs": "f-strings", "wt": ".replace / .split", "hp": "sum / max / sorted", "dv": "default values",
+    "fs": "f-strings", "wt": ".replace / .split", "hp": "sum / max / sorted", "dv": "default values", "gr": "lists of lists",
     "op": "try / except", "gl": "while True", "cl": "classes",
 }
 
@@ -1976,6 +2003,7 @@ CHAPTER_LEARN = {
     "wt": "Swap letters and cut sentences into words.",
     "hp": "Python's helpers: add up, find the biggest, sort.",
     "dv": "Commands that work with or without a number.",
+    "gr": "Rows of colours: paint a picture with two loops.",
     "op": "Catch a mistake so the show goes on.",
     "gl": "A game loop that runs until a break.",
     "cl": "Make your own kind of thing with a class.",
@@ -3575,8 +3603,66 @@ LEVELS = [
      "hints": ['In the def: feel(mood), then a loop of spins. At the bottom:  show_off()  and  show_off(3, "silly")  .',
                'def show_off(times=2, mood="happy"):\n    feel(mood)\n    for i in range(times):\n        spin()\nshow_off()\nshow_off(3, "silly")'],
      "reference": 'def show_off(times=2, mood="happy"):\n    feel(mood)\n    for i in range(times):\n        spin()\nshow_off()\nshow_off(3, "silly")'},
+    # 🟩 Grid World: a list of lists. grid[row][spot] picks one square; two loops paint a whole picture.
+    {"key": "gr1", "chapter": 30, "name": "Pick a square", "adds": ["paint"], "python": ["grid", "list"],
+     "pip": "A list can hold lists! Each inner list is one row. grid[1][0] means row 1, spot 0.",
+     "job": "Make a grid with two rows of colours. Say the colour in row 1, spot 0. Then paint that square.",
+     "coach": [
+               ('grid = [["red", "blue", "red"], ["blue", "red", "blue"]]', "Two rows of colours."),
+               ('say(grid[1][0])', "Row 1, spot 0. Both start at 0!"),
+               ('paint(1, 0, grid[1][0])', "Paint that square that colour."),
+     ],
+     "goals": [("Your pal says blue", lambda r: _grid_ok(r) and r.said[:1] == [r.values["grid"][1][0]] and r.grid_reads >= 1,
+                lambda r: "Make  grid  a list of rows, each row in its own [ ]." if not _grid_ok(r)
+                else "Write  say(grid[1][0])  . The row comes first, then the spot."),
+               ("grid is a list of rows", lambda r: _grid_ok(r),
+                'Put each row in its own [ ], and both rows inside one [ ].'),
+               ("That square is painted the same colour", lambda r: _grid_ok(r) and r.painted.get((1, 0)) == r.values["grid"][1][0],
+                "Add  paint(1, 0, grid[1][0])  at the bottom.")],
+     "hints": ['grid[1][0]  is row 1, spot 0. Say it, then  paint(1, 0, grid[1][0])  .',
+               'grid = [["red", "blue", "red"], ["blue", "red", "blue"]]\nsay(grid[1][0])\npaint(1, 0, grid[1][0])'],
+     "reference": 'grid = [["red", "blue", "red"], ["blue", "red", "blue"]]\nsay(grid[1][0])\npaint(1, 0, grid[1][0])'},
+
+    {"key": "gr2", "chapter": 30, "name": "Paint a row", "adds": [], "python": ["grid", "for"],
+     "pip": "A loop can paint a whole row. Each time round, c is the next spot.",
+     "job": "Make a grid with two rows of 4 colours. Loop c from 0 to 3, and paint row 0 from the grid.",
+     "coach": [
+               ('grid = [["red", "orange", "yellow", "green"], ["blue", "purple", "pink", "white"]]', "Two rows of 4 colours."),
+               ('for c in range(4):', "🔁 c is 0, 1, 2, then 3."),
+               ('    paint(0, c, grid[0][c])', "Row 0, spot c, its colour."),
+     ],
+     "goals": [("The top row is painted red, orange, yellow, green", lambda r: _row_painted(r, 0),
+                lambda r: "Loop  for c in range(4):  and push in the paint line." if not r.fors
+                else "Paint each square with  paint(0, c, grid[0][c])  ."),
+               ("A loop does the painting", lambda r: _row_painted(r, 0) and r.fors >= 1 and r.n("paint") >= 4 and r.code_lines <= 4,
+                "Use one paint line inside a loop, not four paint lines."),
+               ("The colours come from the grid", lambda r: r.grid_reads >= 1,
+                "Use  grid[0][c]  for each colour.")],
+     "hints": ['for c in range(4):  then push in  paint(0, c, grid[0][c])  .',
+               'grid = [["red", "orange", "yellow", "green"], ["blue", "purple", "pink", "white"]]\nfor c in range(4):\n    paint(0, c, grid[0][c])'],
+     "reference": 'grid = [["red", "orange", "yellow", "green"], ["blue", "purple", "pink", "white"]]\nfor c in range(4):\n    paint(0, c, grid[0][c])'},
+
+    {"key": "gr3", "chapter": 30, "name": "Paint a picture", "adds": [], "python": ["grid", "nested"],
+     "pip": "A loop inside a loop paints every row. The picture is in the grid!",
+     "job": "The grid is a red T on white. Loop r over the rows, and c over the spots. Paint every square.",
+     "coach": [
+               ('pic = [["red", "red", "red"], ["white", "red", "white"], ["white", "red", "white"]]', "A red T, row by row."),
+               ('for r in range(3):', "🔁 Each row..."),
+               ('    for c in range(3):', "🔁 ...each spot in that row."),
+               ('        paint(r, c, pic[r][c])', "Paint it its colour."),
+     ],
+     "goals": [("The whole T is painted", lambda r: _pic_painted(r),
+                lambda r: "Put a loop inside a loop, and paint  pic[r][c]  ." if r.loop_depth < 2
+                else "Paint with  paint(r, c, pic[r][c])  . The row comes first."),
+               ("A loop inside a loop", lambda r: r.loop_depth >= 2,
+                "Push  for c in range(3):  in under  for r in range(3):  ."),
+               ("Each colour comes from pic[r][c]", lambda r: _pic_painted(r) and r.grid_reads >= 1,
+                "Use  pic[r][c]  for each colour.")],
+     "hints": ['Two loops: rows outside, spots inside. Inside both:  paint(r, c, pic[r][c])  .',
+               'pic = [["red", "red", "red"], ["white", "red", "white"], ["white", "red", "white"]]\nfor r in range(3):\n    for c in range(3):\n        paint(r, c, pic[r][c])'],
+     "reference": 'pic = [["red", "red", "red"], ["white", "red", "white"], ["white", "red", "white"]]\nfor r in range(3):\n    for c in range(3):\n        paint(r, c, pic[r][c])'},
     # 🛟 Oops-proof: try: / except ValueError: / except ZeroDivisionError:  so a mistake doesn't stop the show.
-    {"key": "op1", "chapter": 30, "name": "Not a number", "adds": [], "python": ["tryexcept", "variable"],
+    {"key": "op1", "chapter": 31, "name": "Not a number", "adds": [], "python": ["tryexcept", "variable"],
      "pip": "Someone typed seven, not 7! int() can't turn that into a number. try: catches the mistake.",
      "job": "Keep seven in age. Try to say the number after it. If that goes wrong, say Please type a number.",
      "coach": [
@@ -3598,7 +3684,7 @@ LEVELS = [
                'age = "seven"\ntry:\n    n = int(age)\n    say(n + 1)\nexcept ValueError:\n    say("Please type a number")'],
      "reference": 'age = "seven"\ntry:\n    n = int(age)\n    say(n + 1)\nexcept ValueError:\n    say("Please type a number")'},
 
-    {"key": "op2", "chapter": 30, "name": "Check every answer", "adds": [], "python": ["tryexcept", "for", "fstring"],
+    {"key": "op2", "chapter": 31, "name": "Check every answer", "adds": [], "python": ["tryexcept", "for", "fstring"],
      "pip": "Put the try inside a loop. Then one bad answer doesn't stop the rest!",
      "job": "The answers are 4, dog and 9. Say each number doubled. For dog, say dog? Not a number!",
      "coach": [
@@ -3620,7 +3706,7 @@ LEVELS = [
                'answers = ["4", "dog", "9"]\nfor a in answers:\n    try:\n        say(int(a) * 2)\n    except ValueError:\n        say(f"{a}? Not a number!")'],
      "reference": 'answers = ["4", "dog", "9"]\nfor a in answers:\n    try:\n        say(int(a) * 2)\n    except ValueError:\n        say(f"{a}? Not a number!")'},
 
-    {"key": "op3", "chapter": 30, "name": "Share the cakes", "adds": [], "python": ["tryexcept", "for", "fsmath"],
+    {"key": "op3", "chapter": 31, "name": "Share the cakes", "adds": [], "python": ["tryexcept", "for", "fsmath"],
      "pip": "Sharing 12 cakes with 0 kids is a mistake too! It's called a ZeroDivisionError.",
      "job": "Share 12 cakes with 3 kids, then with 0 kids. Say how many each. For 0, say No one to share with!",
      "coach": [
@@ -3642,7 +3728,7 @@ LEVELS = [
                'cakes = 12\nfor kids in [3, 0]:\n    try:\n        say(f"{cakes // kids} each")\n    except ZeroDivisionError:\n        say("No one to share with!")'],
      "reference": 'cakes = 12\nfor kids in [3, 0]:\n    try:\n        say(f"{cakes // kids} each")\n    except ZeroDivisionError:\n        say("No one to share with!")'},
     # 🔄 Game Loop: while True: goes round and round, and break is the way out.
-    {"key": "gl1", "chapter": 31, "name": "Roll for a six", "adds": [], "python": ["whiletrue", "break", "random"], "seeds": range(12),
+    {"key": "gl1", "chapter": 32, "name": "Roll for a six", "adds": [], "python": ["whiletrue", "break", "random"], "seeds": range(12),
      "pip": "Games go round and round! while True: never stops by itself. break is the way out.",
      "job": "Keep rolling a dice and saying the number. Stop when you roll a 6. Then cheer.",
      "coach": [
@@ -3664,7 +3750,7 @@ LEVELS = [
                'while True:\n    roll = randint(1, 6)\n    say(roll)\n    if roll == 6:\n        break\ncheer()'],
      "reference": 'while True:\n    roll = randint(1, 6)\n    say(roll)\n    if roll == 6:\n        break\ncheer()'},
 
-    {"key": "gl2", "chapter": 31, "name": "Catch the star", "adds": ["put", "take", "touching"], "python": ["whiletrue", "break", "if"],
+    {"key": "gl2", "chapter": 32, "name": "Catch the star", "adds": ["put", "take", "touching"], "python": ["whiletrue", "break", "if"],
      "pip": "Walk until you find something! Each time round, take a step and look down.",
      "job": "Put a star on spot 8. Walk right one step at a time. Stop on the star and take it.",
      "coach": [
@@ -3686,7 +3772,7 @@ LEVELS = [
                'put("star", 8)\nwhile True:\n    right(1)\n    if touching("star"):\n        break\ntake("star")'],
      "reference": 'put("star", 8)\nwhile True:\n    right(1)\n    if touching("star"):\n        break\ntake("star")'},
 
-    {"key": "gl3", "chapter": 31, "name": "Game over", "adds": [], "python": ["whiletrue", "break", "change"], "seeds": range(12),
+    {"key": "gl3", "chapter": 32, "name": "Game over", "adds": [], "python": ["whiletrue", "break", "change"], "seeds": range(12),
      "pip": "A real game! You have 3 lives. A bad roll loses one. At 0, it's game over.",
      "job": "Start with 3 lives. Keep rolling. A 1 or 2 loses a life: say the lives left. At 0, stop and say Game over!",
      "coach": [
@@ -3712,7 +3798,7 @@ LEVELS = [
                'lives = 3\nwhile True:\n    roll = randint(1, 6)\n    if roll < 3:\n        lives -= 1\n        say(f"Lives: {lives}")\n    if lives == 0:\n        break\nsay("Game over!")'],
      "reference": 'lives = 3\nwhile True:\n    roll = randint(1, 6)\n    if roll < 3:\n        lives -= 1\n        say(f"Lives: {lives}")\n    if lives == 0:\n        break\nsay("Game over!")'},
     # 🐣 My Own Kind of Thing: class Pet: with __init__, self.name, and methods. The step before the Arcade's Actor.
-    {"key": "cl1", "chapter": 32, "name": "A new kind of thing", "adds": [], "python": ["classdef", "selfx"],
+    {"key": "cl1", "chapter": 33, "name": "A new kind of thing", "adds": [], "python": ["classdef", "selfx"],
      "pip": "A class is a plan for a new kind of thing. Make one Pet plan, then make lots of pets!",
      "job": "Make a class Pet. Each pet keeps its own name. Make Rex, then say Rex's name.",
      "coach": [
@@ -3735,7 +3821,7 @@ LEVELS = [
                'class Pet:\n    def __init__(self, name):\n        self.name = name\nrex = Pet("Rex")\nsay(rex.name)'],
      "reference": 'class Pet:\n    def __init__(self, name):\n        self.name = name\nrex = Pet("Rex")\nsay(rex.name)'},
 
-    {"key": "cl2", "chapter": 32, "name": "Every pet says hi", "adds": [], "python": ["method", "classdef", "fstring"],
+    {"key": "cl2", "chapter": 33, "name": "Every pet says hi", "adds": [], "python": ["method", "classdef", "fstring"],
      "pip": "A class can have its own commands, called methods. Every pet you make gets them!",
      "job": "Give Pet a hello method that says Woof, I'm and its name. Make Rex and Mo. Both say hello.",
      "coach": [
@@ -3760,7 +3846,7 @@ LEVELS = [
                'class Pet:\n    def __init__(self, name):\n        self.name = name\n    def hello(self):\n        say(f"Woof, I\'m {self.name}!")\nrex = Pet("Rex")\nmo = Pet("Mo")\nrex.hello()\nmo.hello()'],
      "reference": 'class Pet:\n    def __init__(self, name):\n        self.name = name\n    def hello(self):\n        say(f"Woof, I\'m {self.name}!")\nrex = Pet("Rex")\nmo = Pet("Mo")\nrex.hello()\nmo.hello()'},
 
-    {"key": "cl3", "chapter": 32, "name": "Snack time", "adds": [], "python": ["method", "selfx", "change"],
+    {"key": "cl3", "chapter": 33, "name": "Snack time", "adds": [], "python": ["method", "selfx", "change"],
      "pip": "A method can change the pet. Each snack adds one to that pet's own food count.",
      "job": "Pet keeps a name and food, starting at 0. A snack method adds 1. Give Rex 2 snacks. Say how many he ate.",
      "coach": [
@@ -4003,6 +4089,15 @@ REMIXES = {
     "dv3": ("Use show_off once more, with just a number.",
             lambda r: _show_off_ok(r) and len(_filled(r)) >= 3 and 1 in _given(r),
             "Add a new last line. Put only a number in the ( )."),
+    "gr1": ("Change row 1 so it starts with green.",
+            lambda r: _grid_ok(r) and r.values["grid"][1][0] == "green" and r.said[:1] == ["green"] and r.painted.get((1, 0)) == "green",
+            "Change only the first colour in the second [ ] on line 1."),
+    "gr2": ("Paint the bottom row too, with a second loop.",
+            lambda r: _row_painted(r, 0) and _row_painted(r, 1) and r.fors >= 2,
+            "Copy the two loop lines under them, and change the row number to 1."),
+    "gr3": ("Turn the T into a plus: make the middle row all red.",
+            lambda r: _pic_painted(r) and r.values["pic"][1] == ["red", "red", "red"],
+            "Change only the second [ ] inside pic."),
     "op1": ('Change age to "7". Now the try works!',
             lambda r: _age_ok(r) and str(r.values.get("age")).strip().isdigit() and not r.caught,
             "Change only line 1. Keep the quotes: it was typed in."),
@@ -4115,6 +4210,9 @@ GUESSES = {
     "dv1": ("How many jumps will you see in all?", ["2", "6", "4"], 1),
     "dv2": ("What will your pal say first?", ["Hi Ana!", "Hi friend!", "Hi name!"], 1),
     "dv3": ("How will your pal feel at the end?", ["Happy", "Silly", "Sad"], 1),
+    "gr1": ("What colour will your pal say?", ["red", "blue", "green"], 1),
+    "gr2": ("Which colour is painted last?", ["red", "white", "green"], 2),
+    "gr3": ("How many squares get painted?", ["3", "6", "9"], 2),
     "op1": ("What will your pal say?", ["8", "Please type a number", "seven"], 1),
     "op2": ("What will your pal say second?", ["16", "dog? Not a number!", "8"], 1),
     "op3": ("What will your pal say first?", ["4 each", "12 each", "No one to share with!"], 0),
@@ -4346,6 +4444,12 @@ FIXES = {
             lambda r: r.said[:2] == ["Hi friend!", "Hi Ana!"], "Look at line 1. greet() gives no name, so name needs a default."),
     "dv3": ("Pip's show stops at the last line!", 'def show_off(times=2, mood="happy"):\n    feel(mood)\n    for i in range(times):\n        spin()\nshow_off()\nshow_off("silly", 3)',
             lambda r: _show_off_ok(r), "Look at the last line. The number goes first, like in the def line."),
+    "gr1": ("Pip's pal says red, not blue!", 'grid = [["red", "blue", "red"], ["blue", "red", "blue"]]\nsay(grid[1][1])\npaint(1, 0, grid[1][0])',
+            lambda r: _grid_ok(r) and r.said[:1] == [r.values["grid"][1][0]], "Look at line 2. Rows and spots both start at 0."),
+    "gr2": ("Pip's top row has the bottom row's colours!", 'grid = [["red", "orange", "yellow", "green"], ["blue", "purple", "pink", "white"]]\nfor c in range(4):\n    paint(0, c, grid[1][c])',
+            lambda r: _row_painted(r, 0), "Look at line 3. Which row's colours does it read?"),
+    "gr3": ("Pip's T is lying on its side!", 'pic = [["red", "red", "red"], ["white", "red", "white"], ["white", "red", "white"]]\nfor r in range(3):\n    for c in range(3):\n        paint(r, c, pic[c][r])',
+            lambda r: _pic_painted(r), "Look at the last line. The row comes first, then the spot."),
     "op1": ("Pip's show stops at the int() line!", 'age = "seven"\ntry:\n    n = int(age)\n    say(n + 1)\nexcept ZeroDivisionError:\n    say("Please type a number")',
             lambda r: _age_ok(r), "Look at the except line. int() goes wrong with a ValueError."),
     "op2": ("Pip's pal says dogdog? Not a number!", 'answers = ["4", "dog", "9"]\nfor a in answers:\n    try:\n        say(int(a) * 2)\n    except ValueError:\n        say(f"{a * 2}? Not a number!")',
@@ -4853,6 +4957,26 @@ def _show_off_ok(r):
     return _feels(r) == [u[1] for u in uses] and r.n("spin") == sum(u[0] for u in uses)
 
 
+def _grid_ok(r, name="grid"):
+    """🟩 name holds 2 or more rows, each a list of colour words."""
+    g = r.values.get(name)
+    return isinstance(g, list) and len(g) >= 2 and all(isinstance(row, list) and row and all(isinstance(c, str) for c in row) for row in g)
+
+
+def _row_painted(r, row):
+    """🟩 Every square of that row of the grid is painted its colour."""
+    if not _grid_ok(r) or len(r.values["grid"]) <= row:
+        return False
+    return all(r.painted.get((row, c)) == colour for c, colour in enumerate(r.values["grid"][row][:GRID]))
+
+
+def _pic_painted(r):
+    """🟩 Every square of pic is painted its colour (and pic is at least 3 by 3)."""
+    if not _grid_ok(r, "pic") or len(r.values["pic"]) < 3 or min(len(row) for row in r.values["pic"]) < 3:
+        return False
+    return all(r.painted.get((y, x)) == colour for y, row in enumerate(r.values["pic"][:GRID]) for x, colour in enumerate(row[:GRID]))
+
+
 def _excepts(r):
     """🛟 The kinds of mistake the except lines name."""
     return {h.type.id for n in ast.walk(r.tree) if isinstance(n, ast.Try) for h in n.handlers
@@ -5087,6 +5211,8 @@ GIFTS = {
     "swapspark": {"name": "Swap sparkles", "slot": "sparkle"},
     "baskethat": {"name": "Basket hat", "slot": "hat"}, "helpergoggles": {"name": "Helper goggles", "slot": "face"},
     "helperspark": {"name": "Helper sparkles", "slot": "sparkle"},
+    "pixelhat": {"name": "Pixel block hat", "slot": "hat"}, "gridshades": {"name": "Grid shades", "slot": "face"},
+    "gridspark": {"name": "Grid sparkles", "slot": "sparkle"},
     "dialhat": {"name": "Dial hat", "slot": "hat"}, "slidershades": {"name": "Slider shades", "slot": "face"},
     "dialspark": {"name": "Dial sparkles", "slot": "sparkle"},
     "ringhat": {"name": "Life ring hat", "slot": "hat"}, "safetygoggles": {"name": "Safety goggles", "slot": "face"},

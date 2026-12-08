@@ -292,6 +292,15 @@ const PalMagic = (() => {
     dv: {
       under: (g, c) => balloons(g, c, false), over: (g, c) => balloons(g, c, true),
     },
+    gr: {
+      over(g, c) {        // 🟩 coloured squares fall round the pal, a little picture board's worth
+        const n = c.big ? 40 : 24, life = c.calm ? 3200 : 1700, k = env(c);
+        for (let i = 0; i < n; i++) {
+          const u = (c.t + i * life / n) % life / life, x = c.x + (rnd(i + c.seed) - .5) * (c.big ? 220 : 150), y = -10 + u * (c.base + 10);
+          g.globalAlpha = k * Math.min(1, (1 - u) * 4); box(g, x, y, 6, 6, RAIN[i % 6]);
+        }
+      },
+    },
     op: {
       under(g, c) { glow(g, c.x, c.base - 30, 60, c.big ? "#b98af0" : "#4fd08a", env(c) * .7); },
       over(g, c) { ring(g, c.x, c.base - 30, 40 + Math.sin(c.t / 300) * 3, 44, c.big ? "#ffd93b" : "#4fd08a", 3); },
@@ -484,7 +493,7 @@ const PalMagic = (() => {
   }
   const dragon = c => PalItems.ride(c.big ? "gemdragon" : "dragonride", c.calm ? 0 : Math.floor(c.t / 150) % Math.max(1, (PalItems.RIDES[c.big ? "gemdragon" : "dragonride"] || {}).frames || 1));
 
-  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime", o: "whoosh", z: "ding", q: "whoosh", i: "yay", x: "fanfare", fs: "pop", wt: "ding", hp: "chime", dv: "yay", op: "chime", gl: "whoosh", cl: "pop"};
+  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime", o: "whoosh", z: "ding", q: "whoosh", i: "yay", x: "fanfare", fs: "pop", gr: "pop", wt: "ding", hp: "chime", dv: "yay", op: "chime", gl: "whoosh", cl: "pop"};
   const MOVE = {a: "cheer", v: "cheer", l: "dance", u: "dance", d: "dance", g: "cheer", j: "cheer", m: "cheer"};     // what the pal does as it starts
   /** Draws `pal` (a function that paints it at its spot) with a trick on it. */
   function draw(g, key, c, pal) {
