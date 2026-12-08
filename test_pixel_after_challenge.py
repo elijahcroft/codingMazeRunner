@@ -8,7 +8,7 @@ import pixel_grasp
 import pixel_magic
 import server
 
-CHAPTERS = ["fs", "wt", "hp", "dv", "op", "gl", "cl"]
+CHAPTERS = ["fs", "wt", "hp", "dv", "op", "gl", "gr", "cl"]      # 🟩 Grid World went in before classes
 KEYS = [f"{ch}{n}" for ch in CHAPTERS for n in (1, 2, 3)]
 ACTIONS = ("type", "add", "put", "push", "try", "use", "change", "check", "say", "make", "move", "keep",
            "write", "count", "take", "give", "start", "loop", "jump", "dance")
@@ -30,8 +30,8 @@ def sentences(text):
 
 class TheChapters(unittest.TestCase):
     def test_they_come_after_the_big_challenge(self):
-        self.assertEqual([ch["key"] for ch in pixel.CHAPTERS[-7:]], CHAPTERS)
-        self.assertEqual(pixel.LEVEL_ORDER[-21:], KEYS)
+        self.assertEqual([ch["key"] for ch in pixel.CHAPTERS[-8:]], CHAPTERS)
+        self.assertEqual(pixel.LEVEL_ORDER[-24:], KEYS)
         self.assertEqual(pixel.CHAPTER_EGGS["cl"], "golden")
         for ch in CHAPTERS:
             self.assertIn(ch, pixel_magic.SPELLS)

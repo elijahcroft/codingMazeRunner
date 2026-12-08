@@ -572,9 +572,19 @@ for going further.
 | 🎛️ Handy Defaults | A default number, Hi friend, Two defaults | `def hop(times=2):` used with and without a number |
 | 🛟 Oops-proof | Not a number, Check every answer, Share the cakes | `try:` / `except ValueError:` and `except ZeroDivisionError:` |
 | 🔄 Game Loop | Roll for a six, Catch the star, Game over | `while True:` with a `break`, lives that count down |
+| 🟩 Grid World | Rows and rows, One square, Count the stars | A list of lists: `grid[0][1]` (row, then square) and a loop in a loop over every square |
 | 🐣 My Own Kind of Thing | A new kind of thing, Every pet says hi, Snack time | `class Pet:`, `__init__`, `self.name`, methods: the step before the Arcade's `Actor` |
 
 The seven chapters after 🏁 Big Challenge (Dec 2026) teach the Python the 🕹️ Arcade games use.
+🟩 Grid World came later, just before 🐣 (eight chapters now, 93 missions).
+
+**🗺️ The Missions map** says what each chapter teaches and what finishing it wins, marks
+📍 You are here, and shows classmates' names (up to 3, then "+ N more") on the chapter they
+got to. It never shows counts or an order, and hidden names are left out.
+
+**🏗️ Show it off** (an extra, never needed to go on): after a chapter, its button on the map
+opens the Free stage with an open build like "make a dance with 2 loops". Pip only checks that
+the idea is used. It pays 20 🪙 once and goes on 🎬 Shows and the class feed.
 Kids who had already finished 🏁 Star moods keep the Arcade open. Only the two kinds of mistake
 in 🛟 Oops-proof can be caught by a `try:`; a typo or a loop that never ends still stops the show.
 

@@ -41,6 +41,7 @@ SPELLS = {
     "dv": {"icon": "🎛️", "name": "Balloon party", "say": "Balloons float up round you!", "ms": 7000, "title": "Default Pro"},
     "op": {"icon": "🛟", "name": "Shield", "say": "A glowing shield keeps you safe!", "ms": 7000, "title": "Safe Coder"},
     "gl": {"icon": "🔄", "name": "Star ring", "say": "Stars race round and round you!", "ms": 7000, "title": "Game Maker"},
+    "gr": {"icon": "🟩", "name": "Pixel rain", "say": "Pixels rain down all round you!", "ms": 6500, "title": "Grid Master"},
     "cl": {"icon": "🐣", "name": "Hatchlings", "say": "Little copies of you hatch out!", "ms": 8000, "title": "Class Act"},
 }
 GAP = 5                    # seconds after one trick ends before the next

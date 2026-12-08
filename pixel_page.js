@@ -145,6 +145,7 @@ const PYTHON = {
   step: ["count in steps", "for n in range(2, 11, 2):\n    ", "range's third number is the step: 2, 4, 6, 8, 10."],
   cardlist: ["list of cards", "for buddy in team:\n    ", "A list can hold cards. The loop gives one card at a time: buddy[\"name\"]."],
   cardloop: ["for key in card", "for key in card:\n    ", "Goes through a card. key is one fact's name each time round, and card[key] is its fact."],
+  grid: ["grid [ ][ ]", "grid = [[1, 0], [0, 1]]", "A list of lists: each one is a row. grid[0][1] is row 0, square 1."],
 };
 const ALL_PYTHON = Object.keys(PYTHON);
 
@@ -366,6 +367,7 @@ async function openMission(key) {
   if (!data || data.error) return;
   mode = key;
   view = data;
+  showOff = null;
   hintsShown = 0;
   missStreak = 0;
   guessAsked = false;
@@ -400,6 +402,24 @@ async function openMission(key) {
   resetStage();
   coachFocus();
   if (!$("stageView").hidden) paintSteps("stage");
+}
+// ---- 🏗️ Show it off: the Free stage with a finished chapter's open build on it -------------------------
+let showOff = null;
+async function openShowOff(key) {
+  const ch = S.chapters.find(c => c.key === key);
+  await openMission("free");
+  if (mode !== "free" || !ch) return;
+  showOff = key;
+  $("levelName").textContent = `🏗️ Show it off: ${ch.icon} ${ch.name}`;
+  $("levelWhere").textContent = "Any show, your way";
+  $("pipSays").innerHTML = fmt(`Show what you learned in ${ch.icon} ${ch.name}! There's no right answer. Make it your own, and use the idea once.`);
+  $("job").innerHTML = jobFmt(ch.show_off);
+  paintShowOff(S.show_offs.includes(key));
+}
+function paintShowOff(done) {
+  const ch = S.chapters.find(c => c.key === showOff);
+  $("goals").hidden = false;
+  $("goals").innerHTML = `<li class="${done ? "got" : ""}"><i>${done ? "★" : "☆"}</i><span>${fmt(ch.show_off)}</span></li>`;
 }
 function drawGoals(got) {
   $("goals").innerHTML = view.goals.map((g, i) =>
@@ -1195,8 +1215,14 @@ async function runShow() {
   setBand(0);
   $("caption").textContent = "The curtain goes up...";
   let out = null;
-  try { out = await post("/pixel/run", {id: me, level: mode, code: $("code").value, guess: guessPick, fixing: fixOn, eased: view.coach ? view.coach.map((_, i) => easeDone[i] ?? null) : null}); } catch (_) {}
+  try { out = await post("/pixel/run", {id: me, level: mode, show_off: mode === "free" ? showOff : null, code: $("code").value, guess: guessPick, fixing: fixOn, eased: view.coach ? view.coach.map((_, i) => easeDone[i] ?? null) : null}); } catch (_) {}
   if (ticket !== runTicket) return;
+  if (out && showOff && mode === "free" && !out.error) {        // 🏗️ said once the show has had time to start
+    const won = out.rewards && out.rewards.show_off, ask = (S.chapters.find(c => c.key === showOff) || {}).show_off;
+    if (out.stars && out.stars[0]) paintShowOff(true);
+    setTimeout(() => flashToast(won ? `🏗️ Shown off! +${won.coins} 🪙 Your show is on 🎬 Shows.`
+      : out.stars && out.stars[0] ? "🏗️ Shown off again! Your show is on 🎬 Shows." : `🏗️ Not yet: ${ask}`), 1500);
+  }
   if (!out) {
     finishRun();
     verdict(`<p>The computer didn't answer. Check the Wi-Fi, then press Show time! again.</p>`, "bad");
@@ -1640,7 +1666,9 @@ function nameThen(done) {
 
 // ---- Missions and trophies ---------------------------------------------------------------------
 function openMissions() {
-  $("missionList").innerHTML = Quest.mapTop() + S.chapters.map(ch => `<section class="map-ch${S.magic.won[ch.key] ? " done" : ""}"><h3>${ch.icon} ${esc(ch.name)}</h3><div class="lvls">${
+  const hereKey = (S.chapters.find(ch => ch.levels.some(l => l.key === (mode === "free" ? S.current : mode))) || {}).key;
+  $("missionList").innerHTML = Quest.mapTop() + S.chapters.map(ch => `<section class="map-ch${S.magic.won[ch.key] ? " done" : ""}${ch.key === hereKey ? " here-ch" : ""}"><h3>${ch.icon} ${esc(ch.name)}${
+    ch.key === hereKey ? ` <span class="you-here">📍 You are here</span>` : ""}</h3>${mapAbout(ch)}<div class="lvls">${
     ch.levels.map(l => {
       const n = l.stars.filter(Boolean).length;
       // 🪙 what's still to earn here: the first finish and each star not got yet
@@ -1653,6 +1681,16 @@ function openMissions() {
   $("missions").hidden = false;
   const here = $("missionList").querySelector(".here");
   if (here) here.scrollIntoView({block: "center"});         // eighteen chapters: start where they are
+}
+/** 🗺️ Under a chapter's name: what it teaches, what finishing it wins, and which friends are there. */
+function mapAbout(ch) {
+  const s = S.magic.spells[ch.key] || {}, f = (S.friends || {})[ch.key];
+  const wins = [`${s.icon} ${esc(s.name)} magic`, `🏷️ the title ${esc(s.title)}`]
+    .concat(ch.egg ? [ch.egg === "golden" ? "🌟 a golden egg" : "🥚 a pet egg"] : [], ch.arcade ? ["🕹️ the Arcade, to make your own games"] : []);
+  const finished = ch.levels.every(l => l.stars[0]), built = (S.show_offs || []).includes(ch.key);
+  return `<p class="map-about">${esc(ch.learn || "")}<small>Finish it to win: ${wins.join(", ")}.</small>${finished && S.free_open ? `<span class="map-build">
+    <button class="btn${built ? "" : " main"}" data-show-off="${ch.key}">🏗️ Show it off${built ? " ✔" : ` +${S.show_off_coins} 🪙`}</button><small>${esc(ch.show_off)}</small></span>` : ""}${f ? `<span class="map-friends">${
+    f.names.map(n => `<i>🚩 ${esc(n)}</i>`).join("")}${f.more ? `<i>+ ${f.more} more</i>` : ""}</span>` : ""}</p>`;
 }
 function closeSheets() {
   for (const id of ["missions", "bookSheet"]) $(id).hidden = true;
@@ -1674,6 +1712,7 @@ document.addEventListener("click", e => {
     addLine(d.chip);
   }
   else if (d.mission) { $("win").hidden = true; openMission(d.mission); }
+  else if (d.showOff) { $("win").hidden = true; openShowOff(d.showOff); }
   else if (d.quizOpen) { $("win").hidden = true; openQuiz(); }
   else if (d.lineAsk) lineAskAnswer(Number(d.lineAsk));
   else if (d.rename) askMoveName();

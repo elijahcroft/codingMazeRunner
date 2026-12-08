@@ -7974,6 +7974,23 @@ def pixel_frontier(entry):
     return max(first, at, given)
 
 
+MAP_FRIENDS = 3          # 🗺️ names shown on a chapter of the Missions map; past that, "+ N more"
+
+
+def map_friends(p):
+    """🗺️ Which chapter each classmate got to, for little flags on the Missions map: their names
+    only (never a count of missions or an order), no hidden names, nobody shown twice."""
+    out = {}
+    for q in players.values():
+        e = q.get("pixel")
+        if not e or q is p or e.get("admin") or e.get("hide_name") or not e.get("solved"):
+            continue
+        lv = pixel.LEVEL_BY_KEY.get(e.get("reached"))
+        if lv:
+            out.setdefault(pixel.CHAPTERS[lv["chapter"]]["key"], []).append(q["name"])
+    return {k: {"names": sorted(v)[:MAP_FRIENDS], "more": max(0, len(v) - MAP_FRIENDS)} for k, v in out.items()}
+
+
 def pixel_current(entry, frontier):
     """The mission 💻 Keep coding opens: where they reached or just after the furthest they've
     finished. If that one is done (missions added before it are still to do), then the first open
@@ -8167,7 +8184,9 @@ def pixel_state(p):
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
-            "chapters": [dict(ch, levels=[
+            "friends": map_friends(p), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
+            "chapters": [dict(ch, learn=pixel.CHAPTER_LEARN.get(ch["key"], ""), show_off=pixel.SHOW_OFF[ch["key"]][0], egg=pixel.CHAPTER_EGGS.get(ch["key"]),
+                              arcade=any(lv["key"] in pixel.ARCADE_WON_AT for lv in pixel.LEVELS if lv["chapter"] == i), levels=[
                 {"key": lv["key"], "name": lv["name"],
                  "stars": entry["solved"].get(lv["key"], [False] * 3),
                  "remixed": lv["key"] in entry["remixed"],
@@ -14622,7 +14641,28 @@ def pixel_show_code(code):
     return out, covered
 
 
-def pixel_show_add(p, key, code, out, rewards):
+def show_off_open(entry, key):
+    """🏗️ The chapter key of a Show it off build they may do now: its chapter finished, or None."""
+    if not isinstance(key, str) or key not in pixel.SHOW_OFF:
+        return None
+    keys = [lv["key"] for lv in pixel.LEVELS if pixel.CHAPTERS[lv["chapter"]]["key"] == key]
+    return key if all((entry["solved"].get(k) or [False])[0] for k in keys) else None
+
+
+def show_off_won(p, key, out):
+    """🏗️ The first time a build uses its chapter's idea: coins and a line for the class. What it won, or None."""
+    entry = pixel_entry(p)
+    built = entry.setdefault("show_offs", [])
+    if not key or out["error"] or not out["stars"][0] or key in built:
+        return None
+    built.append(key)
+    coins = pixel_pay(p, pixel.SHOW_OFF_COINS, play=False)
+    ch = next(c for c in pixel.CHAPTERS if c["key"] == key)
+    pixel_feed_add(f"🏗️ {p['name']} showed off {ch['icon']} {ch['name']}")
+    return {"key": key, "coins": coins}
+
+
+def pixel_show_add(p, key, code, out, rewards, show_off=None):
     """Remember that a student pressed Show time!, and keep the show if it worked."""
     pixel_shows["n"] += 1
     stars = sum(map(bool, out["stars"])) if key != "free" else 0
@@ -14638,8 +14678,9 @@ def pixel_show_add(p, key, code, out, rewards):
              or (pixel_room["words"] or not covered) and pixel.made_name_ok(str(s["text"]))]
     pixel_shows["list"] = [s for s in pixel_shows["list"] if s["pid"] != p["id"]][-(SHOWS_KEPT - 1):]
     pixel_shows["list"].append({"n": pixel_shows["n"], "pid": p["id"], "what": what, "stars": stars, "code": text.rstrip(), "steps": steps,
-                                "mission": pixel.FREE["name"] if key == "free" else pixel.LEVEL_BY_KEY[key]["name"],
-                                "icon": "🎬" if key == "free" else pixel.CHAPTERS[pixel.LEVEL_BY_KEY[key]["chapter"]]["icon"],
+                                "mission": (f"Show it off: {next(c['name'] for c in pixel.CHAPTERS if c['key'] == show_off)}" if show_off else pixel.FREE["name"])
+                                if key == "free" else pixel.LEVEL_BY_KEY[key]["name"],
+                                "icon": "🏗️" if show_off else "🎬" if key == "free" else pixel.CHAPTERS[pixel.LEVEL_BY_KEY[key]["chapter"]]["icon"],
                                 "pal": room_compact(pixel_pal(pixel_entry(p)))})
 
 
@@ -15877,8 +15918,9 @@ def pixel_post(path, data):
             return {"error": "🔒 That mission isn't open yet."}
         if key == "free":     # no stars and nothing to win: just keep the code
             with lock:
+                off = show_off_open(entry, data.get("show_off"))          # 🏗️ unless it's a Show it off build
                 lv = dict(pixel.FREE, commands=pixel.free_commands(pixel.LEVEL_ORDER[pixel_frontier(entry)]),
-                          setup=pixel.free_setup(pixel_stars(entry)))
+                          setup=pixel.free_setup(pixel_stars(entry)), goals=[(pixel.SHOW_OFF[off][0], pixel.SHOW_OFF[off][1], None)] if off else [])
             out = pixel.run_level(lv, code, pal, seed=random.randrange(10 ** 6))
             with lock:
                 entry["free_code"] = code[:pixel.MAX_CODE]
@@ -15895,9 +15937,11 @@ def pixel_post(path, data):
                         and time.time() - entry.get("free_fed", 0) >= FREE_FEED_GAP:
                     entry["free_fed"] = int(time.time())
                     pixel_feed_add(f"🎬 {p['name']} made a show on the Free stage")
-                pixel_show_add(p, "free", code, out, {})
+                built = show_off_won(p, off, out)
+                pixel_show_add(p, "free", code, out, {}, show_off=off if off and not out["error"] and out["stars"][0] else None)
                 pixel_save_soon()
-                return dict(out, rewards=dict(caught, badges=earned) if earned or caught else {}, state=pixel_state(p), bug=bug_named(out))
+                rewards = dict(caught, badges=earned) if earned or caught else {}
+                return dict(out, rewards=dict(rewards, show_off=built) if built else rewards, state=pixel_state(p), bug=bug_named(out))
         lv = pixel.LEVEL_BY_KEY[key]
         out = pixel.run_level(lv, code, pal, surprise=random.randrange(1000, 10 ** 6))
         with lock:
