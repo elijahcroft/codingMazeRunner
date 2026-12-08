@@ -1,0 +1,38 @@
+"""🗺️ Getting around the Hang out: the corner says where you are, 🗺️ Map opens a big map of every
+place (and home and island), and the buttons under the picture come in three groups.
+The browser behaviour was checked by hand (Dec 8, 1366x768 and 1024x600); this keeps the pieces from going missing."""
+import re
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).parent
+
+
+class HangoutNav(unittest.TestCase):
+    html = (HERE / "pixel.html").read_text(encoding="utf-8")
+    room = (HERE / "pixel_room.js").read_text(encoding="utf-8")
+
+    def test_the_big_map_sits_over_the_picture(self):
+        host = self.html[self.html.index('id="roomHost"'):self.html.index('id="roomTabs"')]
+        self.assertIn('<div id="bigMap" role="dialog"', host)
+
+    def test_the_tabs_come_in_three_groups_with_places_together(self):
+        tabs = self.html[self.html.index('id="roomTabs"'):self.html.index('id="soonTab"')]
+        groups = [re.findall(r'data-pane="(\w+)"', g) for g in tabs.split('class="tab-split"')]
+        self.assertEqual(groups, [["games", "do", "say", "party"], ["place", "home", "island"],
+                                  ["me", "shop", "pets", "art", "make", "unlock"]])
+
+    def test_every_way_in_opens_the_big_map(self):
+        self.assertIn('if (b.dataset.mmMap) { openBigMap(); return; }', self.room)      # 🗺️ Map in the corner
+        self.assertIn('if (b && b.dataset.pane === "place") openBigMap();', self.room)   # 🗺️ Go to
+        self.assertIn('if (where === "map") { openBigMap(); return; }', self.room)       # ✨ the news card's Show me
+
+    def test_a_card_goes_there_and_the_market_is_one_place(self):
+        self.assertIn('tap("go", {name: d.bmGo})', self.room)
+        self.assertIn('return n === "street" ? "market" : n;', self.room)
+        self.assertIn('if (d.bmHome) { if (!myHome()) goHome("mine"); return; }', self.room)
+        self.assertIn('if (d.bmIsle) { if (!myIsland()) goIsland({}); return; }', self.room)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -227,7 +227,7 @@ function mkGiveHtml() {
     : `<p class="me-note">Nobody is close enough. Walk next to a friend first!</p>`;
   if (far.length) html += `<h4>🏃 Too far away. Walk over first:</h4>` +
     far.slice(0, 12).map(m => `<button data-mk-walk="${m.seat}"><span>🏃</span>${esc(m.name)}</button>`).join("");
-  if (!near.length && !far.length) html += `<p class="me-note">There's nobody else here right now. Try 🏞️ Go to → 👫 Go to a friend.</p>`;
+  if (!near.length && !far.length) html += `<p class="me-note">There's nobody else here right now. Try 🗺️ Go to → 👫 Go to a friend.</p>`;
   return html + `<button class="wide" data-mk-give=""><span>✖</span>Not now</button>`;
 }
 function mkDrawHtml() {

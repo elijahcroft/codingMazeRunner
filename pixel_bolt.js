@@ -214,7 +214,7 @@ $("roomButtons").addEventListener("click", e => {
 function caveEvent(e, you) {
   if (roomPane === "cave" && botJob && botJob.stones) openBot("cave", null);       // the stones have changed
   if (!e.by) return;
-  if (e.open) { banner("💎 The Crystal cave is open!<small>Go to 🌙 Night and click the cave. Or 🏞️ Go to → 💎</small>", 7000, true); PalStage.SFX.play("fanfare"); }
+  if (e.open) { banner("💎 The Crystal cave is open!<small>Go to 🌙 Night and click the cave. Or 🗺️ Map → 💎</small>", 7000, true); PalStage.SFX.play("fanfare"); }
   else if (e.by && roomInfo && !(myMember() && myMember().name === e.by)) tipFor(`🪨 ${e.by} lit a cave stone! ${3 - e.lit} to go. It's at 🌙 Night.`, 5000);
 }
 /** What the room says about handshakes, doorbells and the cave (from roomEvent). */

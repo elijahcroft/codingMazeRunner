@@ -1588,7 +1588,7 @@ function banner(html, ms, big = false, now = false) {
   el.className = big ? "big" : "";
   el.hidden = false;
   el.style.top = "";       // 🗺️ never on top of the place bar: just under it if they would meet
-  const mm = $("miniMap"), under = mm && !mm.hidden && !mm.classList.contains("shut") ? mm.offsetTop + mm.offsetHeight + 6 : 0;
+  const mm = $("miniMap"), under = mm && !mm.hidden ? mm.offsetTop + mm.offsetHeight + 6 : 0;
   if (el.offsetTop < under) el.style.top = under + "px";
   el.dataset.held = now ? "1" : "";
   if (!now) ms = Math.min(ms, big ? 4000 : 3000);     // short: kids got tired of waiting for them to go
@@ -1988,7 +1988,7 @@ function newsGo(where) {
   moving = false;
   if (where === "pip") { openPipQuest(); return; }
   if (where === "island") { goIsland({}); return; }
-  if (where === "map") { localStorage.setItem("miniMapShut", "0"); mapKey = ""; miniMapNow(); tipFor("🗺️ The map is in the top corner. Click a place or a room to go there!", 6000); return; }
+  if (where === "map") { openBigMap(); return; }
   if (where === "quiz") { if (S.quiz_left) openQuiz(); else openPipQuest(); return; }
   if (where === "code") { goCode(); return; }
   if (where === "bolt" && !S.hang.bolt) { tipFor("🤖 Bolt is resting today.", 4000); return; }
@@ -2397,57 +2397,105 @@ $("roomButtons").addEventListener("click", async e => {
   }
 });
 
-// ---- 🗺️ The mini map: always in the corner of the stage, so you know where you are ------------
-// At home it's the house, floor by floor, top floor first; outside it's the row of places. You are
-// the glowing one. Click one to go there. It starts folded to just 🗺️ (🏞️ Go to does the same);
-// 🗺️ opens it and ✕ folds it (remembered on this computer).
-let mapKey = "";
+// ---- 🗺️ Where you are, and the big map -----------------------------------------------------------
+// The corner of the stage always says where you are (📍 Park) next to a 🗺️ Map button. The map
+// covers the picture with every place as a picture card: its name, a 📍 where you are, which
+// friends are there, and your home and island. Click a card to go there. 🗺️ Go to opens it too.
+// At home, 🏗️ House opens the house plan for the rooms.
+let mapKey = "", bigMapKey = "";
+/** Where you are, in words: the place, the room in a home, or the island. */
+function hereName() {
+  const st = roomStage && roomStage.state, me = myMember();
+  if (!st || !me) return "";
+  const here = Math.floor(Math.max(0, me.x) / PalStage.W), home = atHome() && roomInfo.home;
+  if (home) {
+    const room = (home.rooms || []).find(r => PalHang.slotOf(r) === here), whose = home.mine ? "" : `${home.name}'s home: `;
+    return whose + (room ? `${room.icon || "🚪"} ${room.name}` : "🏠 Home");
+  }
+  if (onIsland()) return myIsland() ? "🏝️ My island" : `🏝️ ${roomInfo.island.name}'s island`;
+  const name = PLACE_NAMES[(st.places || [])[here]];
+  return name ? `${name[0]} ${name[1]}` : "";
+}
+/** The place you're in, as the big map names it ("" at home or on an island). */
+function herePlace() {
+  const st = roomStage && roomStage.state, me = myMember();
+  if (!st || !me || atHome() || onIsland()) return "";
+  const n = (st.places || [])[Math.floor(Math.max(0, me.x) / PalStage.W)] || "";
+  return n === "street" ? "market" : n;     // 🛍️ the Market and Market Street are one street: one place on the map
+}
 function miniMapNow() {
-  const box = $("miniMap"), st = roomStage && roomStage.state, me = myMember();
-  if (!box || !st || !me || $("hangView").hidden) return;
-  const shut = localStorage.getItem("miniMapShut") !== "0", W = PalStage.W, here = Math.floor(Math.max(0, me.x) / W);
-  const home = atHome() && roomInfo.home, places = st.places || [], isle = onIsland();
-  const key = [shut, !!document.fullscreenElement, isle, home ? JSON.stringify(home.rooms) : places.join(), here].join("|");
+  const box = $("miniMap");
+  if (!box || !roomStage || !roomStage.state || !myMember() || $("hangView").hidden) return;
+  if (!$("bigMap").hidden) paintBigMap();
+  const where = hereName(), full = !!document.fullscreenElement, key = [where, full, atHome()].join("|");
   if (key === mapKey) return;
   mapKey = key;
   box.hidden = false;
-  box.classList.toggle("shut", shut);
-  const full = !!document.fullscreenElement;
-  const toggle = `<button type="button" class="mm-toggle" data-mm-toggle="1" aria-label="${shut ? "Show" : "Hide"} the map">🗺️${shut ? " Map" : " ✕"}</button>` +
-    `<button type="button" class="mm-toggle" data-mm-big="1" aria-label="${full ? "Back to small" : "Full screen"}" title="${full ? "Back to small (or press Esc)" : "Make the picture fill the screen"}">${full ? "↙️ Small" : "⛶ Full screen"}</button>`;
-  if (shut) { box.innerHTML = `<div class="mm-row">${toggle}</div>`; return; }
-  if (home) {
-    const rooms = home.rooms, cols = rooms.map(r => r.at[0]), floors = rooms.map(r => r.at[1]);
-    const c0 = Math.min(...cols), c1 = Math.max(...cols), rows = [];
-    for (let f = Math.max(...floors); f >= Math.min(...floors); f--) {
-      let row = "";
-      for (let c = c0; c <= c1; c++) {
-        const n = PalHang.roomAtSpot(home, c, f), r = rooms[n];
-        row += !r ? `<button type="button" class="gap" tabindex="-1" aria-hidden="true"></button>`
-          : `<button type="button" data-mm-room="${n}" class="${PalHang.slotOf(r) === here ? "here" : ""}" style="--wall:${PalHang.lookColour(r.wall) || "#f3eadb"}" title="${esc(r.name)}" aria-label="${esc(r.name)}">${r.locked ? "🔒" : esc(r.icon || "🚪")}</button>`;
-      }
-      rows.push(row);
-    }
-    box.innerHTML = rows.map((row, i) => `<div class="mm-row">${row}${i === rows.length - 1 ? toggle : ""}</div>`).join("");
-  } else if (isle) {      // 🏝️ the boat, the house and the island's screens
-    box.innerHTML = `<div class="mm-row"><button type="button" data-mm-sail="1" title="Sail to the Hang out" aria-label="Sail to the Hang out">🛶</button>` +
-      `<button type="button" data-mm-house="1" title="Go in the house" aria-label="Go in the house">🏠</button>` +
-      places.map((n, i) => `<button type="button" data-mm-isle="${i}" class="${i === here ? "here" : ""}" style="--wall:#f3dfa6" aria-label="Island">🏝️</button>`).join("") + toggle + `</div>`;
-  } else {
-    box.innerHTML = `<div class="mm-row">` + places.map((n, i) => `<button type="button" data-mm-place="${n}" class="${i === here ? "here" : ""}" title="${esc((PLACE_NAMES[n] || ["", n])[1])}" aria-label="${esc((PLACE_NAMES[n] || ["", n])[1])}">${(PLACE_NAMES[n] || ["📍"])[0]}</button>`).join("") + toggle + `</div>`;
-  }
+  box.innerHTML = `<div class="mm-row">` +
+    `<button type="button" class="mm-here" data-mm-map="1" aria-label="You are in ${esc(where)}. Open the map" title="See every place and go there">${where ? `<span>📍 ${esc(where)}</span>` : ""}<b>🗺️ Map</b></button>` +
+    (atHome() ? `<button type="button" class="mm-plan" data-mm-plan="1" title="See every room in this house">🏗️ House</button>` : "") +
+    `<button type="button" class="mm-toggle" data-mm-big="1" aria-label="${full ? "Back to small" : "Full screen"}" title="${full ? "Back to small (or press Esc)" : "Make the picture fill the screen"}">${full ? "↙️ Small" : "⛶ Full screen"}</button></div>`;
 }
+function openBigMap() {
+  if (!roomInfo || $("hangView").hidden) return;
+  closePlan();
+  bigMapKey = "";
+  $("bigMap").hidden = false;
+  PalStage.SFX.wake(); PalStage.SFX.play("click");
+  paintBigMap();
+  const first = $("bigMap").querySelector(".here") || $("bigMap").querySelector("[data-bm-go]");
+  if (first) first.focus({preventScroll: true});
+}
+function closeBigMap() { $("bigMap").hidden = true; }
+function paintBigMap() {
+  const box = $("bigMap");
+  const friends = ((roomInfo && roomInfo.people) || []).filter(m => m.seat !== roomInfo.you);
+  const here = herePlace(), world = ((roomInfo && roomInfo.world) || ["park"]).filter(n => n !== "street" && PLACE_NAMES[n]);
+  const homeOpen = !shutLeft("home"), isleOpen = !shutLeft("island");
+  const key = [here, myHome(), myIsland(), homeOpen, isleOpen, world.join(), friends.map(m => `${m.seat}:${m.loc ? "" : m.where}`).join()].join("|");
+  if (key === bigMapKey) return;
+  bigMapKey = key;
+  const who = list => {
+    if (!list.length) return "";
+    const names = list.slice(0, 2).map(m => esc(m.name)).join(", ");
+    return `<small>👫 ${names}${list.length > 2 ? ` +${list.length - 2}` : ""}</small>`;
+  };
+  const keepScroll = box.querySelector(".bm-grid") ? box.querySelector(".bm-grid").scrollTop : 0;
+  box.innerHTML = `<div class="bm-head"><h2 id="bigMapTitle">🗺️ Where do you want to go?</h2><button type="button" data-bm-close="1">✖ Close</button></div>` +
+    `<div class="bm-grid">` +
+    world.map(n => {
+      const there = friends.filter(m => !m.loc && (m.where === n || (n === "market" && m.where === "street")));
+      return `<button type="button" class="${n === here ? "here" : ""}" data-bm-go="${n}"><canvas data-placepic="${n}" aria-hidden="true"></canvas>` +
+        `<b>${PLACE_NAMES[n][0]} ${esc(PLACE_NAMES[n][1])}</b>${n === here ? `<i>📍 You're here</i>` : ""}${who(there)}</button>`;
+    }).join("") +
+    (homeOpen ? `<button type="button" class="bm-mine${myHome() ? " here" : ""}" data-bm-home="1"><span class="bm-emoji" aria-hidden="true">🏠</span><b>🏠 My home</b>${myHome() ? `<i>📍 You're here</i>` : ""}</button>` : "") +
+    (isleOpen ? `<button type="button" class="bm-mine${myIsland() ? " here" : ""}" data-bm-isle="1"><span class="bm-emoji" aria-hidden="true">🏝️</span><b>🏝️ My island</b>${myIsland() ? `<i>📍 You're here</i>` : ""}</button>` : "") +
+    `</div>`;
+  paintPanePictures(box);
+  box.querySelector(".bm-grid").scrollTop = keepScroll;
+}
+$("bigMap").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  PalStage.SFX.wake();
+  const d = b.dataset;
+  if (d.bmClose) { closeBigMap(); PalStage.SFX.play("click"); return; }
+  closeBigMap();
+  if (d.bmHome) { if (!myHome()) goHome("mine"); return; }
+  if (d.bmIsle) { if (!myIsland()) goIsland({}); return; }
+  if (d.bmGo && d.bmGo !== herePlace()) {
+    PalStage.SFX.play("whoosh");
+    tap("go", {name: d.bmGo}).then(out => { if (out && out.error && out.error.length > 3) tipFor(out.error, 4500); });
+  }
+});
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("bigMap").hidden) { e.preventDefault(); closeBigMap(); } });
 $("miniMap").addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   PalStage.SFX.wake();
   if (b.dataset.mmBig) { bigScreen(); return; }
-  if (b.dataset.mmToggle) { localStorage.setItem("miniMapShut", localStorage.getItem("miniMapShut") !== "0" ? "0" : "1"); mapKey = ""; miniMapNow(); return; }
-  if (b.dataset.mmRoom) { goToRoom(+b.dataset.mmRoom); return; }
-  if (b.dataset.mmSail) { goHome("out"); return; }
-  if (b.dataset.mmHouse) { tap("home", {house: true}); return; }
-  if (b.dataset.mmIsle) { walkTo(+b.dataset.mmIsle * PalStage.W + PalStage.W / 2, .5); return; }
-  if (b.dataset.mmPlace) tap("go", {name: b.dataset.mmPlace}).then(out => { if (out && out.error && out.error.length > 3) tipFor(out.error, 4500); });
+  if (b.dataset.mmMap) { openBigMap(); return; }
+  if (b.dataset.mmPlan) openPlan();
 });
 setInterval(miniMapNow, 400);
 
@@ -2637,6 +2685,7 @@ $("weddingCard").addEventListener("click", e => {
 $("roomTabs").addEventListener("click", e => {
   const b = e.target.closest("[data-pane]");
   if (b) { roomPane = b.dataset.pane; freshTabs(null, roomPane); artArmed = furnArmed = buyArmed = null; moving = false; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
+  if (b && b.dataset.pane === "place") openBigMap();     // 🗺️ the big map over the picture; the side keeps the list and friends
 });
 $("roomButtons").addEventListener("click", e => {
   // dataset keys are camelCase: data-mural-ink is dataset.muralInk
@@ -3143,7 +3192,7 @@ function lookForWinter(mine) {
   if (!villageHello && v >= 0) {           // once a winter on each computer: where the Snow Village is
     villageHello = true;
     const key = "pixelVillageHello:" + me + ":" + new Date().getFullYear();
-    try { if (!localStorage.getItem(key)) { localStorage.setItem(key, "1"); setTimeout(() => banner("❄️ The Snow Village is open!<small>Find it in 🏞️ Go to. Hang a drawing on the class tree!</small>", 6000, true), 8000); } } catch (_) {}
+    try { if (!localStorage.getItem(key)) { localStorage.setItem(key, "1"); setTimeout(() => banner("❄️ The Snow Village is open!<small>Find it on the 🗺️ Map. Hang a drawing on the class tree!</small>", 6000, true), 8000); } } catch (_) {}
   }
 }
 function clickVillage(spot, mine) {
