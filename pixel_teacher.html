@@ -554,7 +554,7 @@ async function refresh() {
     + (through.length ? `<br>✅ Done: ${through.map(s => esc(s.name)).join(", ")}` : "");
   paintLessonEach(data);
   paintSpeedEach(data);
-  paintKidMissions(data.made || []);
+  paintKidMissions(data.class_missions || []);
   paintClassIdeas(data.ideas || []);
   $("powerSpeed").value = data.power;
   const powered = data.power === "off" ? [] : data.students.filter(s => s.online || s.power.in);
@@ -1178,7 +1178,7 @@ function paintKidMissions(made) {
 $("kidMissions").addEventListener("click", async e => {
   const b = e.target.closest("[data-made-ok], [data-made-del]");
   if (!b) return;
-  await call(b.dataset.madeOk ? {action: "made_ok", mid: b.dataset.madeOk} : {action: "made_del", mid: b.dataset.madeDel});
+  await call(b.dataset.madeOk ? {action: "class_mission_ok", mid: b.dataset.madeOk} : {action: "class_mission_del", mid: b.dataset.madeDel});
   refresh();
 });
 $("lessonWho").addEventListener("click", async e => {

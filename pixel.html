@@ -1058,6 +1058,10 @@
   .jobs h4 { margin: 0 0 2px; font-size: 15px; }
   .jobs h4 small { display: block; font-size: 13px; color: #5a4a10; }
   .jobs.winter { background: #e2e8fb; }     /* ❄️ the Snow Village card */
+  .doors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 4px 0; }
+  .door { display: grid; place-items: center; height: 30px; border-radius: 6px; background: #fff; border: 2px solid #9fb2e8; color: #2f3a72; font-weight: 800; font-size: 14px; }
+  .door.prize { border-color: #5b8def; border-style: dashed; }
+  .door.open { background: #5b8def; color: #fff; border-style: solid; }
   .jobs.winter h4 small, .jobs.winter .job { color: #2f3a72; }
   .job { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; margin: 0; font-size: 14px; font-weight: 800; color: #4a3a10; }
   .job-words { flex: 1 1 70%; }     /* a long one wraps beside its icon, not under it */

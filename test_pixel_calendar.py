@@ -1,0 +1,56 @@
+"""📅 The winter calendar: the first mission star on a winter day opens a door; some doors hold winter wear."""
+import unittest
+from unittest.mock import patch
+
+import pixel
+import server
+
+
+class Calendar(unittest.TestCase):
+    def setUp(self):
+        saved = server.players
+        self.addCleanup(lambda: setattr(server, "players", saved))
+        server.players = {}
+        for name in ("pixel_save_soon", "save_state", "pixel_feed_add"):
+            p = patch.object(server, name)
+            p.start()
+            self.addCleanup(p.stop)
+        self.p = {"id": "id-Ana", "name": "Ana"}
+        server.players[self.p["id"]] = self.p
+        self.entry = server.pixel_entry(self.p)
+        self.day = "Mon 1"
+        for name, fn in (("winter", lambda: True), ("pixel_day_name", lambda: self.day)):
+            p = patch.object(server, name, fn)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def win(self, key="a1"):
+        lv = pixel.LEVEL_BY_KEY[key]
+        return server.pixel_post("/pixel/run", {"id": self.p["id"], "level": key, "code": lv["reference"]})["rewards"]
+
+    def test_one_door_a_day_by_coding(self):
+        coins = self.entry["coins"]
+        self.assertEqual(self.win()["door"], {"n": 1, "coins": pixel.DOOR_COINS})
+        self.assertNotIn("door", self.win())                       # same day: no second door
+        self.assertEqual(self.entry["coins"] - coins >= pixel.DOOR_COINS, True)
+        view = server.winter_view(self.entry)
+        self.assertEqual((view["doors"], view["door_today"], view["of"]), (1, True, pixel.WINTER_DOORS))
+        self.assertEqual(view["door_prizes"][3], "Snow beanie")
+        self.day = "Tue 2"
+        self.assertEqual(self.win()["door"]["n"], 2)
+
+    def test_door_three_unlocks_the_snow_beanie(self):
+        self.entry["doors"] = ["d1", "d2"]
+        self.assertNotIn("snowbeanie", server.pixel_owned(self.entry))
+        r = self.win()
+        self.assertEqual(r["door"]["n"], 3)
+        self.assertIn("snowbeanie", r["unlocked"])
+
+    def test_the_last_door_stays_the_last(self):
+        self.entry["doors"] = [f"d{i}" for i in range(pixel.WINTER_DOORS)]
+        self.assertNotIn("door", self.win())
+        self.assertIn("frostcrown", server.pixel_owned(self.entry))
+
+
+if __name__ == "__main__":
+    unittest.main()

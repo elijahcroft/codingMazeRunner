@@ -407,7 +407,7 @@ async function openMission(key) {
 // ---- ✍️ Class missions: a classmate's goal and checks, done on the Free stage ---------------------------
 let classMission = null;
 async function openClassMission(mid) {
-  const m = S.made.list.find(x => x.mid === mid);
+  const m = S.class_missions.list.find(x => x.mid === mid);
   await openMission("free");
   if (mode !== "free" || !m) return;
   classMission = mid;
@@ -418,13 +418,13 @@ async function openClassMission(mid) {
   paintClassMission(m.done ? m.checks.map(() => true) : []);
 }
 function paintClassMission(got) {
-  const m = S.made.list.find(x => x.mid === classMission);
+  const m = S.class_missions.list.find(x => x.mid === classMission);
   $("goals").hidden = false;
   $("goals").innerHTML = m.checks.map((c, i) => `<li class="${got[i] ? "got" : ""}"><i>${got[i] ? "★" : "☆"}</i><span>${fmt(c)}</span></li>`).join("");
 }
 /** ✍️ The little form that turns the show in the box into a class mission. */
 function openMadeForm() {
-  const made = S.made;
+  const made = S.class_missions;
   document.querySelector(".made-sheet")?.remove();
   const sheet = document.createElement("div");
   sheet.className = "quiz-sheet made-sheet";
@@ -441,10 +441,10 @@ function openMadeForm() {
 }
 async function sendMade() {
   const checks = [...document.querySelectorAll(".made-checks input:checked")].map(i => i.value);
-  const out = await post("/pixel/made", {id: me, goal: $("madeGoal").value, checks, code: $("code").value}).catch(() => null);
+  const out = await post("/pixel/class_mission", {id: me, goal: $("madeGoal").value, checks, code: $("code").value}).catch(() => null);
   if (!out) { $("madeSaid").textContent = "The computer didn't answer. Try again."; return; }
   if (out.error) { $("madeSaid").textContent = out.error; return; }
-  S.made = out.made;
+  S.class_missions = out.class_missions;
   document.querySelector(".made-sheet")?.remove();
   flashToast("✍️ Sent! Your teacher checks it, then it's on the 📚 Class missions shelf.");
 }
@@ -1736,9 +1736,9 @@ function openMissions() {
 }
 /** 📚 Class missions on the Missions map: friends' approved ones to do, and your own with how they're doing. */
 function madeShelf() {
-  const list = (S.made && S.made.list) || [], theirs = list.filter(m => !m.mine), mine = list.filter(m => m.mine);
+  const list = (S.class_missions && S.class_missions.list) || [], theirs = list.filter(m => !m.mine), mine = list.filter(m => m.mine);
   if (!list.length) return "";
-  return `<h3>📚 Class missions</h3><p class="map-about"><small>Made by your classmates. Do one your own way for ${S.made.coins} 🪙.</small></p><div class="lvls">${
+  return `<h3>📚 Class missions</h3><p class="map-about"><small>Made by your classmates. Do one your own way for ${S.class_missions.coins} 🪙.</small></p><div class="lvls">${
     theirs.map(m => `<button class="lvl" data-class-mission="${esc(m.mid)}" ${S.free_open ? "" : "disabled"}>✍️ ${esc(m.goal)}<span class="${m.done ? "" : "none"}">${m.done ? "✔ Done" : "by " + esc(m.by)}</span></button>`).join("")}${
     mine.map(m => `<button class="lvl" disabled>✍️ ${esc(m.goal)}<span class="none">${m.ok ? `Yours · ${m.solvers} finished it` : "Yours · ⏳ your teacher is checking it"}</span></button>`).join("")}</div>`;
 }

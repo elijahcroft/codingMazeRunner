@@ -8167,7 +8167,7 @@ def pixel_progress(entry):
             "remixed": sum(k in pixel.LEVEL_BY_KEY for k in entry["remixed"]), "fixed": sum(k in pixel.LEVEL_BY_KEY for k in entry["fixed"]),
             "mastered": sum(pixel_mastered(entry, k) for k in entry["remixed"] if k in pixel.LEVEL_BY_KEY),
             "bolt": entry["bolt"].get("xp", 0), "shakes": entry["shake_count"], "crystals": len(entry["crystals"]),
-            "bugs": len(entry.get("bugs", {}))}
+            "bugs": len(entry.get("bugs", {})), "doors": len(entry.get("doors", []))}
 
 
 def pixel_owned(entry):
@@ -8234,7 +8234,7 @@ def pixel_state(p):
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
             "belt": belt_view(entry), "belts": pixel.BELTS,
-            "friends": map_friends(p), "made": made_view(p), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
+            "friends": map_friends(p), "class_missions": kid_missions_view(p), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
             "chapters": [dict(ch, learn=pixel.CHAPTER_LEARN.get(ch["key"], ""), show_off=pixel.SHOW_OFF[ch["key"]][0], egg=pixel.CHAPTER_EGGS.get(ch["key"]),
                               arcade=any(lv["key"] in pixel.ARCADE_WON_AT for lv in pixel.LEVELS if lv["chapter"] == i), levels=[
                 {"key": lv["key"], "name": lv["name"],
@@ -8808,6 +8808,10 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         if spot:
             spot["belt"] = b["icon"]
             room_event("belt", seat=spot["seat"], belt=b["icon"], name=b["name"])
+    doors = entry.setdefault("doors", [])
+    if out["stars"][0] and winter() and len(doors) < pixel.WINTER_DOORS and pixel_day_name() not in doors:
+        doors.append(pixel_day_name())          # 📅 today's door on the winter calendar
+        rewards["door"] = {"n": len(doors), "coins": pixel_pay(p, pixel.DOOR_COINS, play=False)}
     # 🔓 What this run won: 🏅 coding prizes and the ⭐ Level road, for the win card.
     won = [k for k in pixel_owned(entry) if k not in had_prizes and (pixel.GIFTS[k].get("goal") or pixel.GIFTS[k].get("level"))]
     for k in won:
@@ -11821,7 +11825,10 @@ def winter_view(entry):
     if not winter():
         return {"on": False}
     mine = presents_today(entry)
+    doors = entry.get("doors", [])
     return {"on": True, "count": entry["present_count"], "snowballs": entry["snowballs"],
+            "doors": len(doors), "door_today": pixel_day_name() in doors, "of": pixel.WINTER_DOORS,
+            "door_prizes": {g["goal"][1]: g["name"] for g in pixel.GIFTS.values() if (g.get("goal") or [""])[0] == "doors"},
             "presents": [dict(spot, found=i in mine["found"]) for i, spot in enumerate(pixel.presents_on(mine["day"]))]}
 
 
@@ -14691,16 +14698,16 @@ def pixel_overview():
     said = []
     for e in pixel_room["events"]:
         said += [e["text"]] if e["kind"] == "say" else [s["text"] for s in e["steps"] if s["do"] == "say"] if e["kind"] == "mymove" else []
-    made = [{"mid": m["mid"], "by": players[m["pid"]]["name"], "goal": m["goal"], "code": m["code"], "ok": m["ok"],
+    class_missions = [{"mid": m["mid"], "by": players[m["pid"]]["name"], "goal": m["goal"], "code": m["code"], "ok": m["ok"],
              "checks": [pixel.KID_CHECKS[c][0] for c in m["checks"]], "done": len(m["done"])}
-            for m in made_missions() if m["pid"] in players]
+            for m in kid_missions() if m["pid"] in players]
     ideas = {}                                     # 📄 how many students have each Python idea
     for q in players.values():
         if q.get("pixel") and not q.get("admin"):
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "made": made, "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(),
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],
@@ -14771,14 +14778,14 @@ def show_off_won(p, key, out):
     return {"key": key, "coins": coins}
 
 
-def made_missions():
-    return pixel_class.setdefault("made", [])
+def kid_missions():
+    return pixel_class.setdefault("kid_missions", [])
 
 
-def made_view(p):
+def kid_missions_view(p):
     """✍️ What a student sees: the class's approved missions by others, and their own with how they're doing."""
     rows = []
-    for m in made_missions():
+    for m in kid_missions():
         maker = players.get(m["pid"])
         mine = m["pid"] == p["id"]
         if not (mine or m["ok"]) or not maker:
@@ -14789,7 +14796,7 @@ def made_view(p):
             "goal_max": pixel.KID_GOAL_MAX, "coins": pixel.KID_SOLVE_COINS}
 
 
-def made_new(p, data):
+def kid_mission_new(p, data):
     """✍️ A student turns their Free stage show into a mission for the class. Pip runs it first."""
     entry = pixel_entry(p)
     if not pixel_free_open(entry):
@@ -14803,7 +14810,7 @@ def made_new(p, data):
     if not isinstance(checks, list) or not 1 <= len(set(checks)) <= 3 or not all(c in pixel.KID_CHECKS for c in checks):
         return {"error": "Pick 1, 2 or 3 things Pip should check."}
     checks = list(dict.fromkeys(checks))
-    if sum(1 for m in made_missions() if m["pid"] == p["id"]) >= pixel.KID_MISSION_MAX:
+    if sum(1 for m in kid_missions() if m["pid"] == p["id"]) >= pixel.KID_MISSION_MAX:
         return {"error": f"You have {pixel.KID_MISSION_MAX} class missions already. Ask your teacher to take one off first."}
     lv = dict(pixel.FREE, commands=pixel.free_commands(pixel.LEVEL_ORDER[pixel_frontier(entry)]), setup=pixel.free_setup(pixel_stars(entry)),
               goals=[(pixel.KID_CHECKS[c][0], pixel.KID_CHECKS[c][1], None) for c in checks])
@@ -14811,18 +14818,18 @@ def made_new(p, data):
     if out["error"] or not all(out["stars"]):
         missed = [pixel.KID_CHECKS[c][0] for c, got in zip(checks, out["stars"]) if not got]
         return {"error": "Your own code has to do it first. " + (f"Pip didn't see: {missed[0]}." if missed and not out["error"] else "Press Show time! and fix it first.")}
-    made_missions().append({"mid": "%08x" % random.getrandbits(32), "pid": p["id"], "goal": goal, "checks": checks, "code": code,
+    kid_missions().append({"mid": "%08x" % random.getrandbits(32), "pid": p["id"], "goal": goal, "checks": checks, "code": code,
                             "ok": False, "at": int(time.time()), "done": []})
     pixel_save_soon()
-    return {"ok": True, "made": made_view(p)}
+    return {"ok": True, "class_missions": kid_missions_view(p)}
 
 
-def made_open(p, mid):
+def kid_mission_open(p, mid):
     """The approved class mission with this id that this student may play (not their own), or None."""
-    return next((m for m in made_missions() if m["mid"] == mid and m["ok"] and m["pid"] != p["id"]), None) if isinstance(mid, str) else None
+    return next((m for m in kid_missions() if m["mid"] == mid and m["ok"] and m["pid"] != p["id"]), None) if isinstance(mid, str) else None
 
 
-def made_won(p, m, out):
+def kid_mission_won(p, m, out):
     """✍️ A classmate's mission finished for the first time: coins for both. What it won, or None."""
     if not m or out["error"] or not all(out["stars"]) or p["id"] in m["done"]:
         return None
@@ -15209,17 +15216,17 @@ def pixel_teacher(data):
         pixel_save_soon()
         room_event("lesson", loc=None)
         return {"ok": True}
-    if action in ("made_ok", "made_del"):      # ✍️ approve a student's class mission, or take it off
-        m = next((m for m in made_missions() if m["mid"] == data.get("mid")), None)
+    if action in ("class_mission_ok", "class_mission_del"):      # ✍️ approve a student's class mission, or take it off
+        m = next((m for m in kid_missions() if m["mid"] == data.get("mid")), None)
         if not m:
             return {"error": "That mission isn't there any more."}
-        if action == "made_ok":
+        if action == "class_mission_ok":
             m["ok"] = True
             maker = players.get(m["pid"])
             if maker:
                 pixel_feed_add(f"✍️ {maker['name']} made a class mission: {m['goal']}")
         else:
-            made_missions().remove(m)
+            kid_missions().remove(m)
         pixel_save_soon()
         return {"ok": True}
     if action == "speed":              # 🧭 one student's speed: "gentle", "fast", or "" for the usual
@@ -15949,8 +15956,8 @@ def pixel_post(path, data):
             if out.get("ok") and data.get("action") not in ("save", "keep", "new", "crash"):
                 arcade_changed()            # what the class sees may have changed: pages asking get it all again
             return out
-        if path == "/pixel/made":          # ✍️ make a class mission from a Free stage show
-            return made_new(p, data)
+        if path == "/pixel/class_mission":     # ✍️ make a class mission from a Free stage show
+            return kid_mission_new(p, data)
         if path == "/pixel/vote":          # ⭐ a star for a friend's drawing, or taken back
             return gallery_vote(p, data.get("work"), bool(data.get("on")))
         if path == "/pixel/checkin":       # 💛 how a student feels today, for the teacher's eyes only
@@ -16122,7 +16129,7 @@ def pixel_post(path, data):
         if key == "free":     # no stars and nothing to win: just keep the code
             with lock:
                 off = show_off_open(entry, data.get("show_off"))          # 🏗️ unless it's a Show it off build
-                made = None if off else made_open(p, data.get("class_mission"))      # ✍️ or a classmate's mission
+                made = None if off else kid_mission_open(p, data.get("class_mission"))      # ✍️ or a classmate's mission
                 goals = [(pixel.SHOW_OFF[off][0], pixel.SHOW_OFF[off][1], None)] if off else \
                     [(pixel.KID_CHECKS[c][0], pixel.KID_CHECKS[c][1], None) for c in made["checks"]] if made else []
                 lv = dict(pixel.FREE, commands=pixel.free_commands(pixel.LEVEL_ORDER[pixel_frontier(entry)]),
@@ -16143,7 +16150,7 @@ def pixel_post(path, data):
                         and time.time() - entry.get("free_fed", 0) >= FREE_FEED_GAP:
                     entry["free_fed"] = int(time.time())
                     pixel_feed_add(f"🎬 {p['name']} made a show on the Free stage")
-                built, solved = show_off_won(p, off, out), made_won(p, made, out)
+                built, solved = show_off_won(p, off, out), kid_mission_won(p, made, out)
                 pixel_show_add(p, "free", code, out, {}, show_off=off if off and not out["error"] and out["stars"][0] else None)
                 pixel_save_soon()
                 rewards = dict(caught, badges=earned) if earned or caught else {}

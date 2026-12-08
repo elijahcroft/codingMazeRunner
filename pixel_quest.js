@@ -231,7 +231,8 @@ const Quest = (() => {
     const prize = !c ? "" : r.spell ? `<p class="win-quest got">🎉 ${r.egg ? "And treasure" : "Chapter finished! Treasure"} is waiting!</p>`
       : c.left ? `<p class="win-quest">${s.icon} ${esc(s.name)} magic: <b>${more(c.left)}</b> ${pips(c.done, c.all)}</p>` : "";
     const belt = r.belt ? `<p class="win-quest got">🥋 You earned the <b>${r.belt.icon} ${esc(r.belt.name)}</b>: ${esc(r.belt.about)}!</p>` : "";
-    return belt + (mode === "m1" ? prize : prize + brickLine(r));       // My Move has all its names to fit in
+    const door = r.door ? `<p class="win-quest got">📅 Door ${r.door.n} of your winter calendar opened! +${r.door.coins} 🪙</p>` : "";
+    return belt + door + (mode === "m1" ? prize : prize + brickLine(r));       // My Move has all its names to fit in
   }
   function brickLine(r) { return brickWords(r) + berryWin(r) + (r.shell ? `<p class="win-quest">🐚 A shell washed up on your 🏝️ island!</p>` : ""); }
   function brickWords(r) {

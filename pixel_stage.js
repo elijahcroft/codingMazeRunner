@@ -277,6 +277,10 @@ const PalStage = (() => {
     // ❄️ winter
     bobble: {rows: [".....w.....", "....www....", "...bbbbb...", "..bwbwbwb..", ".bbbbbbbbb.", "wwwwwwwwwww"], ink: {b: "#2f6fe4", w: "#ffffff"}},
     earmuffs: {rows: ["...kkkkk...", "..k.....k..", ".k.......k.", "pp.......pp", "ppp.....ppp", "ppp.....ppp", ".p.......p."], ink: {k: "#9a96a8", p: "#ff8fc7"}},
+    snowbeanie: {rows: ["....www....", "...wwwww...", "..bbbbbbb..", ".bwbwbwbwb.", "bbbbbbbbbbb", "wwwwwwwwwww"], ink: {w: "#ffffff", b: "#5b8def"}},
+    frostglasses: {rows: ["bbbbb.bbbbb", "bwccbbbwccb", "bccwb.bccwb", ".bbb...bbb."], ink: {b: "#5b8def", c: "#bfe9ff", w: "#ffffff"}},
+    snowmanhat: {rows: ["...kkk...", "...kkk...", "..kkkkk..", "..wwwww..", ".wwkwkww.", ".wwwowww.", "..wwwww..", ".wwwwwww.", ".wwwkwww.", "..wwwww.."], ink: {k: "#1b1530", w: "#ffffff", o: "#ff9a3c"}},
+    frostcrown: {rows: ["w...c...w", "c..wcw..c", "cw.ccc.wc", "ccccccccc", "cbcbcbcbc", "ccccccccc"], ink: {w: "#ffffff", c: "#9fd8ee", b: "#5b8def"}},
     santa: {rows: ["....rrr....", "...rrrrrr..", "..rrrrrrrww", ".rrrrrrr.ww", "wwwwwwwwwww", "wwwwwwwwwww"], ink: {r: "#e8294f", w: "#ffffff"}},
     antlers: {rows: ["b.b.....b.b", ".bb.....bb.", "..b.....b..", "..bb...bb.."], ink: {b: "#a0673a"}},
     // 🎉 The class party meter's Bubble helmet: a glass dome you can see the pal through.
@@ -290,7 +294,7 @@ const PalStage = (() => {
                        firespark: ["#ff9a3c", "#ffd93b", "#e8294f"], codespark: ["#3ddc84", "#b8f5c8", "#ffffff"], petalspark: ["#ff8fc7", "#ffc9e3", "#fff2fb"], bubblespark: ["#d6f4ff", "#7ab8ff", "#ffffff"], friendspark: ["#ff5fa2", "#ffd93b", "#8ee06b", "#7ab8ff"],
                        superspark: ["#ffd93b", "#ffffff", "#ff9a3c", "#ffd93b"],
                        chestspark: ["#ffd93b", "#c98a2e", "#fff2a6"], musicspark: ["#c2258c", "#7a3fe4", "#ffffff"],
-                       butterflyspark: ["#ff9fb5", "#ffd27a", "#c7b4f0", "#8ee06b"], snowspark: ["#ffffff", "#d6f4ff", "#9fd8ee"],
+                       butterflyspark: ["#ff9fb5", "#ffd27a", "#c7b4f0", "#8ee06b"], snowspark: ["#ffffff", "#d6f4ff", "#9fd8ee"], auroraspark: ["#3ddc84", "#35d0bd", "#7a3fe4", "#c5a3ff"],
                        loopspark: ["#35d0bd", "#7ab8ff", "#ffffff"],
                        notespark: ["#7a3fe4", "#ff5fa2", "#ffd93b", "#ffffff"],
                        letterspark: ["#ff5fa2", "#7ab8ff", "#ffd93b", "#8ee06b"],

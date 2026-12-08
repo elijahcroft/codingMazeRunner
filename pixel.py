@@ -5280,6 +5280,12 @@ GIFTS = {
     "astro": {"name": "Space helmet", "slot": "hat", "goal": ["gems", 21]},
     "superspark": {"name": "Superstar sparkles", "slot": "sparkle", "goal": ["stars", 27]},
     "chestspark": {"name": "Treasure sparkles", "slot": "sparkle", "goal": ["chests", 5]},
+    # 📅 behind the winter calendar's doors
+    "snowbeanie": {"name": "Snow beanie", "slot": "hat", "goal": ["doors", 3]},
+    "frostglasses": {"name": "Frosty glasses", "slot": "face", "goal": ["doors", 6]},
+    "snowmanhat": {"name": "Little snowman", "slot": "hat", "goal": ["doors", 9]},
+    "auroraspark": {"name": "Aurora sparkles", "slot": "sparkle", "goal": ["doors", 12]},
+    "frostcrown": {"name": "Frost crown", "slot": "hat", "goal": ["doors", 15]},
     "captain": {"name": "Captain hat", "slot": "hat", "goal": ["chests", 20]},
     # 🫙 For kinds of bug in the Bug jar (pixel_bugs.py).
     "jarhat": {"name": "Bug jar hat", "slot": "hat", "goal": ["bugs", 4]},
@@ -6125,6 +6131,11 @@ SNOWBALL_GAP = 1           # seconds between one student's snowballs
 SNOWMAN_POINTS = 2         # a finished snowman fills the party meter this much
 SNOWMAN_POINTS_DAY = 3     # for the first few snowmen each day
 PRESENT_PLACES = HANG_PLACES + (VILLAGE,)
+# 📅 The winter calendar: the first mission star on a winter day opens the next door (one a day,
+# WINTER_DOORS in all). Every door pays DOOR_COINS; doors 3, 6, 9, 12 and 15 unlock winter wear
+# (the "doors" goal gifts). A plain winter calendar, not Christmas.
+WINTER_DOORS = 15
+DOOR_COINS = 5
 COINS_PRESENT = 2
 
 

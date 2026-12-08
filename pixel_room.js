@@ -1149,6 +1149,7 @@ async function choosePal(key) {
 const GOAL_WORDS = {bugs: ["🫙", n => `Catch ${n} kinds of bug in your 🫙 Bug jar`], gems: ["💎", n => `Find ${n} gems`], fish: ["🎣", n => `Catch ${n} kinds of fish`], friends: ["🙌", n => `High-five ${n} friends`],
                     rounds: ["🎮", n => `Play ${n} game rounds`], stars: ["⭐", n => `Earn ${n} mission stars`],
                     chests: ["🧰", n => `Code ${n} chests open`], presents: ["🎁", n => `Find ${n} presents in winter`],
+                    doors: ["📅", n => `Open ${n} doors on the winter calendar`],
                     snowballs: ["⛄", n => `Roll ${n} snowballs onto the class snowman`], pets: ["🐾", n => `Hatch ${n} different pets`],
                     crystals: ["💎", n => `Get ${n} weekly crystal${n === 1 ? "" : "s"} in the cave`], bolt: ["🤖", n => `Code ${n} new things for Bolt`], shakes: ["🤝", n => `Make ${n} secret handshakes`],
                     lines: ["💻", n => `Write ${n} lines of code`], memory: ["🧠", n => `Type ${n} line${n === 1 ? "" : "s"} from memory`],
@@ -3152,7 +3153,20 @@ function winterCard() {
   return `<div class="jobs winter"><h4>❄️ Snow Village <small>open until 31 December</small></h4>
     <p class="job${found === S.hang.winter.presents.length ? " done" : ""}"><span>🎁</span>Presents found today <b>${found}/${S.hang.winter.presents.length}</b></p>
     <p class="job"><span>⛄</span>Class snowman <b>${man.balls}/${man.need}</b></p>
-    <p class="job"><span>🎄</span>Hang a drawing on the class tree${myOrnament ? " ✅" : ""}<button class="job-go" data-go-village="1">❄️ Take me</button></p></div>`;
+    <p class="job"><span>🎄</span>Hang a drawing on the class tree${myOrnament ? " ✅" : ""}<button class="job-go" data-go-village="1">❄️ Take me</button></p>
+    ${calendarRow()}</div>`;
+}
+/** 📅 The winter calendar: a door a day, opened by winning a mission star that day. */
+function calendarRow() {
+  const w = S.hang.winter, prizes = w.door_prizes || {};
+  if (!w.of) return "";
+  const doors = Array.from({length: w.of}, (_, i) => {
+    const n = i + 1, open = n <= w.doors, prize = prizes[n];
+    return `<span class="door${open ? " open" : ""}${prize ? " prize" : ""}" title="Door ${n}${prize ? ": " + esc(prize) : ": 🪙"}">${open ? (prize ? "🎁" : "🪙") : n}</span>`;
+  }).join("");
+  return `<p class="job${w.door_today ? " done" : ""}"><span>📅</span>Winter calendar <b>${w.doors}/${w.of}</b></p>
+    <div class="doors">${doors}</div>
+    <p class="me-note">${w.door_today ? "Today's door is open! Come back on another day for the next one." : "Win a star on any mission today to open the next door."}</p>`;
 }
 function buildTreePane(box) {
   const pics = finishedDrawings(), tree = (roomStage && roomStage.state.tree) || [];
