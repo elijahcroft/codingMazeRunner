@@ -55,6 +55,26 @@ class Calendar(unittest.TestCase):
         self.assertTrue(out.get("ok"), out)
         self.assertEqual(out["look"]["deco"], "snow")
 
+    def test_door_ten_brings_a_snow_globe_home(self):
+        self.entry["doors"] = [f"d{i}" for i in range(9)]
+        door = self.win()["door"]
+        self.assertEqual((door["n"], door["home"]["key"]), (10, "snowglobe"))
+        self.assertIn("snowglobe", self.entry["stuff"])
+        self.assertIn("Snow globe", server.winter_view(self.entry)["door_prizes"][10])
+
+    def test_a_snow_globe_already_had_is_coins_instead(self):
+        self.entry["doors"] = [f"d{i}" for i in range(9)]
+        self.entry["stuff"].append("snowglobe")
+        door = self.win()["door"]
+        self.assertNotIn("home", door)
+        self.assertEqual(door["coins"], pixel.DOOR_COINS + pixel.DOOR_HOME_COINS)
+
+    def test_the_last_door_is_a_little_party(self):
+        self.entry["doors"] = [f"d{i}" for i in range(pixel.WINTER_DOORS - 1)]
+        with patch.object(server, "pixel_feed_add") as feed:
+            self.assertTrue(self.win()["door"]["last"])
+        self.assertTrue(any("every door" in c.args[0] for c in feed.call_args_list))
+
     def test_market_street_is_snowy_in_winter(self):
         from pathlib import Path
         hang = (Path(__file__).parent / "pixel_hangout.js").read_text(encoding="utf-8")

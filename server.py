@@ -8871,6 +8871,19 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     if out["stars"][0] and winter() and len(doors) < pixel.WINTER_DOORS and pixel_day_name() not in doors:
         doors.append(pixel_day_name())          # 📅 today's door on the winter calendar
         rewards["door"] = {"n": len(doors), "coins": pixel_pay(p, pixel.DOOR_COINS, play=False)}
+        home_thing = pixel.DOOR_HOME.get(len(doors))
+        if home_thing:                          # 🔮 a home thing, or its price in coins if they have one
+            if pixel_has(entry, home_thing):
+                rewards["door"]["coins"] += pixel_pay(p, pixel.DOOR_HOME_COINS, play=False)
+            else:
+                entry["stuff"].append(home_thing)
+                rewards["door"]["home"] = {"key": home_thing, "name": pixel.FURNITURE[home_thing]["name"]}
+        if len(doors) == pixel.WINTER_DOORS:     # 🎉 the last door: a little party for them, and the class hears
+            rewards["door"]["last"] = True
+            pixel_feed_add(f"🎉 {p['name']} opened every door of the ❄️ winter calendar!")
+            spot = pixel_room["here"].get(p["id"])
+            if spot:
+                room_event("fx", loc=spot["loc"], seat=spot["seat"], name="confetti", x=spot["x"])
     # 🔓 What this run won: 🏅 coding prizes and the ⭐ Level road, for the win card.
     won = [k for k in pixel_owned(entry) if k not in had_prizes and (pixel.GIFTS[k].get("goal") or pixel.GIFTS[k].get("level"))]
     for k in won:
@@ -11890,6 +11903,7 @@ def winter_view(entry):
     return {"on": True, "count": entry["present_count"], "snowballs": entry["snowballs"],
             "doors": len(doors), "door_today": pixel_day_name() in doors, "of": pixel.WINTER_DOORS,
             "door_prizes": {**{g["goal"][1]: g["name"] for g in pixel.GIFTS.values() if (g.get("goal") or [""])[0] == "doors"},
+                            **{n: f"🔮 {pixel.FURNITURE[k]['name']} for your home" for n, k in pixel.DOOR_HOME.items()},
                             **{n: f"{pixel.STALL_DECOS[k]} stall" for k, n in pixel.STALL_DECO_DOORS.items()}},
             "presents": [dict(spot, found=i in mine["found"]) for i, spot in enumerate(pixel.presents_on(mine["day"]))]}
 

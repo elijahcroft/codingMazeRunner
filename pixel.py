@@ -6141,6 +6141,8 @@ PRESENT_PLACES = HANG_PLACES + (VILLAGE,)
 # (the "doors" goal gifts). A plain winter calendar, not Christmas.
 WINTER_DOORS = 15
 DOOR_COINS = 5
+DOOR_HOME = {10: "snowglobe"}   # 🔮 a home thing behind a door (coins instead, if they have it already)
+DOOR_HOME_COINS = 30
 
 # 🏆 A class goal about learning: the teacher picks what to count and how many, from now on.
 # Reached: everyone who added to it gets TEAM_GOAL_COINS and the class keeps a 🏆 cup.

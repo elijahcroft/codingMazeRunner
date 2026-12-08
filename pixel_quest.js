@@ -233,7 +233,8 @@ const Quest = (() => {
     const belt = r.belt ? `<p class="win-quest got">🪐 You reached the <b>${r.belt.icon} ${esc(r.belt.name)}</b>: ${esc(r.belt.about)}!</p>` : "";
     const fewer = !r.fewer ? "" : r.fewer.done ? `<p class="win-quest got">⛳ Just ${r.fewer.lines} lines, like Pip! +${r.fewer.coins} 🪙</p>`
       : `<p class="win-quest">⛳ Extra challenge: can you do it in <b>${r.fewer.pip} lines</b>? Yours has ${r.fewer.lines}. (+${r.fewer.coins} 🪙)</p>`;
-    const door = r.door ? `<p class="win-quest got">📅 Door ${r.door.n} of your winter calendar opened! +${r.door.coins} 🪙</p>` : "";
+    const door = r.door ? `<p class="win-quest got">📅 Door ${r.door.n} of your winter calendar opened! +${r.door.coins} 🪙` +
+      `${r.door.home ? ` And a 🔮 ${esc(r.door.home.name)} for your home!` : ""}${r.door.last ? " 🎉 That's every door!" : ""}</p>` : "";
     return belt + door + fewer + (mode === "m1" ? prize : prize + brickLine(r));       // My Move has all its names to fit in
   }
   function brickLine(r) { return brickWords(r) + berryWin(r) + (r.shell ? `<p class="win-quest">🐚 A shell washed up on your 🏝️ island!</p>` : ""); }
