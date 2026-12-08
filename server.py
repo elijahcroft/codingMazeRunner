@@ -8156,6 +8156,7 @@ def pixel_shop_nudge(entry):
 
 
 READING_SWITCHES = ("read", "big")
+SPEEDS = ("gentle", "normal", "fast")
 
 
 def chapters_done(entry):
@@ -8252,7 +8253,7 @@ def pixel_level(entry, key):
             "chapter_new": [c for x in pixel.LEVELS if x["chapter"] == lv["chapter"] for c in x["adds"]],
             "python": sorted({w for x in pixel.LEVELS[:pixel.LEVEL_ORDER.index(key) + 1] for w in x["python"]}),
             "fresh_python": lv["python"], "number": lv["chapter"],
-            "code": entry["code"].get(key, ""), "coach": lv["coach"], "build": lv.get("build", False), "own": lv.get("own", False),
+            "code": entry["code"].get(key, ""), "coach": lv["coach"], "build": lv.get("build", False), "own": lv.get("own", False) or entry.get("speed") == "fast",       # 🐇 the guide starts off
             "ease": pixel_ease(entry, key), "try_first": None, "pick": None, "grasp": False, **pixel_meaning(entry, key),
             "remix": {"ask": lv["remix"][0], "hint": lv["remix"][2], "done": key in entry["remixed"],
                       "coins": pixel.REMIX_COINS},
@@ -8512,7 +8513,7 @@ def pixel_mastered(entry, key):
 
 def pixel_ease_raw(entry, key):
     """pixel.ease_steps for this student: 0 marks a kind of line they haven't typed before."""
-    if pixel_class.get("memory_off"):
+    if pixel_class.get("memory_off") or entry.get("speed") == "gentle":      # 🐢 the whole line to look at, every line
         return [0] * len(pixel.LEVEL_BY_KEY[key]["coach"])
     finished = [k for k, stars in entry["solved"].items() if (stars or [False])[0]]
     return pixel.ease_steps(key, finished, entry["ease"])
@@ -14597,6 +14598,7 @@ def pixel_overview():
         rows[-1]["lesson"] = lesson_of(q)
         rows[-1]["lesson_own"] = entry.get("lesson_need")      # 📚 their own number, or None for the class's
         rows[-1]["reading"] = reading_of(entry)                 # 🔈 read aloud / 🔠 big text, set per student
+        rows[-1]["speed"] = entry.get("speed") or "normal"      # 🧭 🐢 gentle / normal / 🐇 fast
         rows[-1]["chapters_done"] = chapters_done(entry)        # 🎓 for the end-of-term certificates
         rows[-1]["missions_done"] = sum(1 for k in pixel.LEVEL_ORDER if (entry["solved"].get(k) or [False])[0])
         rows[-1]["feel"] = checkin_today(entry)
@@ -15013,6 +15015,21 @@ def pixel_teacher(data):
         for q in kids:
             power_mine(pixel_entry(q)).update(left=1.0, empty_at=0)
             power_touch(q)
+        return {"ok": True}
+    if action == "speed_each":         # 🧭 one student's speed: 🐢 gentle (every line shown), normal, 🐇 fast (the guide starts off)
+        kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
+        if not kids:
+            return {"error": "No student with that name."}
+        speed = data.get("speed")
+        if speed not in SPEEDS:
+            return {"error": "Pick gentle, normal or fast."}
+        for q in kids:
+            entry = pixel_entry(q)
+            if speed == "normal":
+                entry.pop("speed", None)
+            else:
+                entry["speed"] = speed
+        pixel_save_soon()
         return {"ok": True}
     if action == "reading_each":       # 🔈 for a student who struggles to read: every step read out loud, and/or 🔠 bigger text
         kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]

@@ -60,5 +60,38 @@ class ReadingHelp(unittest.TestCase):
         self.assertIn("body.big-text #job", (HERE / "pixel.html").read_text(encoding="utf-8"))
 
 
+class Speed(ReadingHelp):
+    """🧭 Per student: 🐢 gentle shows every guide line in full, 🐇 fast starts every mission with the guide off."""
+
+    def speed(self, name, speed):
+        return server.pixel_teacher({"action": "speed_each", "name": name, "speed": speed})
+
+    def test_gentle_never_hides_a_line(self):
+        ana = self.kid("Ana")
+        entry = server.pixel_entry(ana)
+        for k in pixel.LEVEL_ORDER[:12]:
+            entry["solved"][k] = [True, True, True]
+        before = server.pixel_ease(entry, "c1")
+        self.assertTrue(any(s > 1 for s in before), before)       # normal: some lines already eased off
+        self.assertTrue(self.speed("Ana", "gentle")["ok"])
+        self.assertEqual(set(server.pixel_ease(entry, "c1")), {1})
+
+    def test_fast_starts_with_the_guide_off(self):
+        ana = self.kid("Ana")
+        entry = server.pixel_entry(ana)
+        self.assertFalse(server.pixel_level(entry, "a1")["own"])
+        self.speed("Ana", "fast")
+        self.assertTrue(server.pixel_level(entry, "a1")["own"])
+        self.speed("Ana", "normal")
+        self.assertNotIn("speed", entry)
+        self.assertFalse(server.pixel_level(entry, "a1")["own"])
+
+    def test_bad_speeds_are_refused(self):
+        self.kid("Ana")
+        for bad in ("slow", None, 1):
+            self.assertIn("error", self.speed("Ana", bad))
+        self.assertIn("error", self.speed("Nobody", "fast"))
+
+
 if __name__ == "__main__":
     unittest.main()

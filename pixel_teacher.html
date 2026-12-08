@@ -97,6 +97,8 @@
   .each-list label.own { border-color: var(--ink); background: #fff8e1; }
   .reading-list .kid { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; border: 2px solid var(--line); border-radius: 8px; }
   .reading-list .kid.own { border-color: var(--ink); background: #fff8e1; }
+  .reading-list { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+  .reading-list .kid select { padding: 2px 4px; border: 2px solid var(--ink); border-radius: 6px; }
   .reading-list .kid label { border: 0; padding: 0; gap: 3px; font-size: 14px; white-space: nowrap; }
   .each-list select { padding: 2px 4px; border: 2px solid var(--ink); border-radius: 6px; }
   #poster-page, #cert-page { display: none; }
@@ -235,8 +237,9 @@
     </details>
   </div>
 
-  <h2 id="t-reading">🔈 Reading help</h2>
+  <h2 id="t-reading">🔈 Reading help and 🧭 speed</h2>
   <div class="card">
+    <p style="margin:0 0 6px;font-size:14px;color:var(--soft)">🧭 <b>Speed</b>: 🐢 <b>Gentle</b> shows every line of the guide in full, never ✏️ gaps or 🧠 from memory. 🐇 <b>Fast</b> starts every mission with the guide off, like 🏁 Big Challenge (🖐 Show me brings it back). Normal is how everyone starts.</p>
     <p style="margin:0 0 6px;font-size:14px;color:var(--soft)">For students who find reading hard. 🔈 <b>Read aloud</b>: the computer says each mission, each line of the guide and each result by itself (they'll need headphones). 🔠 <b>Big text</b>: the words around the code get bigger and more spaced out. Only those students see it, and it stays on until you untick it.</p>
     <div id="readingList" class="each-list reading-list"></div>
   </div>
@@ -1155,10 +1158,14 @@ function paintReading(data) {
   list.innerHTML = data.students.slice().sort((a, b) => a.name.localeCompare(b.name)).map(s => {
     const r = s.reading || {}, box = (what, label) =>
       `<label><input type="checkbox" data-reading="${what}" data-name="${esc(s.name)}"${r[what] ? " checked" : ""}> ${label}</label>`;
-    return `<div class="kid${r.read || r.big ? " own" : ""}"><span>${esc(s.name)}</span><span>${box("read", "🔈 Read aloud")} ${box("big", "🔠 Big text")}</span></div>`;
+    const speed = `<select data-speed="${esc(s.name)}" aria-label="Speed for ${esc(s.name)}">${[["normal", "Normal"], ["gentle", "🐢 Gentle"], ["fast", "🐇 Fast"]]
+      .map(([v, w]) => `<option value="${v}"${(s.speed || "normal") === v ? " selected" : ""}>${w}</option>`).join("")}</select>`;
+    return `<div class="kid${r.read || r.big || (s.speed && s.speed !== "normal") ? " own" : ""}"><span>${esc(s.name)}</span><span>${box("read", "🔈 Read aloud")} ${box("big", "🔠 Big text")} ${speed}</span></div>`;
   }).join("") || `<span style="color:var(--soft)">No students yet.</span>`;
 }
 $("readingList").addEventListener("change", async e => {
+  const pick = e.target.closest("[data-speed]");
+  if (pick) { await call({action: "speed_each", name: pick.dataset.speed, speed: pick.value}); pick.blur(); refresh(); return; }
   const box = e.target.closest("[data-reading]");
   if (!box) return;
   await call({action: "reading_each", name: box.dataset.name, what: box.dataset.reading, on: box.checked});
