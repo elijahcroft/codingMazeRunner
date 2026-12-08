@@ -6171,6 +6171,7 @@ SYMBOL_RACE_FOCUS = 10     # 🎯 a race starts with this many seconds of only t
 SYMBOL_RACE_STAY = 20      # the projector keeps the final total up this long          # class times kept per symbol, for the teacher
 SHORT_WALL_SHOW = 3         # ⛳ the shortest working answers on the projector
 TRY_LINE_MAX = 120         # 🧪 letters in a Try a line line
+LINE_SHOW_FOR = 120        # 🧪 seconds a teacher's line stays on the projector
 TODAY_IDEA_BIG = 5 * 60    # 📅 seconds the projector shows today's idea big, after the teacher picks it
 TODAY_IDEA_LINES = 6       # lines of its example code on the projector
 TEAM_GOAL_MAX = 5000

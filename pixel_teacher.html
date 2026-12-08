@@ -292,6 +292,14 @@
     <span id="ideaNow" style="font-size:14px;color:var(--soft)">The projector shows it big for 5 minutes, with one example. Each student's Missions map points them to it: keep going if they're behind, its 🏗️ Show it off build if they're past it.</span>
   </div>
 
+  <h2>🧪 Try a line on the projector</h2>
+  <form class="card row" id="lsForm">
+    <input id="lsText" maxlength="120" autocomplete="off" spellcheck="false" placeholder='len("Luna")' aria-label="One line of Python" style="font:700 16px ui-monospace,monospace;min-width:16em">
+    <button class="btn" id="lsGo">🧪 Show it</button>
+    <button class="btn" type="button" id="lsClear" hidden>Clear it</button>
+    <span id="lsNow" style="font-size:14px;color:var(--soft)">Type one line: the projector shows it big with what Python says (len("Luna") ➜ 4), for 2 minutes. Good for explaining one idea live.</span>
+  </form>
+
   <h2>⌨️ Symbol race</h2>
   <div class="card row">
     <button class="btn" id="srStart">⌨️ Start a 1-minute race for everyone</button>
@@ -603,6 +611,10 @@ async function refresh() {
   if (swWas && [...$("swPick").options].some(o => o.value === swWas)) $("swPick").value = swWas;
   $("swReveal").hidden = !data.short_wall || data.short_wall.reveal;
   $("swEnd").hidden = !data.short_wall;
+  $("lsClear").hidden = !data.line_show;
+  if (data.line_show) $("lsNow").textContent = `On the projector: ${data.line_show.line}  ➜  ${data.line_show.error || data.line_show.said}`;
+  else if ($("lsNow").dataset.was) $("lsNow").textContent = $("lsNow").dataset.was;
+  $("lsNow").dataset.was ||= $("lsNow").textContent;
   $("srEnd").hidden = !data.symbol_race;
   if (data.symbol_race) $("srNow").textContent = `${data.symbol_race.left ? `${data.symbol_race.left} s left. ` : "Finished! "}${data.symbol_race.total} symbols together, ${data.symbol_race.kids} racing.`;
   $("symbolsBox").hidden = !(data.symbols || []).length;
@@ -1302,6 +1314,13 @@ function paintStuck(st) {
   $("stuckWho").textContent = st.names.join(", ");
   $("stuckBug").hidden = !st.bug_ok;
 }
+$("lsForm").addEventListener("submit", async e => {        // 🧪
+  e.preventDefault();
+  const out = await call({action: "line_show", line: $("lsText").value}).catch(() => null);
+  if (out && out.error) $("lsNow").textContent = out.error;
+  refresh();
+});
+$("lsClear").addEventListener("click", () => call({action: "line_show", do: "clear"}).then(refresh).catch(() => null));
 for (const [id, d] of [["srStart", "start"], ["srEnd", "end"]])
   $(id).addEventListener("click", () => call({action: "symbol_race", do: d}).then(refresh).catch(() => null));
 for (const [id, d] of [["swStart", "start"], ["swReveal", "reveal"], ["swEnd", "end"]])

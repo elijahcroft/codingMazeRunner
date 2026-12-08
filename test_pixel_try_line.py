@@ -1,6 +1,8 @@
 """🧪 Try a line: one line of Python on its own, answered straight away."""
 import unittest
+from unittest.mock import patch
 
+import pixel
 import server
 
 
@@ -33,6 +35,31 @@ class TryLine(unittest.TestCase):
         self.assertEqual(server.pixel_post("/pixel/tryline", {"id": p["id"], "line": "n * 2", "code": "n = 5"})["said"], "10")
         self.assertEqual(server.pixel_post("/pixel/tryline", {"id": p["id"], "line": "2 + 2", "code": 7})["said"], "4")
 
+
+class LineShow(unittest.TestCase):          # 🧪 the teacher tries a line on the projector
+    def setUp(self):
+        saved = server.pixel_class
+        self.addCleanup(lambda: setattr(server, "pixel_class", saved))
+        server.pixel_class = {"open": 3}
+
+    def show(self, **data):
+        return server.pixel_teacher(dict(action="line_show", **data))
+
+    def test_shows_the_line_and_its_answer_then_goes(self):
+        clock = [1000.0]
+        with patch.object(server.time, "time", lambda: clock[0]):
+            self.assertEqual(self.show(line=' len("Luna") ')["line_show"], {"line": 'len("Luna")', "said": "4", "value": True})
+            self.assertEqual(server.pixel_overview()["line_show"]["said"], "4")
+            clock[0] += pixel.LINE_SHOW_FOR + 1
+            self.assertIsNone(server.line_show_view())
+            self.assertIn("error", self.show(line="x =")["line_show"])
+            self.assertEqual(self.show(do="clear"), {"ok": True, "line_show": None})
+            self.assertIsNone(server.line_show_view())
+
+    def test_one_short_line_only(self):
+        for bad in ("", "jump()\njump()", "x" * (pixel.TRY_LINE_MAX + 1)):
+            self.assertIn("error", self.show(line=bad))
+        self.assertNotIn("line_show", server.pixel_class)
 
 if __name__ == "__main__":
     unittest.main()

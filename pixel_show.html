@@ -253,6 +253,14 @@
   #bdBig .fix { margin: 14px 0 0; font-size: clamp(18px, 2.1vw, 36px); font-weight: 800; }
   #bdBig .fix code { background: #e6f7e9; color: #1d6b34; padding: 2px 10px; border-radius: 8px; }
   /* ⛳ Shortest code: a few working answers side by side, names when the teacher shows them */
+  /* 🧪 the teacher's line, big, at the bottom so the class can still see the map */
+  #lsBig { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); z-index: 54; pointer-events: none; }
+  #lsBig[hidden] { display: none; }
+  #lsBig > div { min-width: min(70vw, 800px); max-width: 94vw; padding: 16px 30px; border-radius: 24px; background: #1b1530; border: 5px solid #ffd27a; box-shadow: 0 14px 50px #0008; color: #e8f5ff; text-align: center; }
+  #lsBig small { display: block; font-size: clamp(14px, 1.4vw, 24px); font-weight: 800; color: #ffd27a; }
+  #lsLine { display: block; margin: 6px 0; font: 900 clamp(26px, 3.4vw, 60px) ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #lsSaid { margin: 0; font-size: clamp(22px, 2.6vw, 46px); font-weight: 900; }
+  #lsSaid.bad { color: #ffb3b3; font-size: clamp(16px, 1.8vw, 30px); }
   #swBig { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; background: #1b1530cc; pointer-events: none; }
   #swBig[hidden] { display: none; }
   #swBig > div { max-width: 94vw; padding: 22px 34px; border-radius: 28px; background: #fffdf6; border: 6px solid #2f9e6a; box-shadow: 0 18px 60px #0008; color: #3b1f6b; }
@@ -458,6 +466,7 @@
   <div class="bd-body"><div id="bdRows"></div><div class="shows-stage" id="bdHost" hidden><canvas id="bdStage" aria-label="The fixed program playing"></canvas></div></div>
   <p class="fix" id="bdFix" hidden></p></div></div>
 <div id="swBig" role="status" hidden><div><h2 id="swTitle"></h2><p class="ask" id="swAsk"></p><div id="swRow"></div></div></div>
+<div id="lsBig" role="status" hidden><div><small>🧪 Let's try one line of Python</small><code id="lsLine"></code><p id="lsSaid"></p></div></div>
 <div id="srBig" role="status" hidden><div><h2 id="srTitle"></h2><b id="srTotal"></b><p id="srMore"></p><p id="srMissing"></p></div></div>
 <div id="goalDone" role="status" hidden><div><b>🎉 We did it!</b><span id="goalDoneWhat"></span></div></div>
 <div id="lesson" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" hidden>
@@ -1887,6 +1896,13 @@ async function refresh() {
       $("srMissing").innerHTML = `🎯 Our slowest key: <code></code> The next race starts with it!`;
       $("srMissing").querySelector("code").textContent = sr.next_focus;
     }
+  }
+  const ls = over.line_show;         // 🧪 the teacher's line and what Python says
+  $("lsBig").hidden = !ls;
+  if (ls) {
+    $("lsLine").textContent = ls.line;
+    $("lsSaid").textContent = ls.error ? `🤔 ${ls.error}` : `➜ ${ls.said}`;
+    $("lsSaid").classList.toggle("bad", !!ls.error);
   }
   const sw = over.short_wall;        // ⛳ names only once the teacher shows them
   $("swBig").hidden = !sw;

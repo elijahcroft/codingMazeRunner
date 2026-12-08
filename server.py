@@ -14915,7 +14915,7 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "puzzle_week": puzzle_week(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "short_missions": short_wall_missions(),
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "puzzle_week": puzzle_week(), "line_show": line_show_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "short_missions": short_wall_missions(),
             "helps": [{k: h[k] for k in ("helper", "helped", "mission", "day")} for h in pixel_class.get("helps", [])][-20:][::-1], "today_idea": today_idea_view(),
             "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
@@ -15221,6 +15221,15 @@ def symbol_race_now():
         pixel_class.pop("symbol_race", None)
         race = None
     return race
+
+
+def line_show_view():
+    """🧪 The line the teacher is trying on the projector, and its answer: None when there isn't one."""
+    show = pixel_class.get("line_show")
+    if show and time.time() > show["until"]:
+        pixel_class.pop("line_show", None)
+        show = None
+    return show and {k: show[k] for k in ("line", "said", "error", "value") if k in show}
 
 
 def symbol_race_view():
@@ -15616,6 +15625,16 @@ def pixel_teacher(data):
         else:
             return {"error": "bad"}
         return {"ok": True, "symbol_race": symbol_race_view()}
+    if action == "line_show":          # 🧪 try one line of Python big on the projector, to explain an idea live
+        if data.get("do") == "clear":
+            pixel_class.pop("line_show", None)
+            return {"ok": True, "line_show": None}
+        line = str(data.get("line") or "").strip()
+        if not line or "\n" in line or len(line) > pixel.TRY_LINE_MAX:
+            return {"error": f"Type one line (up to {pixel.TRY_LINE_MAX} letters)."}
+        pixel_class["line_show"] = dict(try_line(line), line=line, until=time.time() + pixel.LINE_SHOW_FOR)
+        pixel_class["line_show"].pop("ok", None)
+        return {"ok": True, "line_show": line_show_view()}
     if action == "short_wall":         # ⛳ the shortest working answers to one mission, on the projector
         do = data.get("do")
         if do == "start":
@@ -16499,7 +16518,7 @@ def pixel_get(path, query):
         if path == "/pixel/overview":       # the projector has no login, so no student rows
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
-                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view(), "bug_day": bug_day_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view()}
+                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view(), "bug_day": bug_day_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "line_show": line_show_view()}
         if path == "/pixel/class":          # 💻 the projector's board: everyone here, and the newest shows
             try:
                 after = int(query.get("after", ["0"])[0])
