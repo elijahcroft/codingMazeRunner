@@ -8155,6 +8155,15 @@ def pixel_shop_nudge(entry):
     return not pixel_bought_anything(entry) and entry["coins"] >= pixel.SHOP_CHEAPEST
 
 
+READING_SWITCHES = ("read", "big")
+
+
+def reading_of(entry):
+    """🔈 This student's reading help: read every step out loud, bigger text. Off unless the teacher turned it on."""
+    got = entry.get("reading") or {}
+    return {k: bool(got.get(k)) for k in READING_SWITCHES}
+
+
 def pixel_state(p):
     entry = pixel_entry(p)
     party_eggs_sync(entry)
@@ -8175,6 +8184,7 @@ def pixel_state(p):
                  "open": pixel.LEVEL_ORDER.index(lv["key"]) <= frontier}
                 for lv in pixel.LEVELS if lv["chapter"] == i]) for i, ch in enumerate(pixel.CHAPTERS)],
             "current": pixel_current(entry, frontier), "free_open": pixel_free_open(entry), "arcade": {"open": arcade_open(entry), "play": arcade_can_play(entry), "needs": arcade_needs(entry)},
+            "reading": reading_of(entry),
             "stars": pixel_stars(entry), "max_stars": 3 * len(pixel.LEVELS),
             "badges": [dict(zip(("icon", "name", "how"), b), key=k, got=k in entry["badges"])
                        for k, b in PIXEL_BADGES.items()],
@@ -14563,6 +14573,7 @@ def pixel_overview():
         rows[-1]["need"] = pixel_need(q, rows[-1])
         rows[-1]["lesson"] = lesson_of(q)
         rows[-1]["lesson_own"] = entry.get("lesson_need")      # 📚 their own number, or None for the class's
+        rows[-1]["reading"] = reading_of(entry)                 # 🔈 read aloud / 🔠 big text, set per student
         rows[-1]["feel"] = checkin_today(entry)
         rows[-1]["bugs"] = len(entry.get("bugs", {}))
         rows[-1]["shut"] = hang_shut(entry)          # 🔓 Hang out buttons this student hasn't opened yet
@@ -14976,6 +14987,21 @@ def pixel_teacher(data):
         for q in kids:
             power_mine(pixel_entry(q)).update(left=1.0, empty_at=0)
             power_touch(q)
+        return {"ok": True}
+    if action == "reading_each":       # 🔈 for a student who struggles to read: every step read out loud, and/or 🔠 bigger text
+        kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
+        if not kids:
+            return {"error": "No student with that name."}
+        what, on = data.get("what"), data.get("on")
+        if what not in READING_SWITCHES or type(on) is not bool:
+            return {"error": "Pick read or big, on or off."}
+        for q in kids:
+            reading = pixel_entry(q).setdefault("reading", {})
+            if on:
+                reading[what] = True
+            else:
+                reading.pop(what, None)
+        pixel_save_soon()
         return {"ok": True}
     if action == "lesson_each":        # 📚 one student's own number of missions in Lesson time (None: the class's number)
         need = data.get("need")

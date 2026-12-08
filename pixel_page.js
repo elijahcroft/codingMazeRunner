@@ -182,6 +182,7 @@ function currentPal() {
   return S.drawings.find(d => d.key === S.pal) || S.pip;
 }
 function showStars() {
+  document.body.classList.toggle("big-text", !!(S.reading && S.reading.big));       // 🔠 the teacher's switch for this student
   const gems = S.chapters ? gemCount() : 0;
   $("starCount").textContent = `⭐ ${S.stars} of ${S.max_stars}${gems ? ` · 💎 ${gems}` : ""} · 🪙 ${S.hang.coins}`;
   $("starCount").title = `⭐ ${S.stars} stars won, of the ${S.max_stars} in all the missions${gems ? ` · 💎 ${gems} missions mastered` : ""} · 🪙 ${S.hang.coins} coins`;
@@ -387,6 +388,8 @@ async function openMission(key) {
   $("pipSays").innerHTML = fmt(data.pip);
   $("job").innerHTML = jobFmt(data.job);
   $("job").hidden = false;
+  lastSaid = "";
+  sayNow(`${$("pipSays").textContent} ${$("job").textContent}`);
   $("goals").hidden = !!data.free;
   $("hint").hidden = false;
   $("hint").textContent = data.free ? "💡 Give me an idea" : "Help me";
@@ -928,6 +931,11 @@ function paintCoach() {
   $("code").placeholder = way === "type" ? (memAt() >= 0 && !tryShowing() && !pickShowing() ? "Type the line here" : "") : "Type your code here";
   if (way === "build") paintBuild(box);
   else if (way === "type") paintType(box);
+  if (way === "type" && view && view.coach && !tryShowing() && !pickShowing()) {      // 🔈 each new line of the guide
+    const at = $("code").value.split("\n").length - 1, line = view.coach[at];
+    // the code itself only where it's on screen anyway (🖐 keys, 👀 whole line): ✏️ gaps and 🧠 from memory stay a puzzle
+    if (line && $("code").value !== coachTarget()) sayNow(`Line ${at + 1}. ${line[1]}${easeAt(at) <= 1 ? ` Type: ${line[0].trim()}` : ""}`);
+  }
   const typing = way === "type" && !running && $("code").value !== coachTarget();
   $("runButton").classList.toggle("wait", typing || guessWaiting);     // 🔮 the guess on the right comes first
   // The line under the stage says the same thing as the card: it said "Type your code first"
@@ -1454,8 +1462,10 @@ function verdict(html, kind) {
   box.innerHTML = html || Quest.idle() || `<p style="color:var(--ink-soft)">Pip is watching. Your result shows up here.</p>`;
   box.querySelectorAll("[data-petpic]").forEach(cv => petPictureInto(cv, cv.dataset.petpic, 3));
   // Error messages are the longest reading on the page, so they can be heard too.
-  if ((kind === "bad" || box.querySelector(".done-big")) && "speechSynthesis" in window)
+  if ((kind === "bad" || box.querySelector(".done-big")) && "speechSynthesis" in window) {
+    sayNow(box.textContent);
     box.insertAdjacentHTML("afterbegin", `<button class="btn verdict-read" data-read="1" title="Read this to me">🔈 Read it</button>`);
+  }
 }
 // The stage is as big as the column lets it be. Its box is only as tall as the stage, so the
 // caption and the win box sit right under it and any spare room is at the bottom of the column
@@ -1736,6 +1746,16 @@ document.addEventListener("click", e => { if (e.target.classList.contains("sheet
 const CODE_WORDS = {"()": " ", "(": " ", ")": " ", '"': " "};
 const SYMBOL_NAMES = {"(": "open bracket", ")": "close bracket", '"': "quote mark", ":": "colon", "+": "plus", "=": "equals", "==": "two equals", "[": "open square bracket", "]": "close square bracket"};
 $("tipRead").addEventListener("click", () => readAloud($("tip").textContent));
+// 🔈 For a student the teacher turned Read aloud on for: each new thing to read is said by itself,
+// cutting off what was being said before (so it never falls behind what's on screen).
+function readingOn() { return !!(S && S.reading && S.reading.read); }
+let lastSaid = "";
+function sayNow(text) {
+  if (!readingOn() || !("speechSynthesis" in window) || !text || !text.trim() || text === lastSaid) return;
+  lastSaid = text;
+  speechSynthesis.cancel();
+  readAloud(text);
+}
 function readAloud(text) {
   if (!("speechSynthesis" in window)) return;
   if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }

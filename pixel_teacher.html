@@ -95,6 +95,9 @@
   .each-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
   .each-list label { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; border: 2px solid var(--line); border-radius: 8px; }
   .each-list label.own { border-color: var(--ink); background: #fff8e1; }
+  .reading-list .kid { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; border: 2px solid var(--line); border-radius: 8px; }
+  .reading-list .kid.own { border-color: var(--ink); background: #fff8e1; }
+  .reading-list .kid label { border: 0; padding: 0; gap: 3px; font-size: 14px; white-space: nowrap; }
   .each-list select { padding: 2px 4px; border: 2px solid var(--ink); border-radius: 6px; }
   #poster-page { display: none; }
   @media print {
@@ -216,6 +219,12 @@
       <p style="margin:6px 0;font-size:14px;color:var(--soft)">Some students need fewer missions, some more. Pick a number for them, and Lesson time asks them for that one instead. It stays set for the next lessons too, until you pick "Class number" again.</p>
       <div id="lessonEachList" class="each-list"></div>
     </details>
+  </div>
+
+  <h2 id="t-reading">🔈 Reading help</h2>
+  <div class="card">
+    <p style="margin:0 0 6px;font-size:14px;color:var(--soft)">For students who find reading hard. 🔈 <b>Read aloud</b>: the computer says each mission, each line of the guide and each result by itself (they'll need headphones). 🔠 <b>Big text</b>: the words around the code get bigger and more spaced out. Only those students see it, and it stays on until you untick it.</p>
+    <div id="readingList" class="each-list reading-list"></div>
   </div>
 
   <h2 id="t-timer">⏱️ Class timer</h2>
@@ -532,6 +541,7 @@ async function refresh() {
     `${esc(s.name)} ${s.lesson.done}/${s.lesson.need} <button class="btn" data-let-go="${esc(s.name)}" title="Opens everything for this student now">🔓 Let go</button>`).join(" ") : "Nobody here is still working.")
     + (through.length ? `<br>✅ Done: ${through.map(s => esc(s.name)).join(", ")}` : "");
   paintLessonEach(data);
+  paintReading(data);
   $("powerSpeed").value = data.power;
   const powered = data.power === "off" ? [] : data.students.filter(s => s.online || s.power.in);
   $("powerWho").hidden = !powered.length;
@@ -1105,6 +1115,23 @@ function paintLessonEach(data) {
     return `<label class="${mine ? "own" : ""}"><span>${esc(s.name)}</span><select data-each="${esc(s.name)}" aria-label="Missions for ${esc(s.name)}">${opts.join("")}</select></label>`;
   }).join("") || `<span style="color:var(--soft)">No students yet.</span>`;
 }
+// 🔈 Reading help, per student: read every step out loud, bigger text.
+function paintReading(data) {
+  const list = $("readingList");
+  if (list.contains(document.activeElement)) return;          // don't redraw under the teacher's hand
+  list.innerHTML = data.students.slice().sort((a, b) => a.name.localeCompare(b.name)).map(s => {
+    const r = s.reading || {}, box = (what, label) =>
+      `<label><input type="checkbox" data-reading="${what}" data-name="${esc(s.name)}"${r[what] ? " checked" : ""}> ${label}</label>`;
+    return `<div class="kid${r.read || r.big ? " own" : ""}"><span>${esc(s.name)}</span><span>${box("read", "🔈 Read aloud")} ${box("big", "🔠 Big text")}</span></div>`;
+  }).join("") || `<span style="color:var(--soft)">No students yet.</span>`;
+}
+$("readingList").addEventListener("change", async e => {
+  const box = e.target.closest("[data-reading]");
+  if (!box) return;
+  await call({action: "reading_each", name: box.dataset.name, what: box.dataset.reading, on: box.checked});
+  box.blur();
+  refresh();
+});
 $("lessonEachList").addEventListener("change", async e => {
   const pick = e.target.closest("[data-each]");
   if (!pick) return;
