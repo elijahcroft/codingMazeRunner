@@ -1335,6 +1335,7 @@ async function runShow() {
   }
   paintYourTurn();
   paintCoach();
+  if (out.grid_pic) $("verdict").insertAdjacentHTML("beforeend", gridPicHtml(out.grid_pic));
   if (out.rewards.guess) $("verdict").insertAdjacentHTML("afterbegin", guessLine(out.rewards.guess));
   if (out.rewards.bug) $("verdict").insertAdjacentHTML("afterbegin", Bugs.caught(out.rewards.bug));
   // 👆 last, once everything else is in the box, so its "does it fit?" check sees the whole box
@@ -1921,6 +1922,16 @@ function bugDayCard(day) {
   el.hidden = false;
 }
 $("symbolsOpen").addEventListener("click", () => Symbols.open());       // ⌨️
+// 🖼️ A grid of colour numbers in the code, shown as the picture it is.
+function gridPicHtml(pic) {
+  const cols = pic.rows[0].length, px = Math.max(4, Math.min(22, Math.floor(104 / Math.max(cols, pic.rows.length))));
+  const cells = pic.rows.flat().map(n => `<i style="background:${n ? pic.ink[n] : "transparent"}"></i>`).join("");
+  const used = [...new Set(pic.rows.flat())].filter(n => n).sort((a, b) => a - b);
+  return `<div class="grid-pic"><div class="gp-cells" style="grid-template-columns:repeat(${cols},${px}px);grid-auto-rows:${px}px">${cells}</div>
+    <p>🖼️ Your <code>${esc(pic.name)}</code> is a picture! To a computer, every picture is rows of numbers.<br>
+    ${used.map(n => `<span class="gp-key"><i style="background:${pic.ink[n]}"></i>${n}</span>`).join(" ")} <span class="gp-key"><i></i>0 is empty</span>
+    <br><small>Try other numbers from 0 to 9 for other colours.</small></p></div>`;
+}
 // 🧪 Try a line: one line of Python on its own, answered straight away.
 $("tryOpen").addEventListener("click", () => { $("tryLine").hidden = !$("tryLine").hidden; if (!$("tryLine").hidden) $("tryText").focus(); });
 $("tryLine").addEventListener("submit", async e => {

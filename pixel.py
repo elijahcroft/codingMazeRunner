@@ -6292,8 +6292,27 @@ def run_level(lv, code, pal, seed=0, surprise=None):
     out["remix"] = bool(good and remix and remix[1](report))
     fix = lv.get("fix")
     out["fix"] = bool(good and fix and fix[2](report))
+    pic = grid_picture(report.values)
+    if pic:
+        out["grid_pic"] = pic
     return dict(out, stars=stars, reply=reply, seed=seeds[0] + seed,
                 rehearsed=list(lv.get("rehearse", ())))
+
+
+# 🖼️ A grid of colour numbers in a student's code is shown as a little picture under the show:
+# what a picture is to a computer. 0 is empty; 1-9 are the colours in the key.
+GRID_INK = ("", "#1b1530", "#ffffff", "#e0245e", "#ff8c1a", "#ffd23f", "#3cb44b", "#3b82f6", "#8b5cf6", "#ff7eb6")
+GRID_PIC_MAX = 24
+
+
+def grid_picture(values):
+    """The first variable that is rows of colour numbers (2 to 24 each way, all the same length), or None."""
+    for name, rows in values.items():
+        if (isinstance(rows, list) and 2 <= len(rows) <= GRID_PIC_MAX and isinstance(rows[0], list)
+                and 2 <= len(rows[0]) <= GRID_PIC_MAX and all(isinstance(r, list) and len(r) == len(rows[0]) for r in rows)
+                and all(type(n) is int and 0 <= n < len(GRID_INK) for r in rows for n in r) and any(n for r in rows for n in r)):
+            return {"name": name, "rows": rows, "ink": GRID_INK}
+    return None
 
 
 # ---- Furniture students draw and code ----------------------------------------------

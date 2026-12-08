@@ -1087,6 +1087,13 @@
   @keyframes sym-float { from { transform: translateX(calc(min(94vw, 640px) - 160px)); } to { transform: translateX(-10px); } }
   @keyframes sym-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
   .sym-tip { margin: 0; color: var(--soft, #57506e); font-weight: 700; }
+  .grid-pic { display: flex; gap: 12px; align-items: center; margin: 8px 0 0; }
+  .gp-cells { display: grid; gap: 1px; padding: 3px; background: #d9d2ea; border-radius: 6px; flex: none; }
+  .gp-cells i { display: block; background-image: none; }
+  .gp-cells i[style*="transparent"] { background: #f4f2fa !important; }
+  .grid-pic p { margin: 0; font-size: 14px; }
+  .gp-key { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; font-weight: 800; }
+  .gp-key i { display: inline-block; width: 14px; height: 14px; border: 1px solid #1b153055; border-radius: 3px; background: #f4f2fa; }
   .try-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
   .try-line input { flex: 1 1 220px; min-width: 0; font: 15px ui-monospace, monospace; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 8px; }
   .try-line output { flex: 1 1 100%; font-weight: 800; font-size: 15px; }
