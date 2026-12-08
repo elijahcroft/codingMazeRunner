@@ -14712,10 +14712,12 @@ def puzzle_week(days=7):
 def yearbook_week(q, entry, days=7):
     """📄 One student's week, for their weekly page: missions finished, helping, thank-yous, keys to practise."""
     since = time.strftime("%Y-%m-%d", time.localtime(time.time() - (days - 1) * 86400))
+    before = time.strftime("%Y-%m-%d", time.localtime(time.time() - (2 * days - 1) * 86400))
+    last_week = sum(1 for d in (entry.get("finished_on") or {}).values() if before <= d < since)
     done = [pixel.LEVEL_BY_KEY[k]["name"] for k, d in sorted((entry.get("finished_on") or {}).items(), key=lambda kd: kd[1])
             if d >= since and k in pixel.LEVEL_BY_KEY]
     helped = sum(1 for h in pixel_class.get("helps", []) if h["helper_id"] == q["id"] and h["day"] >= since)
-    return {"since": since, "missions": done, "helped": helped, "thanks": [t["word"] for t in (entry.get("thanks") or [])][-5:],
+    return {"since": since, "missions": done, "last_week": last_week, "helped": helped, "thanks": [t["word"] for t in (entry.get("thanks") or [])][-5:],
             "keys": entry.get("symbol_slow", [])}
 
 

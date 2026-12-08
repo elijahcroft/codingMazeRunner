@@ -113,6 +113,8 @@ function weeks() {
       <small>Pixel Pals · Learning Python · ${esc(day(w.since))} to ${esc(today)}</small><h2>${esc(r.name)}</h2>
       <p class="facts">${r.belt ? `🥋 ${esc(r.belt)} · ` : ""}⭐ ${r.missions} of ${r.of} missions so far · 💻 ${r.lines} lines of Python${r.gems ? ` · 💎 ${r.gems} mastered` : ""}</p></div></header>
     <h3>✅ This week: ${w.missions.length} mission${w.missions.length === 1 ? "" : "s"} finished</h3>
+    ${w.missions.length > w.last_week ? `<p>📈 ${w.missions.length - w.last_week} more than last week!</p>`
+      : w.missions.length && w.missions.length === w.last_week ? `<p>➡️ The same as last week: steady work.</p>` : ""}
     ${w.missions.length ? `<ul>${w.missions.map(m => `<li>${esc(m)}</li>`).join("")}</ul>` : `<p class="empty">None this week.</p>`}
     ${r.chapters.length ? `<h3>📚 Chapters finished</h3><p>${r.chapters.map(c => `${esc(c.icon)} ${esc(c.name)}`).join(" · ")}</p>` : ""}
     ${w.keys.length ? `<h3>⌨️ Keys to practise</h3><p class="keys">${w.keys.map(k => `<code>${esc(k)}</code>`).join("")}</p>` : ""}

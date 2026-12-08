@@ -1,5 +1,6 @@
 """🎓 End of term: 💌 kind words picked for high-fived friends, and the yearbook / certificate rows."""
 import unittest
+from datetime import datetime
 from unittest.mock import patch
 
 import pixel
@@ -38,10 +39,12 @@ class KindWords(Room):
 
 
     def test_the_weekly_page(self):
+        self.clock = datetime(2026, 11, 16, 12).timestamp()            # a real calendar: this week is 10-16 November
+        server.time.strftime.side_effect = lambda fmt, t: f"{t.tm_year}-{t.tm_mon:02d}-{t.tm_mday:02d}"     # every date here is %Y-%m-%d
         entry = server.pixel_entry(self.zoe)
-        today, long_ago = server.pixel_day_name(), "2020-01-01"
-        k1, k2 = pixel.LEVEL_ORDER[:2]
-        entry["finished_on"] = {k1: long_ago, k2: today}
+        today, long_ago = "2026-11-16", "2020-01-01"
+        k1, k2, k3 = pixel.LEVEL_ORDER[:3]
+        entry["finished_on"] = {k1: long_ago, k2: today, k3: "2026-11-05"}
         server.pixel_class["helps"] = [{"helper_id": self.zoe["id"], "helper": "Zoe", "helped": "Ben", "mission": "x", "day": today},
                                        {"helper_id": self.zoe["id"], "helper": "Zoe", "helped": "Ben", "mission": "x", "day": long_ago}]
         entry["thanks"] = [{"from": "Ben", "word": "Always helps", "mission": "x"}]
@@ -49,6 +52,7 @@ class KindWords(Room):
             server.pixel_post("/pixel/symbols", {"id": self.zoe["id"], "hits": 3, "ms": {"(": [800], "{": [3000, 4000], "_": [2000]}, "misses": {":": 2}})
         week = server.yearbook_row(self.zoe)["week"]
         self.assertEqual(week["missions"], [pixel.LEVEL_BY_KEY[k2]["name"]])
+        self.assertEqual(week["last_week"], 1)
         self.assertEqual((week["helped"], week["thanks"], week["keys"]), (1, ["Always helps"], ["{", "_", ":"]))
 
 if __name__ == "__main__":
