@@ -6580,6 +6580,27 @@ def tinkers_view():
             for (place, name), t in tinkers_now().items() if t["pid"] in players]
 
 
+def toy_powers(entry):
+    """⚡ The chapter powers this student can use in toy code (their chapter is finished), and which are done."""
+    won, done = magic_won(entry), entry.get("toy_powers", [])
+    return [{"ch": ch, "icon": icon, "name": name, "ask": ask, "done": ch in done}
+            for ch, icon, name, ask, _check in pixel_power.POWERS if ch in won]
+
+
+def toy_power_won(p, entry, toy, code):
+    """⚡ The first power this toy code shows that wasn't done before: kept, paid, and said. Or None."""
+    open_ = [x for x in toy_powers(entry) if not x["done"]]
+    if not open_:
+        return None
+    report, checks = pixel_power.report(toy, code), {ch: check for ch, *_rest, check in pixel_power.POWERS}
+    got = next((x for x in open_ if checks[x["ch"]](report, toy)), None)
+    if got:
+        entry.setdefault("toy_powers", []).append(got["ch"])
+        pixel_feed_add(f"⚡ {p['name']} used {got['icon']} {got['name']} in a Hang out toy!")
+        got = dict(got, done=True, coins=pixel_pay(p, pixel_power.POWER_COINS, play=False))
+    return got
+
+
 def room_tinker(p, spot, data):
     """Opens a toy's code ("look"), or runs a student's version of it for everyone."""
     toy, place, code, now = data.get("toy"), data.get("place"), data.get("code"), time.time()
@@ -6589,7 +6610,7 @@ def room_tinker(p, spot, data):
     mine, lv = power_mine(entry), pixel_power.level(entry["solved"])
     if code is None:
         return {"ok": True, "code": entry["toy_code"].get(toy) or pixel_power.starter(toy, lv), "loops": lv,
-                "chips": [f"{pixel_power.own(toy)}()", *pixel_power.CHIPS]}
+                "chips": [f"{pixel_power.own(toy)}()", *pixel_power.CHIPS], "powers": toy_powers(entry)}
     if not isinstance(code, str) or len(code) > pixel_power.CODE_MAX:
         return {"error": "That code is too long for a toy."}
     if now - spot.get("tinkered", 0) < pixel_power.TINKER_GAP:
@@ -6611,15 +6632,17 @@ def room_tinker(p, spot, data):
     pixel_room["tinkers"][(place, toy)] = {"pid": p["id"], "steps": steps, "until": now + pixel_power.TINKER_FOR, "of": TOY_WORDS[toy]}
     room_toy(spot, toy, steps)
     pixel_save_soon()
+    power = toy_power_won(p, entry, toy, code)                 # ⚡ a chapter's idea in a toy
+    said = f"⚡ {power['icon']} {power['name']}! +{power['coins']} 🪙 " if power else ""
     why = pixel_power.charges(mine, toy, code)
     if why:
-        return miss(f"It works! {why}", ran=True, charged=False)
+        return miss(f"{said}It works! {why}", ran=True, charged=False, power=power, powers=toy_powers(entry))
     mine["misses"] = 0
     pixel_power.keep(mine, toy, code)
     bars = power_charge(p, "tinker")
     coins = pixel_pay(p, TINKER_COINS, play=False) if mine["coded"] <= TINKER_PAID else 0
-    return {"ok": True, "ran": True, "charged": True, "bars": bars, "coins": coins,
-            "message": f"⭐ It's your {TOY_WORDS[toy]} now! Everyone gets your version." + (f" +{coins} 🪙" if coins else "")
+    return {"ok": True, "ran": True, "charged": True, "bars": bars, "coins": coins, "power": power, "powers": toy_powers(entry),
+            "message": said + f"⭐ It's your {TOY_WORDS[toy]} now! Everyone gets your version." + (f" +{coins} 🪙" if coins else "")
                        + (" Some words are hidden: only words from 💬 Say can show." if hushed else "")}
 
 

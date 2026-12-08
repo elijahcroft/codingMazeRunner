@@ -29,6 +29,27 @@ def own(toy):
     return OWN.get(toy, toy)
 
 
+# ⚡ Chapter powers: a finished chapter's idea, used in a toy's code. The first time: POWER_COINS.
+# (chapter, icon, name, what to do, check(report, toy))
+POWERS = (
+    ("b", "🔁", "Loop power", "Play your toy 3 times with a for loop.", lambda r, t: r.fors >= 1),
+    ("l", "📋", "List power", "Say each word in a list, with a for loop.", lambda r, t: r.lists >= 1 and r.fors >= 1),
+    ("w", "🤔", "If power", "Use an if in your toy's code.", lambda r, t: r.ifs >= 1),
+    ("r", "🎲", "Surprise power", "Make your toy pick with randint() or choice().", lambda r, t: r.randoms >= 1),
+    ("c", "⏳", "While power", "Play your toy with a while loop.", lambda r, t: r.whiles >= 1),
+    ("u", "🧩", "Def power", "Make your own def and call it.", lambda r, t: any(d not in (own(t), "__init__") for d in r.defs)),
+    ("f", "🗂️", "Card power", "Keep your toy's words in a dict.", lambda r, t: r.cards >= 1),
+    ("gl", "♾️", "Forever power", "Use while True, with a break.", lambda r, t: r.forevers >= 1 and r.forever_breaks >= 1),
+    ("cl", "🏛️", "Class power", "Make a class and use it in your toy.", lambda r, t: r.classes >= 1),
+)
+POWER_COINS = 10
+
+
+def report(toy, code):
+    """What a toy's code did (a pixel.Report), for the ⚡ powers."""
+    return pixel.perform(f"def {own(toy)}():\n    play()\n" + code, commands=TOY_COMMANDS)["report"]
+
+
 def level(solved):
     """0 is plain lines, 1 is loops: what the toy's code starts with, from the missions this student has finished."""
     return int(any((stars or [False])[0] and key in pixel.LEVEL_BY_KEY and pixel.LEVEL_BY_KEY[key]["chapter"] >= 2

@@ -94,7 +94,7 @@ async function openTinker(toy) {
   if (!out || out.error) { tipFor(out && out.error.length > 4 ? out.error : "Couldn't open the toy. Please try again.", 4000); return; }
   walkTo(toy.x, toy.y);
   tinkerToy = toy;
-  tinkerJob = {loops: out.loops, moves: out.chips, code: out.code, answer: null};
+  tinkerJob = {loops: out.loops, moves: out.chips, code: out.code, answer: null, powers: out.powers || []};
   tinkerDone = false;
   raceFor = "tinker:" + tinkerKey(toy); raceCode = out.code.trimEnd(); raceMsg = ""; raceGood = false; raceHelp = 0; raceOut = 0;
   roomPane = "tinker"; artArmed = furnArmed = buyArmed = null;
@@ -114,8 +114,14 @@ function buildTinkerPane(box) {
       <div><h4>This toy runs on code</h4><small>Everyone gets your version!</small></div>
       <button data-tinkerleave>← Leave</button></div>
     <div class="chest-want"><small>${tinkerJob.loops ? "Try it: change the number in range( ), or add a line." : "Try it: tap a green button to add a line."}</small></div>` +
-    raceEditor(tinkerJob, false, true) +
+    raceEditor(tinkerJob, false, true) + powersNote(tinkerJob.powers) +
     (tinkerJob.answer ? `<p class="me-note">💡 Try this. Type it, or tap the buttons:</p><pre class="race-reveal">${esc(tinkerJob.answer)}</pre>` : "");
+}
+/** ⚡ Chapter powers: what each finished chapter lets a toy do, and which ones they've used. */
+function powersNote(powers) {
+  if (!powers || !powers.length) return `<p class="me-note">⚡ Finish a chapter in 💻 Code to get a power for the toys.</p>`;
+  return `<div class="chest-want"><small><b>⚡ Your powers</b> (+10 🪙 the first time each one works in a toy)</small>${powers.map(x =>
+    `<p class="me-note">${x.done ? "✅" : x.icon} <b>${esc(x.name)}</b>: ${esc(x.ask)}</p>`).join("")}</div>`;
 }
 async function tinkerRun(code) {
   const toy = tinkerToy;
@@ -126,7 +132,9 @@ async function tinkerRun(code) {
   else if (out.error) raceSay(out.error, false);
   else {
     raceCode = code;
-    raceSay(out.message, !!out.charged);
+    if (out.powers) tinkerJob.powers = out.powers;
+    if (out.power) PalStage.SFX.play("fanfare");
+    raceSay(out.message, !!out.charged || !!out.power);
     tinkerJob.answer = out.answer || null;
     if (out.charged) {
       tinkerDone = true;
