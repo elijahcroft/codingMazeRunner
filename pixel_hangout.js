@@ -1776,7 +1776,7 @@ const PalHang = (() => {
   const marketArt = {};
   function marketWares(all, scene) {
     const stalls = (all || []).slice(MARKET_FIRST[scene], MARKET_FIRST[scene] + MARKET_SPOTS.length);
-    const key = JSON.stringify(stalls), art = marketArt[scene] || (marketArt[scene] = {key: null, cv: null});
+    const snowy = marketSnowy(), key = JSON.stringify([stalls, snowy]), art = marketArt[scene] || (marketArt[scene] = {key: null, cv: null});
     if (art.key === key) return art.cv;
     const cv = document.createElement("canvas");
     cv.width = W; cv.height = STALL_FEET;
@@ -1784,6 +1784,7 @@ const PalHang = (() => {
     g.imageSmoothingEnabled = false;
     MARKET_SPOTS.forEach((x, i) => {
       const s = stalls[i];
+      if (snowy) snowCap(g, x);       // ❄️ snow on every roof while the Snow Village is open
       if (!s) return;     // the name over the stall is drawn sharp, on top (stallSigns)
       stallLook(g, x, s.look);
       // up to three things on the counter: one or two are drawn bigger than three. Whole
@@ -1802,6 +1803,22 @@ const PalHang = (() => {
   }
   // 🎨 A seller's own stall: their roof colours and decorations, over the stall in the scenery.
   const STALL_AWNING_COLOURS = () => (typeof S !== "undefined" && S && S.hang && S.hang.stall_awnings) || [];
+  // ❄️ Market Street in winter: snow on the stall roofs, and snow falling (still in 🌿 Calm).
+  const marketSnowy = () => typeof S !== "undefined" && !!(S && S.hang && S.hang.winter && S.hang.winter.on);
+  function snowCap(g, x) {
+    const left = x - STALL_HALF - 3, wide = STALL_HALF * 2 + 6;
+    box(g, left, STALL_TOP - 8, wide, 3, 1.2, "#ffffff");
+    for (let k = 0; k < 6; k++) oval(g, left + 4 + k * (wide - 8) / 5, STALL_TOP - 8, 3.2, 1.8, "#ffffff");
+  }
+  function marketSnowFall(g, x0, now) {
+    const still = typeof PalStage !== "undefined" && PalStage.calm;
+    g.fillStyle = "#ffffffcc";
+    for (let i = 0; i < 36; i++) {
+      const fall = still ? 0 : now / (40 + i % 5 * 9);
+      const x = x0 + ((i * 53 + Math.sin(fall / 30 + i) * 6) % W + W) % W, y = ((i * 37 + fall) % STALL_FEET);
+      g.fillRect(Math.round(x), Math.round(y), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+    }
+  }
   function stallLook(g, x, look) {
     if (!look) return;
     const left = x - STALL_HALF, wide = STALL_HALF * 2, stripe = wide / 6;
@@ -1842,6 +1859,13 @@ const PalHang = (() => {
       oval(g, hx - 1.4, hy, 1.7, 1.7, "#ff5f9a"); oval(g, hx + 1.4, hy, 1.7, 1.7, "#ff5f9a");
       g.fillStyle = "#ff5f9a"; g.beginPath(); g.moveTo(hx - 3, hy + .4); g.lineTo(hx + 3, hy + .4); g.lineTo(hx, hy + 4); g.closePath(); g.fill();
     });
+    if (deco === "snow") {         // 🧊 Snowy: a fat white roof, icicles along the front, and a little snowman by the counter
+      box(g, x - STALL_HALF - 4, STALL_TOP - 9, STALL_HALF * 2 + 8, 4, 1.5, "#ffffff");
+      for (let i = 0; i < 9; i++) { const ix = x - STALL_HALF + 2 + i * (STALL_HALF * 2 - 4) / 8; g.fillStyle = "#cfeeff"; g.beginPath(); g.moveTo(ix - 1.4, STALL_TOP + 7); g.lineTo(ix + 1.4, STALL_TOP + 7); g.lineTo(ix, STALL_TOP + 11 + i % 3 * 2); g.closePath(); g.fill(); }
+      const sx = x + STALL_HALF + 7, sy = STALL_FEET;
+      oval(g, sx, sy - 5, 5, 5, "#ffffff"); oval(g, sx, sy - 13, 3.6, 3.6, "#ffffff");
+      oval(g, sx - 1.2, sy - 14, .6, .6, "#1b1530"); oval(g, sx + 1.2, sy - 14, .6, .6, "#1b1530"); box(g, sx, sy - 13, 2.4, 1, 0, "#ff9a3c");
+    }
     if (deco === "flags") for (let i = 0; i < 7; i++) {      // a row of little pennants hanging under the roof
       const fx = x - STALL_HALF + 4 + i * (wide - 8) / 6, fy = STALL_TOP + 8;
       g.fillStyle = ["#e8294f", "#ffd23f", "#2f6fe4", "#4cc35a"][i % 4]; g.beginPath(); g.moveTo(fx - 2.4, fy); g.lineTo(fx + 2.4, fy); g.lineTo(fx, fy + 5); g.closePath(); g.fill();
@@ -4109,7 +4133,10 @@ const PalHang = (() => {
       // 🛒 The sellers at the Market's stalls, and what's on their counters.
       for (const scene in MARKET_FIRST) {
         const at = places.indexOf(scene);
-        if (!inside && at >= 0 && Math.abs(at * W - cam) < W) lo.drawImage(marketWares(state.market, scene), at * W - cam, 0);
+        if (!inside && at >= 0 && Math.abs(at * W - cam) < W) {
+          lo.drawImage(marketWares(state.market, scene), at * W - cam, 0);
+          if (marketSnowy()) marketSnowFall(lo, at * W - cam, performance.now());
+        }
       }
       // The 🖼️ class mural, already in fine pixels: straight on, a third of the size.
       const muralPlace = places.indexOf("park");

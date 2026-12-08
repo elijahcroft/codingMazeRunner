@@ -46,6 +46,21 @@ class Calendar(unittest.TestCase):
         self.assertEqual(r["door"]["n"], 3)
         self.assertIn("snowbeanie", r["unlocked"])
 
+    def test_door_five_opens_the_snowy_stall(self):
+        self.assertEqual(server.winter_view(self.entry)["door_prizes"][5], "🧊 Snowy stall")
+        self.entry["doors"] = ["d1", "d2", "d3", "d4"]
+        self.assertIn("winter calendar", server.stall_style(self.p, {"deco": "snow"})["error"])
+        self.entry["doors"].append("d5")
+        out = server.stall_style(self.p, {"deco": "snow"})
+        self.assertTrue(out.get("ok"), out)
+        self.assertEqual(out["look"]["deco"], "snow")
+
+    def test_market_street_is_snowy_in_winter(self):
+        from pathlib import Path
+        hang = (Path(__file__).parent / "pixel_hangout.js").read_text(encoding="utf-8")
+        for bit in ("function snowCap", "function marketSnowFall", 'deco === "snow"'):
+            self.assertIn(bit, hang)
+
     def test_the_last_door_stays_the_last(self):
         self.entry["doors"] = [f"d{i}" for i in range(pixel.WINTER_DOORS)]
         self.assertNotIn("door", self.win())

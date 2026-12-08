@@ -372,8 +372,11 @@ function mkStallLookHtml() {
   return `<div class="mk-look"><h5>🎨 Make my stall yours</h5>
     <p>☂️ <b>Roof colours</b></p><div class="mk-awnings">${S.hang.stall_awnings.map(([name, a, b], i) =>
       `<button data-mk-awning="${i}" aria-pressed="${look.awning === i}" title="${esc(name)}" aria-label="${esc(name)}" style="--a:${a};--b:${b}"></button>`).join("")}</div>
-    <p>✨ <b>Decorations</b></p><div class="mk-decos">${Object.entries(S.hang.stall_decos).map(([key, words]) =>
-      `<button data-mk-deco="${esc(key)}" aria-pressed="${look.deco === key}">${esc(words)}</button>`).join("")}</div>
+    <p>✨ <b>Decorations</b></p><div class="mk-decos">${Object.entries(S.hang.stall_decos).map(([key, words]) => {
+      const need = (S.hang.stall_deco_doors || {})[key] || 0, doors = (S.hang.winter && S.hang.winter.doors) || 0;
+      return need > doors ? `<button disabled title="Open ${need} doors of the ❄️ winter calendar to get it">🔒 ${esc(words)} <small>${doors}/${need} 📅</small></button>`
+        : `<button data-mk-deco="${esc(key)}" aria-pressed="${look.deco === key}">${esc(words)}</button>`;
+    }).join("")}</div>
     <p>🪧 <b>Your sign</b> <small>like "Mia's Cookies". Everyone sees it!</small></p>
     <div class="mk-sign"><input id="mkSignBox" type="text" maxlength="${S.hang.stall_sign_max || 16}" autocomplete="off" placeholder="Your name's stall" value="${esc(sign)}">
       <button data-mk-sign="1">💾 Put it up</button></div>

@@ -5424,7 +5424,8 @@ STALL_AWNINGS = (("Red", "#e8294f", "#fffdf6"), ("Blue", "#2f6fe4", "#fffdf6"), 
                  ("Sea", "#1fb5a8", "#fffdf6"), ("Pink", "#ff8fc7", "#fffdf6"), ("Night", "#2a2f7a", "#ffd23f"),
                  ("Candy", "#ff8fc7", "#7ab8ff"), ("Mint", "#4cc35a", "#fff3a8"), ("Choc", "#6b3f2a", "#ffd9bd"))
 STALL_DECOS = {"none": "Nothing", "flowers": "🌷 Flowers", "balloons": "🎈 Balloons", "lights": "💡 Lights",
-               "plants": "🪴 Plants", "stars": "⭐ Stars", "hearts": "💖 Hearts", "flags": "🚩 Flags"}
+               "plants": "🪴 Plants", "stars": "⭐ Stars", "hearts": "💖 Hearts", "flags": "🚩 Flags", "snow": "🧊 Snowy"}
+STALL_DECO_DOORS = {"snow": 5}     # 🧊 Snowy opens behind the winter calendar's 5th door
 STALL_SIGN_MAX = 14        # letters on a stall's sign, so it fits over the stall
 
 

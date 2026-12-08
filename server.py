@@ -8303,7 +8303,7 @@ def pixel_state(p):
                      "designs": entry["designs"], "copy_price": pixel.MADE_COPY_PRICE,
                      "market_prices": pixel.MARKET_PRICES, "market_each": pixel.MARKET_EACH,
                      "market_min": pixel.MARKET_MIN, "market_max": pixel.MARKET_MAX,
-                     "stall_awnings": pixel.STALL_AWNINGS, "stall_decos": pixel.STALL_DECOS, "stall_sign_max": pixel.STALL_SIGN_MAX,
+                     "stall_awnings": pixel.STALL_AWNINGS, "stall_decos": pixel.STALL_DECOS, "stall_deco_doors": pixel.STALL_DECO_DOORS, "stall_sign_max": pixel.STALL_SIGN_MAX,
                      "road": pixel_items.LEVEL_ROAD, "sets": {key: dict(row, pieces=list(row["pieces"])) for key, row in pixel_items.SETS.items()}, "code_goals": pixel_items.CODE_GOALS,
                      "fancy": pixel.FANCY_PRICE, "winter": winter_view(entry), "wild": wild_view(p),
                      "pets": entry["pets"], "pet_out": entry["pet_out"], "eggs": entry["eggs"], "berries": pet_berries(entry), "riding": entry["pet_ride"], "grow": pixel_magic.PET_GROW, "pet_kinds": pixel.PETS,
@@ -11889,7 +11889,8 @@ def winter_view(entry):
     doors = entry.get("doors", [])
     return {"on": True, "count": entry["present_count"], "snowballs": entry["snowballs"],
             "doors": len(doors), "door_today": pixel_day_name() in doors, "of": pixel.WINTER_DOORS,
-            "door_prizes": {g["goal"][1]: g["name"] for g in pixel.GIFTS.values() if (g.get("goal") or [""])[0] == "doors"},
+            "door_prizes": {**{g["goal"][1]: g["name"] for g in pixel.GIFTS.values() if (g.get("goal") or [""])[0] == "doors"},
+                            **{n: f"{pixel.STALL_DECOS[k]} stall" for k, n in pixel.STALL_DECO_DOORS.items()}},
             "presents": [dict(spot, found=i in mine["found"]) for i, spot in enumerate(pixel.presents_on(mine["day"]))]}
 
 
@@ -13002,6 +13003,9 @@ def stall_style(p, data):
     if "deco" in data:
         if data["deco"] not in pixel.STALL_DECOS:
             return {"error": "bad"}
+        need = pixel.STALL_DECO_DOORS.get(data["deco"], 0)
+        if len(entry.get("doors", [])) < need:
+            return {"error": f"Open {need} doors of the ❄️ winter calendar to get this one!"}
         look["deco"] = data["deco"]
     if "sign" in data:
         sign = pixel.made_name(data["sign"])[:pixel.STALL_SIGN_MAX].strip()
