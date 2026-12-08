@@ -35,6 +35,16 @@ class ToyPowers(Base):
         self.assertIsNone(self.tinker("splash()").get("power"))
         self.assertEqual(self.tinker("def boom():\n    splash()\nboom()")["power"]["ch"], "u")
 
+    def test_the_newer_chapters_have_powers_too(self):
+        checks = {ch: c for ch, *_rest, c in pixel_power.POWERS}
+        ways = {"fs": 'n = 3\nsay(f"{n} jumps")\nplay()', "wt": 'say("a b".split())\nplay()', "hp": 'say(sum([1, 2]))\nplay()',
+                "dv": 'def go(times=2):\n    play()\ngo()', "gr": 'g = [["a", "b"], ["c", "d"]]\nsay(g[0][1])\nplay()',
+                "op": 'try:\n    say(int("x"))\nexcept ValueError:\n    play()'}
+        for ch, code in ways.items():
+            with self.subTest(chapter=ch):
+                self.assertTrue(checks[ch](pixel_power.report("drum", code), "drum"))
+                self.assertFalse(checks[ch](pixel_power.report("drum", "play()"), "drum"))
+
     def test_every_power_has_a_real_chapter_and_short_words(self):
         keys = {ch["key"] for ch in pixel.CHAPTERS}
         for ch, icon, name, ask, check in pixel_power.POWERS:

@@ -39,6 +39,12 @@ POWERS = (
     ("c", "⏳", "While power", "Play your toy with a while loop.", lambda r, t: r.whiles >= 1),
     ("u", "🧩", "Def power", "Make your own def and call it.", lambda r, t: any(d not in (own(t), "__init__") for d in r.defs)),
     ("f", "🗂️", "Card power", "Keep your toy's words in a dict.", lambda r, t: r.cards >= 1),
+    ("fs", "💬", "Fill-in power", "Say an f-string with a { } in it.", lambda r, t: r.fstrings >= 1),
+    ("wt", "🔠", "Word power", "Use .replace() or .split() in your toy.", lambda r, t: r.methods["replace"] + r.methods["split"] >= 1),
+    ("hp", "🧺", "Helper power", "Use sum(), max(), min() or sorted() on a list.", lambda r, t: sum(r.calls[k] for k in ("sum", "max", "min", "sorted")) >= 1),
+    ("dv", "🎛️", "Default power", "Make a def with a default, like  def go(times=2):", lambda r, t: r.defaults >= 1),
+    ("gr", "🟩", "Grid power", "Read one square of a list of lists, like  grid[0][1]", lambda r, t: r.grid_reads >= 1),
+    ("op", "🛟", "Safe power", "Use try: and except in your toy's code.", lambda r, t: bool(r.tree) and any(type(n).__name__ == "Try" for n in __import__("ast").walk(r.tree))),
     ("gl", "♾️", "Forever power", "Use while True, with a break.", lambda r, t: r.forevers >= 1 and r.forever_breaks >= 1),
     ("cl", "🏛️", "Class power", "Make a class and use it in your toy.", lambda r, t: r.classes >= 1),
 )
