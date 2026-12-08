@@ -1300,7 +1300,7 @@ async function runShow() {
     $("caption").textContent = out.line ? `The show stopped on line ${out.line}.` : "The show stopped.";
     missed();
     const help = stuckOffer(), turn = help && (remixOn || fixOn);       // the help says what to do, and it has to fit
-    verdict(`<p>${fmt(out.error)}</p>${Bugs.seen(out)}${turn ? "" : "<p>Fix that line, then press Show time! again.</p>"}${help}`, "bad");
+    verdict(`<p>${fmt(out.error)}</p>${typoChip(out)}${Bugs.seen(out)}${turn ? "" : "<p>Fix that line, then press Show time! again.</p>"}${help}`, "bad");
     return;
   }
   if (view.free) {
@@ -1861,6 +1861,23 @@ function easyReadCard(text) {
 }
 $("readOut").addEventListener("click", () => readAloud(coachWay && coachSpeech() || `${$("pipSays").textContent} ${$("job").textContent}`));
 $("hint").addEventListener("click", showHint);
+// 🔤 A nearly-right command name: one tap changes that word on that line (they still press Show time!).
+function typoChip(out) {
+  const m = /I don't know '(\w+)'\. Did you mean\s+(\w+)\(/.exec(out.error || "");
+  if (!m || !out.line) return "";
+  return `<p class="next"><button class="btn" data-typo="${esc(m[1])}" data-typo-to="${esc(m[2])}" data-typo-line="${out.line}">🔧 Change <code>${esc(m[1])}</code> to <code>${esc(m[2])}</code></button></p>`;
+}
+$("verdict").addEventListener("click", e => {
+  const b = e.target.closest("[data-typo]");
+  if (!b) return;
+  const lines = $("code").value.split("\n"), at = +b.dataset.typoLine - 1;
+  const was = lines[at] || "", now = was.replace(new RegExp(`\\b${b.dataset.typo}\\b`), b.dataset.typoTo);
+  if (now === was) { flashToast("That line has changed. Fix it by hand!"); return; }
+  lines[at] = now;
+  setCode(lines.join("\n"));
+  b.closest("p").textContent = `🔧 Fixed line ${at + 1}! Now press ▶ Show time!`;
+  setBand(at + 1);
+});
 // 🙋 Ask a friend: the stuck student asks; a classmate who finished it gets a card.
 $("verdict").addEventListener("change", async e => {
   const pick = e.target.closest("[data-thanks]");
