@@ -15150,7 +15150,7 @@ def arcade_of(entry):
     a = entry.setdefault("arcade", {})
     for key, value in (("games", []), ("won", False), ("let_in", False), ("pay_day", ["", 0]), ("fed", 0), ("saves", {})):
         a.setdefault(key, value)
-    if not a["won"] and (entry["solved"].get(pixel.LEVEL_ORDER[-1]) or [False])[0]:
+    if not a["won"] and any((entry["solved"].get(key) or [False])[0] for key in (pixel.LEVEL_ORDER[-1],) + pixel.ARCADE_WON_AT):
         a["won"] = True             # kept, so a chapter added later never locks it again
     return a
 

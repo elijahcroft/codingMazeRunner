@@ -35,6 +35,13 @@ SPELLS = {
     "q": {"icon": "🌠", "name": "Zoom stars", "say": "Stars zoom past you!", "ms": 6000, "title": "Shortcut Pro"},
     "i": {"icon": "🎉", "name": "Balloons", "say": "Balloons float up all round you!", "ms": 7000, "title": "Team Captain"},
     "x": {"icon": "🎆", "name": "Fireworks", "say": "Fireworks burst over you!", "ms": 7000, "title": "Challenge Champ"},
+    "fs": {"icon": "💬", "name": "Chatterbox", "say": "Speech bubbles pop out all round you!", "ms": 7000, "title": "Smooth Talker"},
+    "wt": {"icon": "🔠", "name": "Word swirl", "say": "Letters swirl round you!", "ms": 7000, "title": "Word Bender"},
+    "hp": {"icon": "🧺", "name": "Number spray", "say": "Numbers spray up round you!", "ms": 7000, "title": "Helper Hero"},
+    "dv": {"icon": "🎛️", "name": "Balloon party", "say": "Balloons float up round you!", "ms": 7000, "title": "Default Pro"},
+    "op": {"icon": "🛟", "name": "Shield", "say": "A glowing shield keeps you safe!", "ms": 7000, "title": "Safe Coder"},
+    "gl": {"icon": "🔄", "name": "Star ring", "say": "Stars race round and round you!", "ms": 7000, "title": "Game Maker"},
+    "cl": {"icon": "🐣", "name": "Hatchlings", "say": "Little copies of you hatch out!", "ms": 8000, "title": "Class Act"},
 }
 GAP = 5                    # seconds after one trick ends before the next
 SUPER_MORE = 1.4           # SUPER magic lasts this much longer

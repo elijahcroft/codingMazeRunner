@@ -16,16 +16,14 @@ def run(key, code=None):
 
 class TheChapters(unittest.TestCase):
     def test_they_come_last(self):
-        self.assertEqual([ch["key"] for ch in pixel.CHAPTERS[-3:]], ["q", "i", "x"])
-        self.assertEqual(pixel.LEVEL_ORDER[-9:], KEYS)
-        self.assertEqual(len(pixel.LEVELS), 69)
-        self.assertEqual(pixel.CHAPTER_EGGS["x"], "golden")
+        self.assertEqual([ch["key"] for ch in pixel.CHAPTERS[23:26]], ["q", "i", "x"])
+        self.assertEqual(pixel.LEVEL_ORDER[60:69], KEYS)       # the chapters after them are in test_pixel_after_challenge.py
         self.assertEqual([pixel_magic.SPELLS[k]["title"] for k in "qix"], ["Shortcut Pro", "Team Captain", "Challenge Champ"])
         for key in ("rockethat", "speedgoggles", "zipspark", "captaincap", "teamband", "teamspark", "checkcap", "champshades", "finishspark"):
             self.assertIn(key, pixel.BOX_GIFTS)
 
     def test_only_the_big_challenge_starts_with_the_guide_off(self):
-        self.assertEqual([k for k in pixel.LEVEL_ORDER if pixel.LEVEL_BY_KEY[k].get("own")], ["x1", "x2", "x3"])
+        self.assertEqual([k for k in pixel.LEVEL_ORDER if pixel.LEVEL_BY_KEY[k].get("own")], ["x1", "x2", "x3"])     # not the chapters after it
         for key in ("x1", "x2", "x3"):
             self.assertEqual(pixel.LEVEL_BY_KEY[key]["python"], [])      # nothing new: it mixes what they know
 

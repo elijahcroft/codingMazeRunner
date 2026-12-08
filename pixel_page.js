@@ -64,6 +64,9 @@ const WORDS = {
   look: "Moves its eyes: left, right, up, down or front.",
   clicks: "How many times your pal has been clicked so far: 1, then 2, then 3...",
   x: "The spot your pal is on, from 0 at the left to 10 at the right.",
+  put: "Puts a thing on a spot: a star, gem, cake or ball. Spots go from 0 to 10.",
+  take: "Picks up the thing your pal is standing on.",
+  touching: "True if your pal is standing on that thing, like a star.",
   scene: "Changes the place: stage, wedding, park, beach, night, snowy, candy, space or castle.",
   sound: "Plays a sound: ding, boing, pop, tada, meow, drum, whoosh or yay.",
   note: "Sings a note: C, D, E, F, G, A, B, the high C2, or rest. A second number is how many beats.",
@@ -75,12 +78,13 @@ const WORDS = {
   pet: "Brings a pet on stage, like puppy, kitten, bunny, frog, panda or unicorn. pet(\"none\") sends it home. It is pretend.",
   pet_trick: "Your pet does a trick: hop, spin, love, nap or fetch.",
 };
-const SAMPLE = {pet: 'pet("puppy")', pet_trick: 'pet_trick("hop")', scene: 'scene("beach")', sound: 'sound("tada")', note: 'note("C", 2)', friend: 'friend("cat")', friend_say: 'friend_say("Hi!")', say: 'say("Hello!")', right: "right(3)", left: "left(3)", wait: "wait(2)", feel: 'feel("happy")', look: 'look("left")'};
+const SAMPLE = {pet: 'pet("puppy")', pet_trick: 'pet_trick("hop")', scene: 'scene("beach")', sound: 'sound("tada")', note: 'note("C", 2)', friend: 'friend("cat")', friend_say: 'friend_say("Hi!")', say: 'say("Hello!")', right: "right(3)", left: "left(3)", wait: "wait(2)", feel: 'feel("happy")', look: 'look("left")', put: 'put("star", 8)', take: 'take("star")', touching: 'touching("star")'};
 const sample = name => SAMPLE[name] || name + "()";
 // The short line under each chip: what it does, in a few plain words, so nobody has to hover.
 const SHORT = {
   wave: "👋 waves", dance: "💃 dances", cheer: "🙌 cheers", feel: "🙂 changes its face", say: "💬 talks",
   right: "➡️ walks right", left: "⬅️ walks left", jump: "⬆️ jumps", spin: "🌀 spins", wait: "⏳ waits",
+  put: "⭐ puts a thing", take: "✋ picks it up", touching: "👀 on it?",
   hearts: "💗 hearts", stars: "⭐ stars", confetti: "🎉 confetti", grow: "🔼 gets bigger", shrink: "🔽 gets smaller",
   shake: "〰️ wobbles", look: "👀 moves its eyes", clicks: "🖱️ how many clicks", x: "📍 where it stands",
   scene: "🏞️ changes the place", sound: "🔔 plays a sound", note: "🎵 sings a note", wear: "👑 puts something on",
@@ -100,6 +104,18 @@ const PYTHON = {
   list: ["list", 'for name in ["Ana", "Ben"]:\n    ', "Visits each thing in the [ ] list, one at a time."],
   variable: ["variable", 'name = "Luna"', "A name tag that keeps a word or a number."],
   fstring: ["f-string", 'say(f"{name}!")', "Puts a variable inside the words, in { } brackets."],
+  fsmath: ["sum in { }", 'say(f"{a + b}")', "Python works out the sum inside the { }, then says the answer."],
+  replace: [".replace()", 'word.replace("c", "h")', "Makes a new word with one letter swapped for another."],
+  split: [".split()", "line.split()", "Cuts a sentence at each space into a list of words."],
+  sum: ["sum()", "sum(coins)", "Adds up every number in a list."],
+  maxlist: ["max() / min()", "max(heights)", "max finds the biggest in a list, min the smallest."],
+  sorted: ["sorted()", "sorted(names)", "A new list in order: A to Z, or small to big."],
+  default: ["default", "def hop(times=2):\n    ", "If no number is given, times is 2."],
+  tryexcept: ["try / except", "try:\n    n = int(age)\nexcept ValueError:\n    ", "Try something. If it goes wrong, do the except part instead."],
+  whiletrue: ["while True", "while True:\n    ", "Goes round and round until a break."],
+  classdef: ["class", "class Pet:\n    def __init__(self, name):\n        self.name = name", "A plan for a new kind of thing. __init__ runs when you make one."],
+  selfx: ["self.name", "self.name = name", "Each thing keeps its own name on self."],
+  method: ["method", "def hello(self):\n    ", "A command that every thing from the class has."],
   def: ["def", "def my_move():\n    ", "Makes a new command. The lines pushed in under it are what it does."],
   if: ["if", "if i == 3:\n    ", "Only runs the lines pushed in under it when the answer is yes."],
   click: ["on click", "def on_click():\n    ", "Makes your pal wait for a click. The lines pushed in under it run every time it's clicked."],
@@ -727,7 +743,8 @@ const KEY_HELP = {
   ":": "Hold Shift and press the ; key", "!": "Hold Shift and press 1", " ": "Press the long space bar", "\n": "Press Enter", ".": "Press the . key",
   "+": "Hold Shift and press the = key, next to Backspace", "=": "Press the = key, next to Backspace", ",": "Press the , key, next to M",
   "-": "Press the - key, next to 0", "<": "Hold Shift and press the , key", ">": "Hold Shift and press the . key", "_": "Hold Shift and press the - key, next to 0", "[": "Press the [ key, next to P", "]": "Press the ] key, next to [", "{": "Hold Shift and press the [ key", "}": "Hold Shift and press the ] key",
-  "*": "Hold Shift and press the 8 key",
+  "*": "Hold Shift and press the 8 key", "?": "Hold Shift and press the / key, next to the right Shift",
+  "/": "Press the / key, next to the right Shift", "'": "Press the ' key, next to Enter",
 };
 const ACTIONS = /^\s*(say|jump|right|left|wave|dance|cheer|spin|hearts|stars|confetti|feel)\(/gm;
 let coachWay = null, coachOops = "", coachEarly = false;     // coachWay: "type", "build", or "own" for a student's own way

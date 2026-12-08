@@ -280,6 +280,30 @@ const PalMagic = (() => {
       under(g, c) { glow(g, c.x, 40, 90, c.big ? "#b98af0" : "#4aa8f0", env(c) * .35); },
       over: (g, c) => fireworks(g, c),
     },
+    fs: {
+      over: (g, c) => bubbles(g, c),
+    },
+    wt: {
+      under: (g, c) => letters(g, c, false), over: (g, c) => letters(g, c, true),
+    },
+    hp: {
+      over: (g, c) => fountain(g, c),
+    },
+    dv: {
+      under: (g, c) => balloons(g, c, false), over: (g, c) => balloons(g, c, true),
+    },
+    op: {
+      under(g, c) { glow(g, c.x, c.base - 30, 60, c.big ? "#b98af0" : "#4fd08a", env(c) * .7); },
+      over(g, c) { ring(g, c.x, c.base - 30, 40 + Math.sin(c.t / 300) * 3, 44, c.big ? "#ffd93b" : "#4fd08a", 3); },
+    },
+    gl: {
+      over: (g, c) => zips(g, c),
+    },
+    cl: {
+      // 🐣 two little copies hatch out beside the pal and hop (still, in calm mode)
+      body: c => { const k = env(c), hop = c.calm ? 0 : Math.abs(Math.sin(c.t / 260)) * 10;
+        return {clones: [{dx: -34 * k, dy: hop, alpha: .8 * k, flip: true}, {dx: 34 * k, dy: hop, alpha: .8 * k, flip: false}]}; },
+    },
     g: {
       under(g, c) { glow(g, c.x, c.base - 30, 60, c.big ? "#b98af0" : "#ff8f3f", env(c) * .6); },
       over(g, c) {
@@ -387,6 +411,22 @@ const PalMagic = (() => {
     }
     g.restore();
   }
+  // 💬 little speech bubbles pop out of the pal and float up, each with a word in it
+  function bubbles(g, c) {
+    const words = c.big ? ["Hi!", "Wow!", "Yay!", "{name}", "Cool!", "f\"\"", "Hello!"] : ["Hi!", "Wow!", "Yay!", "{name}"];
+    const n = words.length, life = c.calm ? 3200 : 1800, k = env(c);
+    g.save(); g.font = "900 12px ui-rounded, Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    for (let i = 0; i < n; i++) {
+      const u = (c.t + i * life / n) % life / life, way = i % 2 ? 1 : -1;
+      const x = c.x + way * (14 + u * 50 + rnd(i + c.seed) * 20), y = c.base - 40 - u * 80, w = g.measureText(words[i]).width + 12;
+      g.globalAlpha = k * Math.min(1, (1 - u) * 3);
+      g.fillStyle = "#1b1530"; g.fillRect(x - w / 2 - 2, y - 11, w + 4, 22);
+      g.fillStyle = "#ffffff"; g.fillRect(x - w / 2, y - 9, w, 18);
+      shape(g, [[x - way * 6, y + 9], [x - way * 1, y + 9], [x - way * 10, y + 15]], "#ffffff");
+      g.fillStyle = c.big ? RAIN[i % 6] : "#1b1530"; g.fillText(words[i], x, y + 1);
+    }
+    g.restore();
+  }
   // 🎈 balloons on strings float up round the pal; the front ones are drawn over it
   function balloons(g, c, front) {
     const n = c.big ? 12 : 7, k = env(c);
@@ -444,7 +484,7 @@ const PalMagic = (() => {
   }
   const dragon = c => PalItems.ride(c.big ? "gemdragon" : "dragonride", c.calm ? 0 : Math.floor(c.t / 150) % Math.max(1, (PalItems.RIDES[c.big ? "gemdragon" : "dragonride"] || {}).frames || 1));
 
-  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime", o: "whoosh", z: "ding", q: "whoosh", i: "yay", x: "fanfare"};
+  const SOUND = {a: "tada", h: "whoosh", b: "boing", m: "chime", d: "chime", e: "yay", t: "roar", l: "pop", v: "fanfare", w: "blip", r: "pop", k: "drum", c: "whoosh", j: "eat", s: "jackpot", n: "chime", u: "party", p: "ding", g: "roar", f: "pop", y: "chime", o: "whoosh", z: "ding", q: "whoosh", i: "yay", x: "fanfare", fs: "pop", wt: "ding", hp: "chime", dv: "yay", op: "chime", gl: "whoosh", cl: "pop"};
   const MOVE = {a: "cheer", v: "cheer", l: "dance", u: "dance", d: "dance", g: "cheer", j: "cheer", m: "cheer"};     // what the pal does as it starts
   /** Draws `pal` (a function that paints it at its spot) with a trick on it. */
   function draw(g, key, c, pal) {

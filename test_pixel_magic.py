@@ -49,7 +49,7 @@ class Magic(Base):
         self.assertEqual(list(pixel_magic.SPELLS), [ch["key"] for ch in pixel.CHAPTERS])
         for what in ("name", "title", "icon"):
             self.assertEqual(len({s[what] for s in pixel_magic.SPELLS.values()}), len(pixel.CHAPTERS), what)
-        drawn = re.findall(r"^    (\w): \{", (HERE / "pixel_magic.js").read_text().split("const SPELLS = {")[1].split("const env2")[0], re.M)
+        drawn = re.findall(r"^    (\w+): \{", (HERE / "pixel_magic.js").read_text().split("const SPELLS = {")[1].split("const env2")[0], re.M)
         self.assertEqual(set(drawn), set(pixel_magic.SPELLS))
 
     def test_the_whole_chapter_wins_it_and_every_gem_makes_it_super(self):

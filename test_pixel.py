@@ -347,7 +347,8 @@ class TheShow(unittest.TestCase):
 
     def test_unsafe_python_is_turned_away(self):
         for code in ('import os', 'open("x")', '().__class__', 'exec("1")', '__import__("os")',
-                     'class A:\n    pass', 'x = [i for i in range(3)]', 'lambda: 1'):
+                     'class A(object):\n    pass', 'x = [i for i in range(3)]', 'lambda: 1',
+                     'class A:\n    pass\nA().__class__', 'class A:\n    x = 1'):
             with self.subTest(code=code):
                 self.assertIsNotNone(pixel.perform(code)["error"])
 

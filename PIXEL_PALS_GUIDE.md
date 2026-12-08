@@ -566,6 +566,17 @@ for going further.
 | ⏩ Shortcuts | Is it in?, Stop right there, Count by twos | `in`, `break`, and `range()` counting in steps |
 | 👥 Team Cards | Team cards, Add them up, Top of the team | A list of cards: read each one, add them up, find the top one |
 | 🏁 Big Challenge | Vote winner, Count the vowels, Star moods | Mixes earlier chapters, with the guide off to start |
+| 💬 Say It Nicely | Fill in the blanks, Count out loud, Sums in the braces | f-strings with two `{ }`, in a loop, and a sum inside `{ }` |
+| 🔠 Word Tricks | Swap a letter, Cut into words, Count the words | `.replace("c", "h")`, `.split()`, `len(line.split())` |
+| 🧺 Python's Helpers | Add them all, Biggest and smallest, In order | `sum()`, `max()` / `min()` of a list, `sorted()`: one line instead of a loop |
+| 🎛️ Handy Defaults | A default number, Hi friend, Two defaults | `def hop(times=2):` used with and without a number |
+| 🛟 Oops-proof | Not a number, Check every answer, Share the cakes | `try:` / `except ValueError:` and `except ZeroDivisionError:` |
+| 🔄 Game Loop | Roll for a six, Catch the star, Game over | `while True:` with a `break`, lives that count down |
+| 🐣 My Own Kind of Thing | A new kind of thing, Every pet says hi, Snack time | `class Pet:`, `__init__`, `self.name`, methods: the step before the Arcade's `Actor` |
+
+The seven chapters after 🏁 Big Challenge (Dec 2026) teach the Python the 🕹️ Arcade games use.
+Kids who had already finished 🏁 Star moods keep the Arcade open. Only the two kinds of mistake
+in 🛟 Oops-proof can be caught by a `try:`; a typo or a loop that never ends still stops the show.
 
 The last thirty-six come after My Move on purpose, so a student who has already made their
 move doesn't have it locked behind new missions. They start easy (one new command each)
