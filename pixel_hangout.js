@@ -1726,7 +1726,7 @@ const PalHang = (() => {
   // The frames on the Museum's wall, as one picture: made again only when a painting changes.
   const museumArt = {key: null, cv: null};
   function museumWall(wall) {
-    const key = JSON.stringify((wall || []).map(w => [w.key, w.frame, w.art, !!w.fav]));
+    const key = JSON.stringify((wall || []).map(w => [w.key, w.frame, w.art, !!w.fav, !!w.theme]));
     if (museumArt.key === key) return museumArt.cv;
     const cv = document.createElement("canvas");
     cv.width = W; cv.height = 80;
@@ -1736,6 +1736,10 @@ const PalHang = (() => {
       g.fillStyle = "#5a463040"; g.fillRect(left + 1, top + 2, 38, 30);      // its shadow on the wall
       if (w) {
         g.imageSmoothingEnabled = false; g.drawImage(paintingPicture(w, 1), left, top, 38, 30);
+        if (w.theme) {      // 🌟 for this week's theme: a blue star badge on the top-left corner
+          oval(g, left + 3, top + 3, 4.6, 4.6, "#1b1530"); oval(g, left + 3, top + 3, 3.8, 3.8, "#5b8def");
+          g.fillStyle = "#ffffff"; g.font = "bold 5px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("★", left + 3, top + 3.3);
+        }
         if (w.fav) {        // 🌟 a class favourite: a gold rosette with ribbons on the frame's corner
           const rx = left + 35, ry = top + 2;
           g.fillStyle = "#e8294f"; g.beginPath(); g.moveTo(rx - 3, ry + 2); g.lineTo(rx - 5, ry + 10); g.lineTo(rx - 1, ry + 7); g.closePath(); g.fill();
@@ -1858,6 +1862,13 @@ const PalHang = (() => {
         const who = s && (s.by.length > 9 ? s.by.slice(0, 8) + "…" : s.by), own = s && s.look && s.look.sign;     // 🪧 the seller's own sign, if they put one up
         const label = own ? (MARKET_FIRST[scene] + i === mine ? `⭐ ${own}` : own) : MARKET_FIRST[scene] + i === mine && s ? "⭐ Your stall" : s ? `${who}'s` : "Free stall";
         sign(g, sx, label, STALL_TOP - 19, !s ? 6 : label.length > 10 ? 6 : 7);
+        if (s && s.sold_today) {       // 🏷️ a red ribbon: something sold here today
+          g.font = "800 5px ui-rounded, Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+          const words = "Sold today!", wide = Math.ceil(g.measureText(words).width) + 6, tx = Math.round(sx - wide / 2), ty = STALL_TOP - 30;
+          g.fillStyle = "#1b1530"; g.fillRect(tx - .6, ty - .6, wide + 1.2, 8.2);
+          g.fillStyle = "#e8294f"; g.fillRect(tx, ty, wide, 7);
+          g.fillStyle = "#ffffff"; g.fillText(words, sx, ty + 3.8);
+        }
         // 🪙 a price tag on the counter under each thing, so you can see what things cost before you click
         const spots = s && [[0], [-11, 11], [-15, 0, 15]][s.things.length - 1];
         if (spots) s.things.forEach((t, n) => {

@@ -332,6 +332,7 @@ function studioMineHtml() {
           : "🏛️ Put it in the Museum! Pick a price. When a friend buys a copy, the coins come to you."}</p>`;
         if (t.show || shown < kit.each) acts += `<div class="price-row" role="group" aria-label="Price">` + kit.prices.map(p =>
           `<button data-pprice="${p}" aria-pressed="${!!t.show && t.price === p}">🪙 ${p}</button>`).join("") + `</div>`;
+        if (t.show && kit.theme) acts += `<button data-ptheme="${esc(t.key)}" aria-pressed="${!!t.theme}"><span>🌟</span>${t.theme ? `It's for “${esc(kit.theme)}”! Click to take it off` : `This one is for this week's theme: “${esc(kit.theme)}”`}</button>`;
         if (t.show) acts += `<button data-punshow="${esc(t.key)}"><span>📦</span>Take it out of the Museum</button>`;
       }
     } else acts += `<p class="art-note">🛒 You bought this copy from ${esc(t.by)} for 🪙 ${t.paid}.</p>`;
@@ -504,6 +505,7 @@ $("artStudio").addEventListener("click", async e => {
     if (out) { PalStage.SFX.play("ding"); buildStudio(); paintSay("🏛️ It's in the Museum! You get coins when a friend buys a copy.", true); }
     return;
   }
+  if (pick("ptheme")) { if (await paintAct("theme", {key: pick("ptheme")})) { PalStage.SFX.play("ding"); buildStudio(); } return; }
   if (pick("punshow")) { if (await paintAct("unshow", {key: pick("punshow")})) buildStudio(); return; }
   if (pick("pbin")) {
     const key = pick("pbin");

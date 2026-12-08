@@ -367,6 +367,9 @@
   <div class="card">
     <p id="museumState" style="margin:0 0 8px"></p>
     <div class="row"><button class="btn" id="museumLook">👀 Look at the paintings</button></div>
+    <div class="row" style="margin-top:8px"><span>🌟 Theme this week:</span><input id="themeText" maxlength="24" placeholder="Animals, Under the sea…" style="width:200px" aria-label="Museum theme">
+      <button class="btn" id="themeSet">🌟 Set it</button><button class="btn" id="themeClear">No theme</button>
+      <span id="themeNow" style="font-size:14px;color:var(--soft)">Students mark one Museum painting for it; those go up first, with a blue star.</span></div>
     <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">Students paint in 🖼️ Art → 🎨 Paint a picture. Taking a painting down removes it, and every copy friends bought, from everyone's homes.</p>
     <p id="museumNote" aria-live="polite" hidden></p>
     <div id="museumList" class="museum-list"></div>
@@ -564,6 +567,7 @@ async function refresh() {
   paintSpeedEach(data);
   paintKidMissions(data.class_missions || []);
   paintClassIdeas(data.ideas || []);
+  $("themeNow").textContent = data.museum_theme ? `Now: 🌟 “${data.museum_theme}”. Students mark one Museum painting for it; those go up first.` : "No theme now. Students mark one Museum painting for it; those go up first, with a blue star.";
   const t = data.team_goal;
   $("teamNow").textContent = !t ? "The whole class adds up together. Reached: 10 🪙 for everyone who helped, and a 🏆 class cup."
     : t.done ? `🏆 Reached: ${t.need} ${t.words}! (${t.cups} class cup${t.cups === 1 ? "" : "s"} so far)` : `Now: ${t.icon} ${t.have} of ${t.need} ${t.words}.`;
@@ -704,6 +708,8 @@ $("allSend").addEventListener("click", () => { if ($("allText").value.trim()) { 
 $("allText").addEventListener("keydown", e => { if (e.key === "Enter") $("allSend").click(); });
 $("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
 $("goalClear").addEventListener("click", () => call({action: "goal", level: ""}).then(refresh).catch(() => null));
+$("themeSet").addEventListener("click", () => call({action: "museum_theme", text: $("themeText").value}).then(refresh).catch(() => null));
+$("themeClear").addEventListener("click", () => call({action: "museum_theme", text: ""}).then(() => { $("themeText").value = ""; refresh(); }).catch(() => null));
 $("teamSet").addEventListener("click", () => call({action: "team_goal", what: $("teamWhat").value, need: +$("teamNeed").value}).then(refresh).catch(() => null));
 $("teamClear").addEventListener("click", () => call({action: "team_goal", what: ""}).then(refresh).catch(() => null));
 // 📝 Today, student by student: a table here, or a CSV to keep.

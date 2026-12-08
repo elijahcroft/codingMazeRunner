@@ -120,7 +120,7 @@ class Stalls(Market):
         out = self.do(self.mia, "claim", slot=2)
         self.assertTrue(out["ok"], out)
         self.assertEqual(out["stall"], 2)
-        self.assertEqual(server.market_world()[2], {"by": "Mia", "look": {"awning": None, "deco": "none", "sign": ""}, "things": []})
+        self.assertEqual(server.market_world()[2], {"by": "Mia", "look": {"awning": None, "deco": "none", "sign": ""}, "sold_today": False, "things": []})
         self.assertEqual(self.do(self.mia, "list")["stall"], 2)
         self.assertIsNone(self.do(self.ben, "list")["stall"])
         self.assertEqual(server.room_view(self.mia, -1)["my_stall"], 2)

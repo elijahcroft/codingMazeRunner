@@ -10826,6 +10826,8 @@ def room_view(p, after, watch=0):
             out["paint_news"] = entry["paint_news"]
         if entry["market_news"]:
             out["market_news"] = entry["market_news"]
+        out["sales"] = entry.get("sales", [])[-8:]           # 📒 the newest lines of their sales book
+        out["sales_n"], out["sales_coins"] = len(entry.get("sales", [])), sum(s["coins"] for s in entry.get("sales", []))
     if whole:
         out.update(members=[game_room_row(s, out["you"]) for s in here], events=[],
                    placed=[room_placed_row(r, p, room_left(owned, n)) for n, each in enumerate(rooms) for r in each["art"]]
@@ -12491,7 +12493,14 @@ def paint_kit(entry=None):
     return {"w": pixel.PAINT_W, "h": pixel.PAINT_H, "sizes": [list(s) for s in pixel.PAINT_SIZES], "colours": list(pixel.PAINT_COLOURS), "inks": pixel.PAINT_INKS,
             "paper": pixel.PAINT_PAPER, "frames": list(pixel.PAINT_FRAMES), "titles": list(pixel.PAINT_TITLES),
             "prices": list(pixel.PAINT_PRICES), "price": pixel.PAINT_PRICE, "max": pixel.PAINT_MAX,
-            "bought_max": pixel_cap(entry, "bought")[0] if entry else pixel.PAINT_BOUGHT_MAX, "each": pixel.MUSEUM_EACH, "min": pixel.PAINT_MIN}
+            "bought_max": pixel_cap(entry, "bought")[0] if entry else pixel.PAINT_BOUGHT_MAX, "each": pixel.MUSEUM_EACH, "min": pixel.PAINT_MIN,
+            "theme": pixel_class.get("museum_theme", "")}
+
+
+def museum_theme_of(t):
+    """🌟 Whether a painting is marked for this week's Museum theme."""
+    theme = pixel_class.get("museum_theme", "")
+    return bool(theme) and t.get("theme") == theme
 
 
 def paint_art_ok(art):
@@ -12517,7 +12526,7 @@ def paintings_out(p):
         if t.get("of"):
             row.update(copy=True, by=painting_by(t), paid=t.get("paid", 0))
         else:
-            row.update(show=bool(t.get("show")), price=t.get("price", pixel.PAINT_PRICE), sold=t.get("sold", 0))
+            row.update(show=bool(t.get("show")), price=t.get("price", pixel.PAINT_PRICE), sold=t.get("sold", 0), theme=museum_theme_of(t))
         out.append(row)
     return out
 
@@ -12621,12 +12630,13 @@ def museum_wall():
     """The frames on the Museum's wall: the newest painting of each painter, newest first.
     🌟 "fav" marks a class favourite from the gallery's ⭐ votes (no counts)."""
     wall, seen, favs = [], set(), gallery_favs(gallery_works())
-    for owner, t in museum_works():
+    works = museum_works()                     # 🌟 a theme painting goes up first, in place of its painter's newest
+    for owner, t in [w for w in works if museum_theme_of(w[1])] + [w for w in works if not museum_theme_of(w[1])]:
         if owner["id"] in seen:
             continue
         seen.add(owner["id"])
         wall.append({"key": t["key"], "title": t["title"], "art": t["art"], "frame": t["frame"], "by": hang_name(owner), "price": t["price"],
-                     "fav": "art:" + t["key"] in favs})
+                     "fav": "art:" + t["key"] in favs, "theme": museum_theme_of(t)})
         if len(wall) >= pixel.MUSEUM_WALL:
             break
     return wall
@@ -12781,6 +12791,7 @@ def paint_buy(p, spot, data):
     entry["paintings"].append(copy)
     theirs = pixel_entry(owner)
     theirs["paint_news"] = (theirs["paint_news"] + [{"who": hang_name(p), "title": t["title"], "coins": t["price"]}])[-pixel.PAINT_NEWS_MAX:]
+    sale_note(owner, t["title"], t["price"], hang_name(p), "museum")
     pixel_badge(owner, "gallery")
     pixel_feed_add(f"🏛️ {hang_name(p)} bought a copy of {hang_name(owner)}'s “{t['title']}”!")
     if spot:
@@ -12803,6 +12814,21 @@ def room_paint(p, spot, data):
         return paint_rename(p, data)
     if action == "unshow":
         return paint_unshow(p, data)
+    if action == "theme":              # 🌟 mark one of my Museum paintings for this week's theme (one each), or unmark it
+        entry, theme = pixel_entry(p), pixel_class.get("museum_theme", "")
+        t = painting_find(entry, data.get("key"))
+        if not theme:
+            return {"error": "There's no Museum theme this week."}
+        if not t or t.get("of") or not t.get("show"):
+            return {"error": "Put it in the Museum first."}
+        on = not museum_theme_of(t)
+        for x in entry["paintings"]:
+            x.pop("theme", None)
+        if on:
+            t["theme"] = theme
+        museum_changed()
+        pixel_save_soon()
+        return {"ok": True, "paintings": paintings_out(p)}
     if action == "bin":
         return paint_bin(p, data)
     if action == "buy":
@@ -12843,6 +12869,18 @@ def museum_remove(key):
 # the class, the price, and when it went out). Anyone else at the Market can buy one: the thing
 # itself moves to the buyer's bag, and the coins go to the seller.
 ON_STALL = "It's on your 🛒 stall! Take it back first."
+
+
+def sale_note(owner, what, coins, to, where):
+    """📒 One line in a seller's sales book."""
+    sales = pixel_entry(owner).setdefault("sales", [])
+    sales.append({"day": pixel_day_name(), "what": what, "coins": coins, "to": to, "where": where})
+    del sales[:-pixel.SALES_MAX]
+
+
+def sold_today(entry, where="market"):
+    today = pixel_day_name()
+    return any(s["day"] == today and s["where"] == where for s in entry.get("sales", []))
 
 
 def market_items():
@@ -12944,7 +12982,7 @@ def market_world():
     out = []
     for i in range(pixel.MARKET_STALLS):
         q = stall_owner(i)
-        out.append(q and {"by": hang_name(q), "look": stall_look(pixel_entry(q)),
+        out.append(q and {"by": hang_name(q), "look": stall_look(pixel_entry(q)), "sold_today": sold_today(pixel_entry(q)),
                           "things": [market_public(t) for t in sorted((t for o, t in market_items() if o is q), key=lambda t: t["sale"]["at"])]})
     return out
 
@@ -13020,6 +13058,7 @@ def market_buy(p, spot, data):
     got["shop"] = hang_name(owner)
     theirs = pixel_entry(owner)
     theirs["market_news"] = (theirs["market_news"] + [{"who": hang_name(p), "name": t["name"], "coins": price}])[-pixel.MARKET_NEWS_MAX:]
+    sale_note(owner, t["name"], price, hang_name(p), "market")
     pixel_feed_add(f"🛒 {hang_name(p)} bought {hang_name(owner)}'s {t['name'].lower()}!")
     room_event("fx", seat=spot["seat"], name="hearts", x=spot["x"])
     if owner_spot:              # wakes the seller's screen, wherever they are, for the good news
@@ -14768,7 +14807,7 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],
@@ -15105,6 +15144,19 @@ def pixel_teacher(data):
         room_unplace(lambda r: who is None or r["by"] == who)
         tree_unhang(lambda r: who is None or players.get(r["owner"], {}).get("name") == who)
         return {"ok": True}
+    if action == "museum_theme":       # 🌟 the Museum's theme for the week ("" for none)
+        text = data.get("text")
+        text = " ".join(text.split())[:pixel.MUSEUM_THEME_MAX] if isinstance(text, str) else ""
+        if text and not pixel.made_name_ok(text):
+            return {"error": "Pick other words for the theme."}
+        if text:
+            pixel_class["museum_theme"] = text
+            pixel_feed_add(f"🏛️ This week's Museum theme: {text}! Paint one and mark it 🌟 in the Museum.")
+        else:
+            pixel_class.pop("museum_theme", None)
+        museum_changed()
+        pixel_save_soon()
+        return {"ok": True, "theme": text}
     if action == "team_goal":          # 🏆 a class goal about learning: what to count and how many. "" clears it
         what, need = data.get("what"), data.get("need")
         if what in (None, ""):

@@ -5412,6 +5412,8 @@ MARKET_STALLS = 8          # stalls standing in the Hang out: the sellers who pu
 STREET = "street"          # 🛍️ Market Street, next to the Market, with four more stalls
 MARKET_PLACES = (MARKET, STREET)
 ART_PARK = "artpark"       # 🎨 Art Park: easels to paint at, open from the start and never in HANG_WORLD
+MUSEUM_THEME_MAX = 24     # 🌟 letters in the teacher's Museum theme of the week
+SALES_MAX = 60             # 📒 lines kept in a seller's sales book (Market and Museum)
 MARKET_NEWS_MAX = 10       # "Ben bought your cookie!" notes kept for a seller who isn't here
 # 🏪 How a student's own stall looks, picked in 🏪 My stall: the awning's two colours, a sign they
 # type (like "Mia's Cookies", checked like every typed name), and something to make it pretty.

@@ -22,7 +22,8 @@ let mkMarket = null;          // 🛒 the Market's stalls, from the server: {sta
 let mkBuy = null;             // 🛒 the sale id of the thing picked at someone's stall
 let mkStallFocus = null;      // 🛒 a stall clicked in the world, to scroll to: one of its sale ids
 let mkStallPick = false;      // 🏪 picking which of my things goes on my stall
-let mkStallLook = false;      // 🎨 the "make my stall yours" part of 🏪 My stall is open
+let mkStallLook = false;
+let mkSalesOpen = false;    // 📒 the sales book under 🏪 My stall is open      // 🎨 the "make my stall yours" part of 🏪 My stall is open
 let mkSignText = null;        // 🪧 the sign being typed, kept while the pane is drawn again
 let mkNewsShown = "", mkNewsBusy = false;
 
@@ -347,7 +348,19 @@ function mkMyStallHtml() {
   return html + onSale.map(t => `<button data-mk-sellpick="${esc(t.key)}"><canvas data-mkpic="${esc(t.key)}"></canvas>${esc(t.name)}<small>🪙 ${t.sale.price} · click to change</small></button>`).join("") +
     Array.from({length: Math.max(0, each - onSale.length)}, () =>
       `<button class="mk-empty" data-mk-stallpick="1"><span>➕</span>Put a thing here<small>to sell it</small></button>`).join("") +
-    mkStallLookHtml();
+    mkStallLookHtml() + mkSalesHtml();
+}
+// 📒 My sales book: what sold, for how much, to whom — written as Python, a list of dicts.
+function mkSalesHtml() {
+  const sales = S.hang.sales || [], n = S.hang.sales_n || 0;
+  if (!n) return "";
+  if (!mkSalesOpen) return `<button class="wide" data-mk-sales="1"><span>📒</span>My sales book<small>${n} sold · 🪙 ${S.hang.sales_coins}</small></button>`;
+  const q = s => JSON.stringify(String(s));
+  const lines = sales.map(s => `    {"what": ${q(s.what)}, "coins": ${s.coins}, "to": ${q(s.to)}},`);
+  return `<div class="mk-look"><h5>📒 My sales book</h5>
+    <p class="me-note">Your sales, as Python: a list of dicts.${n > sales.length ? ` These are the newest ${sales.length} of ${n}.` : ""}</p>
+    <pre class="race-reveal">sales = [\n${esc(lines.join("\n"))}\n]\nsay(len(sales))       # ${sales.length}\ntotal = 0\nfor sale in sales:\n    total += sale["coins"]\nsay(total)            # ${sales.reduce((a, s) => a + s.coins, 0)} coins</pre>
+    <button class="wide" data-mk-sales=""><span>✔</span>Close the book</button></div>`;
 }
 // 🎨 Make my stall yours: the awning's colours, something pretty on it, and a sign with your own words.
 // Every change shows on the stall in the Hang out straight away, for everyone.
@@ -455,6 +468,7 @@ async function mkGoMarket() {
 }
 /** Called by roomState: news of things sold from my stall. */
 function mkAfterState(data) {
+  if (data.sales_n !== undefined) Object.assign(S.hang, {sales: data.sales, sales_n: data.sales_n, sales_coins: data.sales_coins});     // 📒
   const fresh = data.market_news && data.market_news.length && JSON.stringify(data.market_news);
   if (!fresh || mkNewsBusy || fresh === mkNewsShown) return;
   mkNewsBusy = true; mkNewsShown = fresh;
@@ -694,6 +708,7 @@ function mkClick(e) {
     }).then(() => mkLoadMarket());
   }
   else if (d.mkSellhere !== undefined) mkOpenMarket(undefined, d.mkSellhere);     // from 🎒 My things: sell it at the Market's 🏪 My stall
+  else if (d.mkSales !== undefined) { mkSalesOpen = !!d.mkSales; PalStage.SFX.play("click"); buildRoomButtons(); }
   else if (d.mkLook !== undefined) { mkStallLook = !!d.mkLook; mkSignText = null; PalStage.SFX.play("click"); buildRoomButtons(); }
   else if (d.mkAwning !== undefined) mkStyle({awning: +d.mkAwning}, "☂️ New roof colours! Look at your stall.");
   else if (d.mkDeco !== undefined) mkStyle({deco: d.mkDeco}, d.mkDeco === "none" ? "✨ Plain and simple." : "✨ So pretty! Look at your stall.");
