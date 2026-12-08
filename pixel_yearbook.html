@@ -41,6 +41,9 @@
   .week h3 { margin: 16px 0 4px; font-size: 18px; }
   .week ul { margin: 4px 0; padding-left: 22px; }
   .week .keys code { font: 800 22px ui-monospace, monospace; padding: 0 8px; border: 2px solid var(--line); border-radius: 8px; margin-right: 6px; }
+  .week .cw { border-collapse: collapse; margin: 4px 0; }
+  .week .cw td { padding: 3px 10px 3px 0; vertical-align: top; border-bottom: 1px solid var(--line); }
+  .week .cw code { font: 700 14px ui-monospace, monospace; white-space: pre; }
   .week .note { margin-top: 18px; min-height: 90px; border: 2px dashed var(--line); border-radius: 10px; padding: 8px 12px; color: var(--soft); }
   @media print {
     body { background: #fff; }
@@ -61,6 +64,7 @@
   </div>
   <div id="out"></div>
 </main>
+<script src="/pixel/readcode.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -106,6 +110,14 @@ function certificates() {
     ${r.chapters.length ? `<p>Chapters finished:</p><p class="chapters">${r.chapters.map(c => `<span title="${esc(c.name)}">${esc(c.icon)}</span>`).join(" ")}</p>` : ""}
     <div class="sign"><span>Teacher</span><span>Date</span></div></div>`).join("");
 }
+/** 📖 Some code the student wrote, with plain words beside each line (the words of 📖 Read my code). */
+function codeInWords(code) {
+  if (!code || typeof ReadCode === "undefined") return "";
+  const mine = new Set([...code.matchAll(/^\s*def (\w+)\(/gm)].map(m => m[1]));
+  const rows = code.split("\n").filter(l => l.trim());
+  return `<h3>📖 Some code I wrote, in words</h3><table class="cw">${rows.map(l => `<tr><td><code>${esc(l)}</code></td>
+    <td>${esc(ReadCode.words(l, mine))}</td></tr>`).join("")}</table>`;
+}
 function weeks() {
   const day = d => new Date(d + "T12:00").toLocaleDateString(undefined, {day: "numeric", month: "long"});
   const today = new Date().toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
@@ -121,6 +133,7 @@ function weeks() {
     ${w.helped || w.thanks.length ? `<h3>🤝 Helping others</h3><p>${w.helped ? `Helped a classmate ${w.helped} time${w.helped === 1 ? "" : "s"} this week.` : ""}
       ${w.thanks.length ? `Thank-yous: ${w.thanks.map(t => `“${esc(t)}”`).join(", ")}` : ""}</p>` : ""}
     ${r.kind.length ? `<h3>💌 Kind words from classmates</h3><p>${r.kind.map(k => esc(k.word)).join(" · ")}</p>` : ""}
+    ${codeInWords(r.code)}
     <div class="note">Teacher's note:</div></div>`; }).join("");
 }
 function paint() {

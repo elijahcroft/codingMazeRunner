@@ -1,6 +1,18 @@
 // 📖 Read my code: each line of the student's code beside plain words for what it does.
 // Only lines it is sure about get words; the rest stay quiet. For kids who can type a line but
-// can't yet say what it does. Uses SHORT (the words under each chip) for the commands.
+// can't yet say what it does. SHORT, the words under each chip, lives here so the 📄 weekly pages can use it too.
+// The short line under each chip (pixel_page.js) and 📖's words for a command: what it does, in a few plain words, so nobody has to hover.
+const SHORT = {
+  wave: "👋 waves", dance: "💃 dances", cheer: "🙌 cheers", feel: "🙂 changes its face", say: "💬 talks",
+  right: "➡️ walks right", left: "⬅️ walks left", jump: "⬆️ jumps", spin: "🌀 spins", wait: "⏳ waits",
+  put: "⭐ puts a thing", take: "✋ picks it up", touching: "👀 on it?",
+  hearts: "💗 hearts", stars: "⭐ stars", confetti: "🎉 confetti", grow: "🔼 gets bigger", shrink: "🔽 gets smaller",
+  shake: "〰️ wobbles", look: "👀 moves its eyes", clicks: "🖱️ how many clicks", x: "📍 where it stands",
+  scene: "🏞️ changes the place", sound: "🔔 plays a sound", note: "🎵 sings a note", wear: "👑 puts something on",
+  rain: "🌧️ rain", snow: "❄️ snow", friend: "🐱 brings a friend", friend_say: "💬 friend talks",
+  friend_jump: "⬆️ friend jumps", bye: "👋 friend leaves", hide: "🫥 disappears", appear: "✨ comes back",
+  pet: "🐶 brings a pet", pet_trick: "🐾 pet does a trick",
+};
 const ReadCode = (() => {
   const sheet = document.createElement("section");
   sheet.id = "readCodeSheet";
@@ -53,7 +65,7 @@ const ReadCode = (() => {
     if ((m = l.match(/^say\((.+)\)$/))) return `💬 your pal says ${/^f["']/.test(m[1]) ? `${m[1].slice(1)} with the { } filled in` : /^["']/.test(m[1]) ? m[1] : `what's in ${m[1]}`}`;
     if ((m = l.match(/^(\w+)\((.*)\)$/))) {
       if (mine.has(m[1])) return `▶️ do your own command ${m[1]}()`;
-      if (typeof SHORT !== "undefined" && SHORT[m[1]]) {
+      if (SHORT[m[1]]) {
         const by = /^\d+$/.test(m[2]) && m[2] !== "1" && /walks|waits/.test(SHORT[m[1]]) ? ` (${m[2]}${/waits/.test(SHORT[m[1]]) ? " seconds" : " steps"})` : "";
         return `${/^friend|^bye/.test(m[1]) ? "" : "your pal "}${SHORT[m[1]]}${by}`;
       }

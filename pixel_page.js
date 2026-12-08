@@ -80,18 +80,6 @@ const WORDS = {
 };
 const SAMPLE = {pet: 'pet("puppy")', pet_trick: 'pet_trick("hop")', scene: 'scene("beach")', sound: 'sound("tada")', note: 'note("C", 2)', friend: 'friend("cat")', friend_say: 'friend_say("Hi!")', say: 'say("Hello!")', right: "right(3)", left: "left(3)", wait: "wait(2)", feel: 'feel("happy")', look: 'look("left")', put: 'put("star", 8)', take: 'take("star")', touching: 'touching("star")'};
 const sample = name => SAMPLE[name] || name + "()";
-// The short line under each chip: what it does, in a few plain words, so nobody has to hover.
-const SHORT = {
-  wave: "👋 waves", dance: "💃 dances", cheer: "🙌 cheers", feel: "🙂 changes its face", say: "💬 talks",
-  right: "➡️ walks right", left: "⬅️ walks left", jump: "⬆️ jumps", spin: "🌀 spins", wait: "⏳ waits",
-  put: "⭐ puts a thing", take: "✋ picks it up", touching: "👀 on it?",
-  hearts: "💗 hearts", stars: "⭐ stars", confetti: "🎉 confetti", grow: "🔼 gets bigger", shrink: "🔽 gets smaller",
-  shake: "〰️ wobbles", look: "👀 moves its eyes", clicks: "🖱️ how many clicks", x: "📍 where it stands",
-  scene: "🏞️ changes the place", sound: "🔔 plays a sound", note: "🎵 sings a note", wear: "👑 puts something on",
-  rain: "🌧️ rain", snow: "❄️ snow", friend: "🐱 brings a friend", friend_say: "💬 friend talks",
-  friend_jump: "⬆️ friend jumps", bye: "👋 friend leaves", hide: "🫥 disappears", appear: "✨ comes back",
-  pet: "🐶 brings a pet", pet_trick: "🐾 pet does a trick",
-};
 // Commands whose word in quotes isn't easy to guess get a button for every choice. Tap one to write that line.
 const CHOICES = {
   pet_trick: [["hop", "🦘 hop"], ["spin", "🌀 spin"], ["fetch", "🎾 fetch"], ["nap", "💤 nap"], ["love", "💕 love = hug"]],
