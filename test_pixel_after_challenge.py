@@ -176,5 +176,20 @@ class TheArcadeStaysOpen(unittest.TestCase):
         self.assertFalse(server.arcade_of({"solved": {"x2": [True, True, True]}})["won"])
 
 
+class MiniArcade(unittest.TestCase):
+    """🕹️ After the last mission, Next leads into the Arcade's 📘 First game, step by step."""
+
+    def test_the_last_mission_and_the_map_lead_to_the_first_game(self):
+        from pathlib import Path
+        page = (Path(__file__).parent / "pixel_page.js").read_text(encoding="utf-8")
+        arcade = (Path(__file__).parent / "pixel_arcade.js").read_text(encoding="utf-8")
+        self.assertIn(": firstGameButton()", page)               # nextButton with no next mission
+        self.assertIn("🕹️ Mini Arcade", page)
+        self.assertIn("Arcade.firstGame()", page)
+        self.assertIn("return {open, close, firstGame,", arcade)
+        self.assertEqual(pixel.LEVEL_ORDER[-1], "cl3")
+        self.assertTrue(server.arcade_of({"solved": {"cl3": [True, False, False]}})["won"])
+
+
 if __name__ == "__main__":
     unittest.main()

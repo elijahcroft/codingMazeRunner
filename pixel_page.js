@@ -1385,8 +1385,11 @@ function coachNext() {
   return `<p class="coach-next">👉 What's next:</p><div class="coach-row">${nextButton(next)}</div>`;
 }
 function nextButton(next) {
-  return next ? `<button class="btn main next-big" data-mission="${esc(next.key)}">${nextLabel(next)}</button>`
-    : `<button class="btn main next-big" data-view="hang">🎉 Go hang out →</button>`;
+  return next ? `<button class="btn main next-big" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : firstGameButton();
+}
+// 🕹️ After the very last mission the next step is a real game: 📘 First game, step by step, in the Arcade.
+function firstGameButton(main = true) {
+  return `<button class="btn ${main ? "main next-big" : ""}" data-firstgame="1">Next: 🕹️ Your first real game →</button>`;
 }
 function remixDone(out) {
   view.remix.done = true;
@@ -1532,10 +1535,10 @@ function winButtons(r) {
   const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
   if (next && S.check === next.key) return `<button class="btn main" data-mission="${esc(next.key)}">🔮 Pip's check →</button>${winTurnButton()}`;
   const hang = !S.hang.needs;
-  if (S.lesson) return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : ""}${winTurnButton()}`;
+  if (S.lesson) return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : firstGameButton()}${winTurnButton()}`;
   if (r.hang_opened) return `<button class="btn main" data-view="hang">🎉 Go to the Hang out!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : ""}`;
   if (mode === "m1") return `<button class="btn main" data-view="hang">🎉 Go show everyone!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : ""}${S.free_open ? ` <button class="btn" data-mission="free">🎬 Free stage</button>` : ""}`;
-  return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : ""}${winTurnButton()}${quizButton()}${hang && !quizButton() ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
+  return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : firstGameButton()}${winTurnButton()}${quizButton()}${hang && !quizButton() ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
 }
 // 🔥 Missions finished one after another in this sitting. It only ever counts up, and
 // says nothing when it starts again, so nobody is told they broke a streak.
@@ -1647,6 +1650,9 @@ function openMissions() {
       const pay = S.pay && l.open ? (l.stars[0] ? 0 : S.pay[0]) + (3 - n) * S.pay[1] : 0;
       return `<button class="lvl${l.key === mode ? " here" : ""}" data-mission="${esc(l.key)}" ${l.open || S.check === l.key ? "" : "disabled"}>${l.open ? "" : S.check === l.key ? "🔮 " : "🔒 "}${esc(l.name)}${masteredLevel(l) ? " 💎" : `${l.remixed ? " 🎨" : ""}${l.fixed ? " 🐞" : ""}`}<span class="${n ? "" : "none"}">${"★".repeat(n)}${"☆".repeat(3 - n)}${pay ? ` <b class="lvl-pay">🪙 ${pay}</b>` : ""}</span></button>`;
     }).join("")}</div>${Quest.treasure(ch.key)}</section>`).join("") +
+    `<section class="map-ch"><h3>🕹️ Mini Arcade</h3><p class="map-ch-about">Your first real game, one step at a time: move with the arrow keys, a star falls, catch it, game over.</p>` +
+    `<div class="lvls"><button class="lvl" data-firstgame="1" ${S.arcade && S.arcade.play ? "" : "disabled"}>${S.arcade && S.arcade.play ? "" : "🔒 "}📘 First game, step by step` +
+    `<span class="none">${S.arcade && S.arcade.play ? "6 small steps, then post it" : "Finish every mission"}</span></button></div></section>` +
     `<h3>🎬 Free stage</h3><div class="lvls"><button class="lvl${mode === "free" ? " here" : ""}" data-mission="free" ${S.free_open ? "" : "disabled"}>${S.free_open ? "" : "🔒 "}Free stage<span class="none">${S.free_open ? "Any show you like" : "Finish My Move"}</span></button></div>`;
   $("trophies").innerHTML = S.badges.map(b =>
     `<div class="trophy${b.got ? " got" : ""}"><i>${b.icon}</i><span><b>${esc(b.name)}</b>${esc(b.how)}</span></div>`).join("");
@@ -1674,6 +1680,10 @@ document.addEventListener("click", e => {
     addLine(d.chip);
   }
   else if (d.mission) { $("win").hidden = true; openMission(d.mission); }
+  else if (d.firstgame) {                   // 🕹️ fresh state first, so the Arcade tab shows the moment it opens
+    $("win").hidden = true; closeSheets();
+    refreshState().then(() => showView("arcade")).then(() => { if (Arcade.isOpen()) Arcade.firstGame(); });
+  }
   else if (d.quizOpen) { $("win").hidden = true; openQuiz(); }
   else if (d.lineAsk) lineAskAnswer(Number(d.lineAsk));
   else if (d.rename) askMoveName();
