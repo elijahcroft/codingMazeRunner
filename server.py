@@ -8831,6 +8831,17 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         if spot:
             spot["belt"] = b["icon"]
             room_event("belt", seat=spot["seat"], belt=b["icon"], name=b["name"])
+    fewer, lines = entry.setdefault("fewer", {}), pixel.code_lines(code)     # ⛳ {mission: "asked" or "done"}
+    pip_lines = pixel.code_lines(pixel.LEVEL_BY_KEY[key]["reference"]) if key in pixel.LEVEL_BY_KEY else 0
+    if out["stars"][0] and pip_lines and not out["error"]:
+        if fewer.get(key) == "asked" and lines <= pip_lines:
+            fewer[key] = "done"
+            rewards["fewer"] = {"done": True, "lines": lines, "pip": pip_lines, "coins": pixel_pay(p, pixel.FEWER_COINS, play=False)}
+            pixel_feed_add(f"⛳ {p['name']} did {pixel.LEVEL_BY_KEY[key]['name']} in just {lines} lines!")
+        elif fewer.get(key) == "asked" or (key not in fewer and lines > pip_lines and entry.get("speed") != "gentle"
+                                           and entry["runs"][key] <= pixel.FEWER_TRIES):
+            fewer[key] = "asked"
+            rewards["fewer"] = {"done": False, "lines": lines, "pip": pip_lines, "coins": pixel.FEWER_COINS}
     doors = entry.setdefault("doors", [])
     if out["stars"][0] and winter() and len(doors) < pixel.WINTER_DOORS and pixel_day_name() not in doors:
         doors.append(pixel_day_name())          # 📅 today's door on the winter calendar

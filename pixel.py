@@ -6149,6 +6149,10 @@ TEAM_GOAL_COINS = 10
 KIND_WORDS = {"helper": "Always helps", "funny": "Makes me laugh", "kind": "So kind", "artist": "Amazing artist",
               "coder": "Great coder", "brave": "Never gives up", "friend": "A great friend", "ideas": "Full of ideas",
               "calm": "Calm and patient", "cheer": "Cheers everyone on"}
+# ⛳ Fewer lines: a won mission done in more lines than Pip's answer asks "Can you do it in N?"
+# (not for 🐢 gentle students, nor after many tries). Matching Pip after that pays FEWER_COINS once.
+FEWER_COINS = 5
+FEWER_TRIES = 3            # asked only when the mission was won in this many runs or fewer
 TODAY_IDEA_BIG = 5 * 60    # 📅 seconds the projector shows today's idea big, after the teacher picks it
 TODAY_IDEA_LINES = 6       # lines of its example code on the projector
 TEAM_GOAL_MAX = 5000
