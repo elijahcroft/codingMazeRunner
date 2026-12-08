@@ -1265,7 +1265,8 @@ async function runShow() {
   setBand(0);
   $("caption").textContent = "The curtain goes up...";
   let out = null;
-  try { out = await post("/pixel/run", {id: me, level: mode, show_off: mode === "free" ? showOff : null, class_mission: mode === "free" ? classMission : null, code: $("code").value, guess: guessPick, fixing: fixOn, eased: view.coach ? view.coach.map((_, i) => easeDone[i] ?? null) : null}); } catch (_) {}
+  try { out = await post("/pixel/run", {id: me, level: mode, show_off: mode === "free" ? showOff : null, class_mission: mode === "free" ? classMission : null, code: $("code").value, guess: guessPick, fixing: fixOn, eased: view.coach ? view.coach.map((_, i) => easeDone[i] ?? null) : null,
+                                         by_order: typeof LinesOrder !== "undefined" && LinesOrder.take()}); } catch (_) {}
   if (ticket !== runTicket) return;
   if (out && classMission && mode === "free" && !out.error) {    // ✍️ a classmate's mission
     const won = out.rewards && out.rewards.class_mission, all = out.stars && out.stars.length && out.stars.every(Boolean);

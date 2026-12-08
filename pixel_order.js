@@ -12,6 +12,7 @@ const LinesOrder = (() => {
   sheet.hidden = true;
   document.body.appendChild(sheet);
   let pool = [], placed = [];         // {id, text, depth}
+  let tried = false;                  // the next show is one from the puzzle (counted for the teacher)
 
   function shuffle(list) {
     const out = list.slice();
@@ -63,6 +64,7 @@ const LinesOrder = (() => {
       setCode(code());
       saveCode();
       paintCoach();
+      tried = true;
       runShow();
       return;
     }
@@ -74,5 +76,7 @@ const LinesOrder = (() => {
     return !!(view && mode && !view.free && view.coach && view.coach.length >= 2 && !fixOn && !remixOn
               && (S.pace === "gentle" || missStreak >= 2));
   }
-  return {open, offer};
+  /** True once after ▶ Try it, for the run it starts. */
+  function take() { const was = tried; tried = false; return was; }
+  return {open, offer, take};
 })();

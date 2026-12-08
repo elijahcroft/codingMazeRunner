@@ -14698,6 +14698,17 @@ def yearbook_row(q):
             "code": "\n".join(code.strip().split("\n")[:12]), "kind": kind, "week": yearbook_week(q, entry)}
 
 
+def puzzle_week(days=7):
+    """🧩 Who used Lines in order in the last 7 days, and how many shows: most first."""
+    since = time.strftime("%Y-%m-%d", time.localtime(time.time() - (days - 1) * 86400))
+    rows = []
+    for q in team_kids():
+        n = sum(c for d, c in (pixel_entry(q).get("order_days") or {}).items() if d >= since)
+        if n:
+            rows.append({"name": q["name"], "n": n})
+    return sorted(rows, key=lambda r: (-r["n"], r["name"]))
+
+
 def yearbook_week(q, entry, days=7):
     """📄 One student's week, for their weekly page: missions finished, helping, thank-yous, keys to practise."""
     since = time.strftime("%Y-%m-%d", time.localtime(time.time() - (days - 1) * 86400))
@@ -14901,7 +14912,7 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "short_missions": short_wall_missions(),
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "puzzle_week": puzzle_week(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "short_missions": short_wall_missions(),
             "helps": [{k: h[k] for k in ("helper", "helped", "mission", "day")} for h in pixel_class.get("helps", [])][-20:][::-1], "today_idea": today_idea_view(),
             "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
@@ -16807,6 +16818,11 @@ def pixel_post(path, data):
         lv = pixel.LEVEL_BY_KEY[key]
         out = pixel.run_level(lv, code, pal, surprise=random.randrange(1000, 10 ** 6))
         with lock:
+            if data.get("by_order") is True:          # 🧩 a show from Lines in order: counted per day for the teacher
+                days = entry.setdefault("order_days", {})
+                days[pixel_day_name()] = days.get(pixel_day_name(), 0) + 1
+                for old in sorted(days)[:-14]:
+                    del days[old]
             rewards = pixel_record(p, key, code[:pixel.MAX_CODE], out, data.get("guess"), data.get("fixing"),
                                    data.get("eased"))
             pixel_show_add(p, key, code, out, rewards)
