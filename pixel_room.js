@@ -244,13 +244,23 @@ function freshTabs(add, drop) {     // ✨ a button coding just opened sparkles 
   return list;
 }
 function paintShutTabs() {
-  const fresh = freshTabs();
-  document.querySelectorAll("#roomTabs [data-pane]").forEach(b => {
+  const fresh = freshTabs(), shut = [];
+  document.querySelectorAll("#roomTabs [data-pane]:not(.soon-tab)").forEach(b => {
     const left = shutLeft(b.dataset.pane);
     b.classList.toggle("shut", left > 0);
     b.classList.toggle("fresh", !left && fresh.includes(b.dataset.pane));
     b.title = left ? `Opens after ${missionsWord(left)}` : "";
+    if (left > 0) shut.push([left, b.dataset.pane]);
   });
+  // 🔒 The buttons that aren't open yet fold into one, so a new kid sees what they *can* do.
+  // It opens the card for the one that opens first, which lists all of them.
+  const soon = $("soonTab");
+  soon.hidden = !shut.length;
+  if (shut.length) {
+    soon.dataset.pane = shut.sort((a, b) => a[0] - b[0])[0][1];
+    soon.querySelector("b").textContent = `${shut.length} soon`;
+    soon.title = shut.map(([left, p]) => `${TAB_NAMES[p]}: ${missionsWord(left)}`).join("\n");
+  }
 }
 function visitingHome() { return roomPane === "home" && atHome() && !myHome(); }
 function shutHtml(pane) {

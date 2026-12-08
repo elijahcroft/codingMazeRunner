@@ -167,7 +167,8 @@ function currentPal() {
 }
 function showStars() {
   const gems = S.chapters ? gemCount() : 0;
-  $("starCount").textContent = `★ ${S.stars} / ${S.max_stars}${gems ? ` · 💎 ${gems}` : ""} · 🪙 ${S.hang.coins}`;
+  $("starCount").textContent = `⭐ ${S.stars} of ${S.max_stars}${gems ? ` · 💎 ${gems}` : ""} · 🪙 ${S.hang.coins}`;
+  $("starCount").title = `⭐ ${S.stars} stars won, of the ${S.max_stars} in all the missions${gems ? ` · 💎 ${gems} missions mastered` : ""} · 🪙 ${S.hang.coins} coins`;
   Joy.sync(S.lv);                // ⭐ the level ring, and 🪙 coins flying in for anything new
   Joy.coinsNow(S.hang.coins);
   paintLesson();
@@ -877,7 +878,7 @@ function paintType(box) {
     box.innerHTML = stepList(names, won ? lines.length + 1 : lines.length) + (guessWaiting
       ? `<p class="coach-say">🔮 What will happen?</p><p class="coach-next">👉 Guess on the right.</p>`
       : running ? `<p class="coach-say">👀 Watch!</p><p class="coach-next">The lit-up line is happening now.</p>`
-      : won ? `<p class="coach-say">✅ You did it!</p><p class="coach-next">👉 Pick what's next.</p>`
+      : won ? `<p class="coach-say">✅ You did it!</p>${coachNext()}`
       : `<p class="coach-say">🎉 You typed it all!</p><p class="coach-next">👇 Press <b>▶ Show time!</b> button.</p>`);
     return;
   }
@@ -1358,6 +1359,14 @@ function doneBanner(text) {
   clearTimeout(doneTimer);
   doneTimer = setTimeout(() => { el.hidden = true; }, 2600);
 }
+// ✅ A mission that's already won (after a reload, or back from the Hang out) says what's next
+// with a button right there: "Pick what's next" with nothing to pick was a dead end.
+function coachNext() {
+  const order = S.chapters.flatMap(c => c.levels), next = order[order.findIndex(l => l.key === mode) + 1];
+  if (next && S.check === next.key) return `<p class="coach-next">👉 Next is 🔮 Pip's check.</p><div class="coach-row"><button class="btn main" data-mission="${esc(next.key)}">🔮 Pip's check →</button></div>`;
+  if (next && !next.open) return `<p class="coach-next">👉 Pick a mission in <b>Missions</b>, at the top.</p>`;
+  return `<p class="coach-next">👉 What's next:</p><div class="coach-row">${nextButton(next)}</div>`;
+}
 function nextButton(next) {
   return next ? `<button class="btn main next-big" data-mission="${esc(next.key)}">${nextLabel(next)}</button>`
     : `<button class="btn main next-big" data-view="hang">🎉 Go hang out →</button>`;
@@ -1428,12 +1437,19 @@ function verdict(html, kind) {
   if ((kind === "bad" || box.querySelector(".done-big")) && "speechSynthesis" in window)
     box.insertAdjacentHTML("afterbegin", `<button class="btn verdict-read" data-read="1" title="Read this to me">🔈 Read it</button>`);
 }
+// The stage is as big as the column lets it be. Its box is only as tall as the stage, so the
+// caption and the win box sit right under it and any spare room is at the bottom of the column
+// (a stage held in the middle of a tall box left empty bands above and below it).
 function fitScreen() {
-  const wrap = $("stageHost").parentElement, room = wrap.getBoundingClientRect();
+  const wrap = $("stageHost").parentElement, side = wrap.parentElement, room = wrap.getBoundingClientRect();
   if (!room.width) return;
   const narrow = matchMedia("(max-width: 900px)").matches;       // 📱 one column: the page scrolls, so the full width
-  const w = Math.floor(narrow ? room.width - 6 : Math.min(room.width - 6, (room.height - 6) * 16 / 9));
+  if (narrow) { wrap.style.height = ""; $("stageHost").style.width = Math.floor(room.width - 6) + "px"; return; }
+  const gap = parseFloat(getComputedStyle(side).rowGap) || 0, others = [...side.children].filter(c => c !== wrap && c.offsetParent);
+  const free = side.clientHeight - others.reduce((h, c) => h + c.getBoundingClientRect().height + gap, 0);
+  const w = Math.max(160, Math.floor(Math.min(room.width - 6, (free - 6) * 16 / 9)));
   $("stageHost").style.width = w + "px";
+  wrap.style.height = Math.ceil(w * 9 / 16 + 6) + "px";
 }
 let hintsShown = 0;
 let hintCode = "";
@@ -1665,7 +1681,8 @@ document.addEventListener("click", e => {
   else if (d.turnLater) turnLater();
   else if (d.fixReset) { setCode(view.fix.code); $("code").focus(); }
 });
-new ResizeObserver(fitScreen).observe($("stageHost").parentElement);
+{ const fit = new ResizeObserver(fitScreen), side = $("stageHost").parentElement.parentElement;
+  fit.observe(side); for (const c of side.children) if (c !== $("stageHost").parentElement) fit.observe(c); }     // the win box growing makes the stage a bit smaller
 $("runButton").addEventListener("click", runShow);
 $("stageHost").addEventListener("click", pokePal);
 $("skip").addEventListener("click", () => stage.hurry());
@@ -1688,6 +1705,7 @@ document.addEventListener("click", e => { if (e.target.classList.contains("sheet
 // hear it. A second press stops it.
 const CODE_WORDS = {"()": " ", "(": " ", ")": " ", '"': " "};
 const SYMBOL_NAMES = {"(": "open bracket", ")": "close bracket", '"': "quote mark", ":": "colon", "+": "plus", "=": "equals", "==": "two equals", "[": "open square bracket", "]": "close square bracket"};
+$("tipRead").addEventListener("click", () => readAloud($("tip").textContent));
 function readAloud(text) {
   if (!("speechSynthesis" in window)) return;
   if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
@@ -1737,7 +1755,7 @@ addEventListener("keydown", e => {
 $("coachBack").addEventListener("click", () => showSteps());
 $("coach").addEventListener("click", e => {
   const b = e.target.closest("button");
-  if (b) coachActions[b.dataset.coach](Number(b.dataset.n));
+  if (b && b.dataset.coach) coachActions[b.dataset.coach](Number(b.dataset.n));     // the Next button is the page's own (data-mission)
 });
 
 boot();

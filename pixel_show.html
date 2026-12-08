@@ -157,6 +157,8 @@
   .kid-name span { overflow: hidden; text-overflow: ellipsis; }
   .kid-name b { flex: none; font-size: .78em; color: #a56c00; }
   .kid-what { font-size: .92em; color: #55488a; }
+  /* What a coder is on wraps onto a second line instead of ending in "Fi…" (big cards have the room). */
+  .kid-words > .kid-what { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
   .kid-what code { padding: 0 .3em; border-radius: .3em; background: #1b1330; color: #8ee06b; }
   .kid-dots { display: flex; gap: .25em; align-items: center; min-height: .7em; }
   .kid-dots i { flex: none; width: .7em; height: .7em; border-radius: 50%; background: #e4dcf7; }
@@ -238,7 +240,7 @@
   #goalCount { font-size: clamp(12px, .85vw, 17px); font-weight: 800; color: #7a6a40; }
   .today-card { flex: 1.2 1 0; border-color: #7fcf8f; background: #effaf0; }
   #todayNums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: baseline; }
-  #todayNums span { line-height: 1.15; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(11px, .8vw, 17px); color: #2c5352; }
+  #todayNums span { line-height: 1.15; min-width: 0; overflow: hidden; font-size: clamp(11px, .8vw, 17px); color: #2c5352; }     /* "6 programs work" wraps, not "6 programs …" */
   #todayNums b { font-size: clamp(16px, min(1.7vw, 2.9vh), 38px); color: #1f6335; }
   #todayNums .none { grid-column: 1 / -1; }
   #todayNums .none { color: #5f7c75; }

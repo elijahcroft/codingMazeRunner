@@ -259,7 +259,7 @@ const Quest = (() => {
   // ---- 🗺️ Missions: every chapter with its treasure ----------------------------------------------------
   function treasure(key) {
     const c = chapters().find(x => x.key === key), s = spell(key), level = S.magic.won[key] || 0;
-    const words = level === 2 ? "⭐ SUPER!" : level ? `✔ Won! SUPER: ${pips(c.gems, c.all, "💎")}` : `${more(c.left)} ${pips(c.done, c.all)}`;
+    const words = level === 2 ? "⭐ SUPER!" : level ? `✔ Won! 💎 ${c.gems} of ${c.all} to make it SUPER` : `${more(c.left)} ${pips(c.done, c.all)}`;
     return `<button class="treasure${level ? " got" : ""}${level === 2 ? " super" : ""}" data-magic="${key}"><span class="t-icon" aria-hidden="true">${level ? s.icon : chestPic()}</span>
       <span><b>${level ? "" : s.icon + " "}${esc(s.name)}</b><small>${words}</small></span></button>`;
   }

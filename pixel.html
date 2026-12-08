@@ -142,6 +142,10 @@
   .pop-row button:hover:not(:disabled) { background: var(--plum-soft); }
   .pop-row select { max-width: 130px; padding: 3px 4px; font: inherit; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); }
   #tip b { color: var(--pop-deep); font-weight: 900; }
+  /* 🔈 the Draw tip is what tells a new kid what to do next: a bit bigger, and it can be read out loud */
+  .tip-row { display: flex; gap: 6px; min-width: 0; }
+  .tip-row #tip { flex: 1; min-width: 0; font-size: 18px; }
+  #tipRead { flex: none; padding: 0 10px; }
   #boardBox { position: relative; display: grid; place-items: center; min-height: 0; min-width: 0; overflow: hidden; padding: 0 5px 5px 0; }
   #board { display: block; border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); cursor: crosshair; touch-action: none; background: #fff; }
   #board.pen-down { cursor: cell; }
@@ -416,7 +420,7 @@
   #verdict .done-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; color: var(--ink-soft); }
   #verdict .done-extra .btn { font-size: 13px; padding: 3px 9px; box-shadow: none; }
   .win-name { margin: 2px 0 0; font-size: 19px; font-weight: 800; color: #17734a; }
-  .screen-wrap:has(> #stageHost) { position: relative; }
+  .screen-wrap:has(> #stageHost) { position: relative; flex: none; }     /* its height is set by fitScreen() */
   .done-banner { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; pointer-events: none; padding: 8px 26px; border: 3px solid #17734a; border-radius: 999px;
     background: #e5fbf0; color: #17734a; font-size: 26px; font-weight: 900; white-space: nowrap; box-shadow: 0 6px 18px #1b153033; animation: done-pop .35s cubic-bezier(.3, 1.6, .5, 1); }
   .done-banner[hidden] { display: none; }
@@ -801,6 +805,10 @@
   #roomTabs [data-pane="pets"].has-egg::after { content: "🥚"; position: absolute; top: 1px; right: 2px; font-size: 11px; line-height: 1; animation: egg-wiggle 1.8s ease-in-out infinite; }
   body.calm #roomTabs [data-pane="pets"].has-egg::after { animation: none; }
   #roomTabs button.shut { position: relative; background: #eef1ee; color: #7d8a86; border-style: dashed; }     /* 🔓 coding opens it */
+  #roomTabs button.shut:not(.soon-tab) { display: none; }      /* folded into 🔒 N soon */
+  #roomTabs .soon-tab { background: #eef1ee; color: #5d6a66; border-style: dashed; }
+  #roomTabs .soon-tab b { font-weight: inherit; }
+  #roomTabs .soon-tab[hidden] { display: none; }
   #roomTabs button.shut::before { content: "🔒"; position: absolute; top: -6px; left: -3px; font-size: 11px; line-height: 1; }
   #roomTabs button.fresh { position: relative; border-color: #ffbf2e; box-shadow: 0 0 0 2px #ffe08a; }
   #roomTabs button.fresh::after { content: "NEW"; position: absolute; top: -7px; right: -4px; padding: 0 4px; border-radius: 6px; background: #ff5fa2; color: #fff; font-size: 10px; line-height: 15px; animation: egg-wiggle 1.8s ease-in-out infinite; }
@@ -1035,6 +1043,9 @@
   .room-buttons button:disabled { cursor: default; background: #e9f3e2; box-shadow: none; }
   .room-buttons .swatch { display: block; width: 34px; height: 26px; border-radius: 7px; box-shadow: inset 0 0 0 2px #2c535233; }
   .room-buttons .wide { grid-column: 1 / -1; min-height: 46px; grid-auto-flow: column; justify-content: center; gap: 8px; font-size: 16px; }
+  /* A small note in a wide button goes on its own line under the words, not squeezed in beside them. */
+  .room-buttons .wide > small { grid-row: 2; grid-column: 2; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+  .room-buttons .wide:has(> small) > span:first-child { grid-row: 1 / 3; }
   .fish-book { font-size: 20px; letter-spacing: 2px; }
   .fish-book small { font-size: 12px; letter-spacing: 0; }
   body:not(:has(#hangView:not([hidden]))) #tags { display: none; }     /* Hide names is for the Hang out's name tags; elsewhere it only crowded the top bar */
@@ -2071,7 +2082,7 @@
     </div>
 
     <section class="stage">
-      <p id="tip" aria-live="polite"></p>
+      <div class="tip-row"><p id="tip" aria-live="polite"></p><button class="btn" id="tipRead" title="Read it to me">🔈</button></div>
       <div class="board-row">
         <div id="stampBar" class="stamp-bar" hidden></div>
         <div id="boardBox" style="flex:1">
@@ -2295,6 +2306,7 @@
         <button data-pane="pets"><span>🐾</span>Pets</button>
         <button data-pane="island"><span>🏝️</span>Island</button>
         <button data-pane="unlock"><span>🏆</span>Unlock</button>
+        <button class="soon-tab" id="soonTab" data-pane="shop" hidden><span>🔒</span><b>soon</b></button>
       </div>
       <p id="roomTip">Walk to the edge to explore! Gold ring: sit. Pink ring: play. Blue ring: fish. Find the 💎 gems!</p>
     </section>
