@@ -330,6 +330,11 @@
   </section>
 
   <section class="tab" data-tab="work" aria-label="🎨 Their work">
+  <h2 id="t-kidmissions">✍️ Class missions students made</h2>
+  <div class="card">
+    <p style="margin:0 0 6px;font-size:14px;color:var(--soft)">A student turns a Free stage show into a mission for the class. Pip has already checked their own code does it. Nobody sees it until you approve it.</p>
+    <div id="kidMissions">None yet.</div>
+  </div>
   <h2 id="t-mural">🖼️ Class mural</h2>
   <div class="card">
     <div class="row" style="align-items:flex-start;gap:14px">
@@ -544,6 +549,7 @@ async function refresh() {
     + (through.length ? `<br>✅ Done: ${through.map(s => esc(s.name)).join(", ")}` : "");
   paintLessonEach(data);
   paintSpeedEach(data);
+  paintKidMissions(data.made || []);
   $("powerSpeed").value = data.power;
   const powered = data.power === "off" ? [] : data.students.filter(s => s.online || s.power.in);
   $("powerWho").hidden = !powered.length;
@@ -1142,6 +1148,22 @@ $("speedEachList").addEventListener("change", async e => {
   if (!pick) return;
   await call({action: "speed", name: pick.dataset.speed, speed: pick.value});
   pick.blur();
+  refresh();
+});
+// ✍️ Class missions students made: waiting ones first, to approve or take off.
+function paintKidMissions(made) {
+  const list = made.slice().sort((a, b) => a.ok - b.ok);
+  $("kidMissions").innerHTML = list.length ? list.map(m => `<div class="kid-mission" style="border-top:1px solid #ddd;padding:6px 0">
+      <b>${m.ok ? "✅" : "⏳"} ${esc(m.goal)}</b> <small>by ${esc(m.by)}${m.ok ? ` · ${m.done} finished it` : ""}</small><br>
+      <small>Pip checks: ${m.checks.map(esc).join(" · ")}</small>
+      <pre style="margin:4px 0;max-height:120px;overflow:auto;background:#f6f4fb;padding:6px;border-radius:8px">${esc(m.code)}</pre>
+      ${m.ok ? "" : `<button class="btn" data-made-ok="${esc(m.mid)}">✅ Approve</button> `}<button class="btn" data-made-del="${esc(m.mid)}">🗑 Take it off</button></div>`).join("")
+    : "None yet.";
+}
+$("kidMissions").addEventListener("click", async e => {
+  const b = e.target.closest("[data-made-ok], [data-made-del]");
+  if (!b) return;
+  await call(b.dataset.madeOk ? {action: "made_ok", mid: b.dataset.madeOk} : {action: "made_del", mid: b.dataset.madeDel});
   refresh();
 });
 $("lessonWho").addEventListener("click", async e => {

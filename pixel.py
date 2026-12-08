@@ -2028,6 +2028,27 @@ BELTS = [
 PACES = {"gentle": "🐢 Gentle", "fast": "🐇 Fast"}
 PACE_LOOK = 6             # Pixel Pals' suggestion looks at this many of their last finished missions
 
+# ✍️ Class missions: a student writes a goal, picks 1 to 3 of these checks, and their own Free stage
+# code has to pass them. The teacher approves each one before the class sees it.
+KID_CHECKS = {
+    "say": ("Your pal says something", lambda r: r.n("say") >= 1),
+    "say3": ("Your pal says 3 things", lambda r: r.n("say") >= 3),
+    "jump3": ("Your pal jumps 3 times or more", lambda r: r.n("jump") >= 3),
+    "dance": ("Your pal dances", lambda r: r.n("dance") >= 1),
+    "feel2": ("Your pal feels 2 different ways", lambda r: len({a for c, a in r.log if c == "feel"}) >= 2),
+    "move": ("Your pal walks left and right", lambda r: r.n("left") >= 1 and r.n("right") >= 1),
+    "for": ("It uses a for loop", lambda r: r.fors >= 1),
+    "if": ("It uses an if", lambda r: r.ifs >= 1),
+    "list": ("It uses a list", lambda r: r.lists >= 1),
+    "def": ("It makes its own def", lambda r: bool(r.defs)),
+    "var": ("It keeps something in a variable", lambda r: bool(r.values)),
+    "long": ("The show has 10 steps or more", lambda r: len(r.log) >= 10),
+}
+KID_MISSION_MAX = 3        # live class missions a student can have at once (waiting or approved)
+KID_GOAL_MAX = 80          # letters in a goal
+KID_SOLVE_COINS = 15       # for finishing a classmate's mission, once each
+KID_MAKER_COINS = 5        # to the maker, each time a classmate finishes it for the first time
+
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
 # A goal is (what it asks, check, and what Pip says when it's missing).
 # The last hint is always a program that does the job.

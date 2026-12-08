@@ -368,6 +368,7 @@ async function openMission(key) {
   mode = key;
   view = data;
   showOff = null;
+  classMission = null;
   hintsShown = 0;
   missStreak = 0;
   guessAsked = false;
@@ -403,6 +404,51 @@ async function openMission(key) {
   coachFocus();
   if (!$("stageView").hidden) paintSteps("stage");
 }
+// ---- ✍️ Class missions: a classmate's goal and checks, done on the Free stage ---------------------------
+let classMission = null;
+async function openClassMission(mid) {
+  const m = S.made.list.find(x => x.mid === mid);
+  await openMission("free");
+  if (mode !== "free" || !m) return;
+  classMission = mid;
+  $("levelName").textContent = `✍️ ${m.by}'s mission`;
+  $("levelWhere").textContent = "Made by a classmate";
+  $("pipSays").innerHTML = fmt(`${m.by} made this mission for the class. Do it your own way: Pip only checks the things under it.`);
+  $("job").innerHTML = jobFmt(m.goal);
+  paintClassMission(m.done ? m.checks.map(() => true) : []);
+}
+function paintClassMission(got) {
+  const m = S.made.list.find(x => x.mid === classMission);
+  $("goals").hidden = false;
+  $("goals").innerHTML = m.checks.map((c, i) => `<li class="${got[i] ? "got" : ""}"><i>${got[i] ? "★" : "☆"}</i><span>${fmt(c)}</span></li>`).join("");
+}
+/** ✍️ The little form that turns the show in the box into a class mission. */
+function openMadeForm() {
+  const made = S.made;
+  document.querySelector(".made-sheet")?.remove();
+  const sheet = document.createElement("div");
+  sheet.className = "quiz-sheet made-sheet";
+  sheet.innerHTML = `<div class="quiz-card" role="dialog" aria-label="Make a class mission"><button class="quiz-x" type="button" data-made-close="1" aria-label="Close">✖</button>
+    <h3>✍️ Make a class mission</h3>
+    <p class="quiz-job">Your show is the answer. Friends try to make a show that does the same thing, their own way.</p>
+    <label class="made-goal"><b>1. What should they do?</b><input id="madeGoal" maxlength="${made.goal_max}" placeholder="Make your pal jump 3 times and say hi"></label>
+    <p><b>2. What should Pip check? Pick 1, 2 or 3.</b></p>
+    <div class="made-checks">${Object.entries(made.checks).map(([k, w]) => `<label><input type="checkbox" value="${k}"> ${esc(w)}</label>`).join("")}</div>
+    <p class="made-said" id="madeSaid" aria-live="polite"></p>
+    <button class="quiz-go" type="button" data-made-send="1">✍️ Send it to my teacher</button></div>`;
+  document.body.appendChild(sheet);
+  $("madeGoal").focus();
+}
+async function sendMade() {
+  const checks = [...document.querySelectorAll(".made-checks input:checked")].map(i => i.value);
+  const out = await post("/pixel/made", {id: me, goal: $("madeGoal").value, checks, code: $("code").value}).catch(() => null);
+  if (!out) { $("madeSaid").textContent = "The computer didn't answer. Try again."; return; }
+  if (out.error) { $("madeSaid").textContent = out.error; return; }
+  S.made = out.made;
+  document.querySelector(".made-sheet")?.remove();
+  flashToast("✍️ Sent! Your teacher checks it, then it's on the 📚 Class missions shelf.");
+}
+
 // ---- 🏗️ Show it off: the Free stage with a finished chapter's open build on it -------------------------
 let showOff = null;
 async function openShowOff(key) {
@@ -462,7 +508,8 @@ function paintShows() {
   box.innerHTML = `<p>📼 My shows: ${deletingShow ? "click the one to delete." : view.shows.length ? "click one to open it. The show you're making is kept." : "keep this show and start another."}</p>
     <p class="show-row">${shows} ${deletingShow ? `<button class="btn" data-show-del="0">Don't delete</button>`
       : `<button class="btn main" data-show-new="1">🆕 New show</button>${view.shows.length ? ` <button class="btn" data-show-del="1">🗑 Delete one…</button>` : ""}`}</p>
-    ${hangOpen ? `<p class="show-friends"><button class="btn main" data-show-perform="1">🎤 Show my friends</button><small>Plays your show on your pal in the Hang out</small></p>` : ""}`;
+    ${hangOpen ? `<p class="show-friends"><button class="btn main" data-show-perform="1">🎤 Show my friends</button><small>Plays your show on your pal in the Hang out</small></p>` : ""}
+    ${!showOff && !classMission ? `<p class="show-friends"><button class="btn" data-made-open="1">✍️ Make it a class mission</button><small>Friends try to do what your show does</small></p>` : ""}`;
 }
 async function showsDo(action, at) {
   const out = await post("/pixel/free/shows", {id: me, action, at, code: $("code").value}).catch(() => null);
@@ -1215,8 +1262,13 @@ async function runShow() {
   setBand(0);
   $("caption").textContent = "The curtain goes up...";
   let out = null;
-  try { out = await post("/pixel/run", {id: me, level: mode, show_off: mode === "free" ? showOff : null, code: $("code").value, guess: guessPick, fixing: fixOn, eased: view.coach ? view.coach.map((_, i) => easeDone[i] ?? null) : null}); } catch (_) {}
+  try { out = await post("/pixel/run", {id: me, level: mode, show_off: mode === "free" ? showOff : null, class_mission: mode === "free" ? classMission : null, code: $("code").value, guess: guessPick, fixing: fixOn, eased: view.coach ? view.coach.map((_, i) => easeDone[i] ?? null) : null}); } catch (_) {}
   if (ticket !== runTicket) return;
+  if (out && classMission && mode === "free" && !out.error) {    // ✍️ a classmate's mission
+    const won = out.rewards && out.rewards.class_mission, all = out.stars && out.stars.length && out.stars.every(Boolean);
+    paintClassMission(out.stars || []);
+    setTimeout(() => flashToast(won ? `✍️ You did it! +${won.coins} 🪙` : all ? "✍️ Done again!" : "✍️ Not yet: check the ☆ under the mission."), 1500);
+  }
   if (out && showOff && mode === "free" && !out.error) {        // 🏗️ said once the show has had time to start
     const won = out.rewards && out.rewards.show_off, ask = (S.chapters.find(c => c.key === showOff) || {}).show_off;
     if (out.stars && out.stars[0]) paintShowOff(true);
@@ -1675,12 +1727,20 @@ function openMissions() {
       const pay = S.pay && l.open ? (l.stars[0] ? 0 : S.pay[0]) + (3 - n) * S.pay[1] : 0;
       return `<button class="lvl${l.key === mode ? " here" : ""}" data-mission="${esc(l.key)}" ${l.open || S.check === l.key ? "" : "disabled"}>${l.open ? "" : S.check === l.key ? "🔮 " : "🔒 "}${esc(l.name)}${masteredLevel(l) ? " 💎" : `${l.remixed ? " 🎨" : ""}${l.fixed ? " 🐞" : ""}`}<span class="${n ? "" : "none"}">${"★".repeat(n)}${"☆".repeat(3 - n)}${pay ? ` <b class="lvl-pay">🪙 ${pay}</b>` : ""}</span></button>`;
     }).join("")}</div>${Quest.treasure(ch.key)}</section>`).join("") +
-    `<h3>🎬 Free stage</h3><div class="lvls"><button class="lvl${mode === "free" ? " here" : ""}" data-mission="free" ${S.free_open ? "" : "disabled"}>${S.free_open ? "" : "🔒 "}Free stage<span class="none">${S.free_open ? "Any show you like" : "Finish My Move"}</span></button></div>`;
+    madeShelf() + `<h3>🎬 Free stage</h3><div class="lvls"><button class="lvl${mode === "free" ? " here" : ""}" data-mission="free" ${S.free_open ? "" : "disabled"}>${S.free_open ? "" : "🔒 "}Free stage<span class="none">${S.free_open ? "Any show you like" : "Finish My Move"}</span></button></div>`;
   $("trophies").innerHTML = S.badges.map(b =>
     `<div class="trophy${b.got ? " got" : ""}"><i>${b.icon}</i><span><b>${esc(b.name)}</b>${esc(b.how)}</span></div>`).join("");
   $("missions").hidden = false;
   const here = $("missionList").querySelector(".here");
   if (here) here.scrollIntoView({block: "center"});         // eighteen chapters: start where they are
+}
+/** 📚 Class missions on the Missions map: friends' approved ones to do, and your own with how they're doing. */
+function madeShelf() {
+  const list = (S.made && S.made.list) || [], theirs = list.filter(m => !m.mine), mine = list.filter(m => m.mine);
+  if (!list.length) return "";
+  return `<h3>📚 Class missions</h3><p class="map-about"><small>Made by your classmates. Do one your own way for ${S.made.coins} 🪙.</small></p><div class="lvls">${
+    theirs.map(m => `<button class="lvl" data-class-mission="${esc(m.mid)}" ${S.free_open ? "" : "disabled"}>✍️ ${esc(m.goal)}<span class="${m.done ? "" : "none"}">${m.done ? "✔ Done" : "by " + esc(m.by)}</span></button>`).join("")}${
+    mine.map(m => `<button class="lvl" disabled>✍️ ${esc(m.goal)}<span class="none">${m.ok ? `Yours · ${m.solvers} finished it` : "Yours · ⏳ your teacher is checking it"}</span></button>`).join("")}</div>`;
 }
 /** 🗺️ Under a chapter's name: what it teaches, what finishing it wins, and which friends are there. */
 function mapAbout(ch) {
@@ -1713,6 +1773,10 @@ document.addEventListener("click", e => {
   }
   else if (d.mission) { $("win").hidden = true; openMission(d.mission); }
   else if (d.showOff) { $("win").hidden = true; openShowOff(d.showOff); }
+  else if (d.classMission) { $("win").hidden = true; openClassMission(d.classMission); }
+  else if (d.madeOpen) openMadeForm();
+  else if (d.madeClose) document.querySelector(".made-sheet")?.remove();
+  else if (d.madeSend) sendMade();
   else if (d.quizOpen) { $("win").hidden = true; openQuiz(); }
   else if (d.lineAsk) lineAskAnswer(Number(d.lineAsk));
   else if (d.rename) askMoveName();
