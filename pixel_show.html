@@ -368,6 +368,8 @@
         <div class="card today-card" id="todayCard"><p class="label">📈 Today in Python</p><div id="todayNums"></div></div>
         <div class="card goal-card" id="goalCard" hidden><p class="label">🎯 Class goal</p><div id="goalName"></div>
           <div class="goal-bar"><i id="goalBar"></i></div><div id="goalCount"></div></div>
+        <div class="card goal-card" id="teamCard" hidden><p class="label">🏆 Class goal: together</p><div id="teamName"></div>
+          <div class="goal-bar"><i id="teamBar"></i></div><div id="teamCount"></div></div>
         <div class="card" id="raceCard" hidden><p class="label" id="raceLabel">💻 Code race</p><div id="raceJob"></div><pre id="raceCode" hidden></pre><div id="raceWho"></div></div>
         <div class="card" id="jobsCard" hidden><p class="label">🎯 Today's jobs (all 3 open a 🎁)<b id="jobsDone"></b></p><div id="jobs"></div><p class="label" id="chestLine" hidden></p><p class="label" id="snowLine" hidden></p><p class="label" id="muralLine" hidden></p><p class="label" id="petLine" hidden></p></div>
         <div class="card feed-card"><p class="label">Just now</p><ul id="feed"></ul></div>
@@ -1792,7 +1794,8 @@ pollBoard();
 
 const goalReached = {};
 // News about code goes first: finished, bug fixed, mastered, lines written, quiz, shows, code races, chests opened by code.
-const CODING_NEWS = /^(⭐ .* finished |🐞 .* fixed |💎 |💻 |🔮 |🎬 |🎨 .* did Your turn|🧰 .* code open|🕹️ |🎓 |🎯 Class goal)/u;
+const CODING_NEWS = /^(⭐ .* finished |🐞 .* fixed |💎 |💻 |🔮 |🎬 |🎨 .* did Your turn|🧰 .* code open|🕹️ |🎓 |🎯 Class goal|🏆 Class goal)/u;
+let teamWas = null;                 // 🏆 was the class goal done at the last look (null: no goal seen yet)
 async function refresh() {
   const over = await fetch("/pixel/overview").then(r => r.json()).catch(() => null);
   if (!over) return;
@@ -1807,6 +1810,19 @@ async function refresh() {
     $("goalDoneWhat").textContent = `All ${goal.of} of us finished ${goal.icon} ${goal.name}!`;
     $("goalDone").hidden = false;
     setTimeout(() => { $("goalDone").hidden = true; }, 8000);
+  }
+  const team = over.team_goal;       // 🏆 a learning goal: counts only
+  if (team && team.done && teamWas === false) {
+    $("goalDoneWhat").textContent = `${team.need} ${team.words} together! 🏆`;
+    $("goalDone").hidden = false;
+    setTimeout(() => { $("goalDone").hidden = true; }, 8000);
+  }
+  teamWas = team ? team.done : null;
+  $("teamCard").hidden = !team;
+  if (team) {
+    $("teamName").textContent = `${team.icon} ${team.need} ${team.words}`;
+    $("teamBar").style.width = Math.min(100, team.have / team.need * 100) + "%";
+    $("teamCount").textContent = team.done ? `🏆 We did it!${team.cups > 1 ? ` ${team.cups} cups` : ""}` : `${team.have} of ${team.need} so far`;
   }
   $("goalCard").hidden = !goal;
   if (goal) {

@@ -281,6 +281,14 @@
     <button class="btn" id="goalClear">Clear it</button>
     <span id="goalNow" style="font-size:14px;color:var(--soft)">The projector shows how many of today's students are there, with no names.</span>
   </div>
+  <div class="card row">
+    <span>🏆 Or together, from now:</span>
+    <input id="teamNeed" type="number" min="1" max="5000" value="200" style="width:90px" aria-label="How many">
+    <select id="teamWhat" aria-label="What to count"><option value="lines">💻 lines of code</option><option value="missions">⭐ missions finished</option><option value="fixed">🐞 Fix its</option><option value="remixed">🎨 Your turns</option><option value="memory">🧠 lines typed from memory</option><option value="mastered">💎 missions mastered</option></select>
+    <button class="btn" id="teamSet">🏆 Set it</button>
+    <button class="btn" id="teamClear">Clear it</button>
+    <span id="teamNow" style="font-size:14px;color:var(--soft)">The whole class adds up together. Reached: 10 🪙 for everyone who helped, and a 🏆 class cup.</span>
+  </div>
 
   <h2>Open missions for everyone</h2>
   <div class="card row">
@@ -556,6 +564,9 @@ async function refresh() {
   paintSpeedEach(data);
   paintKidMissions(data.class_missions || []);
   paintClassIdeas(data.ideas || []);
+  const t = data.team_goal;
+  $("teamNow").textContent = !t ? "The whole class adds up together. Reached: 10 🪙 for everyone who helped, and a 🏆 class cup."
+    : t.done ? `🏆 Reached: ${t.need} ${t.words}! (${t.cups} class cup${t.cups === 1 ? "" : "s"} so far)` : `Now: ${t.icon} ${t.have} of ${t.need} ${t.words}.`;
   $("powerSpeed").value = data.power;
   const powered = data.power === "off" ? [] : data.students.filter(s => s.online || s.power.in);
   $("powerWho").hidden = !powered.length;
@@ -693,6 +704,8 @@ $("allSend").addEventListener("click", () => { if ($("allText").value.trim()) { 
 $("allText").addEventListener("keydown", e => { if (e.key === "Enter") $("allSend").click(); });
 $("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
 $("goalClear").addEventListener("click", () => call({action: "goal", level: ""}).then(refresh).catch(() => null));
+$("teamSet").addEventListener("click", () => call({action: "team_goal", what: $("teamWhat").value, need: +$("teamNeed").value}).then(refresh).catch(() => null));
+$("teamClear").addEventListener("click", () => call({action: "team_goal", what: ""}).then(refresh).catch(() => null));
 // 📝 Today, student by student: a table here, or a CSV to keep.
 async function getToday() {
   const out = await call({action: "today"}).catch(() => null);

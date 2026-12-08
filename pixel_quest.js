@@ -275,7 +275,8 @@ const Quest = (() => {
   }
   function mapTop() {
     const won = Object.keys(S.magic.won).length, all = S.chapters.length, c = target(), p = S.park;
-    return `<div class="quest-top">${S.belt ? beltLine() : ""}<p><b>🪄 Magic won: ${won} of ${all}</b><i class="goal-bar"><i style="width:${won / all * 100}%"></i></i><small>Finish a chapter to open its ${chestPic()} treasure.</small></p>` +
+    const t = S.team_goal, team = !t ? "" : `<p class="belt-line"><b>🏆 Class goal: ${t.icon} ${t.need} ${esc(t.words)} together</b><small>${t.done ? "We did it! 🏆" : `${t.have} of ${t.need} so far. Everything you do adds to it.`}</small></p>`;
+    return `<div class="quest-top">${team}${S.belt ? beltLine() : ""}<p><b>🪄 Magic won: ${won} of ${all}</b><i class="goal-bar"><i style="width:${won / all * 100}%"></i></i><small>Finish a chapter to open its ${chestPic()} treasure.</small></p>` +
       (p && p.next ? `<p><b>${p.rides[p.next].icon} Our class builds: ${esc(p.name)}</b><i class="goal-bar"><i style="width:${p.have / p.need * 100}%"></i></i><small>🧱 ${p.have} of ${p.need}. Every mission is a brick!</small></p>` : "") + `</div>`;
   }
   // ---- 👋 Do: the magic they have, and the next one to win ---------------------------------------------

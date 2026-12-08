@@ -8234,7 +8234,7 @@ def pixel_state(p):
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
             "belt": belt_view(entry), "belts": pixel.BELTS,
-            "friends": map_friends(p), "class_missions": kid_missions_view(p), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
+            "friends": map_friends(p), "class_missions": kid_missions_view(p), "team_goal": team_goal_view(), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
             "chapters": [dict(ch, learn=pixel.CHAPTER_LEARN.get(ch["key"], ""), show_off=pixel.SHOW_OFF[ch["key"]][0], egg=pixel.CHAPTER_EGGS.get(ch["key"]),
                               arcade=any(lv["key"] in pixel.ARCADE_WON_AT for lv in pixel.LEVELS if lv["chapter"] == i), levels=[
                 {"key": lv["key"], "name": lv["name"],
@@ -14506,7 +14506,7 @@ def pixel_recap_view():
             "games": games, "shows": day.get("shows", 0), "fish": day.get("fish", 0),
             "gems": day.get("gems", 0), "drawings": day.get("drawings", 0), "hatched": day.get("hatched", 0),
             "levels": day.get("levels", 0), "memory": day.get("memory", 0), "quizzes": day.get("quizzes", 0),
-            "quiz_perfect": day.get("quiz_perfect", 0), "mastered": day.get("mastered", 0), "squashed": day.get("squashed", 0), "goal": pixel_goal_view(), "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
+            "quiz_perfect": day.get("quiz_perfect", 0), "mastered": day.get("mastered", 0), "squashed": day.get("squashed", 0), "goal": pixel_goal_view(), "team_goal": team_goal_view(), "party": hang_view(), "unlocks": list(day.get("unlocks") or []),
             "shoutouts": pixel_recap_shoutouts(day, kids)}
 
 
@@ -14551,6 +14551,44 @@ def pixel_play_at(entry):
     """Where a student really is: the first mission without its first star (the last one when all are done).
     Not pixel_frontier, which jumps to the end when the teacher opens every mission."""
     return next((i for i, k in enumerate(pixel.LEVEL_ORDER) if not (entry["solved"].get(k) or [False])[0]), len(pixel.LEVEL_ORDER) - 1)
+
+
+def team_count(entry, what):
+    """🏆 One student's count of something a team goal can count (pixel.TEAM_GOALS)."""
+    if what == "missions":
+        return sum(1 for k in pixel.LEVEL_ORDER if (entry["solved"].get(k) or [False])[0])
+    return pixel_progress(entry)[what]
+
+
+def team_kids():
+    return [q for q in players.values() if q.get("pixel") and not q.get("admin")]
+
+
+_team_seen = [0.0, None]          # (when, view): the class total is looked up at most once a second
+
+
+def team_goal_view():
+    """🏆 The teacher's class goal about learning: how far the class is since it was set. Reaching it
+    pays everyone who added to it and keeps a cup. Counts only, no names."""
+    g = pixel_class.get("team_goal")
+    if not g or g["what"] not in pixel.TEAM_GOALS:
+        return None
+    if g.get("done") is None and time.time() - _team_seen[0] >= 1:
+        added = {q["id"]: team_count(pixel_entry(q), g["what"]) - g["start"].get(q["id"], 0) for q in team_kids()}
+        g["have"] = sum(max(0, n) for n in added.values())
+        if g["have"] >= g["need"]:
+            g["done"] = pixel_day_name()
+            for q in team_kids():
+                if added.get(q["id"], 0) > 0:
+                    pixel_pay(q, pixel.TEAM_GOAL_COINS, play=False)
+            pixel_class.setdefault("team_cups", []).append({"what": g["what"], "need": g["need"], "day": g["done"]})
+            icon, words = pixel.TEAM_GOALS[g["what"]]
+            pixel_feed_add(f"🏆 Class goal reached: {g['need']} {words} together! +{pixel.TEAM_GOAL_COINS} 🪙 for everyone who helped.")
+            pixel_save_soon()
+        _team_seen[0] = time.time()
+    icon, words = pixel.TEAM_GOALS[g["what"]]
+    return {"what": g["what"], "icon": icon, "words": words, "have": min(g.get("have", 0), g["need"]), "need": g["need"],
+            "done": g.get("done") is not None, "cups": len(pixel_class.get("team_cups", [])), "coins": pixel.TEAM_GOAL_COINS}
 
 
 def pixel_goal_view():
@@ -14708,7 +14746,7 @@ def pixel_overview():
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
     return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
-            "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(),
+            "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],
                      "said": said[-8:], "game": game_brief(), "birthday": birthday_view(), "jobs": [" ".join(DAY_JOBS[k][:2]) for k in day_pick(day_order()[1])],
@@ -15044,6 +15082,20 @@ def pixel_teacher(data):
         room_unplace(lambda r: who is None or r["by"] == who)
         tree_unhang(lambda r: who is None or players.get(r["owner"], {}).get("name") == who)
         return {"ok": True}
+    if action == "team_goal":          # 🏆 a class goal about learning: what to count and how many. "" clears it
+        what, need = data.get("what"), data.get("need")
+        if what in (None, ""):
+            pixel_class.pop("team_goal", None)
+            return {"ok": True, "team_goal": None}
+        if what not in pixel.TEAM_GOALS or type(need) is not int or not 1 <= need <= pixel.TEAM_GOAL_MAX:
+            return {"error": "Pick what to count and a number."}
+        pixel_class["team_goal"] = {"what": what, "need": need, "have": 0, "done": None,
+                                    "start": {q["id"]: team_count(pixel_entry(q), what) for q in team_kids()}}
+        _team_seen[0] = 0.0
+        icon, words = pixel.TEAM_GOALS[what]
+        pixel_feed_add(f"🏆 Class goal: {need} {words} together! {icon} Help each other get there.")
+        pixel_save_soon()
+        return {"ok": True, "team_goal": team_goal_view()}
     if action == "goal":               # 🎯 a class goal on the projector: everyone past one mission. "" clears it
         key = data.get("level")
         if key in (None, ""):
@@ -15845,7 +15897,7 @@ def pixel_get(path, query):
         if path == "/pixel/overview":       # the projector has no login, so no student rows
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
-                    "rush": pixel_rush_left(), "goal": over["goal"]}
+                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"]}
         if path == "/pixel/class":          # 💻 the projector's board: everyone here, and the newest shows
             try:
                 after = int(query.get("after", ["0"])[0])
