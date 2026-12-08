@@ -34,6 +34,14 @@
   .cert .chapters { font-size: 26px; letter-spacing: .1em; }
   .cert .sign { margin-top: 28px; display: flex; justify-content: space-around; color: var(--soft); }
   .cert .sign span { border-top: 2px solid var(--line); padding-top: 4px; min-width: 200px; }
+  /* 📄 weekly pages: one a page, for parents' evenings and reports */
+  .week { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 22px 28px; margin: 0 0 24px; break-after: page; }
+  .week header { display: flex; gap: 16px; align-items: center; }
+  .week h2 { margin: 0; font-size: 30px; }
+  .week h3 { margin: 16px 0 4px; font-size: 18px; }
+  .week ul { margin: 4px 0; padding-left: 22px; }
+  .week .keys code { font: 800 22px ui-monospace, monospace; padding: 0 8px; border: 2px solid var(--line); border-radius: 8px; margin-right: 6px; }
+  .week .note { margin-top: 18px; min-height: 90px; border: 2px dashed var(--line); border-radius: 10px; padding: 8px 12px; color: var(--soft); }
   @media print {
     body { background: #fff; }
     .bar, .no-print { display: none !important; }
@@ -46,6 +54,7 @@
   <div class="bar">
     <button id="showYear" aria-pressed="true">📖 Yearbook</button>
     <button id="showCerts" aria-pressed="false">🎓 Certificates</button>
+    <button id="showWeeks" aria-pressed="false">📄 Weekly pages</button>
     <button id="print">🖨️ Print or save as PDF</button>
     <span id="keyBox" hidden><input id="key" type="password" placeholder="Admin key"> <button id="keyGo">Open</button></span>
     <span id="msg" class="empty"></span>
@@ -97,11 +106,27 @@ function certificates() {
     ${r.chapters.length ? `<p>Chapters finished:</p><p class="chapters">${r.chapters.map(c => `<span title="${esc(c.name)}">${esc(c.icon)}</span>`).join(" ")}</p>` : ""}
     <div class="sign"><span>Teacher</span><span>Date</span></div></div>`).join("");
 }
+function weeks() {
+  const day = d => new Date(d + "T12:00").toLocaleDateString(undefined, {day: "numeric", month: "long"});
+  const today = new Date().toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
+  return rows.map(r => { const w = r.week; return `<div class="week"><header>${palCanvas(r.picture)}<div>
+      <small>Pixel Pals · Learning Python · ${esc(day(w.since))} to ${esc(today)}</small><h2>${esc(r.name)}</h2>
+      <p class="facts">${r.belt ? `🥋 ${esc(r.belt)} · ` : ""}⭐ ${r.missions} of ${r.of} missions so far · 💻 ${r.lines} lines of Python${r.gems ? ` · 💎 ${r.gems} mastered` : ""}</p></div></header>
+    <h3>✅ This week: ${w.missions.length} mission${w.missions.length === 1 ? "" : "s"} finished</h3>
+    ${w.missions.length ? `<ul>${w.missions.map(m => `<li>${esc(m)}</li>`).join("")}</ul>` : `<p class="empty">None this week.</p>`}
+    ${r.chapters.length ? `<h3>📚 Chapters finished</h3><p>${r.chapters.map(c => `${esc(c.icon)} ${esc(c.name)}`).join(" · ")}</p>` : ""}
+    ${w.keys.length ? `<h3>⌨️ Keys to practise</h3><p class="keys">${w.keys.map(k => `<code>${esc(k)}</code>`).join("")}</p>` : ""}
+    ${w.helped || w.thanks.length ? `<h3>🤝 Helping others</h3><p>${w.helped ? `Helped a classmate ${w.helped} time${w.helped === 1 ? "" : "s"} this week.` : ""}
+      ${w.thanks.length ? `Thank-yous: ${w.thanks.map(t => `“${esc(t)}”`).join(", ")}` : ""}</p>` : ""}
+    ${r.kind.length ? `<h3>💌 Kind words from classmates</h3><p>${r.kind.map(k => esc(k.word)).join(" · ")}</p>` : ""}
+    <div class="note">Teacher's note:</div></div>`; }).join("");
+}
 function paint() {
   $("showYear").setAttribute("aria-pressed", view === "year");
   $("showCerts").setAttribute("aria-pressed", view === "certs");
-  document.title = `Pixel Pals · ${view === "year" ? "Yearbook" : "Certificates"}`;
-  $("out").innerHTML = !rows.length ? `<p class="empty">No students yet.</p>` : view === "year" ? yearbook() : certificates();
+  $("showWeeks").setAttribute("aria-pressed", view === "weeks");
+  document.title = `Pixel Pals · ${view === "year" ? "Yearbook" : view === "certs" ? "Certificates" : "Weekly pages"}`;
+  $("out").innerHTML = !rows.length ? `<p class="empty">No students yet.</p>` : view === "year" ? yearbook() : view === "certs" ? certificates() : weeks();
   paintPals();
 }
 async function load() {
@@ -116,6 +141,7 @@ async function load() {
 }
 $("showYear").addEventListener("click", () => { view = "year"; if (rows) paint(); });
 $("showCerts").addEventListener("click", () => { view = "certs"; if (rows) paint(); });
+$("showWeeks").addEventListener("click", () => { view = "weeks"; if (rows) paint(); });
 $("print").addEventListener("click", () => print());
 $("keyGo").addEventListener("click", () => {
   key = $("key").value.trim();

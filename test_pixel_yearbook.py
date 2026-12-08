@@ -1,5 +1,6 @@
 """🎓 End of term: 💌 kind words picked for high-fived friends, and the yearbook / certificate rows."""
 import unittest
+from unittest.mock import patch
 
 import pixel
 import server
@@ -35,6 +36,20 @@ class KindWords(Room):
         self.assertEqual((zoe["missions"], zoe["code"]), (2, 'say("Hi")\njump()'))
         self.assertEqual(zoe["chapters"], [])          # the first chapter has more than 2 missions
 
+
+    def test_the_weekly_page(self):
+        entry = server.pixel_entry(self.zoe)
+        today, long_ago = server.pixel_day_name(), "2020-01-01"
+        k1, k2 = pixel.LEVEL_ORDER[:2]
+        entry["finished_on"] = {k1: long_ago, k2: today}
+        server.pixel_class["helps"] = [{"helper_id": self.zoe["id"], "helper": "Zoe", "helped": "Ben", "mission": "x", "day": today},
+                                       {"helper_id": self.zoe["id"], "helper": "Zoe", "helped": "Ben", "mission": "x", "day": long_ago}]
+        entry["thanks"] = [{"from": "Ben", "word": "Always helps", "mission": "x"}]
+        with patch.object(server, "pixel_save_soon"):
+            server.pixel_post("/pixel/symbols", {"id": self.zoe["id"], "hits": 3, "ms": {"(": [800], "{": [3000, 4000], "_": [2000]}, "misses": {":": 2}})
+        week = server.yearbook_row(self.zoe)["week"]
+        self.assertEqual(week["missions"], [pixel.LEVEL_BY_KEY[k2]["name"]])
+        self.assertEqual((week["helped"], week["thanks"], week["keys"]), (1, ["Always helps"], ["{", "_", ":"]))
 
 if __name__ == "__main__":
     unittest.main()

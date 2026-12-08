@@ -14695,7 +14695,17 @@ def yearbook_row(q):
             "lines": pixel_lines(entry), "gems": sum(pixel_mastered(entry, k) for k in finished),
             "belt": pixel.BELTS[belt - 1]["icon"] + " " + pixel.BELTS[belt - 1]["name"] if belt else "",
             "chapters": [{"icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS if c["key"] in won],
-            "code": "\n".join(code.strip().split("\n")[:12]), "kind": kind}
+            "code": "\n".join(code.strip().split("\n")[:12]), "kind": kind, "week": yearbook_week(q, entry)}
+
+
+def yearbook_week(q, entry, days=7):
+    """📄 One student's week, for their weekly page: missions finished, helping, thank-yous, keys to practise."""
+    since = time.strftime("%Y-%m-%d", time.localtime(time.time() - (days - 1) * 86400))
+    done = [pixel.LEVEL_BY_KEY[k]["name"] for k, d in sorted((entry.get("finished_on") or {}).items(), key=lambda kd: kd[1])
+            if d >= since and k in pixel.LEVEL_BY_KEY]
+    helped = sum(1 for h in pixel_class.get("helps", []) if h["helper_id"] == q["id"] and h["day"] >= since)
+    return {"since": since, "missions": done, "helped": helped, "thanks": [t["word"] for t in (entry.get("thanks") or [])][-5:],
+            "keys": entry.get("symbol_slow", [])}
 
 
 def team_count(entry, what):
@@ -15179,6 +15189,9 @@ def symbols_done(p, data):
     for sym, n in misses.items():
         if isinstance(n, int) and not isinstance(n, bool) and 0 < n <= 100:
             missed[sym] = missed.get(sym, 0) + n
+    middle = {s: sorted(t)[len(t) // 2] for s, t in ms.items() if isinstance(t, list) and t and all(isinstance(x, (int, float)) for x in t)}
+    slow = sorted(middle, key=lambda s: -middle[s])[:2] + [s for s in misses if s not in middle and isinstance(misses[s], int) and misses[s] > 0]
+    entry["symbol_slow"] = slow[:3]                  # 📄 the keys this student is slowest at, for their weekly page
     out = {"ok": True, "best": max(entry.get("symbol_best", 0), hits), "new_best": hits > entry.get("symbol_best", 0)}
     entry["symbol_best"] = out["best"]
     if hits >= pixel.SYMBOL_PAID_AT and entry.get("symbol_day") != today:
