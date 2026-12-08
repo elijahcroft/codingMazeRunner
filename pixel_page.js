@@ -241,6 +241,8 @@ async function showView(name) {
   if (name === "arcade") { closeShelf(); Arcade.open(); } else Arcade.close();
   document.querySelectorAll(".draw-only").forEach(el => { el.hidden = name !== "draw"; });
   document.querySelectorAll(".stage-only").forEach(el => { el.hidden = name !== "stage"; });
+  focusLoad(); paintFocus();
+  if (name !== "stage") focusRelease();          // 🔕 off Code: what waited comes now
   $("palPick").hidden = name !== "stage";
   if (name === "life") openLife(); else closeLife();     // before the wait, so its buttons always work
   if (name === "hang") openRoom(); else closeRoom();
@@ -319,7 +321,34 @@ function paintSteps(name) {
   $("hangNote").hidden = name !== "stage" || !S.hang.needs;
   $("hangNote").textContent = `🔒 Hang out in ${S.hang.needs} mission${S.hang.needs === 1 ? "" : "s"}`;
 }
-function flashToast(words) {
+// 🔕 Focus (ej, Dec 8): while it's on and the Code screen is up, a pop-up the kid didn't just cause
+// (no click or key in the last FOCUS_OWN ms) waits. Leaving Code shows what waited, in one line, and the
+// newest friend's ask comes back. The teacher's 📣 notes, Lesson time, the Breather and the timer never wait.
+const FOCUS_OWN = 1500, FOCUS_KEEP = 3;
+let focusOn = false, focusHeld = [], focusAsk = null, lastInput = 0, focusFor = null;
+function focusLoad() {           // the switch is kept per student on this computer, read once we know who it is
+  if (focusFor === me) return;
+  focusFor = me;
+  try { focusOn = localStorage.getItem("pixelFocus:" + me) === "1"; } catch (_) { focusOn = false; }
+}
+addEventListener("pointerdown", () => { lastInput = performance.now(); }, true);
+addEventListener("keydown", () => { lastInput = performance.now(); }, true);
+function focusHolding() { return focusOn && !$("stageView").hidden && performance.now() - lastInput > FOCUS_OWN; }
+function paintFocus() {
+  $("focus").setAttribute("aria-pressed", String(focusOn));
+  $("focus").innerHTML = focusOn ? "🔕<span class=\"w\"> Focus on</span>" : "🔕<span class=\"w\"> Focus</span>";
+}
+function focusRelease() {
+  const held = focusHeld.splice(0), ask = focusAsk;
+  focusAsk = null;
+  if (held.length) setTimeout(() => flashToast(`🔕 While you were coding: ${held.join(" · ")}`), 400);
+  if (ask && typeof friendAskCard === "function") setTimeout(() => friendAskCard(ask), held.length ? 4600 : 400);
+}
+function flashToast(words, now = false) {
+  if (!now && focusHolding()) {
+    if (!focusHeld.includes(words)) focusHeld = focusHeld.concat(words).slice(-FOCUS_KEEP);
+    return;
+  }
   $("toast").textContent = words;
   $("toast").hidden = false;
   clearTimeout(toastTimer);
@@ -1898,6 +1927,7 @@ $("verdict").addEventListener("click", async e => {
   b.textContent = out && out.ok ? "🙋 Asked! Keep trying while you wait." : (out && out.error) || "That didn't send. Try again?";
 });
 function friendAskCard(ask) {
+  if (focusHolding()) { focusAsk = ask; return; }      // 🔕 a friend's ask waits until they leave Code
   let el = $("friendAsk");
   if (!el) {
     el = document.createElement("div");
@@ -2074,6 +2104,13 @@ $("openMissions").addEventListener("click", async () => { await refreshState(); 
 $("closeMissions").addEventListener("click", closeSheets);
 $("mute").addEventListener("click", () => { $("mute").innerHTML = StageSFX.toggle() ? "🔇<span class=\"w\"> Muted</span>" : "🔊<span class=\"w\"> Sound</span>"; });
 $("calm").addEventListener("click", () => { PalStage.calm = !PalStage.calm; paintCalm(); });
+$("focus").addEventListener("click", () => {
+  focusOn = !focusOn;
+  try { localStorage.setItem("pixelFocus:" + me, focusOn ? "1" : "0"); } catch (_) {}
+  paintFocus();
+  if (!focusOn) focusRelease();
+  else flashToast("🔕 Focus is on. News waits until you leave Code. Your teacher's messages still come.", true);
+});
 $("tags").addEventListener("click", () => {
   hideTags = !hideTags;
   try { localStorage.setItem("pixelHideTags", hideTags ? "1" : "0"); } catch (_) {}
