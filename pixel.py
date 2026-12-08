@@ -6160,6 +6160,7 @@ ASK_FOR = 10 * 60          # seconds an ask stays open
 ASK_COINS = 5
 # 🐛 Bug of the day: the teacher puts a Fix it on the projector; everyone taps the line with the bug.
 BUG_DAY_FOR = 10 * 60      # seconds it stays up if nobody ends it
+CLASS_PUZZLE_FOR = 900     # 🧩 a class puzzle on the projector ends by itself after this long
 BUG_DAY_KEEP = 12          # recent ones not picked again
 # ⌨️ Symbol warm-up: a minute of typing the keys kids hunt for. Faster as their best grows.
 SYMBOL_KEYS = ("(", ")", ":", '"', "[", "]", "{", "}", "=", "_", ",")

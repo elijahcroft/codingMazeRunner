@@ -307,6 +307,16 @@
     <span id="srNow" style="font-size:14px;color:var(--soft)">Every student's screen opens the ⌨️ Symbol warm-up at once. The projector shows one class total and the symbols nobody has typed yet. No names, no ranking.</span>
   </div>
 
+  <h2>🧩 Class puzzle</h2>
+  <div class="card row">
+    <select id="cpPick" aria-label="Which mission"></select>
+    <button class="btn" id="cpStart">🧩 Put it on the projector</button>
+    <button class="btn" id="cpPlace" hidden>📌 Place the most picked</button>
+    <button class="btn" id="cpEnd" hidden>Finish</button>
+    <b id="cpMsg" style="color:#b3123f"></b>
+    <span id="cpNow" style="font-size:14px;color:var(--soft)">One mission's lines, shuffled, on the projector. Each student taps which line comes next on their own screen; you place the line most picked. Wrong: it shakes and they pick again. No typing, no names.</span>
+  </div>
+
   <h2>⛳ Shortest code</h2>
   <div class="card row">
     <select id="swPick" aria-label="Which mission"></select>
@@ -603,6 +613,14 @@ async function refresh() {
     $("goalPick").innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
   $("goalNow").textContent = data.goal ? `Now: ${data.goal.icon} ${data.goal.name}, ${data.goal.of ? `${data.goal.done} of ${data.goal.of} there.` : "nobody has played today yet."}`
     : "No goal yet. The projector shows how many of today's students are there, with no names.";
+  if (!$("cpPick").options.length)
+    $("cpPick").innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
+  const cp = data.class_puzzle;          // 🧩
+  $("cpEnd").hidden = !cp;
+  $("cpPlace").hidden = !cp || cp.done;
+  $("cpNow").dataset.was ||= $("cpNow").textContent;
+  $("cpNow").textContent = !cp ? $("cpNow").dataset.was : cp.done ? `🎉 ${cp.name}: the class put every line in order!`
+    : `${cp.name}: ${cp.placed.length} of ${cp.placed.length + cp.tiles.length} lines placed · round ${cp.round} · ${cp.voted} picked so far${cp.wrong ? ` · last pick was wrong (${cp.wrong})` : ""}`;
   const pick = $("openTo");
   if (!pick.options.length) {
     pick.innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
@@ -1327,6 +1345,12 @@ function paintStuck(st) {
   $("stuckWho").textContent = st.names.join(", ");
   $("stuckBug").hidden = !st.bug_ok;
 }
+for (const [id, d] of [["cpStart", "start"], ["cpPlace", "place"], ["cpEnd", "end"]])       // 🧩
+  $(id).addEventListener("click", async () => {
+    const out = await call({action: "class_puzzle", do: d, mission: $("cpPick").value}).catch(() => null);
+    $("cpMsg").textContent = !out ? "Couldn't reach the server." : out.error || "";
+    if (out && !out.error) refresh();
+  });
 $("lsForm").addEventListener("submit", async e => {        // 🧪
   e.preventDefault();
   const out = await call({action: "line_show", line: $("lsText").value}).catch(() => null);

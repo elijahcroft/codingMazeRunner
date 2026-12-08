@@ -119,6 +119,7 @@ const ClassHush = (() => {
       freeze(!!o.freeze);
       if (!!o.blocks !== blocks) { blocks = !!o.blocks; paintBlocks(); }
       if (typeof bugDaySync === "function") bugDaySync(o.bug_day || null);       // 🐛
+      if (typeof classPuzzleSync === "function") classPuzzleSync(o.class_puzzle || null);       // 🧩
       if (o.symbol_race && typeof Symbols !== "undefined") Symbols.race(...o.symbol_race);     // ⌨️
     }).catch(() => {});
   }

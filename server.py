@@ -6178,6 +6178,7 @@ def hush_view():
     """What every student page asks every few seconds: ❄️ frozen, and 🕐 the hour in blocks."""
     day, race = bug_day_now(), symbol_race_now()      # 🐛 just enough to know when to ask /pixel/bugday; ⌨️ a race to join
     return {"freeze": pixel_freeze["on"], "blocks": bool(pixel_class.get("blocks_on")), "bug_day": [day["bid"], day["reveal"]] if day else None,
+            "class_puzzle": [cp["cid"], cp["round"]] if (cp := class_puzzle_now()) else None,
             "symbol_race": [race["rid"], round((race["until"] - time.time()) * 1000), race.get("focus", ""),
                             max(0, round((race.get("focus_until", 0) - time.time()) * 1000))] if race and time.time() < race["until"] - 3 else None}
 
@@ -14932,7 +14933,7 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "puzzle_week": puzzle_week(), "plan": lesson_plan(), "line_show": line_show_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "short_missions": short_wall_missions(),
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "puzzle_week": puzzle_week(), "plan": lesson_plan(), "class_puzzle": class_puzzle_view(), "line_show": line_show_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "short_missions": short_wall_missions(),
             "helps": [{k: h[k] for k in ("helper", "helped", "mission", "day")} for h in pixel_class.get("helps", [])][-20:][::-1], "today_idea": today_idea_view(),
             "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
@@ -15223,6 +15224,62 @@ def bug_day_view(p=None):
         out.update(line=fix["line"], answer=fix["answer"], tip=pixel.FIXES[key][3],
                    counts=[sum(1 for v in day["votes"].values() if v == n) for n in range(1, out["lines"] + 1)])
     return out
+
+
+def class_puzzle_now():
+    cp = pixel_class.get("class_puzzle")
+    if cp and time.time() - cp["at"] > pixel.CLASS_PUZZLE_FOR:
+        pixel_class.pop("class_puzzle", None)
+        cp = None
+    return cp
+
+
+def class_puzzle_view(p=None):
+    """🧩 The class puzzle: the lines placed so far (with their indents) and the shuffled lines left.
+    The projector gets how many picked each (no names); a student gets their own pick."""
+    cp = class_puzzle_now()
+    if not cp:
+        return None
+    lv, n = pixel.LEVEL_BY_KEY[cp["key"]], cp["n"]
+    left = [i for i in cp["order"] if i >= n]
+    out = {"cid": cp["cid"], "round": cp["round"], "name": lv["name"], "job": lv["job"], "placed": cp["lines"][:n],
+           "tiles": [{"i": i, "text": cp["lines"][i].strip()} for i in left], "wrong": cp["wrong"], "done": not left,
+           "voted": len(cp["votes"])}
+    if p:
+        out["mine"] = cp["votes"].get(p["id"])
+    else:
+        for t in out["tiles"]:
+            t["votes"] = sum(1 for v in cp["votes"].values() if v == t["i"])
+    return out
+
+
+def class_puzzle_vote(p, data):
+    """🧩 One student's pick for the next line (they can change it until the teacher places one)."""
+    cp, pick = class_puzzle_now(), data.get("pick")
+    if not cp or cp["cid"] != data.get("cid") or cp["round"] != data.get("round"):
+        return {"error": "That round is over: look at the board."}
+    if not isinstance(pick, int) or isinstance(pick, bool) or not cp["n"] <= pick < len(cp["lines"]):
+        return {"error": "Pick a line."}
+    cp["votes"][p["id"]] = pick
+    return {"ok": True, "class_puzzle": class_puzzle_view(p)}
+
+
+def class_puzzle_place():
+    """🧩 The teacher places the line most picked. Right: it goes on the board. Wrong: it shakes and the
+    class picks again. A line that reads the same as the right one counts as right."""
+    cp = class_puzzle_now()
+    if not cp:
+        return {"error": "There's no class puzzle on."}
+    n = cp["n"]
+    picks = [v for v in cp["votes"].values() if v >= n]
+    if not picks:
+        return {"error": "Nobody has picked yet."}
+    top = max(sorted(set(picks), key=cp["order"].index), key=picks.count)
+    right = cp["lines"][top].strip() == cp["lines"][n].strip()
+    cp["n"] += right
+    cp["wrong"] = "" if right else cp["lines"][top].strip()
+    cp["votes"], cp["round"] = {}, cp["round"] + 1
+    return {"ok": True, "right": right, "class_puzzle": class_puzzle_view()}
 
 
 def bug_day_vote(p, data):
@@ -15680,6 +15737,25 @@ def pixel_teacher(data):
         else:
             return {"error": "bad"}
         return {"ok": True, "symbol_race": symbol_race_view()}
+    if action == "class_puzzle":       # 🧩 one mission's lines, shuffled, for the whole class to put in order
+        do = data.get("do")
+        if do == "start":
+            lv = pixel.LEVEL_BY_KEY.get(data.get("mission"))
+            lines = [l for l in lv["reference"].split("\n") if l.strip()] if lv else []
+            if len(lines) < 2:
+                return {"error": "Pick a mission with 2 lines or more."}
+            order = list(range(len(lines)))
+            while order == sorted(order):
+                random.shuffle(order)
+            pixel_class["class_puzzle"] = {"cid": "%08x" % random.getrandbits(32), "key": lv["key"], "lines": lines, "order": order,
+                                           "n": 0, "votes": {}, "round": 1, "wrong": "", "at": time.time()}
+        elif do == "place":
+            return class_puzzle_place()
+        elif do == "end":
+            pixel_class.pop("class_puzzle", None)
+        else:
+            return {"error": "bad"}
+        return {"ok": True, "class_puzzle": class_puzzle_view()}
     if action == "line_show":          # 🧪 try one line of Python big on the projector, to explain an idea live
         if data.get("do") == "clear":
             pixel_class.pop("line_show", None)
@@ -16573,7 +16649,7 @@ def pixel_get(path, query):
         if path == "/pixel/overview":       # the projector has no login, so no student rows
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
-                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view(), "bug_day": bug_day_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "line_show": line_show_view()}
+                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view(), "bug_day": bug_day_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "line_show": line_show_view(), "class_puzzle": class_puzzle_view()}
         if path == "/pixel/class":          # 💻 the projector's board: everyone here, and the newest shows
             try:
                 after = int(query.get("after", ["0"])[0])
@@ -16583,6 +16659,9 @@ def pixel_get(path, query):
         if path == "/pixel/gallery":        # 🖼️ the class gallery: the projector (no id), or a student with their ⭐ stars
             p = players.get(query.get("id", [""])[0])
             return gallery_view(p if p and p.get("pixel") else None)
+        if path == "/pixel/cpuzzle":        # 🧩 the class puzzle card, with this student's own pick
+            p = players.get(query.get("id", [""])[0])
+            return {"class_puzzle": class_puzzle_view(p if p and p.get("pixel") else None)}
         if path == "/pixel/bugday":         # 🐛 the Bug of the day card, with this student's own vote
             p = players.get(query.get("id", [""])[0])
             return {"bug_day": bug_day_view(p if p and p.get("pixel") else None)}
@@ -16692,6 +16771,8 @@ def pixel_post(path, data):
             return symbol_race_hit(p, data)
         if path == "/pixel/symbols":           # ⌨️ a finished Symbol warm-up
             return symbols_done(p, data)
+        if path == "/pixel/cpvote":            # 🧩 the class puzzle: which line comes next?
+            return class_puzzle_vote(p, data)
         if path == "/pixel/bugvote":           # 🐛 Bug of the day: which line has the bug?
             return bug_day_vote(p, data)
         if path == "/pixel/thanks":            # 🙏 a thank-you for the friend who helped

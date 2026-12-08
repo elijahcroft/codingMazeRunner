@@ -1953,6 +1953,47 @@ function bugDayCard(day) {
   if (fresh) easyReadCard(day.reveal ? `It was line ${day.line}. ${day.mine === day.line ? "You found it!" : ""} ${day.tip}`
                                      : `Bug of the day. ${day.title} Which line has the bug? Tap it.`);
 }
+// 🧩 Class puzzle: the teacher put one mission's lines on the projector; everyone picks the next line here.
+let classPuzzleSeen = "";
+async function classPuzzleSync(sig) {
+  const el = $("classPuzzle");
+  if (!sig) { classPuzzleSeen = ""; if (el) el.hidden = true; return; }
+  if (sig.join() === classPuzzleSeen) return;
+  classPuzzleSeen = sig.join();
+  const out = await get("/pixel/cpuzzle?id=" + encodeURIComponent(me)).catch(() => null);
+  if (out && out.class_puzzle) classPuzzleCard(out.class_puzzle);
+}
+function classPuzzleCard(cp) {
+  let el = $("classPuzzle");
+  if (!el) {
+    el = document.createElement("section");
+    el.id = "classPuzzle";
+    el.className = "panel bug-day";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "Class puzzle");
+    document.body.appendChild(el);
+    el.addEventListener("click", async e => {
+      if (e.target.closest("[data-cp-close]")) { el.hidden = true; return; }
+      const b = e.target.closest("[data-cp-pick]");
+      if (!b) return;
+      const out = await post("/pixel/cpvote", {id: me, cid: el.dataset.cid, round: +el.dataset.round, pick: +b.dataset.cpPick}).catch(() => null);
+      if (out && out.class_puzzle) classPuzzleCard(out.class_puzzle);
+      else if (out && out.error) flashToast(out.error);
+    });
+  }
+  const fresh = el.hidden || el.dataset.cid !== cp.cid || el.dataset.round !== String(cp.round);
+  el.dataset.cid = cp.cid;
+  el.dataset.round = cp.round;
+  const placed = cp.placed.length ? `<pre class="cp-placed">${cp.placed.map(esc).join("\n")}</pre>` : "";
+  el.innerHTML = cp.done ? `<h2>🧩 We did it together!</h2><p class="bd-note">${esc(cp.job)}</p>${placed}<p><button class="btn" data-cp-close="1">OK</button></p>`
+    : `<h2>🧩 Class puzzle: ${esc(cp.name)}</h2><p class="bd-note"><b>${esc(cp.job)}</b></p>${placed}
+      ${cp.wrong ? `<p class="bd-note">❌ Not <code>${esc(cp.wrong)}</code> yet! Pick again.</p>` : ""}
+      <p class="bd-note">👆 ${cp.placed.length ? "Which line comes next?" : "Which line comes first?"}</p>
+      <div class="bd-code">${cp.tiles.map(t => `<button class="bd-line ${cp.mine === t.i ? "mine" : ""}" data-cp-pick="${t.i}"><code>${esc(t.text)}</code></button>`).join("")}</div>
+      <p class="bd-note">${cp.mine != null ? "✅ Your pick is in. You can change it. Look at the board!" : "Everyone picks on their own screen, then your teacher places the line most picked."}</p>`;
+  el.hidden = false;
+  if (fresh) easyReadCard(cp.done ? "We did it together!" : `Class puzzle. ${cp.job} ${cp.wrong ? "Not that one. Pick again." : "Which line comes next? Tap it."}`);
+}
 $("symbolsOpen").addEventListener("click", () => Symbols.open());       // ⌨️
 $("orderOpen").addEventListener("click", () => LinesOrder.open());      // 🧩
 $("readCodeOpen").addEventListener("click", () => ReadCode.open());     // 📖
