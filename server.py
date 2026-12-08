@@ -14957,6 +14957,26 @@ def show_off_won(p, key, out):
     return {"key": key, "coins": coins}
 
 
+def try_line(line):
+    """🧪 One line of Python, tried on its own: what it shows, what the pal would do, or what's wrong."""
+    line = line.strip()
+    if line.endswith(":"):
+        return {"ok": True, "said": "A line ending in : needs lines pushed in under it. Try it in your code."}
+    shown = pixel.perform(f"say({line})")          # a value: what it is
+    if not shown["error"] and len(shown["steps"]) == 1 and shown["steps"][0]["do"] == "say":
+        return {"ok": True, "said": shown["steps"][-1]["text"], "value": True}
+    out = pixel.perform(line)
+    if out["error"]:
+        error = shown["error"] if shown["error"] and "on its own" in out["error"] else out["error"]
+        return {"ok": True, "error": re.sub(r"^Line 1: ", "", error)}
+    said = [st["text"] for st in out["steps"] if st["do"] == "say"]
+    if said:
+        return {"ok": True, "said": " / ".join(said)}
+    if out["steps"]:
+        return {"ok": True, "said": "Your pal would: " + ", ".join(dict.fromkeys(st["do"] for st in out["steps"])) + "."}
+    return {"ok": True, "said": "✔ That line works. It doesn't show anything by itself."}
+
+
 def kid_missions():
     return pixel_class.setdefault("kid_missions", [])
 
@@ -16189,6 +16209,11 @@ def pixel_post(path, data):
             if out.get("ok") and data.get("action") not in ("save", "keep", "new", "crash"):
                 arcade_changed()            # what the class sees may have changed: pages asking get it all again
             return out
+        if path == "/pixel/tryline":           # 🧪 one line of Python, tried on its own
+            line = data.get("line")
+            if not isinstance(line, str) or not line.strip() or "\n" in line or len(line) > pixel.TRY_LINE_MAX:
+                return {"error": "Type one line."}
+            return try_line(line)
         if path == "/pixel/class_mission":     # ✍️ make a class mission from a Free stage show
             return kid_mission_new(p, data)
         if path == "/pixel/vote":          # ⭐ a star for a friend's drawing, or taken back

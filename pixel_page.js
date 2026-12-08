@@ -1849,6 +1849,17 @@ function easyRead() {
 }
 $("readOut").addEventListener("click", () => readAloud(coachWay && coachSpeech() || `${$("pipSays").textContent} ${$("job").textContent}`));
 $("hint").addEventListener("click", showHint);
+// 🧪 Try a line: one line of Python on its own, answered straight away.
+$("tryOpen").addEventListener("click", () => { $("tryLine").hidden = !$("tryLine").hidden; if (!$("tryLine").hidden) $("tryText").focus(); });
+$("tryLine").addEventListener("submit", async e => {
+  e.preventDefault();
+  const line = $("tryText").value;
+  if (!line.trim()) return;
+  const out = await post("/pixel/tryline", {id: me, line}).catch(() => null), box = $("tryOut");
+  box.className = out && (out.error) ? "bad" : "";
+  box.textContent = !out ? "The computer didn't answer. Try again."
+    : out.error ? `🐞 ${out.error}` : out.value ? `= ${out.said}` : out.said;
+});
 $("openBook").addEventListener("click", () => { $("bookSheet").hidden = false; });
 $("closeBook").addEventListener("click", closeSheets);
 $("openMissions").addEventListener("click", async () => { await refreshState(); openMissions(); });

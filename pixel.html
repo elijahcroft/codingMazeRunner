@@ -1058,6 +1058,11 @@
   .jobs h4 { margin: 0 0 2px; font-size: 15px; }
   .jobs h4 small { display: block; font-size: 13px; color: #5a4a10; }
   .jobs.winter { background: #e2e8fb; }     /* ❄️ the Snow Village card */
+  body.coaching:not(.building) #tryOpen, body.coaching:not(.building) #tryLine { display: none; }     /* 🧪 for writing your own code, not while the guide types with you */
+  .try-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
+  .try-line input { flex: 1 1 220px; min-width: 0; font: 15px ui-monospace, monospace; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 8px; }
+  .try-line output { flex: 1 1 100%; font-weight: 800; font-size: 15px; }
+  .try-line output.bad { color: #b0243f; }
   .kind-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; font-weight: 700; }
   .kind-row select { font: inherit; font-size: 14px; padding: 3px 6px; border-radius: 8px; border: 2px solid #c9b8f0; max-width: 60%; }
   .doors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 4px 0; }
@@ -2246,8 +2251,11 @@
         <button class="btn" id="skip">Skip ⏩</button>
         <button class="btn" id="hint">Help me</button>
         <button class="btn" id="openBook">All words</button>
+        <button class="btn" id="tryOpen" title="Try one line of Python on its own">🧪 Try a line</button>
         <button class="btn" id="coachBack" title="The guide shows every key" hidden>🖐 Show me<span class="w"> step by step</span></button>
       </div>
+      <form class="try-line" id="tryLine" hidden autocomplete="off"><span>🧪</span><input id="tryText" maxlength="120" spellcheck="false" placeholder='Try one line, like  len("Luna")  or  3 * 4' aria-label="One line of Python to try">
+        <button class="btn" type="submit">Try it</button><output id="tryOut" aria-live="polite"></output></form>
     </section>
     <section class="side">
       <div class="screen-wrap"><div class="screen" id="stageHost"><canvas id="stageCanvas" aria-label="The stage"></canvas></div></div>
