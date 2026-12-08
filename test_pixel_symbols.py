@@ -82,6 +82,23 @@ class Symbols(unittest.TestCase):
         server.pixel_teacher({"key": server.ADMIN_KEY, "action": "symbol_race", "do": "start"})
         self.assertEqual(server.pixel_class["symbol_race"]["focus"], "")          # no warm-ups yet: no focus
 
+    def test_words_the_class_misspells(self):                            # 🔤 once per student a day
+        lv = pixel.LEVEL_BY_KEY["b1"]
+        def run(p, code):
+            server.typo_count(p, pixel.run_level(lv, code, pixel.PIP))
+        ben = {"id": "id-Ben", "name": "Ben"}
+        server.players[ben["id"]] = ben
+        for _ in range(3):
+            run(self.p, "jmup()")
+        run(ben, "jmup()")
+        run(ben, "sya('hi')")
+        run(ben, "def hopp():\n    jump()\nhop()")            # their own def name: not counted
+        run(self.p, 'say("hi")')
+        self.assertEqual(server.typo_words_top(), ["jump", "say"])
+        self.assertEqual(server.pixel_state(self.p)["typo_words"], ["jump", "say"])
+        server.pixel_class["typo_words"]["wave"] = {"id-x": "2020-01-01"}        # too long ago
+        self.assertNotIn("wave", server.typo_words_top())
+
     def test_the_class_races_itself(self):
         server.pixel_class["symbol_totals"] = {"2026-01-05": 200, "2026-01-06": 150}
         server.pixel_teacher({"key": server.ADMIN_KEY, "action": "symbol_race", "do": "start"})

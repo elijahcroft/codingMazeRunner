@@ -8276,7 +8276,7 @@ def pixel_state(p):
             "kit": {"scenes": list(pixel.SCENES), "sounds": list(pixel.SOUNDS),
                     "friends": list(pixel.FRIENDS), "props": list(pixel.PROPS)},
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
-            "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")), "symbol_best": entry.get("symbol_best", 0), "made_bug": made_view(p), "make_after": pixel_bugs.MAKE_AFTER,
+            "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")), "symbol_best": entry.get("symbol_best", 0), "typo_words": typo_words_top(), "made_bug": made_view(p), "make_after": pixel_bugs.MAKE_AFTER,
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
                      "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "thanks": entry.get("thanks", [])[-8:][::-1], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
@@ -8648,6 +8648,23 @@ def pixel_grasp_class():
 @functools.lru_cache(None)
 def pixel_fix_lines(key):
     return pixel.fix_lines(key)
+
+
+TYPO_SEEN = re.compile(r"I don't know '\w+'\. Did you mean\s+(\w+)\(")
+
+
+def typo_count(p, out):
+    """🔤 A run stopped on a misspelt command: count the real word once per student a day."""
+    m = TYPO_SEEN.search(out.get("error") or "")
+    if m and m[1] in (*pixel.COMMANDS, *pixel.SENSORS, *pixel.HELPERS, "range"):         # not their own def names
+        pixel_class.setdefault("typo_words", {}).setdefault(m[1], {})[p["id"]] = pixel_day_name()
+
+
+def typo_words_top(n=6):
+    """🔤 The commands the most students have misspelt in the last 14 days, most first."""
+    since = time.strftime("%Y-%m-%d", time.localtime(time.time() - 13 * 86400))
+    counts = {w: sum(1 for d in by.values() if d >= since) for w, by in pixel_class.get("typo_words", {}).items()}
+    return [w for w in sorted(counts, key=lambda w: (-counts[w], w)) if counts[w]][:n]
 
 
 def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
@@ -16897,6 +16914,7 @@ def pixel_post(path, data):
                     del days[old]
             rewards = pixel_record(p, key, code[:pixel.MAX_CODE], out, data.get("guess"), data.get("fixing"),
                                    data.get("eased"))
+            typo_count(p, out)
             pixel_show_add(p, key, code, out, rewards)
             pixel_save_soon()
             return dict(out, rewards=rewards, state=pixel_state(p), bug=bug_named(out), can_ask=friend_can_ask(p, key))

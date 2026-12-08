@@ -19,10 +19,13 @@ const Symbols = (() => {
   let race = null, raced = new Set(), raceClock = 0;      // ⌨️ the teacher's Symbol race: {rid, typed since the last send}
   let focus = "", focusEnd = 0;                            // 🎯 a race starts with only the class's slowest key
   const focusing = () => focus && performance.now() < focusEnd;
+  let wordMode = false, wordTyped = "";                    // 🔤 the Words round: the commands the class misspells, typed whole
+  const classWords = () => (S && S.typo_words) || [];
 
   const best = () => (S && S.symbol_best) || 0;
-  const crossSeconds = () => Math.max(2.5, 7 - best() * 0.1);
+  const crossSeconds = () => wordMode ? 4 + cur.length * 1.2 : Math.max(2.5, 7 - best() * 0.1);
   function pick() {
+    if (wordMode) { const w = classWords().filter(x => x !== cur); return w.length ? w[Math.floor(Math.random() * w.length)] : cur; }
     if (focusing()) return focus;
     // A symbol missed more comes round more often, never the same one twice in a row.
     const pool = KEYS.filter(k => k !== cur).flatMap(k => Array(1 + Math.min(3, misses[k] || 0)).fill(k));
@@ -32,12 +35,20 @@ const Symbols = (() => {
     cur = pick();
     shownAt = performance.now();
     const fly = sheet.querySelector(".sym-fly");
-    fly.querySelector("b").textContent = cur;
-    fly.querySelector("small").textContent = HINTS[cur];
-    if (typeof easyReadCard === "function") easyReadCard(HINTS[cur].replace(/ \+ /g, " and ").replace(/, /g, " ").replace(/[\[\]{}()";:,=_'-]/g, ch => SAY[ch] || ch));
+    wordTyped = "";
+    paintWord();
+    fly.querySelector("small").textContent = wordMode ? "type the whole word" : HINTS[cur];
+    if (wordMode) { if (typeof easyReadCard === "function") easyReadCard(cur); }
+    else if (typeof easyReadCard === "function") easyReadCard(HINTS[cur].replace(/ \+ /g, " and ").replace(/, /g, " ").replace(/[\[\]{}()";:,=_'-]/g, ch => SAY[ch] || ch));
     fly.style.animation = "none";
     void fly.offsetWidth;                      // start the float again from the right
     fly.style.animation = `sym-float ${crossSeconds()}s linear forwards`;
+  }
+  /** The floating word or symbol; in the Words round the letters typed so far are underlined. */
+  function paintWord() {
+    const b = sheet.querySelector(".sym-fly b");
+    if (!wordMode) { b.textContent = cur; return; }
+    b.innerHTML = `<u>${esc(wordTyped)}</u>${esc(cur.slice(wordTyped.length))}`;
   }
   function paintClock() {
     const left = Math.max(0, endAt - performance.now());
@@ -53,12 +64,14 @@ const Symbols = (() => {
       <p>Symbols float by. Type each one before it reaches the side! These are the keys that slow coding down most.</p>
       <p class="sym-keys">${KEYS.map(k => `<code>${esc(k)}</code>`).join(" ")}</p>
       <p>${best() ? `Your best: <b>${best()}</b>. ` : ""}One minute.</p>
-      <p><button class="btn main" data-sym-go="1">▶ Start</button> <button class="btn" data-sym-close="1">Close</button></p></div>`;
+      <p><button class="btn main" data-sym-go="1">▶ Start</button>${classWords().length ? ` <button class="btn" data-sym-words="1">🔤 Words</button>` : ""} <button class="btn" data-sym-close="1">Close</button></p>
+      ${classWords().length ? `<p class="sym-tip">🔤 Words: the commands our class often spells wrong (${classWords().map(esc).join(", ")}), to type whole.</p>` : ""}</div>`;
     sheet.hidden = false;
     sheet.querySelector("[data-sym-go]").focus();
   }
-  function start(raceId = "", raceMs = 0, raceFocus = "", focusMs = 0) {
+  function start(raceId = "", raceMs = 0, raceFocus = "", focusMs = 0, words = false) {
     hits = 0; ms = {}; misses = {}; cur = "";
+    wordMode = words && !raceId && classWords().length > 0;
     focus = KEYS.includes(raceFocus) ? raceFocus : "";
     focusEnd = performance.now() + focusMs;
     race = raceId ? {rid: raceId, typed: []} : null;
@@ -66,9 +79,9 @@ const Symbols = (() => {
     sheet.innerHTML = `<div class="panel sym-card sym-play">${race ? `<h2 class="sym-race">⌨️ Symbol race! The whole class together</h2>` : ""}<div class="sym-top"><span class="sym-score"></span><span class="sym-time"><i></i></span>
       <button class="btn" data-sym-close="1">Stop</button></div>
       <div class="sym-lane"><div class="sym-fly"><b></b><small></small></div></div>
-      <p class="sym-tip">Type the symbol. Hold <b>Shift</b> for the ones on top of a key.</p></div>`;
-    sheet.querySelector(".sym-fly").addEventListener("animationend", () => {      // too slow: it counts as a miss
-      if (!on) return;
+      <p class="sym-tip">${wordMode ? "Type the whole word before it reaches the side. A wrong letter starts the word again." : "Type the symbol. Hold <b>Shift</b> for the ones on top of a key."}</p></div>`;
+    sheet.querySelector(".sym-fly").addEventListener("animationend", e => {      // too slow: it counts as a miss
+      if (!on || e.animationName !== "sym-float") return;        // not the 🫨 shake after a wrong key
       misses[cur] = (misses[cur] || 0) + 1;
       next();
     });
@@ -91,6 +104,11 @@ const Symbols = (() => {
     on = false;
     clearInterval(clock);
     clearInterval(raceClock);
+    if (wordMode) {               // 🔤 practice only: nothing saved, no coins
+      sheet.innerHTML = `<div class="panel sym-card"><h2>🔤 ${hits} word${hits === 1 ? "" : "s"}!</h2>
+        <p><button class="btn main" data-sym-words="1">↻ Again</button> <button class="btn" data-sym-close="1">Done</button></p></div>`;
+      return;
+    }
     const raceOut = race ? await sendRace() : null;
     race = null;
     const slow = Object.entries(ms).map(([k, t]) => [k, t.reduce((a, b) => a + b, 0) / t.length])
@@ -119,7 +137,18 @@ const Symbols = (() => {
     if (!on || e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     const fly = sheet.querySelector(".sym-fly");
-    if (e.key === cur) {
+    if (wordMode) {
+      if (e.key === cur[wordTyped.length]) {
+        wordTyped += e.key;
+        if (wordTyped === cur) { hits++; next(); paintClock(); } else paintWord();
+        return;
+      }
+      wordTyped = "";
+      paintWord();
+      fly.classList.remove("sym-miss");
+      void fly.offsetWidth;
+      fly.classList.add("sym-miss");
+    } else if (e.key === cur) {
       hits++;
       (ms[cur] = ms[cur] || []).push(Math.round(performance.now() - shownAt));
       if (race) race.typed.push(cur);
@@ -135,6 +164,7 @@ const Symbols = (() => {
   }, true);
   sheet.addEventListener("click", e => {
     if (e.target.closest("[data-sym-go]")) start();
+    else if (e.target.closest("[data-sym-words]")) start("", 0, "", 0, true);
     else if (e.target.closest("[data-sym-close]")) close();
   });
   /** ⌨️ The teacher started a Symbol race: join it once, straight into the game, ending when it ends. */
