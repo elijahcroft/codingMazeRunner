@@ -1966,6 +1966,7 @@ function bugDayCard(day) {
 }
 $("symbolsOpen").addEventListener("click", () => Symbols.open());       // ⌨️
 $("orderOpen").addEventListener("click", () => LinesOrder.open());      // 🧩
+$("readCodeOpen").addEventListener("click", () => ReadCode.open());     // 📖
 $("journeyOpen").addEventListener("click", () => Journey.open());       // 🎞️
 // 🔎 What each name held when the Free stage show ended.
 function namesHtml(names) {

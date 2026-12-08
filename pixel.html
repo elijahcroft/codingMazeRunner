@@ -1058,7 +1058,7 @@
   .jobs h4 { margin: 0 0 2px; font-size: 15px; }
   .jobs h4 small { display: block; font-size: 13px; color: #5a4a10; }
   .jobs.winter { background: #e2e8fb; }     /* ❄️ the Snow Village card */
-  body.coaching:not(.building) #tryOpen, body.coaching:not(.building) #tryLine { display: none; }     /* 🧪 for writing your own code, not while the guide types with you */
+  body.coaching:not(.building) #tryOpen, body.coaching:not(.building) #tryLine, body.coaching:not(.building) #readCodeOpen, body.one-thing #readCodeOpen { display: none; }     /* 🧪 for writing your own code, not while the guide types with you */
   .friend-ask { position: fixed; right: 14px; bottom: 14px; z-index: 79; max-width: min(92vw, 380px); padding: 10px 14px; background: #fff8e1; border: 3px solid var(--ink); border-radius: 14px; font-weight: 700; }
   .friend-ask p { margin: 4px 0; }
   .bug-day { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); z-index: 78; width: min(94vw, 560px); max-height: calc(100vh - 90px); overflow: auto; padding: 12px 16px; background: #fffdf5; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 8px 28px #1b153055; }
@@ -1071,6 +1071,14 @@
   .bd-line.bug { border-color: #e0245e; background: #4a1530; }
   .bd-line:disabled { cursor: default; }
   .bd-note { margin: 8px 0 0; font-weight: 700; }
+  .rc-card { width: min(96vw, 960px); }
+  .rc-card h2 { margin: 0; font-size: 22px; font-weight: 900; }
+  .rc-rows { border-collapse: collapse; width: 100%; margin: 8px 0; }
+  .rc-rows td { padding: 5px 8px; border-bottom: 1px solid #e6e1f2; vertical-align: top; }
+  .rc-rows code { font: 700 15px ui-monospace, monospace; white-space: pre; background: none; }
+  .rc-n { color: #9b93b8; width: 1.5em; }
+  .rc-says { font-weight: 700; font-size: 16px; }
+  .rc-note { margin: 6px 0 0; color: var(--soft, #57506e); font-size: 14px; }
   .order-card { width: min(96vw, 900px); }
   .order-card h2 { margin: 0; font-size: 22px; font-weight: 900; }
   .order-card h3 { margin: 0 0 6px; font-size: 16px; }
@@ -2317,6 +2325,7 @@
         <button class="btn" id="hint">Help me</button>
         <button class="btn" id="openBook">All words</button>
         <button class="btn" id="tryOpen" title="Try one line of Python on its own">🧪 Try a line</button>
+        <button class="btn" id="readCodeOpen" title="Each line of your code in plain words">📖 Read my code</button>
         <button class="btn" id="orderOpen" title="Tap the lines into the right order instead of typing" hidden>🧩 Lines in order</button>
         <button class="btn" id="coachBack" title="The guide shows every key" hidden>🖐 Show me<span class="w"> step by step</span></button>
       </div>
@@ -2615,6 +2624,7 @@
 <script src="/pixel/symbols.js"></script>
 <script src="/pixel/journey.js"></script>
 <script src="/pixel/order.js"></script>
+<script src="/pixel/readcode.js"></script>
 <script src="/pixel/timer.js"></script>
 <script src="/pixel/vote.js"></script>
 <script src="/pixel/checkin.js"></script>
