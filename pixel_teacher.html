@@ -465,6 +465,18 @@
   </section>
 
   <section class="tab" data-tab="after" aria-label="📝 After class">
+  <h2>🧭 Plan my next lesson</h2>
+  <div class="card" id="planCard">
+    <p id="planText" style="margin:0 0 8px">No students yet.</p>
+    <div class="row" id="planDo" hidden>
+      <button class="btn" id="planStrips">✂️ Paper strips</button>
+      <button class="btn" id="planIdea">📅 Make it today's idea</button>
+      <button class="btn" id="planBug" hidden>🐛 Bug of the day from it</button>
+      <button class="btn" id="planRace" hidden>⌨️ Start a Symbol race</button>
+    </div>
+    <p style="margin:6px 0 0;font-size:13px;color:var(--soft)">From everyone's saved work, not only who is here now. Each button does it straight away: press them at the start of the lesson.</p>
+  </div>
+
   <h2>🎓 End of term</h2>
   <div class="card row">
     <button class="btn" id="yearbookOpen">🎓 Yearbook, certificates and 📄 weekly pages</button>
@@ -619,6 +631,7 @@ async function refresh() {
   if (data.symbol_race) $("srNow").textContent = `${data.symbol_race.left ? `${data.symbol_race.left} s left. ` : "Finished! "}${data.symbol_race.total} symbols together, ${data.symbol_race.kids} racing.`;
   $("symbolsBox").hidden = !(data.symbols || []).length;
   $("symbolsList").innerHTML = (data.symbols || []).map(r => `<li><code style="font-size:18px;font-weight:800">${esc(r.sym)}</code> ${(r.ms / 1000).toFixed(1)} s${r.wrong ? ` · ${r.wrong} wrong` : ""} <small>(${r.n} typed)</small></li>`).join("");
+  paintPlan(data.plan || null);
   $("orderBox").hidden = !(data.puzzle_week || []).length;
   $("orderList").innerHTML = (data.puzzle_week || []).map(r => `<li>🧩 <b>${esc(r.name)}</b> × ${r.n}</li>`).join("");
   $("helpsBox").hidden = !(data.helps || []).length;
@@ -1334,6 +1347,25 @@ $("stuckHint").addEventListener("click", async () => {
   const out = await call({action: "stuck_hint", mission: stuckNow.key}).catch(() => null);
   $("stuckWho").textContent = out && out.sent ? `💡 Sent to ${out.sent}.` : (out && out.error) || "That didn't send.";
 });
+let plan = null;                 // 🧭
+function paintPlan(p) {
+  plan = p;
+  $("planDo").hidden = !p;
+  if (!p) { $("planText").textContent = "No students yet."; return; }
+  const ch = p.stuck ? p.stuck.chapter : p.chapter;
+  $("planText").innerHTML = `<b>${p.on} of ${p.of}</b> students are on <b>${esc(p.chapter_name)}</b>${p.behind ? `; ${p.behind} are behind it` : ""}.`
+    + (p.stuck ? `<br>🧭 <b>${p.stuck.count}</b> are stuck on <b>${esc(p.stuck.name)}</b> (${esc(p.stuck.chapter_name)}): ${p.stuck.names.map(esc).join(", ")}.` : "")
+    + (p.slow_key ? `<br>⌨️ The class's slowest key: <code style="font-size:18px;font-weight:800">${esc(p.slow_key)}</code>` : "");
+  $("planStrips").textContent = `✂️ Paper strips for ${p.stuck ? p.stuck.chapter_name : p.chapter_name}`;
+  $("planIdea").textContent = `📅 Make ${p.stuck ? p.stuck.chapter_name : p.chapter_name} today's idea`;
+  $("planStrips").dataset.ch = $("planIdea").dataset.ch = ch;
+  $("planBug").hidden = !(p.stuck && p.stuck.bug_ok);
+  $("planRace").hidden = !p.slow_key;
+}
+$("planStrips").addEventListener("click", () => window.open("/pixel/strips#ch=" + encodeURIComponent($("planStrips").dataset.ch)));
+$("planIdea").addEventListener("click", () => call({action: "today_idea", ch: $("planIdea").dataset.ch}).then(refresh).catch(() => null));
+$("planBug").addEventListener("click", () => plan && plan.stuck && call({action: "bug_day", do: "start", mission: plan.stuck.key}).then(refresh).catch(() => null));
+$("planRace").addEventListener("click", () => call({action: "symbol_race", do: "start"}).then(refresh).catch(() => null));
 $("stuckBug").addEventListener("click", () => stuckNow && call({action: "bug_day", do: "start", mission: stuckNow.key}).then(refresh).catch(() => null));
 $("stuckIdea").addEventListener("click", () => stuckNow && call({action: "today_idea", ch: stuckNow.chapter}).then(refresh).catch(() => null));
 function paintBugDay(bd) {

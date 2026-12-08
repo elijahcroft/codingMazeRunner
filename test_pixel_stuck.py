@@ -51,6 +51,20 @@ class Stuck(unittest.TestCase):
         self.teacher(action="bug_day", do="start", mission="nope")       # not one that works: Pixel Pals picks
         self.assertTrue(server.bug_day_ok(server.pixel_class["bug_day"]["key"]))
 
+    def test_plan_my_next_lesson_from_saved_work(self):                  # 🧭 not only who's here now
+        self.assertIsNone(server.lesson_plan())
+        before_b1 = pixel.LEVEL_ORDER[:pixel.LEVEL_ORDER.index("b1")]
+        for name in ("Ana", "Ben"):
+            p = self.kid(name, "b1", 3, online=False)
+            server.pixel_entry(p)["solved"] = {k: [True, False, False] for k in before_b1}
+        self.kid("Cy", pixel.LEVEL_ORDER[0], 1, online=False)
+        plan = server.pixel_overview()["plan"]
+        self.assertEqual((plan["chapter"], plan["on"], plan["of"], plan["behind"], plan["slow_key"]), ("b", 2, 3, 1, ""))
+        self.assertEqual((plan["stuck"]["key"], plan["stuck"]["count"], plan["stuck"]["names"]), ("b1", 2, ["Ana", "Ben"]))
+        server.pixel_class["symbol_ms"] = {"(": [500], "}": [2500]}
+        server.pixel_entry(server.players["id-Ben"])["solved"]["b1"] = [True, False, False]       # a finished one isn't stuck
+        plan = server.lesson_plan()
+        self.assertEqual((plan["stuck"], plan["slow_key"]), (None, "}"))
 
 if __name__ == "__main__":
     unittest.main()

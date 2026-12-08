@@ -14915,7 +14915,7 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "puzzle_week": puzzle_week(), "line_show": line_show_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "short_missions": short_wall_missions(),
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "puzzle_week": puzzle_week(), "plan": lesson_plan(), "line_show": line_show_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "short_missions": short_wall_missions(),
             "helps": [{k: h[k] for k in ("helper", "helped", "mission", "day")} for h in pixel_class.get("helps", [])][-20:][::-1], "today_idea": today_idea_view(),
             "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
@@ -15149,6 +15149,36 @@ def stuck_now():
     ch = pixel.CHAPTERS[pixel.LEVEL_BY_KEY[key]["chapter"]]
     return {"key": key, "name": pixel.LEVEL_BY_KEY[key]["name"], "names": sorted(names), "chapter": ch["key"],
             "chapter_name": f"{ch['icon']} {ch['name']}", "bug_ok": bug_day_ok(key)}
+
+
+def lesson_plan():
+    """🧭 For planning the next lesson: the chapter most students are on, how many are behind it, the
+    mission most are stuck on (2+ misses, not finished, from saved work: not only who's here now) and
+    the class's slowest key. None with no students yet."""
+    kids = team_kids()
+    where, stuck = [], {}
+    for q in kids:
+        entry = pixel_entry(q)
+        done = lambda k: (entry["solved"].get(k) or [False])[0]
+        first = next((k for k in pixel.LEVEL_ORDER if not done(k)), None)
+        if first:
+            where.append(pixel.LEVEL_BY_KEY[first]["chapter"])
+        for k, n in entry["misses"].items():
+            if n >= 2 and k in pixel.LEVEL_BY_KEY and not done(k):
+                stuck.setdefault(k, []).append(q["name"])
+    if not where:
+        return None
+    top = max(set(where), key=lambda c: (where.count(c), -c))
+    ch = pixel.CHAPTERS[top]
+    out = {"chapter": ch["key"], "chapter_name": f"{ch['icon']} {ch['name']}", "on": where.count(top), "of": len(kids),
+           "behind": sum(1 for c in where if c < top), "stuck": None, "slow_key": (symbols_class() or [{"sym": ""}])[0]["sym"]}
+    if stuck:
+        key, names = max(stuck.items(), key=lambda kv: (len(kv[1]), -pixel.LEVEL_ORDER.index(kv[0])))
+        if len(names) >= 2:
+            sc = pixel.CHAPTERS[pixel.LEVEL_BY_KEY[key]["chapter"]]
+            out["stuck"] = {"key": key, "name": pixel.LEVEL_BY_KEY[key]["name"], "count": len(names), "names": sorted(names),
+                            "chapter": sc["key"], "chapter_name": f"{sc['icon']} {sc['name']}", "bug_ok": bug_day_ok(key)}
+    return out
 
 
 def bug_day_now():
