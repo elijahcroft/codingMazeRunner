@@ -14890,7 +14890,7 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(),
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "short_wall": short_wall_view(), "short_missions": short_wall_missions(),
             "helps": [{k: h[k] for k in ("helper", "helped", "mission", "day")} for h in pixel_class.get("helps", [])][-20:][::-1], "today_idea": today_idea_view(),
             "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
@@ -15069,6 +15069,42 @@ def bug_day_pick():
     shown = pixel_class.get("bug_days_shown", [])
     pool = [k for k in met if k not in shown] or met or [k for k in ok[:6] if k not in shown] or ok[:6]
     return pool[-1]
+
+
+def short_wall_answers(key):
+    """⛳ The shortest different answers to one mission that still win when run again, shortest first."""
+    lv, seen, out = pixel.LEVEL_BY_KEY[key], set(), []
+    for q in players.values():
+        if not q.get("pixel") or q.get("admin"):
+            continue
+        entry = pixel_entry(q)
+        code = entry["code"].get(key, "")
+        same = " ".join(code.split())
+        if not (entry["solved"].get(key) or [False])[0] or not code.strip() or same in seen:
+            continue
+        run = pixel.run_level(lv, code, pixel.PIP)
+        if run["error"] or not run["stars"][0]:
+            continue
+        seen.add(same)
+        out.append({"code": code.strip("\n"), "lines": pixel.code_lines(code), "name": hang_name(q)})
+    out.sort(key=lambda a: (a["lines"], len(a["code"])))
+    return out[:pixel.SHORT_WALL_SHOW]
+
+
+def short_wall_view():
+    """⛳ For the projector and the teacher: names only after the teacher shows them."""
+    w = pixel_class.get("short_wall")
+    if not w:
+        return None
+    return {"name": pixel.LEVEL_BY_KEY[w["key"]]["name"], "pip": pixel.code_lines(pixel.LEVEL_BY_KEY[w["key"]]["reference"]),
+            "reveal": w["reveal"], "answers": [dict(a, name=a["name"] if w["reveal"] else "") for a in w["answers"]]}
+
+
+def short_wall_missions():
+    """⛳ Missions 2 or more students have finished, for the teacher to pick from."""
+    kids = [pixel_entry(q) for q in players.values() if q.get("pixel") and not q.get("admin")]
+    return [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"], "n": n} for k in pixel.LEVEL_ORDER
+            if (n := sum(1 for e in kids if (e["solved"].get(k) or [False])[0])) >= 2]
 
 
 def stuck_now():
@@ -15494,6 +15530,22 @@ def pixel_teacher(data):
             return {"error": "bad"}
         pixel_save_soon()
         return {"ok": True, "bug_day": bug_day_view()}
+    if action == "short_wall":         # ⛳ the shortest working answers to one mission, on the projector
+        do = data.get("do")
+        if do == "start":
+            if data.get("mission") not in pixel.LEVEL_BY_KEY:
+                return {"error": "Pick a mission."}
+            answers = short_wall_answers(data["mission"])
+            if len(answers) < 2:
+                return {"error": "Fewer than 2 different working answers to that one yet."}
+            pixel_class["short_wall"] = {"key": data["mission"], "answers": answers, "reveal": False}
+        elif do == "reveal" and pixel_class.get("short_wall"):
+            pixel_class["short_wall"]["reveal"] = True
+        elif do == "end":
+            pixel_class.pop("short_wall", None)
+        else:
+            return {"error": "bad"}
+        return {"ok": True, "short_wall": short_wall_view()}
     if action == "stuck_hint":         # 🧭 the first hint for everyone stuck on that mission now
         stuck = stuck_now()
         if not stuck or stuck["key"] != data.get("mission"):
@@ -16353,7 +16405,7 @@ def pixel_get(path, query):
         if path == "/pixel/overview":       # the projector has no login, so no student rows
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
-                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view(), "bug_day": bug_day_view()}
+                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view(), "bug_day": bug_day_view(), "short_wall": short_wall_view()}
         if path == "/pixel/class":          # 💻 the projector's board: everyone here, and the newest shows
             try:
                 after = int(query.get("after", ["0"])[0])

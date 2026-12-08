@@ -291,6 +291,15 @@
     <span id="ideaNow" style="font-size:14px;color:var(--soft)">The projector shows it big for 5 minutes, with one example. Each student's Missions map points them to it: keep going if they're behind, its 🏗️ Show it off build if they're past it.</span>
   </div>
 
+  <h2>⛳ Shortest code</h2>
+  <div class="card row">
+    <select id="swPick" aria-label="Which mission"></select>
+    <button class="btn" id="swStart">⛳ Show the shortest answers</button>
+    <button class="btn" id="swReveal" hidden>👀 Show whose they are</button>
+    <button class="btn" id="swEnd" hidden>Finish</button>
+    <span id="swNow" style="font-size:14px;color:var(--soft)">The projector shows the 3 shortest different answers that work, with no names, so the class can talk about how they do it. You choose when to show names.</span>
+  </div>
+
   <h2>🐛 Bug of the day</h2>
   <div class="card row">
     <button class="btn" id="bdStart">🐛 Put a bug on the projector</button>
@@ -580,6 +589,11 @@ async function refresh() {
   $("asksOn").checked = !data.asks_off;
   paintBugDay(data.bug_day);
   paintStuck(data.stuck);
+  const swWas = $("swPick").value;
+  $("swPick").innerHTML = (data.short_missions || []).map(m => `<option value="${esc(m.key)}">${esc(m.name)} (${m.n} finished)</option>`).join("") || `<option value="">No mission finished by 2 yet</option>`;
+  if (swWas && [...$("swPick").options].some(o => o.value === swWas)) $("swPick").value = swWas;
+  $("swReveal").hidden = !data.short_wall || data.short_wall.reveal;
+  $("swEnd").hidden = !data.short_wall;
   $("symbolsBox").hidden = !(data.symbols || []).length;
   $("symbolsList").innerHTML = (data.symbols || []).map(r => `<li><code style="font-size:18px;font-weight:800">${esc(r.sym)}</code> ${(r.ms / 1000).toFixed(1)} s${r.wrong ? ` · ${r.wrong} wrong` : ""} <small>(${r.n} typed)</small></li>`).join("");
   $("helpsBox").hidden = !(data.helps || []).length;
@@ -1274,6 +1288,12 @@ function paintStuck(st) {
   $("stuckWho").textContent = st.names.join(", ");
   $("stuckBug").hidden = !st.bug_ok;
 }
+for (const [id, d] of [["swStart", "start"], ["swReveal", "reveal"], ["swEnd", "end"]])
+  $(id).addEventListener("click", async () => {
+    const out = await call({action: "short_wall", do: d, mission: $("swPick").value}).catch(() => null);
+    if (out && out.error) $("swNow").textContent = out.error;
+    refresh();
+  });
 $("stuckHint").addEventListener("click", async () => {
   if (!stuckNow) return;
   const out = await call({action: "stuck_hint", mission: stuckNow.key}).catch(() => null);

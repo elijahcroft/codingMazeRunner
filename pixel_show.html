@@ -249,6 +249,16 @@
   #bdBig .row.bug { background: #4a1530; outline: 5px solid #e0245e; }
   #bdBig .fix { margin: 14px 0 0; font-size: clamp(18px, 2.1vw, 36px); font-weight: 800; }
   #bdBig .fix code { background: #e6f7e9; color: #1d6b34; padding: 2px 10px; border-radius: 8px; }
+  /* ⛳ Shortest code: a few working answers side by side, names when the teacher shows them */
+  #swBig { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; background: #1b1530cc; pointer-events: none; }
+  #swBig[hidden] { display: none; }
+  #swBig > div { max-width: 94vw; padding: 22px 34px; border-radius: 28px; background: #fffdf6; border: 6px solid #2f9e6a; box-shadow: 0 18px 60px #0008; color: #3b1f6b; }
+  #swBig h2 { margin: 0 0 4px; font-size: clamp(26px, 3.2vw, 54px); }
+  #swBig .ask { margin: 0 0 14px; font-size: clamp(18px, 2vw, 32px); font-weight: 800; color: #2f9e6a; }
+  #swRow { display: flex; gap: 18px; align-items: flex-start; }
+  #swRow > div { flex: 1; min-width: 0; }
+  #swRow pre { margin: 0; padding: 12px 16px; border-radius: 14px; background: #1b1530; color: #e8f5ff; font: 700 clamp(14px, 1.6vw, 30px)/1.35 ui-monospace, monospace; white-space: pre-wrap; }
+  #swRow b { display: block; margin: 8px 0 0; font-size: clamp(18px, 2vw, 34px); }
   #goalDone { position: fixed; inset: 0; z-index: 57; display: flex; align-items: center; justify-content: center; background: #1b153099; pointer-events: none; }
   #goalDone[hidden] { display: none; }
   #goalDone > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 50px; border-radius: 28px; background: #fffdf6; border: 6px solid #f5b83d;
@@ -434,6 +444,7 @@
 </div>
 <div id="ideaBig" role="status" hidden><div><small>📅 Today's idea</small><b id="ideaName"></b><span id="ideaLearn"></span><pre id="ideaCode"></pre></div></div>
 <div id="bdBig" role="status" hidden><div><h2 id="bdTitle"></h2><p class="ask" id="bdAsk"></p><div id="bdRows"></div><p class="fix" id="bdFix" hidden></p></div></div>
+<div id="swBig" role="status" hidden><div><h2 id="swTitle"></h2><p class="ask" id="swAsk"></p><div id="swRow"></div></div></div>
 <div id="goalDone" role="status" hidden><div><b>🎉 We did it!</b><span id="goalDoneWhat"></span></div></div>
 <div id="lesson" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" hidden>
   <div class="lesson-card">
@@ -1834,6 +1845,18 @@ async function refresh() {
     $("goalDoneWhat").textContent = `All ${goal.of} of us finished ${goal.icon} ${goal.name}!`;
     $("goalDone").hidden = false;
     setTimeout(() => { $("goalDone").hidden = true; }, 8000);
+  }
+  const sw = over.short_wall;        // ⛳ names only once the teacher shows them
+  $("swBig").hidden = !sw;
+  if (sw) {
+    $("swTitle").textContent = `⛳ Shortest code: ${sw.name}`;
+    $("swAsk").textContent = `They all work! Pip's answer has ${sw.pip} lines. How do the short ones do it?`;
+    $("swRow").innerHTML = sw.answers.map(() => `<div><pre></pre><b></b></div>`).join("");
+    $("swRow").querySelectorAll(":scope > div").forEach((box, i) => {
+      const a = sw.answers[i];
+      box.querySelector("pre").textContent = a.code;
+      box.querySelector("b").textContent = `${a.lines} line${a.lines === 1 ? "" : "s"}${a.name ? ` · ${a.name}` : ""}`;
+    });
   }
   const bd = over.bug_day;           // 🐛 counts only: nobody is named
   $("bdBig").hidden = !bd;
