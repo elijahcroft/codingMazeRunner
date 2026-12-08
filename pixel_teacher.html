@@ -335,6 +335,7 @@
   <label class="switch"><input type="checkbox" id="graspOn" checked><span><b>💡 Help students see what code means</b><small>Before a new idea, students tap one part of some code and watch what changes. Before one line of a kind they know, they pick it by what it does. Labels under the keys say what each piece is for. No marks, no timer, and a Skip on each.</small></span></label>
   <label class="switch"><input type="checkbox" id="boltOn" checked><span><b>🤖 Bolt, handshakes, doorbells and the cave</b><small>Bolt hides in the Hang out each day and does what its student codes. After a high-five, two students can each code half of a handshake. At Night, three students light three stones with code to open the Crystal cave. At home, students code a doorbell. When off, these rest. Nothing is lost.</small></span></label>
   <label class="switch"><input type="checkbox" id="asksOn" checked><span><b>🙋 Ask a friend</b><small>A student stuck on a mission (2 misses) can ask. Pixel Pals picks one classmate here who has finished it; they say yes or not now. If the stuck student then wins it, the helper gets 5 🪙.</small></span></label>
+  <details id="symbolsBox" hidden><summary>⌨️ Keys the class still hunts for</summary><p style="font-size:14px;color:var(--soft)">From the ⌨️ Symbol warm-up (in each student's Missions). Slowest first: the middle time to find each key, and wrong keys pressed.</p><ul id="symbolsList"></ul></details>
   <details id="helpsBox" hidden><summary>🤝 Who helped whom</summary><ul id="helpsList"></ul></details>
   <label class="switch"><input type="checkbox" id="checkinOn" checked><span><b>💛 Daily feelings check-in</b><small>Once a day, a student coming back taps how they feel (Happy, Calm, Silly, Sleepy, Sad, Cross). Only this page sees it, under 🙋 Needs you. Sad or Cross offers a 🫧 breather.</small></span></label>
   <label class="switch"><input type="checkbox" id="checksOn" checked><span><b>🔮 Pip's check before some missions</b><small>Every few missions, the next one opens after three short questions about code the student already wrote. Nobody can fail: a wrong pick gets a hint and another go. When off, missions open straight away. Turning it back on never locks a mission a student already reached.</small></span></label>
@@ -569,6 +570,8 @@ async function refresh() {
   $("checkinOn").checked = data.checkin_on !== false;
   $("asksOn").checked = !data.asks_off;
   paintBugDay(data.bug_day);
+  $("symbolsBox").hidden = !(data.symbols || []).length;
+  $("symbolsList").innerHTML = (data.symbols || []).map(r => `<li><code style="font-size:18px;font-weight:800">${esc(r.sym)}</code> ${(r.ms / 1000).toFixed(1)} s${r.wrong ? ` · ${r.wrong} wrong` : ""} <small>(${r.n} typed)</small></li>`).join("");
   $("helpsBox").hidden = !(data.helps || []).length;
   $("helpsList").innerHTML = (data.helps || []).map(h => `<li>🤝 <b>${esc(h.helper)}</b> helped <b>${esc(h.helped)}</b> with ${esc(h.mission)} <small>(${esc(h.day)})</small></li>`).join("");
   paintFreeze(!!data.freeze);

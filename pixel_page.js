@@ -1920,6 +1920,7 @@ function bugDayCard(day) {
   el.innerHTML = `<h2>🐛 Bug of the day: ${esc(day.title)}</h2><div class="bd-code">${rows}</div>${after}`;
   el.hidden = false;
 }
+$("symbolsOpen").addEventListener("click", () => Symbols.open());       // ⌨️
 // 🧪 Try a line: one line of Python on its own, answered straight away.
 $("tryOpen").addEventListener("click", () => { $("tryLine").hidden = !$("tryLine").hidden; if (!$("tryLine").hidden) $("tryText").focus(); });
 $("tryLine").addEventListener("submit", async e => {

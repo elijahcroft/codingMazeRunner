@@ -8274,7 +8274,7 @@ def pixel_state(p):
             "kit": {"scenes": list(pixel.SCENES), "sounds": list(pixel.SOUNDS),
                     "friends": list(pixel.FRIENDS), "props": list(pixel.PROPS)},
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
-            "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")), "made_bug": made_view(p), "make_after": pixel_bugs.MAKE_AFTER,
+            "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")), "symbol_best": entry.get("symbol_best", 0), "made_bug": made_view(p), "make_after": pixel_bugs.MAKE_AFTER,
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
                      "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
@@ -14890,7 +14890,7 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(),
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(),
             "helps": [{k: h[k] for k in ("helper", "helped", "mission", "day")} for h in pixel_class.get("helps", [])][-20:][::-1], "today_idea": today_idea_view(),
             "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
@@ -15103,6 +15103,38 @@ def bug_day_vote(p, data):
         return {"error": "Pick a line."}
     day["votes"][p["id"]] = line
     return {"ok": True, "bug_day": bug_day_view(p)}
+
+
+def symbols_done(p, data):
+    """⌨️ A finished warm-up: the kid's best, a few coins once a day, and the class's times per symbol."""
+    hits, ms, misses = data.get("hits"), data.get("ms"), data.get("misses")
+    if not (isinstance(hits, int) and 0 <= hits <= 200 and isinstance(ms, dict) and isinstance(misses, dict)
+            and set(ms) | set(misses) <= set(pixel.SYMBOL_KEYS)):
+        return {"error": "bad"}
+    entry, today = pixel_entry(p), pixel_day_name()
+    times = pixel_class.setdefault("symbol_ms", {})
+    for sym, got in ms.items():
+        got = [int(t) for t in got[:60] if isinstance(t, (int, float)) and not isinstance(t, bool) and 100 <= t <= 20000] if isinstance(got, list) else []
+        times[sym] = (times.get(sym, []) + got)[-pixel.SYMBOL_KEEP:]
+    missed = pixel_class.setdefault("symbol_miss", {})
+    for sym, n in misses.items():
+        if isinstance(n, int) and not isinstance(n, bool) and 0 < n <= 100:
+            missed[sym] = missed.get(sym, 0) + n
+    out = {"ok": True, "best": max(entry.get("symbol_best", 0), hits), "new_best": hits > entry.get("symbol_best", 0)}
+    entry["symbol_best"] = out["best"]
+    if hits >= pixel.SYMBOL_PAID_AT and entry.get("symbol_day") != today:
+        entry["symbol_day"] = today
+        out["coins"] = pixel_pay(p, pixel.SYMBOL_COINS, play=False)
+    pixel_save_soon()
+    return out
+
+
+def symbols_class():
+    """⌨️ For the teacher: each symbol's middle time and wrong keys, slowest first."""
+    times, missed = pixel_class.get("symbol_ms", {}), pixel_class.get("symbol_miss", {})
+    rows = [{"sym": s, "ms": sorted(times[s])[len(times[s]) // 2] if times.get(s) else None, "n": len(times.get(s, [])), "wrong": missed.get(s, 0)}
+            for s in pixel.SYMBOL_KEYS]
+    return sorted([r for r in rows if r["n"]], key=lambda r: -r["ms"])
 
 
 def try_line(line):
@@ -16381,6 +16413,8 @@ def pixel_post(path, data):
             if out.get("ok") and data.get("action") not in ("save", "keep", "new", "crash"):
                 arcade_changed()            # what the class sees may have changed: pages asking get it all again
             return out
+        if path == "/pixel/symbols":           # ⌨️ a finished Symbol warm-up
+            return symbols_done(p, data)
         if path == "/pixel/bugvote":           # 🐛 Bug of the day: which line has the bug?
             return bug_day_vote(p, data)
         if path == "/pixel/ask":               # 🙋 ask a friend who finished it, or answer an ask
@@ -17007,6 +17041,7 @@ PAGES = {
     "/pixel/bugs.js": ("pixel_bugs.js", "text/javascript; charset=utf-8"),
     "/pixel/arcade.js": ("pixel_arcade.js", "text/javascript; charset=utf-8"),
     "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),
+    "/pixel/symbols.js": ("pixel_symbols.js", "text/javascript; charset=utf-8"),
     "/pixel/timer.js": ("pixel_timer.js", "text/javascript; charset=utf-8"),
     "/pixel/vote.js": ("pixel_vote.js", "text/javascript; charset=utf-8"),
     "/pixel/checkin.js": ("pixel_checkin.js", "text/javascript; charset=utf-8"),
