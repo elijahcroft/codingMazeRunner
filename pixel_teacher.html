@@ -389,6 +389,10 @@
   </section>
 
   <section class="tab" data-tab="after" aria-label="📝 After class">
+  <h2>🔁 Old ideas the class forgets</h2>
+  <div class="card">
+    <p id="forgets" style="margin:0">Nothing yet. Pip's Quiz asks one 🔁 Remember this? question a day about a mission finished a week ago or more.</p>
+  </div>
   <h2 id="t-students">📝 Today, student by student</h2>
   <div class="card">
     <p class="row" style="margin:0"><button class="btn" id="todayLook">👀 Show today</button><button class="btn" id="todayCsv">⬇️ Download as a spreadsheet (CSV)</button>
@@ -464,6 +468,8 @@ async function refresh() {
   $("away").innerHTML = away.length ? `📴 <b>Away from Pixel Pals</b> (page closed or hidden): ` + away.map(s =>
     `<button class="look-name" data-find="${esc(s.name)}">${esc(s.name)}</button> ${s.away} min`).join(" · ") : "";
   document.title = needs.length ? `(${needs.length}) 🙋 Pixel Pals Class` : "Pixel Pals Class";      // seen from another tab
+  if (data.forgets && data.forgets.length) $("forgets").innerHTML = "Pip's 🔁 Remember this? questions they got wrong most. Worth a quick look back in class:<br>" +
+    data.forgets.map(f => `<b>${f.icon} ${esc(f.name)}</b> <small>(${esc(f.py)})</small>: ${f.wrong} wrong of ${f.asked}`).join(" · ");
   $("needs").innerHTML = needs.length ? needs.map(s => `<button type="button" class="need ${esc(s.need.why)}" data-find="${esc(s.name)}">
       <canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas><span><b>${esc(s.name)}</b><small>${esc(s.need.text)}</small></span></button>`).join("")
     : `<span style="color:var(--soft)">${online ? `Nobody looks stuck. ${online} on Pixel Pals right now 👍` : "Nobody is on Pixel Pals right now."}</span>`;
@@ -481,7 +487,7 @@ async function refresh() {
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
     <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}"${s.online ? " data-on" : ""}${$("onlyOn").checked && !s.online ? " hidden" : ""}>
-      <td><div class="who"><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}<button class="look-name" data-look="${esc(s.name)}" title="See their mission and code">${esc(s.name)} <span aria-hidden="true">👀</span></button></div></td>
+      <td><div class="who"><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}<button class="look-name" data-look="${esc(s.name)}" title="See their mission and code">${esc(s.name)}${s.belt ? ` <span title="Their 🥋 belt">${s.belt}</span>` : ""} <span aria-hidden="true">👀</span></button></div></td>
       <td>${esc(s.level_name)}<br><small style="color:var(--soft)">${esc(s.chapter)}</small></td>
       <td>${s.misses >= 3 ? `<b style="color:var(--warn)">${s.misses} misses</b>` : s.runs_here}</td>
       <td>${s.stars}</td><td>${s.turns}${s.fixes ? ` · 🐞 ${s.fixes}` : ""}</td><td>${learnCell(s)}</td><td>${s.drawings}</td>

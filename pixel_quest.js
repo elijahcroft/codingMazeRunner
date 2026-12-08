@@ -230,7 +230,8 @@ const Quest = (() => {
     const c = chapters().find(x => x.levels.some(l => l.key === mode)), s = c && spell(c.key);
     const prize = !c ? "" : r.spell ? `<p class="win-quest got">🎉 ${r.egg ? "And treasure" : "Chapter finished! Treasure"} is waiting!</p>`
       : c.left ? `<p class="win-quest">${s.icon} ${esc(s.name)} magic: <b>${more(c.left)}</b> ${pips(c.done, c.all)}</p>` : "";
-    return mode === "m1" ? prize : prize + brickLine(r);       // My Move has all its names to fit in
+    const belt = r.belt ? `<p class="win-quest got">🥋 You earned the <b>${r.belt.icon} ${esc(r.belt.name)}</b>: ${esc(r.belt.about)}!</p>` : "";
+    return belt + (mode === "m1" ? prize : prize + brickLine(r));       // My Move has all its names to fit in
   }
   function brickLine(r) { return brickWords(r) + berryWin(r) + (r.shell ? `<p class="win-quest">🐚 A shell washed up on your 🏝️ island!</p>` : ""); }
   function brickWords(r) {
@@ -263,9 +264,17 @@ const Quest = (() => {
     return `<button class="treasure${level ? " got" : ""}${level === 2 ? " super" : ""}" data-magic="${key}"><span class="t-icon" aria-hidden="true">${level ? s.icon : chestPic()}</span>
       <span><b>${level ? "" : s.icon + " "}${esc(s.name)}</b><small>${words}</small></span></button>`;
   }
+  /** 🥋 The belt line at the top of the Missions map: the belt they have, and what the next one needs. */
+  function beltLine() {
+    const b = S.belt, have = b.have ? S.belts[b.have - 1] : null, next = b.next ? S.belts[b.have] : null;
+    const names = keys => keys.map(k => { const c = S.chapters.find(x => x.key === k); return c ? `${c.icon} ${esc(c.name)}` : k; }).join(", ");
+    const needs = next ? [b.next.missions ? more(b.next.missions) : "", b.next.gems.length ? `a 💎 in ${names(b.next.gems)}` : ""].filter(Boolean).join(", and ") : "";
+    return `<p class="belt-line"><b>🥋 ${have ? `${have.icon} ${esc(have.name)}` : "No belt yet"}</b><small>${next
+      ? `Next: ${next.icon} ${esc(next.name)} (${esc(next.about)}). It needs ${needs}.` : "Every belt! You're a Python black belt."}</small></p>`;
+  }
   function mapTop() {
     const won = Object.keys(S.magic.won).length, all = S.chapters.length, c = target(), p = S.park;
-    return `<div class="quest-top"><p><b>🪄 Magic won: ${won} of ${all}</b><i class="goal-bar"><i style="width:${won / all * 100}%"></i></i><small>Finish a chapter to open its ${chestPic()} treasure.</small></p>` +
+    return `<div class="quest-top">${S.belt ? beltLine() : ""}<p><b>🪄 Magic won: ${won} of ${all}</b><i class="goal-bar"><i style="width:${won / all * 100}%"></i></i><small>Finish a chapter to open its ${chestPic()} treasure.</small></p>` +
       (p && p.next ? `<p><b>${p.rides[p.next].icon} Our class builds: ${esc(p.name)}</b><i class="goal-bar"><i style="width:${p.have / p.need * 100}%"></i></i><small>🧱 ${p.have} of ${p.need}. Every mission is a brick!</small></p>` : "") + `</div>`;
   }
   // ---- 👋 Do: the magic they have, and the next one to win ---------------------------------------------

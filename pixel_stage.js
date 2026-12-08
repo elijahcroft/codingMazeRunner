@@ -967,7 +967,7 @@ const PalStage = (() => {
     function makeMember(m, you) {
       return {seat: m.seat, name: m.name, x: m.x, y: m.y, tx: m.x, ty: m.y, flip: false, mood: m.mood, move: null, moveFrom: 0, until: 0,
               talkUntil: 0, me: m.seat === you, rest: m.rest || null, restNext: null, wear: m.wear || {}, wearArt: m.wear_art || {}, holdArt: m.hold || null, size: m.pal.size, queue: null, spotUntil: 0, trail: false, sparked: 0,
-              crown: !!m.crown, lv: m.lv || 1, title: m.title || "", card: m.card || null, magic: null, sleepy: !!m.sleepy, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
+              crown: !!m.crown, lv: m.lv || 1, title: m.title || "", card: m.card || null, belt: m.belt || "", magic: null, sleepy: !!m.sleepy, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
     }
     function roomStart(data, you) {
       roomStop();
@@ -1781,7 +1781,7 @@ const PalStage = (() => {
         m.titleText = m.title;
         m.tag.dataset.title = m.title || "";
       }
-      const words = m.tucked && m.me ? "You · Hidden" : m.hid && m.me ? "You · Name hidden" : (m.sleepy ? "😴 " : "") + team + level + m.name + (m.role ? " · " + m.role : "");
+      const words = m.tucked && m.me ? "You · Hidden" : m.hid && m.me ? "You · Name hidden" : (m.sleepy ? "😴 " : "") + team + level + m.name + (m.belt ? " " + m.belt : "") + (m.role ? " · " + m.role : "");
       if (m.tagText !== words) {
         m.tag.textContent = words; m.tagText = words;
         const tier = TAG_TIERS.filter(([at]) => m.lv >= at).pop();
@@ -2067,6 +2067,10 @@ const PalStage = (() => {
         if (m.tag && !m.me) m.tag.style.display = m.hid ? "none" : "";
       } else if (e.kind === "card" && m) {        // 🗂️
         m.card = e.card;
+      } else if (e.kind === "belt" && m) {        // 🥋 a new belt on the name tag
+        m.belt = e.belt;
+        floatUp(`🥋 ${e.belt} ${e.name}`, m.x, roomBase(m) - 70, "combo");
+        if (sound) SFX.play("pop");
       } else if (e.kind === "title" && m) {
         m.title = e.title;
         if (e.title) floatUp(`🏷️ ${e.title}`, m.x, roomBase(m) - 70, "combo");

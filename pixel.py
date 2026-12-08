@@ -2009,6 +2009,20 @@ SHOW_OFF = {
 }
 SHOW_OFF_COINS = 20        # once per chapter
 
+# 🥋 Python belts: a rank for what a student understands, not how fast they went. A belt is a group
+# of chapters in mission order: every mission in it finished, and a 💎 in each of its chapters.
+# Squares, not circles, so a belt never looks like a 🔵 / 🟠 team on a name tag.
+BELTS = [
+    {"key": "white", "icon": "⬜", "name": "White belt", "about": "first commands", "chapters": ["a", "h"]},
+    {"key": "yellow", "icon": "🟨", "name": "Yellow belt", "about": "loops", "chapters": ["b", "m", "d", "e", "t"]},
+    {"key": "orange", "icon": "🟧", "name": "Orange belt", "about": "lists, variables and if", "chapters": ["l", "v", "w", "r", "k"]},
+    {"key": "green", "icon": "🟩", "name": "Green belt", "about": "clever loops", "chapters": ["c", "j", "s", "n"]},
+    {"key": "blue", "icon": "🟦", "name": "Blue belt", "about": "def and words", "chapters": ["u", "p", "g", "o"]},
+    {"key": "purple", "icon": "🟪", "name": "Purple belt", "about": "facts and finding", "chapters": ["f", "y", "z", "q", "i", "x"]},
+    {"key": "brown", "icon": "🟫", "name": "Brown belt", "about": "Python's helpers", "chapters": ["fs", "wt", "hp", "dv"]},
+    {"key": "black", "icon": "⬛", "name": "Black belt", "about": "Python pro", "chapters": ["op", "gl", "gr", "cl"]},
+]
+
 # `adds` opens commands, and `python` opens the shapes of Python on the chips.
 # A goal is (what it asks, check, and what Pip says when it's missing).
 # The last hint is always a program that does the job.
@@ -4666,6 +4680,7 @@ QUIZ_BUGS = 1
 QUIZ_AFTER = 3             # missions finished before there's a quiz
 QUIZ_COINS = 5             # each right answer
 QUIZ_ALL = 10              # and all of them right
+QUIZ_OLD_DAYS = 7          # 🔁 "Remember this?": one question from a mission finished this long ago, or more
 
 
 # Where the guide's code differs from Pip's on a line that isn't the bug: v2's  jumps = 7  is what
@@ -4681,12 +4696,16 @@ def quiz_bug_lines(key):
     return [i for i, (a, b) in enumerate(zip(bad, good)) if a != b]
 
 
-def quiz_pick(finished, rng):
-    """Today's questions for a student, as [kind, mission] pairs, or [] if too few are finished."""
+def quiz_pick(finished, rng, old=()):
+    """Today's questions for a student, as [kind, mission] pairs, or [] if too few are finished.
+    🔁 With `old` (missions finished QUIZ_OLD_DAYS or more ago), the first question is one of those."""
     done = [k for k in LEVEL_ORDER if k in set(finished)]
     if len(done) < QUIZ_AFTER:
         return []
-    guesses = rng.sample([k for k in done if k in GUESSES], min(QUIZ_GUESSES, sum(k in GUESSES for k in done)))
+    old = [k for k in done if k in set(old) and k in GUESSES]
+    first = rng.sample(old, 1) if old else []
+    rest = [k for k in done if k in GUESSES and k not in first]
+    guesses = first + rng.sample(rest, min(QUIZ_GUESSES - len(first), len(rest)))
     bugs = [k for k in done if k in FIXES and quiz_bug_lines(k)]
     bugs = rng.sample([k for k in bugs if k not in guesses] or bugs, min(QUIZ_BUGS, len(bugs)))
     return [["guess", k] for k in guesses] + [["bug", k] for k in bugs]

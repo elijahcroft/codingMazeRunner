@@ -6278,6 +6278,26 @@ def magic_titles(entry):
     return titles
 
 
+def belt_view(entry):
+    """🥋 {"have": how many belts (0 = none yet), "next": what the next one still needs, or None}."""
+    by_ch = {}
+    for lv in pixel.LEVELS:
+        by_ch.setdefault(pixel.CHAPTERS[lv["chapter"]]["key"], []).append(lv["key"])
+    have = 0
+    for belt in pixel.BELTS:
+        left = sum(1 for ch in belt["chapters"] for k in by_ch[ch] if not (entry["solved"].get(k) or [False])[0])
+        gems = [ch for ch in belt["chapters"] if not any(pixel_mastered(entry, k) for k in by_ch[ch])]
+        if left or gems:
+            return {"have": have, "next": {"missions": left, "gems": gems}}
+        have += 1
+    return {"have": have, "next": None}
+
+
+def belt_icon(entry):
+    have = belt_view(entry)["have"]
+    return pixel.BELTS[have - 1]["icon"] if have else ""
+
+
 def title_of(entry):
     return magic_titles(entry).get(entry["title"], "")
 
@@ -7149,11 +7169,34 @@ def pixel_quiz_today(p):
     q = entry.get("quiz")
     if not isinstance(q, dict) or q.get("day") != today:
         finished = [k for k, stars in entry["solved"].items() if (stars or [False])[0]]
-        keys = pixel.quiz_pick(finished, random.Random(f"{today}:{p['id']}"))
+        old = quiz_old(entry, finished)
+        keys = pixel.quiz_pick(finished, random.Random(f"{today}:{p['id']}"), old)
         if not keys:
             return None
-        q = entry["quiz"] = {"day": today, "keys": keys, "got": [None] * len(keys)}
+        q = entry["quiz"] = {"day": today, "keys": keys, "got": [None] * len(keys),
+                             "old": [kind == "guess" and key in old for kind, key in keys]}
     return q
+
+
+def quiz_old(entry, finished):
+    """🔁 Missions finished QUIZ_OLD_DAYS or more ago. A mission finished before dates were kept counts as old."""
+    on = entry.get("finished_on", {})
+    cut = time.strftime("%Y-%m-%d", time.localtime(time.time() - pixel.QUIZ_OLD_DAYS * 86400))
+    return {k for k in finished if on.get(k, "") <= cut}
+
+
+def quiz_forgets():
+    """🔁 For the teacher: the chapters whose "Remember this?" questions the class gets wrong most,
+    as [{"key", "icon", "name", "py", "wrong", "asked"}], worst first, only chapters someone got wrong."""
+    totals = {}
+    for q in players.values():
+        for ch, (right, asked) in ((q.get("pixel") or {}).get("remember") or {}).items():
+            t = totals.setdefault(ch, [0, 0])
+            t[0] += asked - right
+            t[1] += asked
+    rows = [dict(key=ch["key"], icon=ch["icon"], name=ch["name"], py=pixel.CHAPTER_PY.get(ch["key"], ""),
+                 wrong=totals[ch["key"]][0], asked=totals[ch["key"]][1]) for ch in pixel.CHAPTERS if totals.get(ch["key"], [0])[0]]
+    return sorted(rows, key=lambda r: (-r["wrong"] / r["asked"], -r["wrong"]))[:5]
 
 
 def pixel_quiz_left(p):
@@ -7171,7 +7214,8 @@ def pixel_quiz_teacher(entry):
 
 
 def pixel_quiz_view(q):
-    return {"questions": [pixel.quiz_question(kind, key) for kind, key in q["keys"]], "got": q["got"],
+    old = q.get("old") or [False] * len(q["keys"])
+    return {"questions": [dict(pixel.quiz_question(kind, key), old=was) for (kind, key), was in zip(q["keys"], old)], "got": q["got"],
             "coins": pixel.QUIZ_COINS, "all": pixel.QUIZ_ALL}
 
 
@@ -7190,6 +7234,11 @@ def pixel_quiz(p, data):
     kind, key = q["keys"][n]
     right, answer, why = pixel.quiz_check(kind, key, choice)
     q["got"][n] = right
+    if (q.get("old") or [False] * len(q["keys"]))[n]:        # 🔁 how well old ideas stick, for the teacher
+        ch = pixel.CHAPTERS[pixel.LEVEL_BY_KEY[key]["chapter"]]["key"]
+        tally = pixel_entry(p).setdefault("remember", {}).setdefault(ch, [0, 0])
+        tally[0] += bool(right)
+        tally[1] += 1
     coins = pixel.QUIZ_COINS if right else 0
     finished = all(g is not None for g in q["got"])
     perfect = finished and all(q["got"])
@@ -8184,6 +8233,7 @@ def pixel_state(p):
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
+            "belt": belt_view(entry), "belts": pixel.BELTS,
             "friends": map_friends(p), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
             "chapters": [dict(ch, learn=pixel.CHAPTER_LEARN.get(ch["key"], ""), show_off=pixel.SHOW_OFF[ch["key"]][0], egg=pixel.CHAPTER_EGGS.get(ch["key"]),
                               arcade=any(lv["key"] in pixel.ARCADE_WON_AT for lv in pixel.LEVELS if lv["chapter"] == i), levels=[
@@ -8571,7 +8621,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     eased = pixel.ease_clean(steps, eased)
     old = entry["solved"].get(key, [False] * 3)
     was_mastered = pixel_mastered(entry, key)
-    had_prizes, had_magic = set(pixel_owned(entry)), magic_won(entry)
+    had_prizes, had_magic, had_belt = set(pixel_owned(entry)), magic_won(entry), belt_view(entry)["have"]
     shut_before = hang_shut(entry)
     entry["solved"][key] = [a or b for a, b in zip(old, out["stars"])]
     entry["code"][key] = code
@@ -8594,6 +8644,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         if pixel.LEVEL_BY_KEY[key]["chapter"] >= 1 and "for i in" in code:
             pixel_badge(p, "loop", earned)
     if first:
+        entry.setdefault("finished_on", {})[key] = pixel_day_name()       # 🔁 so Pip's Quiz knows which ideas are old
         pixel_feed_add(f"⭐ {p['name']} finished {pixel.LEVEL_BY_KEY[key]['name']}")
         day["missions"] += 1
         kid["missions"] += 1
@@ -8731,6 +8782,15 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
             rewards["spell"] = {"key": ch, "super": level == 2}
             pixel_feed_add(f"🪄 {p['name']} won {'SUPER ' if level == 2 else ''}{spell['name']} magic!")
             room_event("learned", what="magic", about=("SUPER " if level == 2 else "") + spell["name"], by=hang_name(p))
+    belt = belt_view(entry)["have"]
+    if belt > had_belt:                 # 🥋 a new belt: on the win card, the class feed and the name tag
+        b = pixel.BELTS[belt - 1]
+        rewards["belt"] = {"icon": b["icon"], "name": b["name"], "about": b["about"]}
+        pixel_feed_add(f"🥋 {p['name']} earned the {b['icon']} {b['name']}!")
+        spot = pixel_room["here"].get(p["id"])
+        if spot:
+            spot["belt"] = b["icon"]
+            room_event("belt", seat=spot["seat"], belt=b["icon"], name=b["name"])
     # 🔓 What this run won: 🏅 coding prizes and the ⭐ Level road, for the win card.
     won = [k for k in pixel_owned(entry) if k not in had_prizes and (pixel.GIFTS[k].get("goal") or pixel.GIFTS[k].get("level"))]
     for k in won:
@@ -9033,7 +9093,7 @@ def room_row(spot):
     return ({k: spot[k] for k in ("seat", "name", "x", "y", "mood", "rest", "pal", "buddies", "wear", "prop")}
             | {"hid": bool(spot.get("hid")), "wear_art": spot.get("wear_art", {}), "crown": bool(spot.get("crown")),
                "hold": spot.get("hold"), "pet": spot.get("pet"), "lv": spot.get("lv", 1), "sleepy": bool(spot.get("sleepy")), "bolt": spot.get("bolt"), "title": "" if spot.get("hid") else spot.get("title", ""),
-               "card": spot.get("card")})
+               "card": spot.get("card"), "belt": spot.get("belt", "")})
 
 
 def wear_art(entry):
@@ -13976,7 +14036,7 @@ def room_do(p, data):
                 "mood": None, "rest": None, "seen": time.time(), "pal": room_compact(pixel_pal(entry)), "buddies": room_buddies(entry), "wear": dict(entry["wear"]),
                 "wear_art": wear_art(entry), "hold": hold_art(entry), "loc": 0, "prop": False, "hid": bool(entry.get("hide_name")),
                 "crown": bool(entry.get("birthday_crown_day") == pixel_day_name()), "pet": pet_row(entry),
-                "lv": pixel.pal_level(entry["earned"])[0], "power_at": time.time(), "bolt": bolt_row(entry), "title": title_of(entry),
+                "lv": pixel.pal_level(entry["earned"])[0], "power_at": time.time(), "bolt": bolt_row(entry), "title": title_of(entry), "belt": belt_icon(entry),
                 "card": entry.get("card")}
             power_touch(p)
             room_event("join", loc=0, member=room_row(spot))
@@ -14566,6 +14626,7 @@ def pixel_overview():
                      "turns": len(entry["remixed"]),
                      "fixes": len(entry["fixed"]),
                      "memory": entry.get("memory", 0), "mastered": sum(pixel_mastered(entry, k) for k in entry["solved"] if k in pixel.LEVEL_BY_KEY),
+                     "belt": belt_icon(entry),
                      "quiz": pixel_quiz_teacher(entry), "grasp": pixel_grasp_row(entry),
                      "badges": len(entry["badges"]), "hang": not pixel_hang_needs(entry), "let_in": bool(entry.get("hang_let_in")), "move": bool(entry["move"]),
                      "arcade": {"open": arcade_open(entry), "let_in": arcade_of(entry)["let_in"], "games": len(arcade_of(entry)["games"]),
@@ -14591,7 +14652,7 @@ def pixel_overview():
     said = []
     for e in pixel_room["events"]:
         said += [e["text"]] if e["kind"] == "say" else [s["text"] for s in e["steps"] if s["do"] == "say"] if e["kind"] == "mymove" else []
-    return {"students": rows, "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
+    return {"students": rows, "forgets": quiz_forgets(), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(),
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],

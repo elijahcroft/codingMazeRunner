@@ -85,5 +85,53 @@ class ShowItOff(TheMap):
 
 
 
+class Belts(TheMap):
+    """🥋 A belt is a group of chapters: every mission finished and a 💎 in each chapter, in order."""
+    def master(self, entry, keys):
+        for k in keys:
+            entry["solved"][k] = [True, True, True]
+            entry["remixed"].append(k)
+            if pixel.LEVEL_BY_KEY[k]["fix"]:
+                entry["fixed"].append(k)
+
+    def keys(self, chapters):
+        return [lv["key"] for lv in pixel.LEVELS if pixel.CHAPTERS[lv["chapter"]]["key"] in chapters]
+
+    def test_every_chapter_is_in_one_belt_in_order(self):
+        order = [ch["key"] for ch in pixel.CHAPTERS]
+        self.assertEqual([c for b in pixel.BELTS for c in b["chapters"]], order)
+        self.assertEqual(len({b["icon"] for b in pixel.BELTS}), len(pixel.BELTS))
+        self.assertFalse({"🔵", "🟠"} & {b["icon"] for b in pixel.BELTS})        # never a team colour
+
+    def test_finishing_is_not_enough_it_needs_a_gem_in_each_chapter(self):
+        p = self.kid("Ana")
+        entry = server.pixel_entry(p)
+        for k in self.keys(["a", "h"]):
+            entry["solved"][k] = [True, False, False]
+        self.assertEqual(server.belt_view(entry), {"have": 0, "next": {"missions": 0, "gems": ["a", "h"]}})
+        self.master(entry, ["a1"])
+        self.assertEqual(server.belt_view(entry)["next"]["gems"], ["h"])
+        self.master(entry, [self.keys(["h"])[0]])
+        self.assertEqual(server.belt_view(entry)["have"], 1)
+        self.assertEqual(server.belt_icon(entry), "⬜")
+        self.assertEqual(server.pixel_state(p)["belt"]["have"], 1)
+
+    def test_a_run_that_earns_one_says_so_once(self):
+        p = self.kid("Ben")
+        entry = server.pixel_entry(p)
+        keys = self.keys(["a", "h"])
+        self.master(entry, keys[:-1])
+        last = keys[-1]
+        lv = pixel.LEVEL_BY_KEY[last]
+        out = {"stars": [True] * 3, "error": None, "steps": [], "line": None, "remix": True, "fix": True}
+        with patch.object(server, "pixel_feed_add") as feed:
+            got = server.pixel_record(p, last, lv["reference"], out)
+            got2 = server.pixel_record(p, last, lv["reference"], dict(out, fix=False), fixing=True)
+        rewards = [g for g in (got, got2) if "belt" in g]
+        self.assertEqual(len(rewards), 1)
+        self.assertEqual(rewards[0]["belt"]["icon"], "⬜")
+        self.assertTrue(any("⬜ White belt" in c.args[0] for c in feed.call_args_list))
+
+
 if __name__ == "__main__":
     unittest.main()

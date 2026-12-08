@@ -1472,7 +1472,7 @@ function paintQuiz() {
   const result = !said ? "" : `<p class="quiz-said ${said.right ? "yes" : "no"}">${said.right ? `✅ Right! +${said.coins} 🪙` : "Not quite!"}<small>${fmt(said.why)}</small></p>
     <button class="quiz-go" type="button" data-qdo="next">${quiz.at + 1 < n ? "Next question →" : "See how I did →"}</button>`;
   card.innerHTML = `<button class="quiz-x" type="button" data-qdo="close" aria-label="Close">✖</button><h3>🔮 Pip's Quiz · ${quiz.at + 1} of ${n}</h3>${dots}
-    <p class="quiz-ask">${head}</p>${q.kind === "bug" ? `<p class="quiz-job">The job was: ${fmt(q.job)} ${said ? "" : "<b>Tap the line with the bug.</b>"}</p>` : `<p class="quiz-job">From ${esc(q.name)}. Read the code, then pick.</p>`}
+    <p class="quiz-ask">${head}</p>${q.kind === "bug" ? `<p class="quiz-job">The job was: ${fmt(q.job)} ${said ? "" : "<b>Tap the line with the bug.</b>"}</p>` : `<p class="quiz-job">${q.old ? "🔁 <b>Remember this?</b> " : ""}From ${esc(q.name)}. Read the code, then pick.</p>`}
     <div class="quiz-code">${quizLines(q, said)}</div>${picks}${result}`;
 }
 async function quizAnswer(choice) {
