@@ -6144,6 +6144,8 @@ DOOR_COINS = 5
 TEAM_GOALS = {"lines": ("💻", "lines of code"), "missions": ("⭐", "missions finished"), "fixed": ("🐞", "Fix its"),
               "remixed": ("🎨", "Your turns"), "memory": ("🧠", "lines typed from memory"), "mastered": ("💎", "missions mastered")}
 TEAM_GOAL_COINS = 10
+TODAY_IDEA_BIG = 5 * 60    # 📅 seconds the projector shows today's idea big, after the teacher picks it
+TODAY_IDEA_LINES = 6       # lines of its example code on the projector
 TEAM_GOAL_MAX = 5000
 COINS_PRESENT = 2
 

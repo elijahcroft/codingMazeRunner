@@ -8257,7 +8257,7 @@ def pixel_state(p):
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
             "belt": belt_view(entry), "belts": pixel.BELTS,
-            "friends": map_friends(p), "class_missions": kid_missions_view(p), "easy_read": bool(entry.get("easy_read")), "team_goal": team_goal_view(), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
+            "friends": map_friends(p), "class_missions": kid_missions_view(p), "easy_read": bool(entry.get("easy_read")), "today_idea": today_idea_view(entry), "team_goal": team_goal_view(), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
             "chapters": [dict(ch, learn=pixel.CHAPTER_LEARN.get(ch["key"], ""), show_off=pixel.SHOW_OFF[ch["key"]][0], egg=pixel.CHAPTER_EGGS.get(ch["key"]),
                               arcade=any(lv["key"] in pixel.ARCADE_WON_AT for lv in pixel.LEVELS if lv["chapter"] == i), levels=[
                 {"key": lv["key"], "name": lv["name"],
@@ -14615,6 +14615,26 @@ def pixel_play_at(entry):
     return next((i for i, k in enumerate(pixel.LEVEL_ORDER) if not (entry["solved"].get(k) or [False])[0]), len(pixel.LEVEL_ORDER) - 1)
 
 
+def today_idea_view(entry=None):
+    """📅 The teacher's idea for today (one chapter), or None. For a student, "me" says where they are:
+    "behind" (it's ahead of them), "here", or "done" (with "show_off" if its build is still to do)."""
+    t = pixel_class.get("today_idea")
+    keys = [c["key"] for c in pixel.CHAPTERS]
+    if not t or t.get("day") != pixel_day_name() or t.get("ch") not in keys:
+        return None
+    i = keys.index(t["ch"])
+    ch, first = pixel.CHAPTERS[i], next(lv for lv in pixel.LEVELS if lv["chapter"] == i)
+    view = {"ch": t["ch"], "icon": ch["icon"], "name": ch["name"], "learn": pixel.CHAPTER_LEARN[t["ch"]], "py": pixel.CHAPTER_PY[t["ch"]],
+            "example": "\n".join(first["reference"].strip().split("\n")[:pixel.TODAY_IDEA_LINES]),
+            "big": time.time() - t["at"] < pixel.TODAY_IDEA_BIG}
+    if entry is not None:
+        done = all((entry["solved"].get(lv["key"]) or [False])[0] for lv in pixel.LEVELS if lv["chapter"] == i)
+        at = pixel.LEVEL_BY_KEY[pixel.LEVEL_ORDER[pixel_play_at(entry)]]["chapter"]
+        view["me"] = "done" if done else "behind" if at < i else "here"
+        view["show_off"] = done and t["ch"] in pixel.SHOW_OFF and t["ch"] not in entry.get("show_offs", [])
+    return view
+
+
 def team_count(entry, what):
     """🏆 One student's count of something a team goal can count (pixel.TEAM_GOALS)."""
     if what == "missions":
@@ -14808,7 +14828,8 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "today_idea": today_idea_view(),
+            "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],
@@ -15145,6 +15166,18 @@ def pixel_teacher(data):
         room_unplace(lambda r: who is None or r["by"] == who)
         tree_unhang(lambda r: who is None or players.get(r["owner"], {}).get("name") == who)
         return {"ok": True}
+    if action == "today_idea":         # 📅 today's idea: one chapter, big on the projector for 5 minutes ("" for none)
+        ch = data.get("ch")
+        if ch in (None, ""):
+            pixel_class.pop("today_idea", None)
+            return {"ok": True, "today_idea": None}
+        if ch not in {c["key"] for c in pixel.CHAPTERS}:
+            return {"error": "Pick a chapter."}
+        pixel_class["today_idea"] = {"ch": ch, "day": pixel_day_name(), "at": time.time()}
+        view = today_idea_view()
+        pixel_feed_add(f"📅 Today's idea: {view['icon']} {view['name']}! {view['learn']}")
+        pixel_save_soon()
+        return {"ok": True, "today_idea": view}
     if action == "museum_theme":       # 🌟 the Museum's theme for the week ("" for none)
         text = data.get("text")
         text = " ".join(text.split())[:pixel.MUSEUM_THEME_MAX] if isinstance(text, str) else ""
@@ -15985,7 +16018,7 @@ def pixel_get(path, query):
         if path == "/pixel/overview":       # the projector has no login, so no student rows
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
-                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"]}
+                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view()}
         if path == "/pixel/class":          # 💻 the projector's board: everyone here, and the newest shows
             try:
                 after = int(query.get("after", ["0"])[0])

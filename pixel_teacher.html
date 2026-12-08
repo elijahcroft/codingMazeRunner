@@ -273,6 +273,15 @@
     <div id="propPool" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:14px"></div>
   </div>
 
+  <h2>📅 Today's idea</h2>
+  <div class="card row">
+    <span>Today we learn:</span>
+    <select id="ideaPick" aria-label="Today's chapter"></select>
+    <button class="btn" id="ideaSet">📅 Show it</button>
+    <button class="btn" id="ideaClear">Clear it</button>
+    <span id="ideaNow" style="font-size:14px;color:var(--soft)">The projector shows it big for 5 minutes, with one example. Each student's Missions map points them to it: keep going if they're behind, its 🏗️ Show it off build if they're past it.</span>
+  </div>
+
   <h2>🎯 Class goal</h2>
   <div class="card row">
     <span>Everyone finishes:</span>
@@ -567,6 +576,11 @@ async function refresh() {
   paintSpeedEach(data);
   paintKidMissions(data.class_missions || []);
   paintClassIdeas(data.ideas || []);
+  if (!$("ideaPick").options.length && data.chapter_list)
+    $("ideaPick").innerHTML = data.chapter_list.map(c => `<option value="${esc(c.key)}">${esc(c.icon)} ${esc(c.name)}</option>`).join("");
+  const idea = data.today_idea;
+  $("ideaNow").textContent = idea ? `Now: ${idea.icon} ${idea.name} (${idea.py})${idea.big ? ", big on the projector" : ""}.`
+    : "The projector shows it big for 5 minutes, with one example. Each student's Missions map points them to it: keep going if they're behind, its 🏗️ Show it off build if they're past it.";
   $("themeNow").textContent = data.museum_theme ? `Now: 🌟 “${data.museum_theme}”. Students mark one Museum painting for it; those go up first.` : "No theme now. Students mark one Museum painting for it; those go up first, with a blue star.";
   const t = data.team_goal;
   $("teamNow").textContent = !t ? "The whole class adds up together. Reached: 10 🪙 for everyone who helped, and a 🏆 class cup."
@@ -708,6 +722,8 @@ $("allSend").addEventListener("click", () => { if ($("allText").value.trim()) { 
 $("allText").addEventListener("keydown", e => { if (e.key === "Enter") $("allSend").click(); });
 $("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
 $("goalClear").addEventListener("click", () => call({action: "goal", level: ""}).then(refresh).catch(() => null));
+$("ideaSet").addEventListener("click", () => call({action: "today_idea", ch: $("ideaPick").value}).then(refresh).catch(() => null));
+$("ideaClear").addEventListener("click", () => call({action: "today_idea", ch: ""}).then(refresh).catch(() => null));
 $("themeSet").addEventListener("click", () => call({action: "museum_theme", text: $("themeText").value}).then(refresh).catch(() => null));
 $("themeClear").addEventListener("click", () => call({action: "museum_theme", text: ""}).then(() => { $("themeText").value = ""; refresh(); }).catch(() => null));
 $("teamSet").addEventListener("click", () => call({action: "team_goal", what: $("teamWhat").value, need: +$("teamNeed").value}).then(refresh).catch(() => null));

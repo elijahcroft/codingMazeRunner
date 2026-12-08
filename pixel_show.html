@@ -227,6 +227,14 @@
     .card { padding: 4px 9px; } #feed, #jobs { font-size: 12px; }
     #next { display: none; }
   }
+  #ideaBig { position: fixed; inset: 0; z-index: 56; display: flex; align-items: center; justify-content: center; background: #1b153099; pointer-events: none; }
+  #ideaBig[hidden] { display: none; }
+  #ideaBig > div { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 80vw; padding: 28px 48px; border-radius: 28px;
+                   background: #fffdf6; border: 6px solid #7a3fe4; box-shadow: 0 18px 60px #0008; }
+  #ideaBig small { font-size: clamp(18px, 2vw, 34px); font-weight: 800; color: #7a3fe4; }
+  #ideaBig b { font-size: clamp(40px, 5.5vw, 96px); color: #3b1f6b; line-height: 1.05; text-align: center; }
+  #ideaBig span { font-size: clamp(18px, 2.2vw, 38px); font-weight: 700; color: #3b1f6b; text-align: center; }
+  #ideaBig pre { margin: 6px 0 0; padding: 14px 22px; border-radius: 14px; background: #1b1530; color: #e8f5ff; font: 700 clamp(18px, 2.1vw, 36px)/1.35 ui-monospace, monospace; }
   #goalDone { position: fixed; inset: 0; z-index: 57; display: flex; align-items: center; justify-content: center; background: #1b153099; pointer-events: none; }
   #goalDone[hidden] { display: none; }
   #goalDone > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 50px; border-radius: 28px; background: #fffdf6; border: 6px solid #f5b83d;
@@ -410,6 +418,7 @@
     </div>
   </div>
 </div>
+<div id="ideaBig" role="status" hidden><div><small>📅 Today's idea</small><b id="ideaName"></b><span id="ideaLearn"></span><pre id="ideaCode"></pre></div></div>
 <div id="goalDone" role="status" hidden><div><b>🎉 We did it!</b><span id="goalDoneWhat"></span></div></div>
 <div id="lesson" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" hidden>
   <div class="lesson-card">
@@ -1810,6 +1819,13 @@ async function refresh() {
     $("goalDoneWhat").textContent = `All ${goal.of} of us finished ${goal.icon} ${goal.name}!`;
     $("goalDone").hidden = false;
     setTimeout(() => { $("goalDone").hidden = true; }, 8000);
+  }
+  const idea = over.today_idea;      // 📅 big for the first minutes after the teacher picks it
+  $("ideaBig").hidden = !(idea && idea.big);
+  if (idea && idea.big) {
+    $("ideaName").textContent = `${idea.icon} ${idea.name}`;
+    $("ideaLearn").textContent = `${idea.learn} (${idea.py})`;
+    $("ideaCode").textContent = idea.example;
   }
   const team = over.team_goal;       // 🏆 a learning goal: counts only
   if (team && team.done && teamWas === false) {

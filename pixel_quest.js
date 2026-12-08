@@ -276,7 +276,13 @@ const Quest = (() => {
   function mapTop() {
     const won = Object.keys(S.magic.won).length, all = S.chapters.length, c = target(), p = S.park;
     const t = S.team_goal, team = !t ? "" : `<p class="belt-line"><b>🏆 Class goal: ${t.icon} ${t.need} ${esc(t.words)} together</b><small>${t.done ? "We did it! 🏆" : `${t.have} of ${t.need} so far. Everything you do adds to it.`}</small></p>`;
-    return `<div class="quest-top">${team}${S.belt ? beltLine() : ""}<p><b>🪄 Magic won: ${won} of ${all}</b><i class="goal-bar"><i style="width:${won / all * 100}%"></i></i><small>Finish a chapter to open its ${chestPic()} treasure.</small></p>` +
+    const d = S.today_idea, ideaName = d ? `${d.icon} ${esc(d.name)}` : "";
+    const idea = !d ? "" : `<p class="belt-line"><b>📅 Today's idea: ${ideaName}</b><small>${
+      d.me === "behind" ? `It's coming up! Keep going with your missions to get there.`
+      : d.me === "here" ? `That's where you are! ${esc(d.learn)}`
+      : d.show_off && S.free_open ? `You know it already! Try its build: <button class="btn main" data-show-off="${esc(d.ch)}">🏗️ Show it off</button>`
+      : `You know it already! Help a friend with it.`}</small></p>`;
+    return `<div class="quest-top">${idea}${team}${S.belt ? beltLine() : ""}<p><b>🪄 Magic won: ${won} of ${all}</b><i class="goal-bar"><i style="width:${won / all * 100}%"></i></i><small>Finish a chapter to open its ${chestPic()} treasure.</small></p>` +
       (p && p.next ? `<p><b>${p.rides[p.next].icon} Our class builds: ${esc(p.name)}</b><i class="goal-bar"><i style="width:${p.have / p.need * 100}%"></i></i><small>🧱 ${p.have} of ${p.need}. Every mission is a brick!</small></p>` : "") + `</div>`;
   }
   // ---- 👋 Do: the magic they have, and the next one to win ---------------------------------------------
