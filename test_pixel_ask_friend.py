@@ -58,6 +58,13 @@ class AskFriend(unittest.TestCase):
         self.assertEqual(out["rewards"]["helped_by"], "Ben")
         self.assertEqual(server.pixel_entry(ben)["coins"], coins + pixel.ASK_COINS)
         self.assertEqual(server.pixel_class["helps"][-1]["helper"], "Ben")
+        # 🙏 then one thank-you, from the list
+        self.assertTrue(out["state"]["hang"]["kind_words"])
+        self.assertIn("error", server.pixel_post("/pixel/thanks", {"id": mia["id"], "word": "you rock!!"}))
+        word = next(iter(pixel.KIND_WORDS))
+        self.assertEqual(server.pixel_post("/pixel/thanks", {"id": mia["id"], "word": word}), {"ok": True, "to": "Ben"})
+        self.assertIn("error", server.pixel_post("/pixel/thanks", {"id": mia["id"], "word": word}))       # once
+        self.assertEqual(server.pixel_entry(ben)["thanks"], [{"from": "Mia", "word": pixel.KIND_WORDS[word], "mission": pixel.LEVEL_BY_KEY[KEY]["name"]}])
 
     def test_not_now_passes_it_on_then_tells_the_asker(self):
         mia, ben, cy = self.kid("Mia"), self.kid("Ben", done=True), self.kid("Cy", done=True)

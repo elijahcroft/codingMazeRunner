@@ -1343,7 +1343,11 @@ async function runShow() {
   guessPick = null;
   Prizes.won(out.rewards);
   Quest.won(out.rewards);
-  if (out.rewards.helped_by) flashToast(`🤝 You did it with ${out.rewards.helped_by}'s help! Say thank you 💛`);
+  if (out.rewards.helped_by) {         // 🙏 a thank-you, picked from the kind words
+    const words = (S.hang && S.hang.kind_words) || {};
+    $("verdict").insertAdjacentHTML("beforeend", `<p class="next thanks-row">🤝 You did it with <b>${esc(out.rewards.helped_by)}</b>'s help! Say thank you:
+      <select data-thanks="1" aria-label="A thank-you word"><option value="">Pick a kind word…</option>${Object.entries(words).map(([k, w]) => `<option value="${esc(k)}">${esc(w)}</option>`).join("")}</select></p>`);
+  }
   if (out.rewards.tabs_opened) { freshTabs(out.rewards.tabs_opened); if (!out.rewards.first) flashToast(tabsWords(out.rewards.tabs_opened)); }
   if (out.rewards.mastered) setTimeout(masteredCard, PalStage.calm ? 0 : 900);
   if (out.rewards.first) celebrate(out.rewards);
@@ -1852,6 +1856,13 @@ function easyRead() {
 $("readOut").addEventListener("click", () => readAloud(coachWay && coachSpeech() || `${$("pipSays").textContent} ${$("job").textContent}`));
 $("hint").addEventListener("click", showHint);
 // 🙋 Ask a friend: the stuck student asks; a classmate who finished it gets a card.
+$("verdict").addEventListener("change", async e => {
+  const pick = e.target.closest("[data-thanks]");
+  if (!pick || !pick.value) return;
+  pick.disabled = true;
+  const out = await post("/pixel/thanks", {id: me, word: pick.value}).catch(() => null);
+  pick.closest(".thanks-row").textContent = out && out.ok ? `🙏 Sent to ${out.to}! They'll see it on their Me page.` : (out && out.error) || "That didn't send.";
+});
 $("verdict").addEventListener("click", e => { if (e.target.closest("[data-grid-paint]") && lastGridPic) paintGridInDraw(lastGridPic); });
 $("verdict").addEventListener("click", async e => {
   const b = e.target.closest("[data-ask-friend]");

@@ -8276,7 +8276,7 @@ def pixel_state(p):
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
             "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")), "symbol_best": entry.get("symbol_best", 0), "made_bug": made_view(p), "make_after": pixel_bugs.MAKE_AFTER,
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
-                     "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
+                     "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "thanks": entry.get("thanks", [])[-8:][::-1], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
                      "found": entry["found"], "gems": len(pixel.HANG_FINDS), "place_max": pixel.PLACED_EACH, "chests": chests_view(entry),
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
@@ -15047,7 +15047,8 @@ def friend_helped(p, key):
     pixel_entry(helper)["helped"] = pixel_entry(helper).get("helped", 0) + 1
     pixel_pay(helper, pixel.ASK_COINS, play=False)
     helps = pixel_class.setdefault("helps", [])
-    helps.append({"helper_id": helper["id"], "helper": helper["name"], "helped": p["name"], "mission": pixel.LEVEL_BY_KEY[key]["name"], "day": pixel_day_name()})
+    helps.append({"helper_id": helper["id"], "helper": helper["name"], "helped": p["name"], "mission": pixel.LEVEL_BY_KEY[key]["name"], "day": pixel_day_name(),
+                  "helped_id": p["id"], "thanks": ""})
     del helps[:-50]
     pixel_feed_add(f"🤝 {hang_name(helper)} helped {hang_name(p)} with {pixel.LEVEL_BY_KEY[key]['name']}!")
     return hang_name(helper)
@@ -15154,6 +15155,23 @@ def symbols_class():
     rows = [{"sym": s, "ms": sorted(times[s])[len(times[s]) // 2] if times.get(s) else None, "n": len(times.get(s, [])), "wrong": missed.get(s, 0)}
             for s in pixel.SYMBOL_KEYS]
     return sorted([r for r in rows if r["n"]], key=lambda r: -r["ms"])
+
+
+def friend_thanks(p, word):
+    """🙏 The student a friend just helped sends them one kind word from the list (never typed)."""
+    if word not in pixel.KIND_WORDS:
+        return {"error": "bad"}
+    today = pixel_day_name()
+    h = next((h for h in reversed(pixel_class.get("helps", [])) if h.get("helped_id") == p["id"] and h["day"] == today and not h.get("thanks")), None)
+    helper = h and players.get(h["helper_id"])
+    if not helper:
+        return {"error": "There's nobody to thank right now."}
+    h["thanks"] = word
+    got = pixel_entry(helper).setdefault("thanks", [])
+    got.append({"from": hang_name(p), "word": pixel.KIND_WORDS[word], "mission": h["mission"]})
+    del got[:-20]
+    pixel_save_soon()
+    return {"ok": True, "to": hang_name(helper)}
 
 
 def try_line(line):
@@ -16446,6 +16464,8 @@ def pixel_post(path, data):
             return symbols_done(p, data)
         if path == "/pixel/bugvote":           # 🐛 Bug of the day: which line has the bug?
             return bug_day_vote(p, data)
+        if path == "/pixel/thanks":            # 🙏 a thank-you for the friend who helped
+            return friend_thanks(p, data.get("word"))
         if path == "/pixel/ask":               # 🙋 ask a friend who finished it, or answer an ask
             return friend_ask(p, data)
         if path == "/pixel/tryline":           # 🧪 one line of Python, tried on its own

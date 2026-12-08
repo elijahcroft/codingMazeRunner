@@ -1222,6 +1222,10 @@ async function saveCard() {
   tipFor("🗂️ Saved! Friends see your card when they high-five you.", 5000);
 }
 /** 💌 One kind word for each friend you've high-fived, picked from a list. They go in the class yearbook. */
+function thanksHtml() {             // 🙏 thank-yous from friends this student helped
+  const got = S.hang.thanks || [];
+  return got.length ? `<h4>🙏 Thank-yous</h4>` + got.map(t => `<p class="me-note">💛 <b>${esc(t.word)}</b> from ${esc(t.from)} <small>(${esc(t.mission)})</small></p>`).join("") : "";
+}
 function kindWordsHtml(friends) {
   const words = S.hang.kind_words, given = S.hang.kind_given || {};
   if (!friends.length || !words) return "";
@@ -1264,7 +1268,7 @@ function buildMePane(box) {
   const hide = `<button class="wide" data-hidename aria-pressed="${!!S.hang.hide_name}"><span>🙈</span>${S.hang.hide_name ? "Your name tag is invisible to others. Click to show it." : "Make my name tag disappear"}</button>`;
   box.innerHTML = hide + Quest.titlesHtml() + cardHtml() + who + ownWearHtml(pics) + goals + (gifts.length ? "" : `<p class="me-note">Finish a mission or all 3 of today's 🎯 jobs to get a gift box! Click a 🔒 thing to see how to get it.</p>`) + slots +
     `<h4>🙌 Friends you've high-fived: ${friends.length}</h4><p class="me-note">${friends.length ? friends.map(esc).join(", ") : "Click a friend's pal to high-five them."}</p>` +
-    kindWordsHtml(friends) +
+    kindWordsHtml(friends) + thanksHtml() +
     `<h4>🎣 Fish book: ${Object.keys(fish).length} of ${Object.keys(book).length}</h4><p class="me-note fish-book">${Object.keys(book).map(k =>
       fish[k] ? `<span title="${esc(book[k][1])}">${book[k][0]}<small>×${fish[k]}</small></span>` : "❔").join(" ")}</p>` +
     (Object.keys(fish).length ? "" : `<p class="me-note">Click the pier at the Beach (the blue ring) to go fishing.</p>`);
