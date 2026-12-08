@@ -64,5 +64,25 @@ class TodaysIdea(unittest.TestCase):
         self.assertIn("Today's idea", (HERE / "pixel_page.js").read_text(encoding="utf-8"))
 
 
+class Certificates(TodaysIdea):
+    """🎓 End of term: the teacher prints a certificate per student from the class rows."""
+
+    def test_a_chapter_counts_when_all_its_missions_have_a_star(self):
+        p = {"id": "id-Ana", "name": "Ana"}
+        server.players[p["id"]] = p
+        entry = server.pixel_entry(p)
+        for k in ("a1", "a2", "a3", "h1"):
+            entry["solved"][k] = [True, False, False]
+        self.assertEqual(server.chapters_done(entry), ["a"])
+        row = next(r for r in server.pixel_overview()["students"] if r["name"] == "Ana")
+        self.assertEqual((row["chapters_done"], row["missions_done"]), (["a"], 4))
+
+    def test_the_teacher_page_prints_them(self):
+        page = (HERE / "pixel_teacher.html").read_text(encoding="utf-8")
+        self.assertIn('id="certs"', page)
+        self.assertIn("Coding Certificate", page)
+        self.assertIn('"py": pixel.CHAPTER_PY', (HERE / "server.py").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

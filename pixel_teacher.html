@@ -99,10 +99,24 @@
   .reading-list .kid.own { border-color: var(--ink); background: #fff8e1; }
   .reading-list .kid label { border: 0; padding: 0; gap: 3px; font-size: 14px; white-space: nowrap; }
   .each-list select { padding: 2px 4px; border: 2px solid var(--ink); border-radius: 6px; }
-  #poster-page { display: none; }
+  #poster-page, #cert-page { display: none; }
   @media print {
-    body > *:not(#poster-page) { display: none !important; }
-    #poster-page { display: block; text-align: center; font-family: system-ui, sans-serif; }
+    body > *:not(.print-now) { display: none !important; }
+    #poster-page.print-now { display: block; text-align: center; font-family: system-ui, sans-serif; }
+    /* 🎓 one certificate a page */
+    #cert-page.print-now { display: block; font-family: system-ui, sans-serif; }
+    .cert { break-after: page; min-height: 92vh; box-sizing: border-box; padding: 34px 40px; border: 10px double #7a3fe4; border-radius: 18px; text-align: center; }
+    .cert:last-child { break-after: auto; }
+    .cert h1 { margin: 0; font-size: 46px; color: #7a3fe4; }
+    .cert .for { margin: 14px 0 0; font-size: 22px; }
+    .cert p { text-align: center; }
+    .cert .cert-name { margin: 4px 0 10px; font-size: 54px; font-weight: 900; }
+    .cert canvas.pal { width: 190px; height: 190px; margin: 0 auto; display: block; background: none; }
+    .cert .did { margin: 12px 0 6px; font-size: 22px; }
+    .cert .ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; margin: 8px auto; max-width: 900px; }
+    .cert .ideas span { padding: 4px 10px; border: 2px solid #1b1530; border-radius: 999px; font-size: 16px; }
+    .cert .ideas code { font-family: ui-monospace, monospace; font-weight: 700; }
+    .cert .foot { margin-top: 18px; font-size: 18px; color: #555; }
     #poster-page h1 { margin: 0 0 18px; font-size: 40px; }
     #posterGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
     #posterGrid div { break-inside: avoid; }
@@ -301,6 +315,7 @@
     <select id="openTo"></select>
     <button class="btn" id="openGo">Open up to here</button>
     <button class="btn" id="poster">🖨️ Print a class poster</button>
+    <button class="btn" id="certs" title="One page for each student who has finished a mission: their pal, and the Python they learned">🎓 Print certificates</button>
     <span style="font-size:14px;color:var(--soft)">Students can always go past this by finishing missions.</span>
   </div>
 
@@ -423,6 +438,7 @@
 </div>
 
 <div id="poster-page"><h1>Our Pixel Pals</h1><div id="posterGrid"></div></div>
+<div id="cert-page"></div>
 <script src="/pixel/art.js"></script>
 <script src="/pixel/rig.js"></script>
 <script src="/pixel/items.js"></script>
@@ -475,6 +491,7 @@ async function refresh() {
   $("graspClass").hidden = !data.grasp.length;
   $("graspClass").textContent = "💡 Worth going over together: " + data.grasp.map(([name, wrong, asked]) => `${name} (${wrong} of ${asked} not sure yet)`).join(" · ");
   classRows = data.students;
+  chapterList = data.chapter_list || chapterList;
   const needs = data.students.filter(s => s.need).sort((a, b) => (b.need.why === "misses") - (a.need.why === "misses") || b.need.min - a.need.min);
   const online = data.students.filter(s => s.online).length;
   const away = data.students.filter(s => s.away).sort((a, b) => b.away - a.away);
@@ -1196,12 +1213,35 @@ $("poster").addEventListener("click", () => {
   $("posterGrid").innerHTML = pals.map(s => `<div><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture))}"></canvas>` +
     (s.pet ? `<canvas class="pet" data-pet="${esc(s.pet.kind)}"${s.pet.shiny ? ' data-shiny="1"' : ""}></canvas>` : "") +
     `<b>${esc(s.name)}${s.pet ? ` &amp; ${esc(s.pet.name)}` : ""}</b></div>`).join("");
+  $("cert-page").classList.remove("print-now");
+  $("poster-page").classList.add("print-now");
   $("posterGrid").querySelectorAll("canvas.pal").forEach(paintPal);
   $("posterGrid").querySelectorAll("canvas.pet").forEach(cv => {
     const img = typeof PalStage !== "undefined" && PalStage.petPicture(cv.dataset.pet, 4, !!cv.dataset.shiny);
     if (!img) { cv.remove(); return; }
     cv.width = img.width; cv.height = img.height; cv.getContext("2d").drawImage(img, 0, 0);
   });
+  print();
+});
+// 🎓 End of term: a certificate for each student, with their pal and every Python idea from the chapters they finished.
+let chapterList = [];
+$("certs").addEventListener("click", () => {
+  const kids = classRows.filter(s => s.missions_done > 0).sort((a, b) => a.name.localeCompare(b.name));
+  if (!kids.length) { alert("Nobody has finished a mission yet."); return; }
+  const day = new Date().toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
+  $("cert-page").innerHTML = kids.map(s => {
+    const done = chapterList.filter(c => (s.chapters_done || []).includes(c.key));
+    const ideas = [...new Set(done.map(c => c.py))];
+    return `<section class="cert"><h1>🎓 Coding Certificate</h1><p class="for">This is to say that</p><p class="cert-name">${esc(s.name)}</p>` +
+      (s.picture ? `<canvas class="pal" data-picture="${esc(JSON.stringify(s.picture))}"></canvas>` : "") +
+      `<p class="did">finished <b>${s.missions_done}</b> Pixel Pals coding mission${s.missions_done === 1 ? "" : "s"}, won <b>${s.stars}</b> ⭐` +
+      `${s.mastered ? ` and mastered <b>${s.mastered}</b> 💎` : ""}${done.length ? `, and learned:` : "."}</p>` +
+      (ideas.length ? `<div class="ideas">${ideas.map(i => `<span><code>${esc(i)}</code></span>`).join("")}</div>` : "") +
+      `<p class="foot">Real Python, written by me! 🐍 · ${esc(day)}</p></section>`;
+  }).join("");
+  $("poster-page").classList.remove("print-now");
+  $("cert-page").classList.add("print-now");
+  $("cert-page").querySelectorAll("canvas.pal").forEach(paintPal);
   print();
 });
 refresh();

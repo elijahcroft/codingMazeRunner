@@ -8158,6 +8158,16 @@ def pixel_shop_nudge(entry):
 READING_SWITCHES = ("read", "big")
 
 
+def chapters_done(entry):
+    """🎓 The chapters where every mission has its first star, in order."""
+    out = []
+    for i, ch in enumerate(pixel.CHAPTERS):
+        keys = [lv["key"] for lv in pixel.LEVELS if lv["chapter"] == i]
+        if keys and all((entry["solved"].get(k) or [False])[0] for k in keys):
+            out.append(ch["key"])
+    return out
+
+
 def reading_of(entry):
     """🔈 This student's reading help: read every step out loud, bigger text. Off unless the teacher turned it on."""
     got = entry.get("reading") or {}
@@ -14587,6 +14597,8 @@ def pixel_overview():
         rows[-1]["lesson"] = lesson_of(q)
         rows[-1]["lesson_own"] = entry.get("lesson_need")      # 📚 their own number, or None for the class's
         rows[-1]["reading"] = reading_of(entry)                 # 🔈 read aloud / 🔠 big text, set per student
+        rows[-1]["chapters_done"] = chapters_done(entry)        # 🎓 for the end-of-term certificates
+        rows[-1]["missions_done"] = sum(1 for k in pixel.LEVEL_ORDER if (entry["solved"].get(k) or [False])[0])
         rows[-1]["feel"] = checkin_today(entry)
         rows[-1]["bugs"] = len(entry.get("bugs", {}))
         rows[-1]["shut"] = hang_shut(entry)          # 🔓 Hang out buttons this student hasn't opened yet
@@ -14598,7 +14610,7 @@ def pixel_overview():
         said += [e["text"]] if e["kind"] == "say" else [s["text"] for s in e["steps"] if s["do"] == "say"] if e["kind"] == "mymove" else []
     return {"students": rows, "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(),
-            "idea": pixel_class.get("idea"), "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS],
+            "idea": pixel_class.get("idea"), "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"], "py": pixel.CHAPTER_PY[c["key"]]} for c in pixel.CHAPTERS],
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],
                      "said": said[-8:], "game": game_brief(), "birthday": birthday_view(), "jobs": [" ".join(DAY_JOBS[k][:2]) for k in day_pick(day_order()[1])],
