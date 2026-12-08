@@ -282,6 +282,7 @@ function studioPaintHtml(kit) {
         <button class="studio-go" data-psave="1"><span>💾</span>${pt.key ? "Keep my changes" : "Keep my painting"}</button></div>
     </div>
     <div class="paint-side">
+      ${kit.theme ? `<p class="paint-theme">🏷️ This week's Museum theme: <b>${esc(kit.theme)}</b>. Paint one and put it in the 🏛️ Museum!</p>` : ""}
       <div class="paint-tools">${tools}</div>
       <div class="paint-row"><span class="paint-label">Size</span>${sizes}
         <button class="paint-flip" data-pmirror="1" aria-pressed="${paintMirror}" title="Paint both sides at once, like a butterfly"><span>🦋</span>Mirror</button></div>

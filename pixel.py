@@ -5370,6 +5370,7 @@ STREET = "street"          # 🛍️ Market Street, next to the Market, with fou
 MARKET_PLACES = (MARKET, STREET)
 ART_PARK = "artpark"       # 🎨 Art Park: easels to paint at, open from the start and never in HANG_WORLD
 MARKET_NEWS_MAX = 10       # "Ben bought your cookie!" notes kept for a seller who isn't here
+THEME_MAX = 20             # 🏷️ letters in the Museum's theme for the week
 SALES_BOOK_MAX = 20        # 📒 a seller's sales book: the newest sales kept, shown as a Python list of cards
 SALES_BOOK_SHOWN = 5       # the newest ones shown in 🏪 My stall
 # 🏪 How a student's own stall looks, picked in 🏪 My stall: the awning's two colours, a sign they

@@ -1726,7 +1726,7 @@ const PalHang = (() => {
   // The frames on the Museum's wall, as one picture: made again only when a painting changes.
   const museumArt = {key: null, cv: null};
   function museumWall(wall) {
-    const key = JSON.stringify((wall || []).map(w => [w.key, w.frame, w.art, !!w.fav]));
+    const key = JSON.stringify((wall || []).map(w => [w.key, w.frame, w.art, !!w.fav, !!w.theme]));
     if (museumArt.key === key) return museumArt.cv;
     const cv = document.createElement("canvas");
     cv.width = W; cv.height = 80;
@@ -1736,6 +1736,10 @@ const PalHang = (() => {
       g.fillStyle = "#5a463040"; g.fillRect(left + 1, top + 2, 38, 30);      // its shadow on the wall
       if (w) {
         g.imageSmoothingEnabled = false; g.drawImage(paintingPicture(w, 1), left, top, 38, 30);
+        if (w.theme) {      // 🏷️ painted for this week's theme: a blue ribbon across the frame's bottom corner
+          g.fillStyle = "#2f6fe4"; g.beginPath(); g.moveTo(left, top + 22); g.lineTo(left + 8, top + 30); g.lineTo(left + 13, top + 30); g.lineTo(left, top + 17); g.closePath(); g.fill();
+          g.fillStyle = "#ffffff"; g.fillRect(left + 3, top + 24, 1, 1); g.fillRect(left + 5, top + 26, 1, 1);
+        }
         if (w.fav) {        // 🌟 a class favourite: a gold rosette with ribbons on the frame's corner
           const rx = left + 35, ry = top + 2;
           g.fillStyle = "#e8294f"; g.beginPath(); g.moveTo(rx - 3, ry + 2); g.lineTo(rx - 5, ry + 10); g.lineTo(rx - 1, ry + 7); g.closePath(); g.fill();

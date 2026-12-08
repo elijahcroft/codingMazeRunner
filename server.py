@@ -12386,7 +12386,25 @@ def paint_kit(entry=None):
     return {"w": pixel.PAINT_W, "h": pixel.PAINT_H, "sizes": [list(s) for s in pixel.PAINT_SIZES], "colours": list(pixel.PAINT_COLOURS), "inks": pixel.PAINT_INKS,
             "paper": pixel.PAINT_PAPER, "frames": list(pixel.PAINT_FRAMES), "titles": list(pixel.PAINT_TITLES),
             "prices": list(pixel.PAINT_PRICES), "price": pixel.PAINT_PRICE, "max": pixel.PAINT_MAX,
-            "bought_max": pixel_cap(entry, "bought")[0] if entry else pixel.PAINT_BOUGHT_MAX, "each": pixel.MUSEUM_EACH, "min": pixel.PAINT_MIN}
+            "bought_max": pixel_cap(entry, "bought")[0] if entry else pixel.PAINT_BOUGHT_MAX, "each": pixel.MUSEUM_EACH, "min": pixel.PAINT_MIN,
+            "theme": museum_theme_name()}
+
+
+# 🏷️ The Museum's theme for the week, set by the teacher: paintings put in the Museum since then are for it.
+def museum_theme():
+    t = pixel_class.get("theme")
+    return t if isinstance(t, dict) and t.get("name") else None
+
+
+def museum_theme_name():
+    t = museum_theme()
+    return t["name"] if t else ""
+
+
+def for_theme(t):
+    """Whether a Museum painting was put up for this week's theme (since the teacher set it)."""
+    theme = museum_theme()
+    return bool(theme and t.get("show") and t.get("shown_at", 0) >= theme["at"])
 
 
 def paint_art_ok(art):
@@ -12446,7 +12464,7 @@ def gallery_works():
                       "pic": pixel_picture_of(pal), "owner": q["id"]})
     for owner, t in museum_works():
         works.append({"id": "art:" + t["key"], "kind": "art", "by": hang_name(owner), "title": t["title"],
-                      "art": t["art"], "frame": t["frame"], "owner": owner["id"]})
+                      "art": t["art"], "frame": t["frame"], "owner": owner["id"], "theme": for_theme(t)})
     return works
 
 
@@ -12478,7 +12496,8 @@ def gallery_view(p=None):
             row["mine"] = w["owner"] == p["id"]
             row["starred"] = w["id"] in mine
         out.append(row)
-    view = {"works": out, "paint": paint_kit()}
+    out.sort(key=lambda w: not w.get("theme"))         # 🏷️ the week's theme first: the projector's Opening day
+    view = {"works": out, "paint": paint_kit(), "theme": museum_theme_name()}
     if p:
         view["left"] = VOTE_STARS - len(mine)
         view["stars"] = VOTE_STARS
@@ -12516,12 +12535,12 @@ def museum_wall():
     """The frames on the Museum's wall: the newest painting of each painter, newest first.
     🌟 "fav" marks a class favourite from the gallery's ⭐ votes (no counts)."""
     wall, seen, favs = [], set(), gallery_favs(gallery_works())
-    for owner, t in museum_works():
+    for owner, t in sorted(museum_works(), key=lambda w: not for_theme(w[1])):      # 🏷️ theme paintings hang first
         if owner["id"] in seen:
             continue
         seen.add(owner["id"])
         wall.append({"key": t["key"], "title": t["title"], "art": t["art"], "frame": t["frame"], "by": hang_name(owner), "price": t["price"],
-                     "fav": "art:" + t["key"] in favs})
+                     "fav": "art:" + t["key"] in favs, "theme": for_theme(t)})
         if len(wall) >= pixel.MUSEUM_WALL:
             break
     return wall
@@ -14612,7 +14631,7 @@ def pixel_overview():
         said += [e["text"]] if e["kind"] == "say" else [s["text"] for s in e["steps"] if s["do"] == "say"] if e["kind"] == "mymove" else []
     return {"students": rows, "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(),
-            "idea": pixel_class.get("idea"), "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"], "py": pixel.CHAPTER_PY[c["key"]]} for c in pixel.CHAPTERS],
+            "theme": museum_theme_name(), "idea": pixel_class.get("idea"), "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"], "py": pixel.CHAPTER_PY[c["key"]]} for c in pixel.CHAPTERS],
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
             "room": {"open": pixel_room["open"], "words": pixel_room["words"], "here": [s["real"] for s in pixel_room["here"].values()],
                      "said": said[-8:], "game": game_brief(), "birthday": birthday_view(), "jobs": [" ".join(DAY_JOBS[k][:2]) for k in day_pick(day_order()[1])],
@@ -15180,6 +15199,21 @@ def pixel_teacher(data):
         line = data.get("line") if isinstance(data.get("line"), str) and pixel.made_name_ok(data.get("line")) else ""
         pixel_lesson["lesson"] = {"lesson_id": pixel_lesson["n"], "text": text.strip()[:300], "count": max(0, min(count, 99)), "line": line.strip()[:80]}
         return {"ok": True}
+    if action == "theme":              # 🏷️ the Museum's theme for the week ("" ends it)
+        name = data.get("name")
+        if not isinstance(name, str):
+            return {"error": "Type a theme."}
+        name = pixel.made_name(name)[:pixel.THEME_MAX].strip()
+        if not name:
+            pixel_class.pop("theme", None)
+        elif not pixel.made_name_ok(name):
+            return {"error": "Please pick different words for the theme."}
+        else:
+            pixel_class["theme"] = {"name": name, "at": time.time()}
+            pixel_feed_add(f"🏛️ This week's Museum theme: {name}! Paint one and put it in the Museum.")
+        museum_changed()
+        pixel_save_soon()
+        return {"ok": True, "theme": museum_theme_name()}
     if action == "idea":               # 📅 Today's idea: one chapter big on the projector, and marked on everyone's Missions map
         key = data.get("chapter")
         if key in ("", None):

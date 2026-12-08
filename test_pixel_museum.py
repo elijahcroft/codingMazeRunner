@@ -290,6 +290,38 @@ class Teacher(Museum):
         self.assertEqual(server.pixel_overview()["museum"], {"open": True, "count": 1})
 
 
+class ThemeWeek(Museum):
+    """🏷️ The teacher's theme for the week: paintings put up after it hang first, with a ribbon."""
+
+    def theme(self, name):
+        return server.pixel_teacher({"action": "theme", "name": name})
+
+    def test_paintings_put_up_after_the_theme_hang_first(self):
+        self.open_museum()
+        old = self.shown(self.mia)
+        server.museum_works()[0][1]["shown_at"] -= 100        # put up before the theme
+        self.assertEqual(self.theme("Animals")["theme"], "Animals")
+        new = self.shown(self.ben)
+        wall = server.museum_wall()
+        self.assertEqual([(w["key"], w["theme"]) for w in wall], [(new, True), (old, False)])
+        works = server.gallery_view()["works"]
+        self.assertTrue(works[0]["theme"])
+        self.assertEqual(server.gallery_view()["theme"], "Animals")
+        self.assertEqual(server.paint_kit()["theme"], "Animals")
+
+    def test_ending_it_takes_the_ribbons_off(self):
+        self.open_museum()
+        self.theme("Animals")
+        self.shown(self.mia)
+        self.assertTrue(self.theme("")["ok"])
+        self.assertFalse(any(w["theme"] for w in server.museum_wall()))
+        self.assertEqual(server.paint_kit()["theme"], "")
+
+    def test_a_theme_has_to_be_words(self):
+        self.assertIn("error", self.theme(None))
+        self.assertIn("error", self.theme(5))
+
+
 class Pages(unittest.TestCase):
     def test_the_pages_know_the_museum(self):
         for page, needle in (("pixel_hangout.js", "    museum: {"), ("pixel_room.js", "museum: ["), ("pixel_show.html", "museum:"),

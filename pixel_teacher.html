@@ -294,6 +294,14 @@
     <div id="propPool" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:14px"></div>
   </div>
 
+  <h2 id="t-theme">🏛️ Museum theme for the week</h2>
+  <div class="card row">
+    <input id="themeName" maxlength="20" placeholder="Like Animals, or Under the sea" aria-label="This week's theme" autocomplete="off">
+    <button class="btn" id="themeSet">🏷️ Set the theme</button>
+    <button class="btn" id="themeClear">End it</button>
+    <span id="themeNow" style="font-size:14px;color:var(--soft)">Paintings put in the Museum after you set it hang first with a 🏷️ ribbon. The projector's 🖼️ Gallery shows them first, as an Opening day.</span>
+  </div>
+
   <h2 id="t-idea">📅 Today's idea</h2>
   <div class="card row">
     <span>Today we learn:</span>
@@ -533,6 +541,9 @@ async function refresh() {
     + stripTile("not", "🌱", "Not started", "Not started", strip.not_started)
     + stripTile("done", "🏁", "All done", "All done", strip.all_done);
   applyStrip();
+  $("themeClear").hidden = !data.theme;
+  $("themeNow").textContent = data.theme ? `Now: 🏷️ ${data.theme}. Paintings put in the Museum since you set it hang first.`
+    : "Paintings put in the Museum after you set it hang first with a 🏷️ ribbon. The projector's 🖼️ Gallery shows them first, as an Opening day.";
   if (!$("ideaPick").options.length && data.chapter_list)
     $("ideaPick").innerHTML = data.chapter_list.map(c => `<option value="${esc(c.key)}">${c.icon} ${esc(c.name)}</option>`).join("");
   const idea = data.idea && (data.chapter_list || []).find(c => c.key === data.idea);
@@ -711,6 +722,13 @@ async function sendAll(text) {
 document.querySelectorAll("[data-all]").forEach(b => b.addEventListener("click", () => sendAll(b.dataset.all)));
 $("allSend").addEventListener("click", () => { if ($("allText").value.trim()) { sendAll($("allText").value); $("allText").value = ""; } });
 $("allText").addEventListener("keydown", e => { if (e.key === "Enter") $("allSend").click(); });
+$("themeSet").addEventListener("click", async () => {
+  const out = await call({action: "theme", name: $("themeName").value}).catch(() => null);
+  if (out && out.error) alert(out.error);
+  $("themeName").value = "";
+  refresh();
+});
+$("themeClear").addEventListener("click", () => call({action: "theme", name: ""}).then(refresh).catch(() => null));
 $("ideaSet").addEventListener("click", () => call({action: "idea", chapter: $("ideaPick").value}).then(refresh).catch(() => null));
 $("ideaClear").addEventListener("click", () => call({action: "idea", chapter: ""}).then(refresh).catch(() => null));
 $("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
