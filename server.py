@@ -8831,6 +8831,10 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         if spot:
             spot["belt"] = b["icon"]
             room_event("belt", seat=spot["seat"], belt=b["icon"], name=b["name"])
+    if out["stars"][0]:
+        thanks = friend_helped(p, key)          # 🤝 a friend said they'd help with this one
+        if thanks:
+            rewards["helped_by"] = thanks
     fewer, lines = entry.setdefault("fewer", {}), pixel.code_lines(code)     # ⛳ {mission: "asked" or "done"}
     pip_lines = pixel.code_lines(pixel.LEVEL_BY_KEY[key]["reference"]) if key in pixel.LEVEL_BY_KEY else 0
     if out["stars"][0] and pip_lines and not out["error"]:
@@ -14885,7 +14889,8 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "today_idea": today_idea_view(),
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")),
+            "helps": [{k: h[k] for k in ("helper", "helped", "mission", "day")} for h in pixel_class.get("helps", [])][-20:][::-1], "today_idea": today_idea_view(),
             "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
             "open": pixel_class.get("open", 0), "feed": pixel_feed[-12:],
@@ -14955,6 +14960,96 @@ def show_off_won(p, key, out):
     ch = next(c for c in pixel.CHAPTERS if c["key"] == key)
     pixel_feed_add(f"🏗️ {p['name']} showed off {ch['icon']} {ch['name']}")
     return {"key": key, "coins": coins}
+
+
+def friend_asks():
+    """🙋 Open asks, the old ones dropped: [{"aid", "from", "to", "key", "at", "state", "no": [ids that said no], "told"}]."""
+    now = time.time()
+    asks = pixel_class.setdefault("asks", [])
+    asks[:] = [a for a in asks if now - a["at"] <= pixel.ASK_FOR and a["state"] != "done"
+               and not (a["state"] == "none" and a["told"])]      # in place: callers hold the list
+    return asks
+
+
+def friend_pick(p, key, skip=()):
+    """🙋 Who to ask: an online classmate who finished this mission and isn't asked already; the one
+    who has helped least today first."""
+    busy = {a["to"] for a in friend_asks() if a["state"] in ("sent", "yes")}
+    today = pixel_day_name()
+    helped = {}
+    for h in pixel_class.get("helps", []):
+        if h["day"] == today:
+            helped[h["helper_id"]] = helped.get(h["helper_id"], 0) + 1
+    now = time.time()
+    who = [q for q in players.values() if q.get("pixel") and q is not p and not q.get("admin") and q["id"] not in busy and q["id"] not in skip
+           and (pixel_entry(q)["solved"].get(key) or [False])[0]
+           and (pixel_online.get(q["id"]) or {}).get("seen", 0) >= now - ONLINE_GONE]
+    random.shuffle(who)
+    return min(who, key=lambda q: helped.get(q["id"], 0), default=None)
+
+
+def friend_can_ask(p, key):
+    entry = pixel_entry(p)
+    return (not pixel_class.get("asks_off") and key in pixel.LEVEL_BY_KEY and entry["misses"].get(key, 0) >= pixel.ASK_AFTER
+            and not any(a["from"] == p["id"] for a in friend_asks()) and friend_pick(p, key) is not None)
+
+
+def friend_ask(p, data):
+    """🙋 Ask, or (for the friend asked) say yes or no."""
+    action, asks = data.get("action"), friend_asks()
+    if action == "ask":
+        key = data.get("key")
+        if not friend_can_ask(p, key):
+            return {"error": "Nobody can come right now. Try 💡 Help me, or put your hand up."}
+        them = friend_pick(p, key)
+        asks.append({"aid": "%08x" % random.getrandbits(32), "from": p["id"], "to": them["id"], "key": key,
+                     "at": time.time(), "state": "sent", "no": [], "told": False})
+        return {"ok": True}
+    a = next((a for a in asks if a["aid"] == data.get("aid") and a["to"] == p["id"] and a["state"] == "sent"), None)
+    if not a or action not in ("yes", "no"):
+        return {"error": "That ask is over."}
+    if action == "yes":
+        a["state"] = "yes"
+        return {"ok": True}
+    a["no"].append(p["id"])                      # not now: Pixel Pals asks someone else, or tells the asker
+    asker = players.get(a["from"])
+    nxt = asker and friend_pick(asker, a["key"], skip=set(a["no"]))
+    if nxt:
+        a.update(to=nxt["id"], at=time.time())
+    else:
+        a.update(state="none", told=False)
+    return {"ok": True}
+
+
+def friend_ask_news(p):
+    """🙋 What the rush ping tells this page: an ask for them to answer, and news of their own ask."""
+    out = {}
+    for a in friend_asks():
+        if a["to"] == p["id"] and a["state"] == "sent" and "ask" not in out and a["from"] in players:
+            out["ask"] = {"aid": a["aid"], "name": hang_name(players[a["from"]]), "mission": pixel.LEVEL_BY_KEY[a["key"]]["name"]}
+        if a["from"] == p["id"] and a["state"] in ("yes", "none") and not a["told"]:
+            a["told"] = True
+            out["ask_news"] = (f"🙋 {hang_name(players[a['to']])} is coming to help you!" if a["state"] == "yes" and a["to"] in players
+                               else "🙋 Nobody can come right now. Try 💡 Help me, or put your hand up.")
+    return out
+
+
+def friend_helped(p, key):
+    """🤝 A win on a mission a friend said yes to helping with: thanks for the helper."""
+    a = next((a for a in friend_asks() if a["from"] == p["id"] and a["key"] == key and a["state"] in ("sent", "yes")), None)
+    if not a:
+        return None
+    a["state"], said_yes = "done", a["state"] == "yes"      # won before anyone said yes: the ask just ends
+    helper = players.get(a["to"])
+    if not said_yes or not helper:
+        return None
+    pixel_entry(helper)["helped"] = pixel_entry(helper).get("helped", 0) + 1
+    pixel_pay(helper, pixel.ASK_COINS, play=False)
+    helps = pixel_class.setdefault("helps", [])
+    helps.append({"helper_id": helper["id"], "helper": helper["name"], "helped": p["name"], "mission": pixel.LEVEL_BY_KEY[key]["name"], "day": pixel_day_name()})
+    del helps[:-50]
+    pixel_feed_add(f"🤝 {hang_name(helper)} helped {hang_name(p)} with {pixel.LEVEL_BY_KEY[key]['name']}!")
+    return hang_name(helper)
 
 
 def try_line(line):
@@ -15255,6 +15350,12 @@ def pixel_teacher(data):
         pixel_feed_add(f"📅 Today's idea: {view['icon']} {view['name']}! {view['learn']}")
         pixel_save_soon()
         return {"ok": True, "today_idea": view}
+    if action == "asks":               # 🙋 Ask a friend, on or off for the class
+        pixel_class["asks_off"] = not data.get("on")
+        if pixel_class["asks_off"]:
+            pixel_class["asks"] = []
+        pixel_save_soon()
+        return {"ok": True}
     if action == "museum_theme":       # 🌟 the Museum's theme for the week ("" for none)
         text = data.get("text")
         text = " ".join(text.split())[:pixel.MUSEUM_THEME_MAX] if isinstance(text, str) else ""
@@ -16120,6 +16221,7 @@ def pixel_get(path, query):
                 out = {"left": pixel_rush_left(), "lesson": lesson_of(p)}
                 if note and time.time() - note["at"] <= NOTE_KEEP:
                     out["note"] = note["text"]
+                out.update(friend_ask_news(p))          # 🙋
                 if breather_now():
                     out["breather"] = breather_now()
                 if timer_view():
@@ -16209,6 +16311,8 @@ def pixel_post(path, data):
             if out.get("ok") and data.get("action") not in ("save", "keep", "new", "crash"):
                 arcade_changed()            # what the class sees may have changed: pages asking get it all again
             return out
+        if path == "/pixel/ask":               # 🙋 ask a friend who finished it, or answer an ask
+            return friend_ask(p, data)
         if path == "/pixel/tryline":           # 🧪 one line of Python, tried on its own
             line = data.get("line")
             if not isinstance(line, str) or not line.strip() or "\n" in line or len(line) > pixel.TRY_LINE_MAX:
@@ -16421,7 +16525,7 @@ def pixel_post(path, data):
                                    data.get("eased"))
             pixel_show_add(p, key, code, out, rewards)
             pixel_save_soon()
-            return dict(out, rewards=rewards, state=pixel_state(p), bug=bug_named(out))
+            return dict(out, rewards=rewards, state=pixel_state(p), bug=bug_named(out), can_ask=friend_can_ask(p, key))
     return {"error": "not found"}
 
 

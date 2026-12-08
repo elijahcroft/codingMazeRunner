@@ -326,6 +326,8 @@
   <label class="switch"><input type="checkbox" id="memoryOn" checked><span><b>🪜 Ease students into typing lines themselves</b><small>When on, the guide shows less for a kind of line each time a student types it well: the whole line to look at and type, then gaps, then from memory. More help comes back by itself when they miss, but never key by key. When off, every line shows the whole line to look at and type.</small></span></label>
   <label class="switch"><input type="checkbox" id="graspOn" checked><span><b>💡 Help students see what code means</b><small>Before a new idea, students tap one part of some code and watch what changes. Before one line of a kind they know, they pick it by what it does. Labels under the keys say what each piece is for. No marks, no timer, and a Skip on each.</small></span></label>
   <label class="switch"><input type="checkbox" id="boltOn" checked><span><b>🤖 Bolt, handshakes, doorbells and the cave</b><small>Bolt hides in the Hang out each day and does what its student codes. After a high-five, two students can each code half of a handshake. At Night, three students light three stones with code to open the Crystal cave. At home, students code a doorbell. When off, these rest. Nothing is lost.</small></span></label>
+  <label class="switch"><input type="checkbox" id="asksOn" checked><span><b>🙋 Ask a friend</b><small>A student stuck on a mission (2 misses) can ask. Pixel Pals picks one classmate here who has finished it; they say yes or not now. If the stuck student then wins it, the helper gets 5 🪙.</small></span></label>
+  <details id="helpsBox" hidden><summary>🤝 Who helped whom</summary><ul id="helpsList"></ul></details>
   <label class="switch"><input type="checkbox" id="checkinOn" checked><span><b>💛 Daily feelings check-in</b><small>Once a day, a student coming back taps how they feel (Happy, Calm, Silly, Sleepy, Sad, Cross). Only this page sees it, under 🙋 Needs you. Sad or Cross offers a 🫧 breather.</small></span></label>
   <label class="switch"><input type="checkbox" id="checksOn" checked><span><b>🔮 Pip's check before some missions</b><small>Every few missions, the next one opens after three short questions about code the student already wrote. Nobody can fail: a wrong pick gets a hint and another go. When off, missions open straight away. Turning it back on never locks a mission a student already reached.</small></span></label>
   <label class="switch"><input type="checkbox" id="magicOn" checked><span><b>🪄 Magic and rides in the Hang out</b><small>A student who finishes every mission of a chapter wins its magic: a trick their pal does in the Hang out, like growing giant. With every gem in the chapter it turns SUPER. When off, nobody can do magic or go on the Fun Park rides. Nothing is lost, titles stay, and coding still builds the park.</small></span></label>
@@ -557,6 +559,9 @@ async function refresh() {
   $("graspOn").checked = data.grasp_on !== false;
   $("boltOn").checked = data.bolt_on !== false;
   $("checkinOn").checked = data.checkin_on !== false;
+  $("asksOn").checked = !data.asks_off;
+  $("helpsBox").hidden = !(data.helps || []).length;
+  $("helpsList").innerHTML = (data.helps || []).map(h => `<li>🤝 <b>${esc(h.helper)}</b> helped <b>${esc(h.helped)}</b> with ${esc(h.mission)} <small>(${esc(h.day)})</small></li>`).join("");
   paintFreeze(!!data.freeze);
   paintBlocks(!!data.blocks_on);
   $("checksOn").checked = data.checks_on !== false;
@@ -1238,6 +1243,7 @@ $("graspOn").addEventListener("change", async e => { await call({action: "grasp"
 $("magicOn").addEventListener("change", async e => { await call({action: "magic", on: e.target.checked}); refresh(); });
 $("shellsOn").addEventListener("change", async e => { await call({action: "shells", on: e.target.checked}); refresh(); });
 $("tabsSteps").addEventListener("change", async e => { await call({action: "tabs", on: e.target.checked}); refresh(); });
+$("asksOn").addEventListener("change", async e => { await call({action: "asks", on: e.target.checked}); refresh(); });
 $("checkinOn").addEventListener("change", async e => { await call({action: "checkin", on: e.target.checked}); refresh(); });
 $("checksOn").addEventListener("change", async e => { await call({action: "checks", on: e.target.checked}); refresh(); });
 $("arcadePlayOn").addEventListener("change", async e => { await call({action: "arcade_play", on: e.target.checked}); refresh(); });

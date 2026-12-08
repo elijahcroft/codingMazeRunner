@@ -6153,6 +6153,11 @@ KIND_WORDS = {"helper": "Always helps", "funny": "Makes me laugh", "kind": "So k
 # (not for 🐢 gentle students, nor after many tries). Matching Pip after that pays FEWER_COINS once.
 FEWER_COINS = 5
 FEWER_TRIES = 3            # asked only when the mission was won in this many runs or fewer
+# 🙋 Ask a friend: a student stuck on a mission (ASK_AFTER misses) asks; Pixel Pals picks one online
+# classmate who finished it (never the asker's pick). If the asker then wins it, the helper gets ASK_COINS.
+ASK_AFTER = 2
+ASK_FOR = 10 * 60          # seconds an ask stays open
+ASK_COINS = 5
 TRY_LINE_MAX = 120         # 🧪 letters in a Try a line line
 TODAY_IDEA_BIG = 5 * 60    # 📅 seconds the projector shows today's idea big, after the teacher picks it
 TODAY_IDEA_LINES = 6       # lines of its example code on the projector

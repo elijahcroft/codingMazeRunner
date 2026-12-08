@@ -1331,7 +1331,7 @@ async function runShow() {
     stage.sigh();
     $("caption").textContent = "Not quite yet.";
     missed();
-    verdict(`<p>${fmt(out.reply || "Not quite. Read the job again.")}</p>${stuckOffer()}`, "bad");
+    verdict(`<p>${fmt(out.reply || "Not quite. Read the job again.")}</p>${stuckOffer()}${out.can_ask ? `<p class="next"><button class="btn" data-ask-friend="${esc(mode)}">🙋 Ask a friend who's done it</button></p>` : ""}`, "bad");
   }
   paintYourTurn();
   paintCoach();
@@ -1342,6 +1342,7 @@ async function runShow() {
   guessPick = null;
   Prizes.won(out.rewards);
   Quest.won(out.rewards);
+  if (out.rewards.helped_by) flashToast(`🤝 You did it with ${out.rewards.helped_by}'s help! Say thank you 💛`);
   if (out.rewards.tabs_opened) { freshTabs(out.rewards.tabs_opened); if (!out.rewards.first) flashToast(tabsWords(out.rewards.tabs_opened)); }
   if (out.rewards.mastered) setTimeout(masteredCard, PalStage.calm ? 0 : 900);
   if (out.rewards.first) celebrate(out.rewards);
@@ -1849,6 +1850,37 @@ function easyRead() {
 }
 $("readOut").addEventListener("click", () => readAloud(coachWay && coachSpeech() || `${$("pipSays").textContent} ${$("job").textContent}`));
 $("hint").addEventListener("click", showHint);
+// 🙋 Ask a friend: the stuck student asks; a classmate who finished it gets a card.
+$("verdict").addEventListener("click", async e => {
+  const b = e.target.closest("[data-ask-friend]");
+  if (!b) return;
+  b.disabled = true;
+  const out = await post("/pixel/ask", {id: me, action: "ask", key: b.dataset.askFriend}).catch(() => null);
+  b.textContent = out && out.ok ? "🙋 Asked! Keep trying while you wait." : (out && out.error) || "That didn't send. Try again?";
+});
+function friendAskCard(ask) {
+  let el = $("friendAsk");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "friendAsk";
+    el.className = "panel friend-ask";
+    el.setAttribute("role", "status");
+    document.body.appendChild(el);
+    el.addEventListener("click", async e => {
+      const b = e.target.closest("[data-ask-answer]");
+      if (!b) return;
+      el.hidden = true;
+      const out = await post("/pixel/ask", {id: me, action: b.dataset.askAnswer, aid: el.dataset.aid}).catch(() => null);
+      if (out && out.error) flashToast(out.error);
+      else if (b.dataset.askAnswer === "yes") flashToast("🤝 Thank you! Go to them and show them, but let them do the typing.");
+    });
+  }
+  if (el.dataset.aid === ask.aid && !el.hidden) return;
+  el.dataset.aid = ask.aid;
+  el.innerHTML = `<p>🙋 <b>${esc(ask.name)}</b> is stuck on <b>${esc(ask.mission)}</b>. You finished it! Can you help?</p>
+    <p><button class="btn main" data-ask-answer="yes">🤝 Yes, I'll go</button> <button class="btn" data-ask-answer="no">Not now</button></p>`;
+  el.hidden = false;
+}
 // 🧪 Try a line: one line of Python on its own, answered straight away.
 $("tryOpen").addEventListener("click", () => { $("tryLine").hidden = !$("tryLine").hidden; if (!$("tryLine").hidden) $("tryText").focus(); });
 $("tryLine").addEventListener("submit", async e => {
