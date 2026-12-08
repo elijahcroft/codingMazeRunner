@@ -120,7 +120,7 @@ class Stalls(Market):
         out = self.do(self.mia, "claim", slot=2)
         self.assertTrue(out["ok"], out)
         self.assertEqual(out["stall"], 2)
-        self.assertEqual(server.market_world()[2], {"by": "Mia", "look": {"awning": None, "deco": "none", "sign": ""}, "things": []})
+        self.assertEqual(server.market_world()[2], {"by": "Mia", "look": {"awning": None, "deco": "none", "sign": ""}, "sold_today": False, "things": []})
         self.assertEqual(self.do(self.mia, "list")["stall"], 2)
         self.assertIsNone(self.do(self.ben, "list")["stall"])
         self.assertEqual(server.room_view(self.mia, -1)["my_stall"], 2)
@@ -275,6 +275,34 @@ class Buying(Market):
         out = self.do(self.ben, "buy", sale=self.sale_id(self.mia, key))
         self.assertEqual(out["item"]["kind"], "home")
 
+
+
+class SalesBook(Market):
+    """📒 Each sale goes in the seller's sales book; 🏷️ their stall says Sold today!"""
+
+    def test_a_sale_goes_in_the_book_and_the_stall_says_sold_today(self):
+        self.selling(self.mia, price=12, name="Cookie")
+        self.selling(self.mia, price=8, name="Bun")
+        self.assertFalse(server.market_world()[server.stall_of(self.mia)]["sold_today"])
+        for t in list(server.pixel_entry(self.mia)["made"]):
+            if t.get("sale"):
+                self.assertTrue(self.do(self.ben, "buy", sale=t["sale"]["id"])["ok"])
+                break
+        book = self.do(self.mia, "list")["book"]
+        self.assertEqual(len(book), 1)
+        self.assertEqual(book[0]["to"], "Ben")
+        self.assertEqual(set(book[0]), {"what", "to", "coins"})
+        slot = server.stall_of(self.mia)
+        self.assertTrue(server.market_world()[slot]["sold_today"])
+
+    def test_yesterdays_sales_do_not_make_a_ribbon(self):
+        server.pixel_entry(self.mia)["sales_book"] = [{"what": "Cake", "to": "Ben", "coins": 5, "day": "2000-01-01"}]
+        self.assertFalse(server.sold_today(server.pixel_entry(self.mia)))
+        self.assertEqual(self.do(self.mia, "list")["book"], [{"what": "Cake", "to": "Ben", "coins": 5}])
+
+    def test_the_book_keeps_only_the_newest(self):
+        server.pixel_entry(self.mia)["sales_book"] = [{"what": f"T{i}", "to": "Ben", "coins": 1, "day": "2000-01-01"} for i in range(30)]
+        self.assertEqual([s["what"] for s in self.do(self.mia, "list")["book"]], [f"T{i}" for i in range(25, 30)])
 
 
 class CodedThings(Market):

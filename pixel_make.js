@@ -332,7 +332,7 @@ function mkMyStallHtml() {
   if (mkMarket.stall == null && !onSale.length && !pick && !mkStallPick)
     return html + `<div class="mk-how"><b>You don't have a stall yet!</b><ol><li>Walk to 🛍️ Market Street.</li>` +
       `<li>Click a stall that says <b>Free stall</b>.</li><li>It's yours! Put your things on it.</li></ol></div>` +
-      (inMarket() ? "" : `<button class="wide mk-go" data-mk-gomarket="1"><span>🏃</span>Go to Market Street</button>`);
+      (inMarket() ? "" : `<button class="wide mk-go" data-mk-gomarket="1"><span>🏃</span>Go to Market Street</button>`) + mkSalesBookHtml();
   const now = pick ? 2 : mkStallPick ? 1 : onSale.length < each ? 1 : 3;
   html += `<div class="mk-steps">` + ["Pick a thing", "Pick a price", "A friend buys it. You get the 🪙!"].map((w, i) =>
     `<span class="${i + 1 === now ? "on" : ""}"><b>${i + 1}</b>${w}</span>`).join("") + `</div>`;
@@ -347,7 +347,17 @@ function mkMyStallHtml() {
   return html + onSale.map(t => `<button data-mk-sellpick="${esc(t.key)}"><canvas data-mkpic="${esc(t.key)}"></canvas>${esc(t.name)}<small>🪙 ${t.sale.price} · click to change</small></button>`).join("") +
     Array.from({length: Math.max(0, each - onSale.length)}, () =>
       `<button class="mk-empty" data-mk-stallpick="1"><span>➕</span>Put a thing here<small>to sell it</small></button>`).join("") +
-    mkStallLookHtml();
+    mkSalesBookHtml() + mkStallLookHtml();
+}
+// 📒 My sales book: what sold, to whom, for how much, written the way Python would keep it:
+// a list of cards (like 👥 Team Cards), and the coins added up.
+function mkSalesBookHtml() {
+  const book = (mkMarket && mkMarket.book) || [];
+  if (!book.length) return "";
+  const q = v => JSON.stringify(v), rows = book.map(s => `    {"what": ${q(s.what)}, "to": ${q(s.to)}, "coins": ${s.coins}},`);
+  const total = book.reduce((n, s) => n + s.coins, 0);
+  return `<h4>📒 My sales book</h4><pre class="mk-book">sales = [\n${esc(rows.join("\n"))}\n]\ntotal = ${total}   # 🪙 from these ${book.length}</pre>` +
+    `<p class="me-note">In Python, your sales book is a list of cards, like in 👥 Team Cards!</p>`;
 }
 // 🎨 Make my stall yours: the awning's colours, something pretty on it, and a sign with your own words.
 // Every change shows on the stall in the Hang out straight away, for everyone.

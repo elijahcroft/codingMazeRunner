@@ -6127,7 +6127,7 @@ PIXEL_DEFAULTS = (("drawings", []), ("pal", ""), ("solved", {}), ("code", {}),
                   ("mural_day", ["", 0, False]), ("openhouse_cool", 0), ("openhouse_day", ""),
                   ("news", 0), ("reached", pixel.LEVEL_ORDER[0]),
                   ("pets", []), ("pet_out", -1), ("berries_used", 0), ("pet_ride", False), ("eggs", [{"egg": "egg", "warm": 0}]), ("daily", ["", 0]), ("collars", []),
-                  ("paintings", []), ("paint_news", []), ("market_news", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("book", {}), ("grasp", {}), ("title", ""), ("bricks", 0), ("power", {}), ("toy_code", {}), ("bolt", {}), ("shakes", {}), ("shake_count", 0), ("crystals", []), ("bell", ""))     # 🐾 everyone starts with one free egg
+                  ("paintings", []), ("paint_news", []), ("market_news", []), ("sales_book", []), ("goals", []), ("digs", 0), ("dig_day", ["", 0]), ("ease", {}), ("book", {}), ("grasp", {}), ("title", ""), ("bricks", 0), ("power", {}), ("toy_code", {}), ("bolt", {}), ("shakes", {}), ("shake_count", 0), ("crystals", []), ("bell", ""))     # 🐾 everyone starts with one free egg
 PIXEL_KEYS = frozenset(key for key, _ in PIXEL_DEFAULTS) | {"designs", "coins", "tabs_all", "earned"}
 
 
@@ -12828,9 +12828,20 @@ def market_world():
     out = []
     for i in range(pixel.MARKET_STALLS):
         q = stall_owner(i)
-        out.append(q and {"by": hang_name(q), "look": stall_look(pixel_entry(q)),
+        out.append(q and {"by": hang_name(q), "look": stall_look(pixel_entry(q)), "sold_today": sold_today(pixel_entry(q)),
                           "things": [market_public(t) for t in sorted((t for o, t in market_items() if o is q), key=lambda t: t["sale"]["at"])]})
     return out
+
+
+def sold_today(entry):
+    """🏷️ Whether this seller sold something today: their stall gets a Sold today! ribbon."""
+    today = pixel_day_name()
+    return any(s.get("day") == today for s in entry.get("sales_book") or [])
+
+
+def sales_book_view(entry):
+    """📒 The newest sales, newest last, as the page shows them in 🏪 My stall."""
+    return [{k: s[k] for k in ("what", "to", "coins")} for s in (entry.get("sales_book") or [])[-pixel.SALES_BOOK_SHOWN:]]
 
 
 def market_changed():
@@ -12904,6 +12915,7 @@ def market_buy(p, spot, data):
     got["shop"] = hang_name(owner)
     theirs = pixel_entry(owner)
     theirs["market_news"] = (theirs["market_news"] + [{"who": hang_name(p), "name": t["name"], "coins": price}])[-pixel.MARKET_NEWS_MAX:]
+    theirs["sales_book"] = (theirs["sales_book"] + [{"what": t["name"], "to": hang_name(p), "coins": price, "day": pixel_day_name()}])[-pixel.SALES_BOOK_MAX:]
     pixel_feed_add(f"🛒 {hang_name(p)} bought {hang_name(owner)}'s {t['name'].lower()}!")
     room_event("fx", seat=spot["seat"], name="hearts", x=spot["x"])
     if owner_spot:              # wakes the seller's screen, wherever they are, for the good news
@@ -12915,7 +12927,8 @@ def market_buy(p, spot, data):
 def room_market(p, spot, data):
     action = data.get("action")
     if action == "list":
-        return {"ok": True, "stalls": market_stalls(p), "stall": stall_of(p), "look": stall_look(pixel_entry(p))}
+        return {"ok": True, "stalls": market_stalls(p), "stall": stall_of(p), "look": stall_look(pixel_entry(p)),
+                "book": sales_book_view(pixel_entry(p))}
     if action == "style":              # 🏪 how my stall looks
         return stall_style(p, data)
     if action == "claim":

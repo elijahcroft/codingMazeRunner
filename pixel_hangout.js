@@ -1858,6 +1858,13 @@ const PalHang = (() => {
         const who = s && (s.by.length > 9 ? s.by.slice(0, 8) + "…" : s.by), own = s && s.look && s.look.sign;     // 🪧 the seller's own sign, if they put one up
         const label = own ? (MARKET_FIRST[scene] + i === mine ? `⭐ ${own}` : own) : MARKET_FIRST[scene] + i === mine && s ? "⭐ Your stall" : s ? `${who}'s` : "Free stall";
         sign(g, sx, label, STALL_TOP - 19, !s ? 6 : label.length > 10 ? 6 : 7);
+        if (s && s.sold_today) {         // 🏷️ a red ribbon over the sign: this stall sold something today
+          g.font = "800 5px ui-rounded, Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+          const words = "🏷️ Sold today!", wide = Math.ceil(g.measureText(words).width) + 6, rx = Math.round(sx - wide / 2), ry = STALL_TOP - 29;
+          g.fillStyle = "#8f1d3a"; g.fillRect(rx - 2, ry + 2, 3, 5); g.fillRect(rx + wide - 1, ry + 2, 3, 5);      // the ribbon's tails
+          g.fillStyle = "#e8294f"; g.fillRect(rx, ry, wide, 8);
+          g.fillStyle = "#ffffff"; g.fillText(words, rx + wide / 2, ry + 4.4);
+        }
         // 🪙 a price tag on the counter under each thing, so you can see what things cost before you click
         const spots = s && [[0], [-11, 11], [-15, 0, 15]][s.things.length - 1];
         if (spots) s.things.forEach((t, n) => {
