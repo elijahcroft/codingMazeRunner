@@ -1853,6 +1853,12 @@ function easyRead() {
   speechSynthesis.cancel();
   setTimeout(() => readAloud(text), 120);
 }
+// 🔈 Easy reading also reads the cards that pop up by themselves (🙋 asks, 🐛 Bug of the day, ⌨️ key hints).
+function easyReadCard(text) {
+  if (!S || !S.easy_read || !("speechSynthesis" in window) || !text) return;
+  speechSynthesis.cancel();
+  setTimeout(() => readAloud(text), 80);
+}
 $("readOut").addEventListener("click", () => readAloud(coachWay && coachSpeech() || `${$("pipSays").textContent} ${$("job").textContent}`));
 $("hint").addEventListener("click", showHint);
 // 🙋 Ask a friend: the stuck student asks; a classmate who finished it gets a card.
@@ -1893,6 +1899,7 @@ function friendAskCard(ask) {
   el.innerHTML = `<p>🙋 <b>${esc(ask.name)}</b> is stuck on <b>${esc(ask.mission)}</b>. You finished it! Can you help?</p>
     <p><button class="btn main" data-ask-answer="yes">🤝 Yes, I'll go</button> <button class="btn" data-ask-answer="no">Not now</button></p>`;
   el.hidden = false;
+  easyReadCard(`${ask.name} is stuck on ${ask.mission}. You finished it! Can you help?`);
 }
 // 🐛 Bug of the day: the teacher puts a Fix it on the projector; everyone taps the line with the bug here.
 let bugDaySeen = "";
@@ -1930,8 +1937,12 @@ function bugDayCard(day) {
   const after = !day.reveal ? `<p class="bd-note">${day.mine ? `You picked line ${day.mine}. You can change it until your teacher shows the answer.` : "👆 Read it, then tap the line with the bug."}</p>`
     : `<p class="bd-note"><b>${day.mine === day.line ? `✅ Yes! Line ${day.line}. You found it!` : `🐛 It was line ${day.line}.`}</b> The fix: <code>${esc(day.answer)}</code></p>
        <p class="bd-note">💡 ${esc(day.tip)}</p><p><button class="btn" data-bd-close="1">OK</button></p>`;
+  const fresh = el.hidden || el.dataset.read !== `${day.bid}${day.reveal}`;
+  el.dataset.read = `${day.bid}${day.reveal}`;
   el.innerHTML = `<h2>🐛 Bug of the day: ${esc(day.title)}</h2><div class="bd-code">${rows}</div>${after}`;
   el.hidden = false;
+  if (fresh) easyReadCard(day.reveal ? `It was line ${day.line}. ${day.mine === day.line ? "You found it!" : ""} ${day.tip}`
+                                     : `Bug of the day. ${day.title} Which line has the bug? Tap it.`);
 }
 $("symbolsOpen").addEventListener("click", () => Symbols.open());       // ⌨️
 $("journeyOpen").addEventListener("click", () => Journey.open());       // 🎞️

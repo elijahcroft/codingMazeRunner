@@ -6,6 +6,7 @@ const Symbols = (() => {
   const HINTS = {"(": "Shift + 9", ")": "Shift + 0", ":": "Shift + ;", '"': "Shift + 2, or Shift + '", "[": "the [ key", "]": "the ] key",
                  "{": "Shift + [", "}": "Shift + ]", "=": "the = key", "_": "Shift + -", ",": "the , key"};
   const KEYS = Object.keys(HINTS);
+  const SAY = {"[": "open square bracket", "]": "close square bracket", ";": "semicolon", "-": "minus", "=": "equals", ",": "comma", "'": "quote"};   // 🔈
   const sheet = document.createElement("section");
   sheet.id = "symbolsSheet";
   sheet.className = "sym-sheet";
@@ -29,6 +30,7 @@ const Symbols = (() => {
     const fly = sheet.querySelector(".sym-fly");
     fly.querySelector("b").textContent = cur;
     fly.querySelector("small").textContent = HINTS[cur];
+    if (typeof easyReadCard === "function") easyReadCard(HINTS[cur].replace(/ \+ /g, " and ").replace(/, /g, " ").replace(/[\[\]{}()";:,=_'-]/g, ch => SAY[ch] || ch));
     fly.style.animation = "none";
     void fly.offsetWidth;                      // start the float again from the right
     fly.style.animation = `sym-float ${crossSeconds()}s linear forwards`;
