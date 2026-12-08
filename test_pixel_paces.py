@@ -37,6 +37,11 @@ class Speeds(unittest.TestCase):
         self.assertNotIn("speed", self.entry)
         self.assertIn("error", self.set("turbo"))
 
+    def test_the_page_knows_the_pace_for_lines_in_order(self):        # 🧩 offered from the start at gentle
+        self.assertEqual(server.pixel_state(self.p)["pace"], "")
+        self.set("gentle")
+        self.assertEqual(server.pixel_state(self.p)["pace"], "gentle")
+
     def test_easy_reading_is_a_switch_per_student(self):
         self.assertFalse(server.pixel_state(self.p)["easy_read"])
         self.assertEqual(server.pixel_teacher({"key": "k", "action": "easy_read", "name": "Ana", "on": True}), {"ok": True})

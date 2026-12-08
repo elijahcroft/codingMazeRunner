@@ -984,6 +984,7 @@ function paintType(box) {
 }
 function paintCoach() {
   const box = $("coach"), way = coachMode();
+  $("orderOpen").hidden = typeof LinesOrder === "undefined" || !LinesOrder.offer();      // 🧩
   clearTimeout(easeTimer);
   document.body.classList.toggle("coaching", !!way);
   document.body.classList.toggle("building", way === "build");
@@ -1963,6 +1964,7 @@ function bugDayCard(day) {
                                      : `Bug of the day. ${day.title} Which line has the bug? Tap it.`);
 }
 $("symbolsOpen").addEventListener("click", () => Symbols.open());       // ⌨️
+$("orderOpen").addEventListener("click", () => LinesOrder.open());      // 🧩
 $("journeyOpen").addEventListener("click", () => Journey.open());       // 🎞️
 // 🔎 What each name held when the Free stage show ended.
 function namesHtml(names) {

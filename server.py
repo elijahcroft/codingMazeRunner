@@ -8259,7 +8259,7 @@ def pixel_state(p):
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
             "belt": belt_view(entry), "belts": pixel.BELTS,
-            "friends": map_friends(p), "class_missions": kid_missions_view(p), "easy_read": bool(entry.get("easy_read")), "today_idea": today_idea_view(entry), "team_goal": team_goal_view(), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
+            "friends": map_friends(p), "class_missions": kid_missions_view(p), "easy_read": bool(entry.get("easy_read")), "pace": entry.get("speed", ""), "today_idea": today_idea_view(entry), "team_goal": team_goal_view(), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
             "chapters": [dict(ch, learn=pixel.CHAPTER_LEARN.get(ch["key"], ""), show_off=pixel.SHOW_OFF[ch["key"]][0], egg=pixel.CHAPTER_EGGS.get(ch["key"]),
                               arcade=any(lv["key"] in pixel.ARCADE_WON_AT for lv in pixel.LEVELS if lv["chapter"] == i), levels=[
                 {"key": lv["key"], "name": lv["name"],
@@ -17223,6 +17223,7 @@ PAGES = {
     "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),
     "/pixel/symbols.js": ("pixel_symbols.js", "text/javascript; charset=utf-8"),
     "/pixel/journey.js": ("pixel_journey.js", "text/javascript; charset=utf-8"),
+    "/pixel/order.js": ("pixel_order.js", "text/javascript; charset=utf-8"),
     "/pixel/timer.js": ("pixel_timer.js", "text/javascript; charset=utf-8"),
     "/pixel/vote.js": ("pixel_vote.js", "text/javascript; charset=utf-8"),
     "/pixel/checkin.js": ("pixel_checkin.js", "text/javascript; charset=utf-8"),

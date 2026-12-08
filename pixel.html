@@ -1071,6 +1071,20 @@
   .bd-line.bug { border-color: #e0245e; background: #4a1530; }
   .bd-line:disabled { cursor: default; }
   .bd-note { margin: 8px 0 0; font-weight: 700; }
+  .order-card { width: min(96vw, 900px); }
+  .order-card h2 { margin: 0; font-size: 22px; font-weight: 900; }
+  .order-card h3 { margin: 0 0 6px; font-size: 16px; }
+  .order-job { margin: 6px 0 10px; font-weight: 800; }
+  .order-cols { display: grid; grid-template-columns: 1fr 1.3fr; gap: 16px; }
+  .order-tile { display: block; width: 100%; margin: 0 0 6px; padding: 8px 10px; text-align: left; border: 2px solid var(--ink); border-radius: 10px; background: #fff8e1; cursor: pointer; }
+  .order-tile code, .order-row code { font: 700 16px ui-monospace, monospace; background: none; white-space: pre; }
+  .order-row { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 6px 8px; border-radius: 10px; background: #1b1530; color: #e8f5ff; }
+  .order-row code { flex: 1; color: inherit; }
+  .order-n { color: #9b93b8; min-width: 1.4em; }
+  .order-in, .order-x { padding: 2px 8px; border: 2px solid #9b93b8; border-radius: 8px; background: #2c2448; color: #e8f5ff; font-weight: 900; cursor: pointer; }
+  .order-in:disabled { opacity: .35; cursor: default; }
+  .order-note { margin: 6px 0; color: var(--soft, #57506e); font-weight: 700; }
+  @media (max-width: 700px) { .order-cols { grid-template-columns: 1fr; } }
   .jy-card { width: min(96vw, 900px); }
   .jy-card h2 { margin: 0; font-size: 22px; font-weight: 900; }
   .jy-path { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 34px 6px; padding: 38px 6px 8px; }
@@ -2303,6 +2317,7 @@
         <button class="btn" id="hint">Help me</button>
         <button class="btn" id="openBook">All words</button>
         <button class="btn" id="tryOpen" title="Try one line of Python on its own">🧪 Try a line</button>
+        <button class="btn" id="orderOpen" title="Tap the lines into the right order instead of typing" hidden>🧩 Lines in order</button>
         <button class="btn" id="coachBack" title="The guide shows every key" hidden>🖐 Show me<span class="w"> step by step</span></button>
       </div>
       <form class="try-line" id="tryLine" hidden autocomplete="off"><span>🧪</span><input id="tryText" maxlength="120" spellcheck="false" placeholder='Try one line, like  len("Luna")  or  3 * 4' aria-label="One line of Python to try">
@@ -2599,6 +2614,7 @@
 <script src="/pixel/breather.js"></script>
 <script src="/pixel/symbols.js"></script>
 <script src="/pixel/journey.js"></script>
+<script src="/pixel/order.js"></script>
 <script src="/pixel/timer.js"></script>
 <script src="/pixel/vote.js"></script>
 <script src="/pixel/checkin.js"></script>
