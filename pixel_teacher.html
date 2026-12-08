@@ -164,6 +164,15 @@
   </nav>
 
   <section class="tab" data-tab="now" aria-label="🙋 Right now">
+  <div class="card" id="stuckCard" hidden style="border-color:#e0245e">
+    <b id="stuckWhat"></b> <span id="stuckWho" style="font-size:14px;color:var(--soft)"></span>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="stuckHint">💡 Send them the first hint</button>
+      <button class="btn" id="stuckBug">🐛 Put it up as Bug of the day</button>
+      <button class="btn" id="stuckIdea">📅 Make its chapter today's idea</button>
+    </div>
+  </div>
+
   <h2 id="t-needs">🙋 Needs you now</h2>
   <div class="card">
     <div id="needs" class="needs" aria-live="polite"></div>
@@ -570,6 +579,7 @@ async function refresh() {
   $("checkinOn").checked = data.checkin_on !== false;
   $("asksOn").checked = !data.asks_off;
   paintBugDay(data.bug_day);
+  paintStuck(data.stuck);
   $("symbolsBox").hidden = !(data.symbols || []).length;
   $("symbolsList").innerHTML = (data.symbols || []).map(r => `<li><code style="font-size:18px;font-weight:800">${esc(r.sym)}</code> ${(r.ms / 1000).toFixed(1)} s${r.wrong ? ` · ${r.wrong} wrong` : ""} <small>(${r.n} typed)</small></li>`).join("");
   $("helpsBox").hidden = !(data.helps || []).length;
@@ -1255,6 +1265,22 @@ $("graspOn").addEventListener("change", async e => { await call({action: "grasp"
 $("magicOn").addEventListener("change", async e => { await call({action: "magic", on: e.target.checked}); refresh(); });
 $("shellsOn").addEventListener("change", async e => { await call({action: "shells", on: e.target.checked}); refresh(); });
 $("tabsSteps").addEventListener("change", async e => { await call({action: "tabs", on: e.target.checked}); refresh(); });
+let stuckNow = null;           // 🧭 the mission most students here are stuck on
+function paintStuck(st) {
+  stuckNow = st;
+  $("stuckCard").hidden = !st;
+  if (!st) return;
+  $("stuckWhat").textContent = `🧭 ${st.names.length} students are stuck on ${st.name} (${st.chapter_name}).`;
+  $("stuckWho").textContent = st.names.join(", ");
+  $("stuckBug").hidden = !st.bug_ok;
+}
+$("stuckHint").addEventListener("click", async () => {
+  if (!stuckNow) return;
+  const out = await call({action: "stuck_hint", mission: stuckNow.key}).catch(() => null);
+  $("stuckWho").textContent = out && out.sent ? `💡 Sent to ${out.sent}.` : (out && out.error) || "That didn't send.";
+});
+$("stuckBug").addEventListener("click", () => stuckNow && call({action: "bug_day", do: "start", mission: stuckNow.key}).then(refresh).catch(() => null));
+$("stuckIdea").addEventListener("click", () => stuckNow && call({action: "today_idea", ch: stuckNow.chapter}).then(refresh).catch(() => null));
 function paintBugDay(bd) {
   if (!$("bdNow").dataset.idle) $("bdNow").dataset.idle = $("bdNow").textContent;
   $("bdStart").textContent = bd ? "🐛 Another bug" : "🐛 Put a bug on the projector";

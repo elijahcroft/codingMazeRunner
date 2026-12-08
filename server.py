@@ -14890,7 +14890,7 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(),
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(),
             "helps": [{k: h[k] for k in ("helper", "helped", "mission", "day")} for h in pixel_class.get("helps", [])][-20:][::-1], "today_idea": today_idea_view(),
             "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
@@ -15068,6 +15068,25 @@ def bug_day_pick():
     shown = pixel_class.get("bug_days_shown", [])
     pool = [k for k in met if k not in shown] or met or [k for k in ok[:6] if k not in shown] or ok[:6]
     return pool[-1]
+
+
+def stuck_now():
+    """🧭 The mission the most students here are stuck on right now (2+ misses on the mission they have
+    open), if 2 or more are: for the teacher, with their names."""
+    now, by = time.time(), {}
+    for pid, on in pixel_online.items():
+        q, key = players.get(pid), on.get("mission")
+        if q and q.get("pixel") and not q.get("admin") and key and now - on["seen"] <= ONLINE_GONE \
+                and pixel_entry(q)["misses"].get(key, 0) >= 2:
+            by.setdefault(key, []).append(q["name"])
+    if not by:
+        return None
+    key, names = max(by.items(), key=lambda kv: (len(kv[1]), -pixel.LEVEL_ORDER.index(kv[0])))
+    if len(names) < 2:
+        return None
+    ch = pixel.CHAPTERS[pixel.LEVEL_BY_KEY[key]["chapter"]]
+    return {"key": key, "name": pixel.LEVEL_BY_KEY[key]["name"], "names": sorted(names), "chapter": ch["key"],
+            "chapter_name": f"{ch['icon']} {ch['name']}", "bug_ok": bug_day_ok(key)}
 
 
 def bug_day_now():
@@ -15438,7 +15457,7 @@ def pixel_teacher(data):
     if action == "bug_day":            # 🐛 Bug of the day on the projector: start, show the answer, or end
         do = data.get("do")
         if do == "start":
-            key = bug_day_pick()
+            key = data.get("mission") if bug_day_ok(data.get("mission")) else bug_day_pick()     # 🧭 a mission the class is stuck on, or Pixel Pals picks
             pixel_class["bug_day"] = {"bid": "%08x" % random.getrandbits(32), "key": key, "at": time.time(), "votes": {}, "reveal": False}
             pixel_class["bug_days_shown"] = (pixel_class.get("bug_days_shown", []) + [key])[-pixel.BUG_DAY_KEEP:]
         elif do == "reveal" and bug_day_now():
@@ -15449,6 +15468,16 @@ def pixel_teacher(data):
             return {"error": "bad"}
         pixel_save_soon()
         return {"ok": True, "bug_day": bug_day_view()}
+    if action == "stuck_hint":         # 🧭 the first hint for everyone stuck on that mission now
+        stuck = stuck_now()
+        if not stuck or stuck["key"] != data.get("mission"):
+            return {"error": "Nobody is stuck on that one now."}
+        lv, now = pixel.LEVEL_BY_KEY[stuck["key"]], time.time()
+        for q in players.values():
+            on = pixel_online.get(q["id"]) or {}
+            if q.get("pixel") and q["name"] in stuck["names"] and on.get("mission") == stuck["key"]:
+                pixel_notes[q["id"]] = {"text": f"💡 A hint for {lv['name']}: {lv['hints'][0]}", "at": now}
+        return {"ok": True, "sent": len(stuck["names"])}
     if action == "asks":               # 🙋 Ask a friend, on or off for the class
         pixel_class["asks_off"] = not data.get("on")
         if pixel_class["asks_off"]:
