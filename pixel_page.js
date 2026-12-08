@@ -1985,10 +1985,19 @@ $("tryLine").addEventListener("submit", async e => {
   e.preventDefault();
   const line = $("tryText").value;
   if (!line.trim()) return;
-  const out = await post("/pixel/tryline", {id: me, line}).catch(() => null), box = $("tryOut");
+  tryHistory = [...tryHistory.filter(l => l !== line), line].slice(-20);
+  tryBack = tryHistory.length;
+  const out = await post("/pixel/tryline", {id: me, line, code: $("code").value}).catch(() => null), box = $("tryOut");
   box.className = out && (out.error) ? "bad" : "";
   box.textContent = !out ? "The computer didn't answer. Try again."
-    : out.error ? `🐞 ${out.error}` : out.value ? `= ${out.said}` : out.said;
+    : out.error ? `🐞 ${out.error}` : out.value ? `= ${out.said}${out.after ? "  (after your code runs)" : ""}` : out.said;
+});
+let tryHistory = [], tryBack = 0;           // ↑ and ↓ bring back lines tried before
+$("tryText").addEventListener("keydown", e => {
+  if ((e.key !== "ArrowUp" && e.key !== "ArrowDown") || !tryHistory.length) return;
+  e.preventDefault();
+  tryBack = Math.max(0, Math.min(tryHistory.length, tryBack + (e.key === "ArrowUp" ? -1 : 1)));
+  $("tryText").value = tryHistory[tryBack] || "";
 });
 $("openBook").addEventListener("click", () => { $("bookSheet").hidden = false; });
 $("closeBook").addEventListener("click", closeSheets);

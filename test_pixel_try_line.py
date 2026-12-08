@@ -14,6 +14,13 @@ class TryLine(unittest.TestCase):
         self.assertIn("can't be joined", server.try_line('"a" + 1')["error"])
         self.assertIn(":", server.try_line("for i in range(3):")["said"])
 
+    def test_names_from_the_code_in_the_box(self):
+        code = 'pets = ["cat", "dog"]\ncount = 0\nfor p in pets:\n    count += 1\n    jump()'
+        self.assertEqual(server.try_line("count", code), {"ok": True, "said": "2", "value": True, "after": True})
+        self.assertEqual(server.try_line("pets[1]", code)["said"], "dog")
+        self.assertEqual(server.try_line("jump()", code)["said"], "Your pal would: jump.")     # a command is still a command
+        self.assertIn("error", server.try_line("count", "jump("))                              # code with a bug: no names from it
+
     def test_one_short_line_only(self):
         p = {"id": "id-Ana", "name": "Ana"}
         saved = server.players
@@ -23,6 +30,8 @@ class TryLine(unittest.TestCase):
         for line in ("", "   ", "jump()\njump()", "x" * 200, 5):
             self.assertEqual(server.pixel_post("/pixel/tryline", {"id": p["id"], "line": line}), {"error": "Type one line."})
         self.assertEqual(server.pixel_post("/pixel/tryline", {"id": p["id"], "line": "2 + 2"})["said"], "4")
+        self.assertEqual(server.pixel_post("/pixel/tryline", {"id": p["id"], "line": "n * 2", "code": "n = 5"})["said"], "10")
+        self.assertEqual(server.pixel_post("/pixel/tryline", {"id": p["id"], "line": "2 + 2", "code": 7})["said"], "4")
 
 
 if __name__ == "__main__":

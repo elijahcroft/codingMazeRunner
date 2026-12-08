@@ -15174,9 +15174,17 @@ def friend_thanks(p, word):
     return {"ok": True, "to": hang_name(helper)}
 
 
-def try_line(line):
-    """🧪 One line of Python, tried on its own: what it shows, what the pal would do, or what's wrong."""
+def try_line(line, code=""):
+    """🧪 One line of Python, tried on its own: what it shows, what the pal would do, or what's wrong.
+    With the code in the box, a value is worked out after that code has run, so  count  shows what it held."""
     line = line.strip()
+    code = code.rstrip()
+    if code and not line.endswith(":"):
+        alone, got = pixel.perform(code), pixel.perform(f"{code}\nsay({line})")
+        last = got["steps"][-1] if got["steps"] else {}
+        if not alone["error"] and not got["error"] and len(got["steps"]) == len(alone["steps"]) + 1 \
+                and last.get("do") == "say" and last.get("line") == code.count("\n") + 2:
+            return {"ok": True, "said": last["text"], "value": True, "after": True}
     if line.endswith(":"):
         return {"ok": True, "said": "A line ending in : needs lines pushed in under it. Try it in your code."}
     shown = pixel.perform(f"say({line})")          # a value: what it is
@@ -16472,7 +16480,8 @@ def pixel_post(path, data):
             line = data.get("line")
             if not isinstance(line, str) or not line.strip() or "\n" in line or len(line) > pixel.TRY_LINE_MAX:
                 return {"error": "Type one line."}
-            return try_line(line)
+            code = data.get("code")
+            return try_line(line, code if isinstance(code, str) and len(code) <= pixel.MAX_CODE else "")
         if path == "/pixel/class_mission":     # ✍️ make a class mission from a Free stage show
             return kid_mission_new(p, data)
         if path == "/pixel/vote":          # ⭐ a star for a friend's drawing, or taken back
