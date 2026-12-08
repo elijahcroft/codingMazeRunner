@@ -15502,7 +15502,7 @@ def pixel_teacher(data):
     if action == "museum_list":
         return {"ok": True, "open": museum_open(), "works": museum_teacher_list(), "paint": paint_kit()}
     if action == "museum_remove":
-        return {"ok": True, "removed": museum_remove(data.get("key"))}
+        return {"ok": True, "removed": museum_remove(data.get("painting"))}      # not "key": that is the admin key
     if action == "arcade_let_in":      # 🕹️ open the Arcade for one student before their missions are done
         kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
         if not kids:

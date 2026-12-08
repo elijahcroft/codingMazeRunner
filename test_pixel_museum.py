@@ -1,6 +1,7 @@
 """🎨 Paintings and the 🏛️ Museum: paint a picture, hang it at home, put it in the Museum
 with a price, and buy a copy of a friend's painting (the coins go to the painter)."""
 import unittest
+from unittest.mock import patch
 
 import pixel
 import server
@@ -277,12 +278,19 @@ class Teacher(Museum):
         other = self.shown(self.zoe)
         listed = server.pixel_teacher({"action": "museum_list"})
         self.assertEqual({w["key"] for w in listed["works"]}, {key, other})
-        self.assertTrue(server.pixel_teacher({"action": "museum_remove", "key": key})["removed"])
+        self.assertTrue(server.pixel_teacher({"action": "museum_remove", "painting": key})["removed"])
         self.assertEqual(server.paintings_out(self.mia), [])
         self.assertEqual(server.paintings_out(self.ben), [])
         self.assertEqual(server.home_view(self.ben, self.ben)["items"], [])
         self.assertEqual([w["key"] for w in server.museum_wall()], [other])
-        self.assertFalse(server.pixel_teacher({"action": "museum_remove", "key": key})["removed"])
+        self.assertFalse(server.pixel_teacher({"action": "museum_remove", "painting": key})["removed"])
+
+    def test_take_down_through_the_page_keeps_the_admin_key(self):     # the page's call sends the key with it
+        self.open_museum()
+        key = self.shown(self.mia)
+        with patch.object(server, "pixel_save_soon"):
+            out = server.pixel_post("/pixel/teacher", {"key": server.ADMIN_KEY, "action": "museum_remove", "painting": key})
+        self.assertEqual(out, {"ok": True, "removed": True})
 
     def test_the_teacher_page_counts_them(self):
         self.open_museum()

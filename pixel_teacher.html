@@ -921,7 +921,7 @@ $("museumList").addEventListener("click", async e => {
   const b = e.target.closest("[data-takedown]");
   if (!b || !confirm(`Take down “${b.dataset.title}” by ${b.dataset.by}? It goes from the Museum, and every copy goes from everyone's homes.`)) return;
   b.disabled = true;
-  const out = await call({action: "museum_remove", key: b.dataset.takedown}).catch(() => null);
+  const out = await call({action: "museum_remove", painting: b.dataset.takedown}).catch(() => null);
   $("museumNote").hidden = false;
   $("museumNote").textContent = !out ? "Couldn't reach the server." : out.error || (out.removed ? "Taken down." : "It was already gone.");
   showMuseum();
