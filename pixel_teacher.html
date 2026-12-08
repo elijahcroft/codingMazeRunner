@@ -487,6 +487,12 @@
     <p style="margin:6px 0 0;font-size:13px;color:var(--soft)">From everyone's saved work, not only who is here now. Each button does it straight away: press them at the start of the lesson.</p>
   </div>
 
+  <h2>🎂 The Bakery</h2>
+  <div class="card row">
+    <button class="btn" id="bakeryOpen">🎂 Cake Shop teacher page</button>
+    <span style="font-size:14px;color:var(--soft)">The 🎂 tab: kids bake cakes for customers in Python, one level per customer, and stars pay 🪙 for their pal. Its own page shows who is on which level and opens levels for everyone (it asks for the admin key once).</span>
+  </div>
+
   <h2>🎓 End of term</h2>
   <div class="card row">
     <button class="btn" id="yearbookOpen">🎓 Yearbook, certificates and 📄 weekly pages</button>
@@ -825,6 +831,7 @@ $("allText").addEventListener("keydown", e => { if (e.key === "Enter") $("allSen
 $("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
 $("goalClear").addEventListener("click", () => call({action: "goal", level: ""}).then(refresh).catch(() => null));
 $("yearbookOpen").addEventListener("click", () => window.open("/pixel/yearbook"));
+$("bakeryOpen").addEventListener("click", () => window.open("/cake/teacher"));
 $("stripsOpen").addEventListener("click", () => window.open("/pixel/strips#ch=" + encodeURIComponent($("ideaPick").value)));   // ✂️ the key comes from this tab, never the address     // the new tab gets this tab's key; it's never in the address
 $("ideaSet").addEventListener("click", () => call({action: "today_idea", ch: $("ideaPick").value}).then(refresh).catch(() => null));
 $("ideaClear").addEventListener("click", () => call({action: "today_idea", ch: ""}).then(refresh).catch(() => null));

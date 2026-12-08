@@ -17165,7 +17165,9 @@ def cake_state(p):
             "window": {"title": window["title"], "hearts": len(window["hearts"]),
                        "hidden": window.get("hidden", False)} if window else None,
             "theme": cake_class["theme"],
-            "class": {"stars": cake_class_stars(), "goals": CAKE_CLASS_GOALS}}
+            "class": {"stars": cake_class_stars(), "goals": CAKE_CLASS_GOALS},
+            # 🎨 A Pixel Pals student's pal works behind the counter as the baker
+            "baker": pixel.wear_cut(pixel_pal(pixel_entry(p))) if p.get("pixel") else None}
 
 
 def cake_palette():
@@ -17277,7 +17279,11 @@ def cake_record(p, key, code, results):
                if x["chapter"] == ci):
             badge("master_" + ch["key"])
     unlocked = cake_unlocked(entry) - before_open
-    return {"stars": run_stars, "best": stars, "new_stars": new_stars,
+    # 🪙 A student who plays Pixel Pals gets coins for their pal, as for a mission there:
+    # COINS_FIRST for the first happy bake and COINS_STAR for each new star.
+    coins = pixel_pay(p, pixel.COINS_FIRST * first_time + pixel.COINS_STAR * new_stars, play=False) \
+        if p.get("pixel") and new_stars else 0
+    return {"stars": run_stars, "best": stars, "new_stars": new_stars, "coins": coins,
             "happy": happy, "badges": earned, "first": first_time,
             "unlocked": [dict(u, name=cake.unlock_name(u)) for u in cake.UNLOCKS
                          if (u["kind"], u["key"]) in unlocked],

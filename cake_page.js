@@ -13,6 +13,9 @@ async function post(url, data) {
 async function get(url) { return (await fetch(url)).json(); }
 function store(key, value) { try { localStorage.setItem(key, value); } catch (_) {} }
 function recall(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
+// 🎨 Inside Pixel Pals' 🎂 Bake tab the page says so in its address (/cake?pals=1).
+const PALS = new URLSearchParams(location.search).has("pals");
+if (PALS) document.body.classList.add("pals");
 function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 function announce(text) { $("announce").textContent = text; }
 // Text with code in it: `backticks` mark the code in tips, rules and hints.
@@ -183,9 +186,37 @@ function useState(data) {
   $("shopName").textContent = data.you.shop || `${data.you.name}'s Bakery`;
   document.title = `${data.you.shop || "Cake Shop"} · Cake Shop`;
   applyLook();
+  drawBaker(data.baker);
   renderRoute();
   if (before && mode === "studio") renderStudioCard();
 }
+// 🎨 A Pixel Pals student's pal (the server sends its first frame, cut to the drawn squares)
+// stands behind the counter in a chef's hat, and hops when a customer is happy.
+const CHEF_HAT = [".kk.kk.", "kwwkwwk", "kwwwwwk", ".kwwwk.", ".kkkkk."];
+const PAL_LETTERS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+let bakerKey = "";
+function drawBaker(pic) {
+  const key = JSON.stringify(pic || null);
+  if (key === bakerKey) return;
+  bakerKey = key;
+  const cv = $("bakerPal");
+  cv.hidden = !pic;
+  $("scene").classList.toggle("has-baker", !!pic);
+  if (!pic) return;
+  const w = Math.max(pic.rows[0].length, CHEF_HAT[0].length), top = CHEF_HAT.length - 1;   // the hat sits one row into the head
+  cv.width = w; cv.height = pic.rows.length + top;
+  const g = cv.getContext("2d"), dot = (x, y, ink) => { g.fillStyle = ink; g.fillRect(x, y, 1, 1); };
+  const px = Math.floor((w - pic.rows[0].length) / 2);
+  pic.rows.forEach((row, y) => Array.from(row).forEach((ch, x) => {
+    const ink = pic.palette[PAL_LETTERS.indexOf(ch)];
+    if (ch !== "." && ink) dot(px + x, top + y, ink);
+  }));
+  const hx = Math.floor((w - CHEF_HAT[0].length) / 2);
+  CHEF_HAT.forEach((row, y) => Array.from(row).forEach((ch, x) => {
+    if (ch !== ".") dot(hx + x, y, ch === "k" ? "#1b1530" : "#ffffff");
+  }));
+}
+function bakerHop() { if (!$("bakerPal").hidden) restartClass($("bakerPal"), "happy"); }
 function applyLook() {
   const scene = $("scene");
   scene.className = scene.className.replace(/wp-\w+/, "wp-" + (state.look.wallpaper || "strawberry"));
@@ -639,6 +670,7 @@ function react(i) {
   const at = sceneXY($("face"), .5, .2);
   if (r.happy) {
     SFX.play("happy");
+    bakerHop();
     if (r.face === "🐉") { SFX.play("fire"); puff("🔥", 14, [at[0] + 80, at[1]]); }
     const extra = Object.entries(DELIGHT).find(([face]) => r.face.startsWith(face));
     puff(extra ? extra[1] : "💖", extra ? 5 : 6, at);
@@ -728,6 +760,8 @@ async function celebrate() {
     : u.kind === "special" ? ` <code>frosting("${esc(u.key)}")</code>` : " (tap ★ to use it)";
   $("celUnlocks").innerHTML = unlocks.length ? "🔓 New in your pantry:<br>" +
     unlocks.map(u => `${esc(u.name)}${howTo(u)}`).join("<br>") : "";
+  $("celCoins").hidden = !rewards.coins;          // 🪙 for their Pixel Pals pal
+  $("celCoins").textContent = rewards.coins ? `🪙 +${rewards.coins} coins for your pal!` : "";
   const next = nextKey;
   const label = newChapter ? `On to ${nextCh.icon} ${esc(nextCh.name)} ▶` : "Next customer ▶";
   $("celButtons").innerHTML = (next ? `<button class="go" onclick="goNext()">${label}</button>` : "") +
@@ -1072,6 +1106,7 @@ async function bakeStudio(fresh, quiet = false) {
       $("bubble").textContent = ["Ooh, beautiful!", "Now THAT is a cake.", "Put it in the window!", "Masterpiece!", "Yum yum yum!"][Math.floor(Math.random() * 5)];
       $("bubble").className = "bubble pop happy";
       restartClass($("face"), "happy");
+      bakerHop();
     }
     $("surpriseButton").hidden = !/\b(choice|randint)\s*\(/.test($("code").value);
   } catch (_) {

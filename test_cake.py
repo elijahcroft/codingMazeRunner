@@ -6,6 +6,7 @@ import unittest
 from urllib.request import Request, urlopen
 
 import cake
+import pixel
 import server
 
 
@@ -416,6 +417,30 @@ class Classroom(unittest.TestCase):
         again = self.bake(pid, "1a", 'layer("lemon")')
         self.assertEqual(again["rewards"]["best"], [True, True, True])
         self.assertEqual(again["rewards"]["stars"], [False, False, False])
+
+    def test_pixel_pals_students_bake_for_coins_with_their_pal(self):
+        # 🎂 The Bakery tab in Pixel Pals is this page, as the same student
+        with urlopen(self.base + "/pixel") as response:
+            page = response.read().decode()
+        self.assertIn('id="tabBake"', page)
+        self.assertIn('id="bakeFrame"', page)
+        # Not a Pixel Pals student: no coins, no pal, and baking doesn't make them one
+        pid = self.join()
+        out = self.bake(pid, "1a")
+        self.assertEqual(out["rewards"]["coins"], 0)
+        self.assertIsNone(out["state"]["baker"])
+        self.assertNotIn("pixel", server.players[pid])
+        # A Pixel Pals student: coins as for a mission there, once, and Pip bakes until they draw a pal
+        kid = self.join("Bea")
+        self.get(f"/pixel/state?id={kid}")
+        before = server.players[kid]["pixel"]["coins"]
+        out = self.bake(kid, "1a")
+        paid = pixel.COINS_FIRST + 3 * pixel.COINS_STAR
+        self.assertEqual(out["rewards"]["coins"], paid)
+        self.assertEqual(server.players[kid]["pixel"]["coins"], before + paid)
+        self.assertEqual(self.bake(kid, "1a")["rewards"]["coins"], 0)
+        self.assertEqual(server.players[kid]["pixel"]["coins"], before + paid)
+        self.assertEqual(out["state"]["baker"], pixel.wear_cut(pixel.PIP))
 
     def test_rush_levels_show_the_tickets(self):
         pid = self.join()

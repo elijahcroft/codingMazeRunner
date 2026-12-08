@@ -60,11 +60,11 @@
 
   /* ---- The app --------------------------------------------------------------- */
   .app { height: 100vh; min-height: 500px; min-width: 980px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  @media (max-width: 1440px) { .brand { display: none; } .bar { gap: 5px; padding: 8px 9px; } .bar .btn { padding: 6px 7px; font-size: 15px; } .tabs button { padding: 4px 5px; font-size: 15px; } #title { padding: 6px 7px; font-size: 15px; } #saved { display: none; } }
-  @media (max-width: 1180px) { #mute .w, #ejPowers .w, #calm .w, #openGallery .w, #focus .w, #palPick .w, #logOut .w { display: none; } }     /* 1024 wide: Sound and Calm keep only their icons so the bar fits; Undo and Redo keep their words, kids look for them */
+  @media (max-width: 1700px) { .brand { display: none; } .bar { gap: 5px; padding: 8px 9px; } .bar .btn { padding: 6px 7px; font-size: 15px; } .tabs button { padding: 4px 5px; font-size: 15px; } #title { padding: 6px 7px; font-size: 15px; } #saved { display: none; } }
+  @media (max-width: 1366px) { #mute .w, #ejPowers .w, #calm .w, #openGallery .w, #focus .w, #palPick .w, #logOut .w, #tabBake .w { display: none; } }     /* 1024 wide: Sound and Calm keep only their icons so the bar fits; Undo and Redo keep their words, kids look for them. Up to 1366: 1280 was full to the edge, and a 🎂 Bake or 🕹️ Arcade tab ran off it */
   #openGallery { padding-left: 6px; padding-right: 6px; }
   /* 1024 wide, Draw: the bar was 1093 wide once "Now code my pal" was in it. Tighter buttons fit it, with room for the drawing's name. */
-  @media (max-width: 1180px) { .bar { gap: 4px; padding: 7px 6px; } .bar .btn { padding: 6px 5px; font-size: 14px; } .tabs button { padding: 4px 3px; font-size: 14px; }
+  @media (max-width: 1240px) { .bar { gap: 4px; padding: 7px 6px; } .bar .btn { padding: 6px 5px; font-size: 14px; } .tabs button { padding: 4px 3px; font-size: 14px; } .bar .tabs { gap: 2px; } .tabs #tabBake { padding: 4px 1px; }
                                #title { font-size: 14px; min-width: 76px; } }
   .view { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
   .bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--paper); border-bottom: 2px solid var(--ink); }
@@ -1931,6 +1931,10 @@
     .win-card:has(.win-quest) { padding: 10px 22px; } .win-card:has(.win-quest) h2 { font-size: 26px; } .win-card:has(.win-quest) .win-stars { font-size: 34px; margin: 0; }
     .win-card:has(.win-quest) .gift-box { padding: 2px 12px; font-size: 15px; } .win-card:has(.win-quest) .gift-box span { font-size: 40px; } .win-quest, .win-egg, .win-mycard { margin-bottom: 3px !important; font-size: 15px !important; } .win-card:has(.win-quest) .win-do { margin-top: 4px; } }
 
+  /* ---- 🎂 The Bakery: the Cake Shop fills the screen under the bar ---- */
+  .bake-view { min-height: 0; display: flex; }
+  .bake-view iframe { flex: 1; width: 100%; min-height: 0; border: 0; display: block; background: #fff8f2; }
+
   /* ---- 🕹️ The Arcade: an editor, a game box and the class's games ---- */
   .arcade-view { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 10px; padding: 10px; min-height: 0; }
   .arc-locked { grid-column: 1 / -1; justify-self: center; align-self: center; max-width: 520px; text-align: center; padding: 24px; }
@@ -2122,6 +2126,7 @@
       <button data-view="draw" class="on">🎨 Draw</button>
       <button data-view="stage">💻 Code</button>
       <button data-view="hang" id="tabHang">🎉 Hang out</button>
+      <button data-view="bake" id="tabBake" title="🎂 Bake: bake cakes for customers with Python" aria-label="Bake">🎂<span class="w"> Bake</span></button>
       <button data-view="arcade" id="tabArcade" hidden>🕹️ Arcade</button>
     </nav>
     <button id="lvBadge" class="lv-badge" hidden><b>1</b><i aria-hidden="true">🎡</i></button>
@@ -2342,6 +2347,9 @@
     </section>
   </div>
 
+
+<!-- 🎂 The Bakery: the whole Cake Shop (/cake) inside Pixel Pals, as the same student. Loaded the first time it opens. -->
+<div id="bakeView" class="bake-view" hidden><iframe id="bakeFrame" title="The Bakery"></iframe></div>
 
 <div id="arcadeView" class="arcade-view" hidden>
   <section id="arcLocked" class="panel arc-locked" hidden>

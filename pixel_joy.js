@@ -74,6 +74,7 @@ const Joy = (() => {
     if (typeof chestBusy === "function" && !document.getElementById("hangView").hidden && chestBusy()) return true;     // coding in the Hang out: it waits till the code works
     if (document.querySelector('nav [data-view="stage"].on')) return true;     // 💻 coding: the win card says it, and the ⭐ ring waits to be tapped
     if (document.querySelector('nav [data-view="arcade"].on')) return true;    // 🕹️ making or playing a game: the wheel never covers it
+    if (document.querySelector('nav [data-view="bake"].on')) return true;      // 🎂 baking: nor a cake. It waits till they leave the Bakery
     const game = typeof currentGame === "function" && currentGame();
     if (game && (game.joined || []).includes(roomInfo.you)) return true;      // in a game: its lobby, round and results come first
     if (typeof welcomeUntil !== "undefined" && performance.now() < welcomeUntil + 1500) return true;     // the Hang out's hello first

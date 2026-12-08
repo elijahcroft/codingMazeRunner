@@ -238,6 +238,8 @@ async function showView(name) {
   $("stageView").hidden = name !== "stage";
   $("lifeView").hidden = name !== "life";
   $("hangView").hidden = name !== "hang";
+  $("bakeView").hidden = name !== "bake";
+  if (name === "bake" && !$("bakeFrame").src) $("bakeFrame").src = "/cake?pals=1";   // 🎂 the same student: both pages keep the login as mazeId
   if (name === "arcade") { closeShelf(); Arcade.open(); } else Arcade.close();
   document.querySelectorAll(".draw-only").forEach(el => { el.hidden = name !== "draw"; });
   document.querySelectorAll(".stage-only").forEach(el => { el.hidden = name !== "stage"; });
