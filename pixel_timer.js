@@ -118,6 +118,7 @@ const ClassHush = (() => {
     fetch("/pixel/hush").then(r => r.json()).then(o => {
       freeze(!!o.freeze);
       if (!!o.blocks !== blocks) { blocks = !!o.blocks; paintBlocks(); }
+      if (typeof bugDaySync === "function") bugDaySync(o.bug_day || null);       // 🐛
     }).catch(() => {});
   }
   setInterval(ask, 3000);

@@ -282,6 +282,14 @@
     <span id="ideaNow" style="font-size:14px;color:var(--soft)">The projector shows it big for 5 minutes, with one example. Each student's Missions map points them to it: keep going if they're behind, its 🏗️ Show it off build if they're past it.</span>
   </div>
 
+  <h2>🐛 Bug of the day</h2>
+  <div class="card row">
+    <button class="btn" id="bdStart">🐛 Put a bug on the projector</button>
+    <button class="btn" id="bdReveal" hidden>✅ Show the answer</button>
+    <button class="btn" id="bdEnd" hidden>Finish</button>
+    <span id="bdNow" style="font-size:14px;color:var(--soft)">Two minutes for the whole class: a short buggy program from a Fix it most of the class has done. Everyone taps the line with the bug on their own screen; then show the answer.</span>
+  </div>
+
   <h2>🎯 Class goal</h2>
   <div class="card row">
     <span>Everyone finishes:</span>
@@ -560,6 +568,7 @@ async function refresh() {
   $("boltOn").checked = data.bolt_on !== false;
   $("checkinOn").checked = data.checkin_on !== false;
   $("asksOn").checked = !data.asks_off;
+  paintBugDay(data.bug_day);
   $("helpsBox").hidden = !(data.helps || []).length;
   $("helpsList").innerHTML = (data.helps || []).map(h => `<li>🤝 <b>${esc(h.helper)}</b> helped <b>${esc(h.helped)}</b> with ${esc(h.mission)} <small>(${esc(h.day)})</small></li>`).join("");
   paintFreeze(!!data.freeze);
@@ -1243,6 +1252,15 @@ $("graspOn").addEventListener("change", async e => { await call({action: "grasp"
 $("magicOn").addEventListener("change", async e => { await call({action: "magic", on: e.target.checked}); refresh(); });
 $("shellsOn").addEventListener("change", async e => { await call({action: "shells", on: e.target.checked}); refresh(); });
 $("tabsSteps").addEventListener("change", async e => { await call({action: "tabs", on: e.target.checked}); refresh(); });
+function paintBugDay(bd) {
+  if (!$("bdNow").dataset.idle) $("bdNow").dataset.idle = $("bdNow").textContent;
+  $("bdStart").textContent = bd ? "🐛 Another bug" : "🐛 Put a bug on the projector";
+  $("bdReveal").hidden = !bd || bd.reveal;
+  $("bdEnd").hidden = !bd;
+  $("bdNow").textContent = !bd ? $("bdNow").dataset.idle : bd.reveal ? `Line ${bd.line}. ${bd.counts[bd.line - 1]} of ${bd.voted} found it.` : `On the projector: ${bd.title}. ${bd.voted} voted so far.`;
+}
+for (const [id, d] of [["bdStart", "start"], ["bdReveal", "reveal"], ["bdEnd", "end"]])
+  $(id).addEventListener("click", () => call({action: "bug_day", do: d}).then(refresh).catch(() => null));
 $("asksOn").addEventListener("change", async e => { await call({action: "asks", on: e.target.checked}); refresh(); });
 $("checkinOn").addEventListener("change", async e => { await call({action: "checkin", on: e.target.checked}); refresh(); });
 $("checksOn").addEventListener("change", async e => { await call({action: "checks", on: e.target.checked}); refresh(); });

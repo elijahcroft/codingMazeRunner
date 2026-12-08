@@ -1881,6 +1881,45 @@ function friendAskCard(ask) {
     <p><button class="btn main" data-ask-answer="yes">🤝 Yes, I'll go</button> <button class="btn" data-ask-answer="no">Not now</button></p>`;
   el.hidden = false;
 }
+// 🐛 Bug of the day: the teacher puts a Fix it on the projector; everyone taps the line with the bug here.
+let bugDaySeen = "";
+async function bugDaySync(sig) {
+  const el = $("bugDay");
+  if (!sig) { bugDaySeen = ""; if (el) el.hidden = true; return; }
+  if (sig.join() === bugDaySeen) return;
+  bugDaySeen = sig.join();
+  const out = await get("/pixel/bugday?id=" + encodeURIComponent(me)).catch(() => null);
+  if (out && out.bug_day) bugDayCard(out.bug_day);
+}
+function bugDayCard(day) {
+  let el = $("bugDay");
+  if (!el) {
+    el = document.createElement("section");
+    el.id = "bugDay";
+    el.className = "panel bug-day";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "Bug of the day");
+    document.body.appendChild(el);
+    el.addEventListener("click", async e => {
+      if (e.target.closest("[data-bd-close]")) { el.hidden = true; return; }
+      const b = e.target.closest("[data-bd-line]");
+      if (!b || b.disabled) return;
+      const out = await post("/pixel/bugvote", {id: me, bid: el.dataset.bid, line: +b.dataset.bdLine}).catch(() => null);
+      if (out && out.bug_day) bugDayCard(out.bug_day);
+      else if (out && out.error) flashToast(out.error);
+    });
+  }
+  el.dataset.bid = day.bid;
+  const rows = day.code.split("\n").map((text, i) => {
+    const n = i + 1, cls = [day.mine === n ? "mine" : "", day.reveal && day.line === n ? "bug" : ""].join(" ");
+    return `<button class="bd-line ${cls}" data-bd-line="${n}" ${day.reveal ? "disabled" : ""}><i>${n}</i><code>${esc(text) || " "}</code></button>`;
+  }).join("");
+  const after = !day.reveal ? `<p class="bd-note">${day.mine ? `You picked line ${day.mine}. You can change it until your teacher shows the answer.` : "👆 Read it, then tap the line with the bug."}</p>`
+    : `<p class="bd-note"><b>${day.mine === day.line ? `✅ Yes! Line ${day.line}. You found it!` : `🐛 It was line ${day.line}.`}</b> The fix: <code>${esc(day.answer)}</code></p>
+       <p class="bd-note">💡 ${esc(day.tip)}</p><p><button class="btn" data-bd-close="1">OK</button></p>`;
+  el.innerHTML = `<h2>🐛 Bug of the day: ${esc(day.title)}</h2><div class="bd-code">${rows}</div>${after}`;
+  el.hidden = false;
+}
 // 🧪 Try a line: one line of Python on its own, answered straight away.
 $("tryOpen").addEventListener("click", () => { $("tryLine").hidden = !$("tryLine").hidden; if (!$("tryLine").hidden) $("tryText").focus(); });
 $("tryLine").addEventListener("submit", async e => {

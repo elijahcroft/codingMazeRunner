@@ -6176,7 +6176,8 @@ pixel_freeze = {"on": False}     # ❄️ the teacher froze every student's scre
 
 def hush_view():
     """What every student page asks every few seconds: ❄️ frozen, and 🕐 the hour in blocks."""
-    return {"freeze": pixel_freeze["on"], "blocks": bool(pixel_class.get("blocks_on"))}
+    day = bug_day_now()           # 🐛 just enough to know when to ask /pixel/bugday
+    return {"freeze": pixel_freeze["on"], "blocks": bool(pixel_class.get("blocks_on")), "bug_day": [day["bid"], day["reveal"]] if day else None}
 
 
 pixel_breather = {"at": 0}       # 🫧 when the teacher last pressed Class breather, in memory only
@@ -14889,7 +14890,7 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")),
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(),
             "helps": [{k: h[k] for k in ("helper", "helped", "mission", "day")} for h in pixel_class.get("helps", [])][-20:][::-1], "today_idea": today_idea_view(),
             "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
@@ -15050,6 +15051,58 @@ def friend_helped(p, key):
     del helps[:-50]
     pixel_feed_add(f"🤝 {hang_name(helper)} helped {hang_name(p)} with {pixel.LEVEL_BY_KEY[key]['name']}!")
     return hang_name(helper)
+
+
+def bug_day_ok(key):
+    """🐛 A Fix it that works for the whole class: one line has the bug, one line fixes it, 3+ lines to pick from."""
+    return (key in pixel.FIXES and len(pixel.quiz_bug_lines(key)) == 1 and len(pixel.FIXES[key][1].split("\n")) >= 3
+            and pixel.fix_lines(key)["answer"] != pixel.LEVEL_BY_KEY[key]["reference"])
+
+
+def bug_day_pick():
+    """🐛 The furthest Fix it at least half the class has finished (so it's an idea they've met), not one shown lately."""
+    kids = [pixel_entry(q) for q in players.values() if q.get("pixel") and not q.get("admin")]
+    kids = [e for e in kids if e["solved"]]
+    ok = [k for k in pixel.LEVEL_ORDER if bug_day_ok(k)]
+    met = [k for k in ok if kids and 2 * sum(1 for e in kids if (e["solved"].get(k) or [False])[0]) >= len(kids)]
+    shown = pixel_class.get("bug_days_shown", [])
+    pool = [k for k in met if k not in shown] or met or [k for k in ok[:6] if k not in shown] or ok[:6]
+    return pool[-1]
+
+
+def bug_day_now():
+    day = pixel_class.get("bug_day")
+    if day and time.time() - day["at"] > pixel.BUG_DAY_FOR:
+        pixel_class.pop("bug_day", None)
+        day = None
+    return day
+
+
+def bug_day_view(p=None):
+    """🐛 For the projector (counts, no names) or one student (their own vote)."""
+    day = bug_day_now()
+    if not day:
+        return None
+    key, code = day["key"], pixel.FIXES[day["key"]][1]
+    out = {"bid": day["bid"], "title": pixel.FIXES[key][0], "code": code, "lines": len(code.split("\n")),
+           "voted": len(day["votes"]), "reveal": day["reveal"]}
+    if p:
+        out["mine"] = day["votes"].get(p["id"])
+    if day["reveal"]:
+        fix = pixel.fix_lines(key)
+        out.update(line=fix["line"], answer=fix["answer"], tip=pixel.FIXES[key][3],
+                   counts=[sum(1 for v in day["votes"].values() if v == n) for n in range(1, out["lines"] + 1)])
+    return out
+
+
+def bug_day_vote(p, data):
+    day, line = bug_day_now(), data.get("line")
+    if not day or day["bid"] != data.get("bid") or day["reveal"]:
+        return {"error": "Voting is over."}
+    if not isinstance(line, int) or isinstance(line, bool) or not 1 <= line <= len(pixel.FIXES[day["key"]][1].split("\n")):
+        return {"error": "Pick a line."}
+    day["votes"][p["id"]] = line
+    return {"ok": True, "bug_day": bug_day_view(p)}
 
 
 def try_line(line):
@@ -15350,6 +15403,20 @@ def pixel_teacher(data):
         pixel_feed_add(f"📅 Today's idea: {view['icon']} {view['name']}! {view['learn']}")
         pixel_save_soon()
         return {"ok": True, "today_idea": view}
+    if action == "bug_day":            # 🐛 Bug of the day on the projector: start, show the answer, or end
+        do = data.get("do")
+        if do == "start":
+            key = bug_day_pick()
+            pixel_class["bug_day"] = {"bid": "%08x" % random.getrandbits(32), "key": key, "at": time.time(), "votes": {}, "reveal": False}
+            pixel_class["bug_days_shown"] = (pixel_class.get("bug_days_shown", []) + [key])[-pixel.BUG_DAY_KEEP:]
+        elif do == "reveal" and bug_day_now():
+            pixel_class["bug_day"]["reveal"] = True
+        elif do == "end":
+            pixel_class.pop("bug_day", None)
+        else:
+            return {"error": "bad"}
+        pixel_save_soon()
+        return {"ok": True, "bug_day": bug_day_view()}
     if action == "asks":               # 🙋 Ask a friend, on or off for the class
         pixel_class["asks_off"] = not data.get("on")
         if pixel_class["asks_off"]:
@@ -16199,7 +16266,7 @@ def pixel_get(path, query):
         if path == "/pixel/overview":       # the projector has no login, so no student rows
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
-                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view()}
+                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view(), "bug_day": bug_day_view()}
         if path == "/pixel/class":          # 💻 the projector's board: everyone here, and the newest shows
             try:
                 after = int(query.get("after", ["0"])[0])
@@ -16209,6 +16276,9 @@ def pixel_get(path, query):
         if path == "/pixel/gallery":        # 🖼️ the class gallery: the projector (no id), or a student with their ⭐ stars
             p = players.get(query.get("id", [""])[0])
             return gallery_view(p if p and p.get("pixel") else None)
+        if path == "/pixel/bugday":         # 🐛 the Bug of the day card, with this student's own vote
+            p = players.get(query.get("id", [""])[0])
+            return {"bug_day": bug_day_view(p if p and p.get("pixel") else None)}
         if path == "/pixel/hush":           # ❄️ 🕐 small and quick, so a freeze lands within a few seconds
             return hush_view()
         if path == "/pixel/rush":           # ⚡ how long the teacher's Double coins has left, for every page to ask now and then
@@ -16311,6 +16381,8 @@ def pixel_post(path, data):
             if out.get("ok") and data.get("action") not in ("save", "keep", "new", "crash"):
                 arcade_changed()            # what the class sees may have changed: pages asking get it all again
             return out
+        if path == "/pixel/bugvote":           # 🐛 Bug of the day: which line has the bug?
+            return bug_day_vote(p, data)
         if path == "/pixel/ask":               # 🙋 ask a friend who finished it, or answer an ask
             return friend_ask(p, data)
         if path == "/pixel/tryline":           # 🧪 one line of Python, tried on its own

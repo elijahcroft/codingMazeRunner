@@ -6158,6 +6158,9 @@ FEWER_TRIES = 3            # asked only when the mission was won in this many ru
 ASK_AFTER = 2
 ASK_FOR = 10 * 60          # seconds an ask stays open
 ASK_COINS = 5
+# 🐛 Bug of the day: the teacher puts a Fix it on the projector; everyone taps the line with the bug.
+BUG_DAY_FOR = 10 * 60      # seconds it stays up if nobody ends it
+BUG_DAY_KEEP = 12          # recent ones not picked again
 TRY_LINE_MAX = 120         # 🧪 letters in a Try a line line
 TODAY_IDEA_BIG = 5 * 60    # 📅 seconds the projector shows today's idea big, after the teacher picks it
 TODAY_IDEA_LINES = 6       # lines of its example code on the projector

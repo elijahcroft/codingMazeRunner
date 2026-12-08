@@ -1061,6 +1061,16 @@
   body.coaching:not(.building) #tryOpen, body.coaching:not(.building) #tryLine { display: none; }     /* 🧪 for writing your own code, not while the guide types with you */
   .friend-ask { position: fixed; right: 14px; bottom: 14px; z-index: 79; max-width: min(92vw, 380px); padding: 10px 14px; background: #fff8e1; border: 3px solid var(--ink); border-radius: 14px; font-weight: 700; }
   .friend-ask p { margin: 4px 0; }
+  .bug-day { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); z-index: 78; width: min(94vw, 560px); max-height: calc(100vh - 90px); overflow: auto; padding: 12px 16px; background: #fffdf5; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 8px 28px #1b153055; }
+  .bug-day h2 { margin: 0 0 8px; font-size: 20px; }
+  .bd-code { display: grid; gap: 4px; }
+  .bd-line { display: flex; gap: 10px; align-items: center; text-align: left; padding: 6px 10px; border: 2px solid #d9d2ea; border-radius: 10px; background: #1b1530; color: #e8f5ff; font: 16px ui-monospace, monospace; cursor: pointer; }
+  .bd-line i { font-style: normal; color: #9b93b8; min-width: 1.4em; }
+  .bd-line code { white-space: pre; background: none; color: inherit; padding: 0; font: inherit; }
+  .bd-line.mine { border-color: #ffb020; box-shadow: 0 0 0 3px #ffb02088; }
+  .bd-line.bug { border-color: #e0245e; background: #4a1530; }
+  .bd-line:disabled { cursor: default; }
+  .bd-note { margin: 8px 0 0; font-weight: 700; }
   .try-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
   .try-line input { flex: 1 1 220px; min-width: 0; font: 15px ui-monospace, monospace; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 8px; }
   .try-line output { flex: 1 1 100%; font-weight: 800; font-size: 15px; }
