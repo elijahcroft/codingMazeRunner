@@ -1338,6 +1338,7 @@ async function runShow() {
   }
   paintYourTurn();
   paintCoach();
+  if (out.names && !view.free) $("verdict").insertAdjacentHTML("beforeend", namesHtml(out.names));     // 🔎 only after a win
   if (out.grid_pic) $("verdict").insertAdjacentHTML("beforeend", gridPicHtml(out.grid_pic));
   if (out.rewards.guess) $("verdict").insertAdjacentHTML("afterbegin", guessLine(out.rewards.guess));
   if (out.rewards.bug) $("verdict").insertAdjacentHTML("afterbegin", Bugs.caught(out.rewards.bug));

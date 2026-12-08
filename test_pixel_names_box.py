@@ -23,6 +23,15 @@ class NamesBox(unittest.TestCase):
         lv = pixel.LEVEL_BY_KEY["a1"]
         self.assertNotIn("names", pixel.run_level(lv, lv["reference"], pixel.PIP))       # missions don't show it
 
+    def test_missions_show_it_only_after_a_win_and_not_loop_counters(self):
+        lv = pixel.LEVEL_BY_KEY["v2"]
+        won = pixel.run_level(lv, lv["reference"], pixel.PIP)
+        self.assertTrue(won["stars"][0])
+        self.assertEqual(won["names"], [["jumps", "4"]])
+        self.assertNotIn("names", pixel.run_level(lv, "jumps = 1\nsay(jumps)", pixel.PIP))      # not a win: nothing given away
+        b1 = pixel.LEVEL_BY_KEY["b1"]
+        self.assertNotIn("names", pixel.run_level(b1, b1["reference"], pixel.PIP))                # i from the loop isn't shown
+
     def test_only_the_first_few_and_short(self):
         names = pixel.free_names({f"n{i}": "x" * 100 for i in range(15)})
         self.assertEqual(len(names), pixel.NAMES_SHOW)

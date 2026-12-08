@@ -6302,6 +6302,14 @@ def run_level(lv, code, pal, seed=0, surprise=None):
         out["grid_pic"] = pic
     if lv.get("key") == "free":
         out["names"] = free_names(report.values)
+    elif good and stars and stars[0]:           # 🔎 after a win only (before, it would give answers away); not loop counters
+        try:
+            loops = {n.target.id for n in ast.walk(ast.parse(code)) if isinstance(n, ast.For) and isinstance(n.target, ast.Name)}
+        except SyntaxError:
+            loops = set()
+        names = free_names({k: v for k, v in report.values.items() if k not in loops})
+        if names:
+            out["names"] = names
     return dict(out, stars=stars, reply=reply, seed=seeds[0] + seed,
                 rehearsed=list(lv.get("rehearse", ())))
 
