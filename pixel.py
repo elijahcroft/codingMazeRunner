@@ -6298,6 +6298,8 @@ def run_level(lv, code, pal, seed=0, surprise=None):
     pic = grid_picture(report.values)
     if pic:
         out["grid_pic"] = pic
+    if lv.get("key") == "free":
+        out["names"] = free_names(report.values)
     return dict(out, stars=stars, reply=reply, seed=seeds[0] + seed,
                 rehearsed=list(lv.get("rehearse", ())))
 
@@ -6306,6 +6308,35 @@ def run_level(lv, code, pal, seed=0, surprise=None):
 # what a picture is to a computer. 0 is empty; 1-9 are the colours in the key.
 GRID_INK = ("", "#1b1530", "#ffffff", "#e0245e", "#ff8c1a", "#ffd23f", "#3cb44b", "#3b82f6", "#8b5cf6", "#ff7eb6")
 GRID_PIC_MAX = 24
+
+
+NAMES_SHOW = 10            # 🔎 names shown under a Free stage show
+NAMES_TEXT = 60            # letters of each value shown
+
+
+def code_value(value):
+    """A value written the way it would look in code: "Luna", ["cat", "dog"], {"hp": 3}, True."""
+    if isinstance(value, bool) or value is None:
+        return str(value)
+    if isinstance(value, str):
+        return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    if isinstance(value, list):
+        return "[" + ", ".join(code_value(v) for v in value[:20]) + (", ..." if len(value) > 20 else "") + "]"
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{code_value(k)}: {code_value(v)}" for k, v in list(value.items())[:20]) + "}"
+    if isinstance(value, (int, float)):
+        return str(value)
+    return None
+
+
+def free_names(values):
+    """🔎 What each name held at the end of a Free stage show (plain values only, the first NAMES_SHOW)."""
+    out = []
+    for name, value in values.items():
+        text = code_value(value)
+        if text is not None and not name.startswith("_"):
+            out.append([name, text if len(text) <= NAMES_TEXT else text[:NAMES_TEXT - 1] + "…"])
+    return out[:NAMES_SHOW]
 
 
 def grid_picture(values):

@@ -1306,7 +1306,8 @@ async function runShow() {
   if (view.free) {
     stage.cheer();
     $("caption").textContent = "What a show!";
-    verdict(`<p><b>🎬 What a show!</b> Change anything you like, then press Show time! again. Your code is saved.</p>`, "good");
+    verdict(`<p><b>🎬 What a show!</b> Change anything you like, then press Show time! again. Your code is saved.</p>${namesHtml(out.names)}`, "good");
+    if (out.grid_pic) $("verdict").insertAdjacentHTML("beforeend", gridPicHtml(out.grid_pic));
     showRewards(out.rewards || {});
     if (out.rewards && out.rewards.bug) $("verdict").insertAdjacentHTML("afterbegin", Bugs.caught(out.rewards.bug));
     paintSteps("stage");
@@ -1963,6 +1964,12 @@ function bugDayCard(day) {
 }
 $("symbolsOpen").addEventListener("click", () => Symbols.open());       // ⌨️
 $("journeyOpen").addEventListener("click", () => Journey.open());       // 🎞️
+// 🔎 What each name held when the Free stage show ended.
+function namesHtml(names) {
+  if (!names || !names.length) return "";
+  return `<div class="names-box"><p>🔎 <b>What your names hold</b> at the end of the show:</p>
+    ${names.map(([n, v]) => `<code><b>${esc(n)}</b> = ${esc(v)}</code>`).join("")}</div>`;
+}
 // 🖼️ A grid of colour numbers in the code, shown as the picture it is.
 let lastGridPic = null;
 function gridPicHtml(pic) {
