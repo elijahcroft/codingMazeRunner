@@ -65,6 +65,18 @@ class Symbols(unittest.TestCase):
         server.pixel_class["symbol_race"]["until"] -= pixel.SYMBOL_RACE_STAY + 1
         self.assertIsNone(server.symbol_race_view())
 
+    def test_the_class_races_itself(self):
+        server.pixel_class["symbol_totals"] = {"2026-01-05": 200, "2026-01-06": 150}
+        server.pixel_teacher({"key": server.ADMIN_KEY, "action": "symbol_race", "do": "start"})
+        rid = server.pixel_class["symbol_race"]["rid"]
+        with patch.object(server, "pixel_day_name", lambda: "2026-01-07"):
+            server.pixel_post("/pixel/symbol_race", {"id": self.p["id"], "rid": rid, "hits": 12, "typed": []})
+            view = server.symbol_race_view()
+            self.assertEqual((view["last"], view["best"], view["total"]), (150, 200, 12))
+            server.pixel_post("/pixel/symbol_race", {"id": self.p["id"], "rid": rid, "hits": 210, "typed": []})
+            self.assertEqual(server.symbol_race_view()["best"], 200)          # earlier days: today's 210 beats it
+        self.assertEqual(server.pixel_class["symbol_totals"]["2026-01-07"], 210)
+
     def test_bad_sends(self):
         for data in ({"hits": -1, "ms": {}, "misses": {}}, {"hits": 3, "ms": {"x": [500]}, "misses": {}},
                      {"hits": 3, "ms": [], "misses": {}}, {"hits": "3", "ms": {}, "misses": {}}):

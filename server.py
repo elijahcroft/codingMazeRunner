@@ -15201,8 +15201,11 @@ def symbol_race_view():
     race = symbol_race_now()
     if not race:
         return None
+    today, totals = pixel_day_name(), pixel_class.get("symbol_totals", {})       # 🏁 the class races itself
+    before = [d for d in sorted(totals) if d != today]
     return {"left": max(0, round(race["until"] - time.time())), "total": sum(race["hits"].values()), "kids": len(race["hits"]),
-            "missing": [s for s in pixel.SYMBOL_KEYS if not race["found"].get(s)]}
+            "missing": [s for s in pixel.SYMBOL_KEYS if not race["found"].get(s)],
+            "last": totals[before[-1]] if before else 0, "best": max((totals[d] for d in before), default=0)}
 
 
 def symbol_race_hit(p, data):
@@ -15213,6 +15216,11 @@ def symbol_race_hit(p, data):
     if not isinstance(hits, int) or isinstance(hits, bool) or not 0 <= hits <= 300 or not isinstance(typed, list):
         return {"error": "bad"}
     race["hits"][p["id"]] = max(hits, race["hits"].get(p["id"], 0))
+    totals = pixel_class.setdefault("symbol_totals", {})          # 🏁 the best class total each day (the last 30 days)
+    today = pixel_day_name()
+    totals[today] = max(totals.get(today, 0), sum(race["hits"].values()))
+    for old in sorted(totals)[:-30]:
+        del totals[old]
     for sym in typed[:60]:
         if sym in pixel.SYMBOL_KEYS:
             race["found"][sym] = race["found"].get(sym, 0) + 1

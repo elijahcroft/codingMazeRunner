@@ -1878,7 +1878,9 @@ async function refresh() {
   if (sr) {
     $("srTitle").textContent = sr.left ? `⌨️ Symbol race! ${sr.left} s left` : "🏁 Symbol race: together we typed";
     $("srTotal").textContent = sr.total;
-    $("srMore").textContent = `symbols · ${sr.kids} racing`;
+    const beat = sr.best && sr.total > sr.best ? " · 🏆 A new class best!" : sr.last && sr.total > sr.last ? " · 🎉 We beat last time!"
+      : sr.last ? ` · Last time: ${sr.last}${sr.best > sr.last ? ` · Our best: ${sr.best}` : ""}` : "";
+    $("srMore").textContent = `symbols · ${sr.kids} racing${beat}`;
     $("srMissing").innerHTML = sr.missing.length && sr.missing.length < 11 ? `Nobody has typed yet: ${sr.missing.map(() => "<code></code>").join("")}` : "";
     $("srMissing").querySelectorAll("code").forEach((c, i) => { c.textContent = sr.missing[i]; });
   }
