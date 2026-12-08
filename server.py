@@ -15146,6 +15146,8 @@ def bug_day_view(p=None):
         out["mine"] = day["votes"].get(p["id"])
     if day["reveal"]:
         fix = pixel.fix_lines(key)
+        if not p:
+            out["steps"] = day.get("steps", [])
         out.update(line=fix["line"], answer=fix["answer"], tip=pixel.FIXES[key][3],
                    counts=[sum(1 for v in day["votes"].values() if v == n) for n in range(1, out["lines"] + 1)])
     return out
@@ -15523,7 +15525,11 @@ def pixel_teacher(data):
             pixel_class["bug_day"] = {"bid": "%08x" % random.getrandbits(32), "key": key, "at": time.time(), "votes": {}, "reveal": False}
             pixel_class["bug_days_shown"] = (pixel_class.get("bug_days_shown", []) + [key])[-pixel.BUG_DAY_KEEP:]
         elif do == "reveal" and bug_day_now():
-            pixel_class["bug_day"]["reveal"] = True
+            day = pixel_class["bug_day"]
+            day["reveal"] = True
+            fix, bad = pixel.fix_lines(day["key"]), pixel.FIXES[day["key"]][1].split("\n")
+            bad[fix["line"] - 1] = fix["answer"]          # 🎬 the same program with that one line fixed, for the projector to play
+            day["steps"] = pixel.run_level(pixel.LEVEL_BY_KEY[day["key"]], "\n".join(bad), pixel.PIP)["steps"]
         elif do == "end":
             pixel_class.pop("bug_day", None)
         else:

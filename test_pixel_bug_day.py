@@ -30,7 +30,10 @@ class BugDay(unittest.TestCase):
         self.kid("Ana", 10)
         bd = self.teacher("start")["bug_day"]
         self.assertFalse(bd["reveal"])
-        self.assertTrue(self.teacher("reveal")["bug_day"]["reveal"])
+        shown = self.teacher("reveal")["bug_day"]
+        self.assertTrue(shown["reveal"])
+        self.assertTrue(shown["steps"])                                  # 🎬 the fixed program, for the projector to play
+        self.assertNotIn("steps", server.bug_day_view(server.players["id-Ana"]))
         self.assertIsNone(self.teacher("end")["bug_day"])
         self.assertIn("error", self.teacher("nope"))
 

@@ -247,6 +247,9 @@
   #bdBig .row code { white-space: pre; flex: 1; }
   #bdBig .row small { font: 800 clamp(16px, 1.8vw, 30px) system-ui, sans-serif; color: #ffd27a; }
   #bdBig .row.bug { background: #4a1530; outline: 5px solid #e0245e; }
+  #bdBig .bd-body { display: flex; gap: 22px; align-items: center; }
+  #bdRows { flex: 1; min-width: 0; }
+  #bdHost { width: min(36vw, 560px); aspect-ratio: 16 / 9; }
   #bdBig .fix { margin: 14px 0 0; font-size: clamp(18px, 2.1vw, 36px); font-weight: 800; }
   #bdBig .fix code { background: #e6f7e9; color: #1d6b34; padding: 2px 10px; border-radius: 8px; }
   /* ⛳ Shortest code: a few working answers side by side, names when the teacher shows them */
@@ -443,7 +446,9 @@
   </div>
 </div>
 <div id="ideaBig" role="status" hidden><div><small>📅 Today's idea</small><b id="ideaName"></b><span id="ideaLearn"></span><pre id="ideaCode"></pre></div></div>
-<div id="bdBig" role="status" hidden><div><h2 id="bdTitle"></h2><p class="ask" id="bdAsk"></p><div id="bdRows"></div><p class="fix" id="bdFix" hidden></p></div></div>
+<div id="bdBig" role="status" hidden><div><h2 id="bdTitle"></h2><p class="ask" id="bdAsk"></p>
+  <div class="bd-body"><div id="bdRows"></div><div class="shows-stage" id="bdHost" hidden><canvas id="bdStage" aria-label="The fixed program playing"></canvas></div></div>
+  <p class="fix" id="bdFix" hidden></p></div></div>
 <div id="swBig" role="status" hidden><div><h2 id="swTitle"></h2><p class="ask" id="swAsk"></p><div id="swRow"></div></div></div>
 <div id="goalDone" role="status" hidden><div><b>🎉 We did it!</b><span id="goalDoneWhat"></span></div></div>
 <div id="lesson" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" hidden>
@@ -1830,7 +1835,20 @@ pollBoard();
 const goalReached = {};
 // News about code goes first: finished, bug fixed, mastered, lines written, quiz, shows, code races, chests opened by code.
 const CODING_NEWS = /^(⭐ .* finished |🐞 .* fixed |💎 |💻 |🔮 |🎬 |🎨 .* did Your turn|🧰 .* code open|🕹️ |🎓 |🎯 Class goal|🏆 Class goal)/u;
-let teamWas = null;                 // 🏆 was the class goal done at the last look (null: no goal seen yet)
+let teamWas = null;
+let bdPlayed = "", bdStage = null;    // 🐛 the fixed program plays once per Bug of the day, then again every few seconds
+async function playBugFix(bd) {
+  bdPlayed = bd.bid;
+  if (!bdStage) bdStage = PalStage.create($("bdStage"), $("bdHost"), {quiet: true});
+  while (bdPlayed === bd.bid && !$("bdBig").hidden) {
+    bdStage.fresh();
+    bdStage.setPal(PIP);
+    bdStage.state.scene = "stage";
+    await bdStage.play(bd.steps);
+    await new Promise(r => setTimeout(r, 2500));
+  }
+  bdStage.stop();
+}                 // 🏆 was the class goal done at the last look (null: no goal seen yet)
 async function refresh() {
   const over = await fetch("/pixel/overview").then(r => r.json()).catch(() => null);
   if (!over) return;
@@ -1866,6 +1884,8 @@ async function refresh() {
     $("bdRows").innerHTML = bd.code.split("\n").map((text, i) => `<div class="row${bd.reveal && bd.line === i + 1 ? " bug" : ""}"><i>${i + 1}</i><code></code>${bd.reveal ? `<small>${bd.counts[i]} 🙋</small>` : ""}</div>`).join("");
     $("bdRows").querySelectorAll("code").forEach((c, i) => { c.textContent = bd.code.split("\n")[i]; });
     $("bdFix").hidden = !bd.reveal;
+    $("bdHost").hidden = !(bd.reveal && bd.steps && bd.steps.length);
+    if (bd.reveal && bd.steps && bd.steps.length && bdPlayed !== bd.bid) playBugFix(bd);
     if (bd.reveal) {
       $("bdFix").innerHTML = `✅ The fix: <code></code><br>💡 <span></span>`;
       $("bdFix").querySelector("code").textContent = bd.answer;
