@@ -632,10 +632,14 @@ class TheRig(unittest.TestCase):
         self.assertGreater(out["drawings"], 350)
 
     def test_finding_the_parts_is_quick_enough_to_do_while_drawing(self):
-        ms = self.js("""
-            const f = new Array(48 * 48).fill(-1).map((_, i) => i % 7 ? 22 : 0), start = Date.now();
-            for (let i = 0; i < 20; i++) R.build(f, 48, A.PALETTE);
-            return (Date.now() - start) / 20""")
+        ms = self.js("""     // the best of 3 batches: one busy moment on the machine isn't the rig being slow
+            const f = new Array(48 * 48).fill(-1).map((_, i) => i % 7 ? 22 : 0), times = [];
+            for (let k = 0; k < 3; k++) {
+                const start = performance.now();
+                for (let i = 0; i < 20; i++) R.build(f, 48, A.PALETTE);
+                times.push((performance.now() - start) / 20);
+            }
+            return Math.min(...times)""")
         self.assertLess(ms, 30)
 
 

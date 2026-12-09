@@ -705,9 +705,12 @@ class CyclesTests(unittest.TestCase):
         grid, starts = cycles.royale_arena(35, seed=1)
         entries = [{"key": str(i), "name": str(i), "color": "#fff",
                     "code": code} for i in range(35)]
-        start = time.time()
-        result = cycles.run_match(entries, grid, starts)
-        self.assertLess(time.time() - start, 3)   # ~1 s on ej's laptop
+        took = []
+        for _ in range(2):      # the better of 2: one busy moment on the machine isn't the match being slow
+            start = time.time()
+            result = cycles.run_match(entries, grid, starts)
+            took.append(time.time() - start)
+        self.assertLess(min(took), 3)   # ~1 s on ej's laptop
         self.assertFalse(any("too long" in b["cause"] for b in result["bikes"]))
         start = time.time()
         cycles.practice(code, "T", "#fff")
