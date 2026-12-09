@@ -433,7 +433,8 @@ def button_label_issues(d):
 
 def pstate(p):
     return p.js("""return {closed: !document.getElementById('closed').hidden,
-      people: [...document.querySelectorAll('#people button')].map(b => b.innerText),
+      // 💻 the board lists only kids who are coding (Dec 4); everyone in the Hang out is in 📷 Follow someone
+      people: [...document.querySelectorAll('#camFollow option')].filter(o => o.value).map(o => o.textContent),
       places: [...document.querySelectorAll('#places button')].map(b => b.innerText),
       map: document.getElementById('map').innerText,
       tag: document.getElementById('placeTag').hidden ? null : document.getElementById('placeTag').innerText,
@@ -875,7 +876,10 @@ def hide_name_calm_mute_prop_buddies(a, b, report):
     click_js(a, "#mute")
     time.sleep(.3)
     report.check("Calm turns on", a.js("return PalStage.calm === true && document.body.classList.contains('calm')"))
-    report.check("mute has a word, not just an icon", len(re.sub("[^A-Za-z]", "", text_of(a, "#mute"))) >= 3, text_of(a, "#mute"))
+    # 🔊 the word goes when the bar is short of room (.tight, Dec 8); the title always says it
+    report.check("mute says what it does", len(re.sub("[^A-Za-z]", "", text_of(a, "#mute"))) >= 3
+                 or len(a.js("return document.getElementById('mute').title || document.getElementById('mute').getAttribute('aria-label') || ''")) >= 3,
+                 [text_of(a, "#mute"), a.js("return document.getElementById('mute').title")])
     # 🪑 Prop
     click_js(a, "#palProp")
     time.sleep(.8)
@@ -1427,12 +1431,13 @@ def projector_checks(a, b, p, report):
     report.check("the projector's map lists the places",       # a narrow place shows just its icon
                  ("Park" in ps["map"] or "🌳" in ps["map"]) and ("Wedding" in ps["map"] or "💒" in ps["map"]), ps["map"])
     report.check("the projector's Look at lists Outside", any("Outside" in x for x in ps["places"]), ps["places"])
-    # Keyboard activation: a plain click (what Enter on a focused button fires) must work.
-    p.js("""(() => { const b=[...document.querySelectorAll('#people button')].find(x => x.innerText.includes(arguments[0])); b && b.click(); })()""",
+    # 📷 Follow someone: picking a name from the menu (what the keyboard does too) follows them.
+    p.js("""(() => { const s=document.getElementById('camFollow'), o=[...s.options].find(x => x.textContent.includes(arguments[0]));
+         if (o) { s.value = o.value; s.dispatchEvent(new Event('change')); } })()""",
          report.names[1] if hasattr(report, "names") else "Hang Ben")
     time.sleep(1.2)
     ps = pstate(p)
-    report.check("following someone works from the keyboard too", ps["mode"] == "follow" and ps["follow"], ps)
+    report.check("following someone from the menu works", ps["mode"] == "follow" and ps["follow"], ps)
     p.js("document.getElementById('camAuto').click()")
     time.sleep(.5)
     report.check("Auto takes the camera back", pstate(p)["mode"] == "auto", pstate(p)["mode"])
@@ -1560,12 +1565,12 @@ def main():
         p = Driver(args.driver, args.browser, args.width, args.height)
         drivers.append(p)
         p.request("POST", f"/session/{p.sid}/url", {"url": base_url + "/pixel/show"})
-        ok_p = wait(p, "return typeof PalStage !== 'undefined' && document.querySelectorAll('#people button').length >= 3", 40, "the projector")
+        ok_p = wait(p, "return typeof PalStage !== 'undefined' && document.querySelectorAll('#camFollow option:not(:first-child)').length >= 3", 40, "the projector")
         if not ok_p:
             report.note("the projector was slow to list the class; reloading it once")
             p.request("POST", f"/session/{p.sid}/url", {"url": base_url + "/pixel/show"})
-            ok_p = wait(p, "return typeof PalStage !== 'undefined' && document.querySelectorAll('#people button').length >= 3", 25, "the projector after a reload")
-            report.check("the projector lists the class after one reload", ok_p, p.js("return document.getElementById('people').innerText"))
+            ok_p = wait(p, "return typeof PalStage !== 'undefined' && document.querySelectorAll('#camFollow option:not(:first-child)').length >= 3", 25, "the projector after a reload")
+            report.check("the projector lists the class after one reload", ok_p, p.js("return document.getElementById('camFollow').innerText"))
         collect_console(p, "projector start", report)
         shot(a, "first-look", report, shot_dir)
         # Sections; each failure is recorded and the next section still runs.
