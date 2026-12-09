@@ -421,9 +421,9 @@ function buildShopPane(box) {
     const short = item.price - coins;
     const locked = item.needs && !stuff.includes(item.needs);
     const word = capped(key, item) ? `🔒 ${have} of ${S.hang.copy_max}: ⭐ level up for more` : locked ? `🔒 ${S.hang.rooms[item.needs].name} first` : buyArmed === key ? "Click again to buy!"
-      : wish === key && short > 0 ? `⭐ ${short} more` : `🪙 ${item.price}${have ? ` · you have ${have} of ${S.hang.copy_max}` : ""}`;
+      : wish === key && short > 0 ? `⭐ ${short} more` : `🪙 ${item.price}${have ? ` · ✔ ${have}` : ""}`;     // ✔ 2: you have two (the button's title says it in words)
     const fancy = item.kind === "wear" && item.price >= S.hang.fancy ? "✨ " : "", star = (wish === key ? "⭐ " : "") + (item.set ? S.hang.sets[item.set].icon + " " : "");
-    return `<button data-buy="${key}" ${capped(key, item) ? "disabled" : ""} class="${dear ? "dear" : ""}${locked ? " locked" : ""}${item.kind === "room" ? " room-tile" : ""}${item.legend ? " legend" : ""}" aria-pressed="${buyArmed === key || wish === key}">` +
+    return `<button data-buy="${key}" ${have ? `title="You have ${have} of ${S.hang.copy_max}" ` : ""}${capped(key, item) ? "disabled" : ""} class="${dear ? "dear" : ""}${locked ? " locked" : ""}${item.kind === "room" ? " room-tile" : ""}${item.legend ? " legend" : ""}" aria-pressed="${buyArmed === key || wish === key}">` +
       `${picture(key, item)}${star}${item.legend ? "👑 " : fancy}${item.icon && item.kind === "room" ? item.icon + " " : ""}${esc(item.name)}<small>${word}</small></button>`;
   };
   const open = Object.entries(shop).filter(([key, item]) => partOf(item) && !mine(key, item)).sort(([, a], [, b]) => a.price - b.price);
@@ -1820,10 +1820,16 @@ function paintJobs(jobs) {
     PalStage.SFX.play("ding");
   }
 }
+let jobsOpen = false;     // 🎯 folded to one line until it's tapped: the games come first
 function jobsHtml() {
   if (!jobsSeen) return "";
   const done = jobsSeen.list.filter(jobDone).length;
-  return `<div class="jobs"><h4>🎯 Today's jobs <small>${jobsSeen.done ? "All done! See you next time." : `${done} of ${jobsSeen.list.length} · do all ${jobsSeen.list.length} for a 🎁`}</small></h4>` +
+  const icons = jobsSeen.list.map(j => jobDone(j) ? "✅" : j.icon).join(" ");
+  const head = `<button type="button" class="jobs-head" data-jobs-open="1" aria-expanded="${jobsOpen}"><b>🎯 Today's jobs</b>` +
+    `<small>${jobsSeen.done ? "All done! See you next time." : `${done} of ${jobsSeen.list.length} · do all ${jobsSeen.list.length} for a 🎁`}</small>` +
+    `<span class="jobs-icons">${jobsOpen ? "▲" : `${icons} ▼`}</span></button>`;
+  if (!jobsOpen) return `<div class="jobs folded">${head}</div>`;
+  return `<div class="jobs">${head}` +
     jobsSeen.list.map(j => `<p class="job${jobDone(j) ? " done" : ""}"><span>${jobDone(j) ? "✅" : j.icon}</span><span class="job-words">${esc(j.words)}</span>${j.need > 1 ? ` <b>${Math.min(j.have, j.need)}/${j.need}</b>` : ""}` +
       `${j.key === "star" && !jobDone(j) ? `<button class="job-go" data-go-code="1">💻 Go code</button>` : ""}` +
       `${j.key === "chest" && !jobDone(j) ? `<button class="job-go" data-go-chest="1">🧰 Take me</button>` : ""}</p>` +
@@ -2680,6 +2686,7 @@ $("roomTabs").addEventListener("click", e => {
 $("roomButtons").addEventListener("click", e => {
   // dataset keys are camelCase: data-mural-ink is dataset.muralInk
   const pick = name => { const el = e.target.closest(`[data-${name}]`); return el && !el.disabled ? el.dataset[name.replace(/-(\w)/g, (_, c) => c.toUpperCase())] : null; };
+  if (e.target.closest("[data-jobs-open]")) { jobsOpen = !jobsOpen; buildRoomButtons(); return; }
   if (e.target.closest("[data-shut-code]")) { goCode(); return; }
   if (e.target.closest("[data-wedding-start]")) { startWedding(); return; }
   if (pick("openhouse")) { startOpenHouse(); return; }

@@ -294,17 +294,27 @@ const Quest = (() => {
     if (roomInfo && roomInfo.you && !$("hangView").hidden) { document.querySelector('#roomTabs [data-pane="do"]').click(); return; }
     if (tries) setTimeout(() => goPane(tries - 1), 250);
   }
-  let readyAt = 0;
+  let readyAt = 0, allMagic = false;
+  const MAGIC_SHOWN = 7;     // with the next one to win: two rows of four, not a wall of 34
+  /** The magic cast lately on this computer, the latest first. */
+  function recentMagic() {
+    try { return JSON.parse(localStorage.getItem("pp-magic-recent") || "[]"); } catch (e) { return []; }
+  }
   function doHtml() {
     if (!S.magic.on) return "";
-    const keys = Object.keys(S.magic.won), c = target(), next = c && c.left ? c : null, wait = readyAt > performance.now();
-    return `<h4>🪄 Magic: ${keys.length} of ${S.chapters.length}</h4><div class="magic-row${wait ? " wait" : ""}" id="magicRow">` +
+    const won = Object.keys(S.magic.won), c = target(), next = c && c.left ? c : null, wait = readyAt > performance.now();
+    const recent = recentMagic().filter(k => S.magic.won[k]);
+    const keys = recent.concat(won.reverse().filter(k => !recent.includes(k)));     // used lately, then the newest won
+    const room = MAGIC_SHOWN + (next ? 0 : 1), shown = allMagic ? keys : keys.slice(0, room);     // always two full rows
+    return `<h4>🪄 Magic: ${won.length} of ${S.chapters.length}</h4><div class="magic-row${wait ? " wait" : ""}" id="magicRow">` +
       (next ? `<button data-magic="${next.key}" class="locked"><span>${spell(next.key).icon}</span>${esc(spell(next.key).name)}<small>🔒 ${more(next.left)}</small></button>` : "") +
-      keys.reverse().map(k =>        // the newest first
-        `<button data-cast="${k}" class="${S.magic.won[k] === 2 ? "super" : ""}"><span>${spell(k).icon}</span>${esc(spell(k).name)}</button>`).join("") + `</div>`;
+      shown.map(k =>
+        `<button data-cast="${k}" class="${S.magic.won[k] === 2 ? "super" : ""}"><span>${spell(k).icon}</span>${esc(spell(k).name)}</button>`).join("") + `</div>` +
+      (keys.length > room ? `<button class="wide more-toggle" data-magic-all="1">${allMagic ? "▲ Fewer" : `✨ All my magic (${keys.length})`}</button>` : "");
   }
   async function cast(key) {
     PalStage.SFX.wake();
+    try { localStorage.setItem("pp-magic-recent", JSON.stringify([key].concat(recentMagic().filter(k => k !== key)).slice(0, MAGIC_SHOWN + 1))); } catch (e) { /* no storage: newest first */ }
     const out = await tap("magic", {key});
     if (!out || out.error) { if (out && out.error.length > 3) tipFor(out.error, 3500); return; }
     readyAt = performance.now() + out.wait * 1000;
@@ -319,9 +329,15 @@ const Quest = (() => {
     showRewards({badges: [{icon: "🏷️", name: key ? S.magic.titles[key] : "No title"}]});
     if (roomPane === "me" && stopRoom) buildRoomButtons();
   }
+  let allTitles = false;
+  /** 🏷️ The title you wear, in one line; ✏️ Change opens every title you have. */
   function titlesHtml() {
-    const have = S.magic.titles, c = target(), next = c && c.left ? c : null;
-    return `<h4>🏷️ Your title: ${Object.keys(have).length} of ${S.chapters.length + 1}</h4><div class="title-row"><button data-title="" aria-pressed="${!S.magic.title}">None</button>` +
+    const have = S.magic.titles, c = target(), next = c && c.left ? c : null, n = Object.keys(have).length;
+    const now = S.magic.title && have[S.magic.title] ? esc(have[S.magic.title]) : "None";
+    const head = `<div class="title-now"><span>🏷️ Your title: <b>${now}</b><small>${n} of ${S.chapters.length + 1}</small></span>` +
+      (n ? `<button data-titles-open="1" aria-expanded="${allTitles}">${allTitles ? "▲ Done" : "✏️ Change"}</button>` : "") + `</div>`;
+    if (!allTitles && n) return head;
+    return head + `<div class="title-row"><button data-title="" aria-pressed="${!S.magic.title}">None</button>` +
       Object.entries(have).map(([k, t]) => `<button data-title="${k}" aria-pressed="${S.magic.title === k}">${esc(t)}</button>`).join("") +
       (next ? `<button class="locked" data-magic="${next.key}">🔒 ${esc(spell(next.key).title)}</button>` : "") + `</div>`;
   }
@@ -335,7 +351,9 @@ const Quest = (() => {
   $("roomButtons").addEventListener("click", e => {
     const b = e.target.closest("[data-cast]"), t = e.target.closest("[data-title]");
     if (b) cast(b.dataset.cast);
-    else if (t) wearTitle(t.dataset.title);
+    else if (t) { allTitles = false; wearTitle(t.dataset.title); }
+    else if (e.target.closest("[data-titles-open]")) { allTitles = !allTitles; buildRoomButtons(); }
+    else if (e.target.closest("[data-magic-all]")) { allMagic = !allMagic; buildRoomButtons(); }
     else if (e.target.closest("[data-park]")) openPark();
   });
 
