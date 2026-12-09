@@ -83,6 +83,9 @@
   /* The route: every chapter by name, every level by its number. */
   .route { grid-row: 2; display: flex; gap: 6px; padding: 7px 12px 9px; overflow-x: auto; background: var(--cream); border-bottom: 1.5px solid var(--line); scrollbar-width: none; }
   .route::-webkit-scrollbar { display: none; }
+  .route.more-right { mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+  .route.more-left { mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent); }
+  .route.more-left.more-right { mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
   .chap { display: flex; align-items: center; gap: 4px; padding: 3px 7px 3px 8px; border-radius: 16px; flex: none; }
   .chap.here { background: var(--blush); }
   .chap .ci { font-size: 16px; margin-right: 1px; }

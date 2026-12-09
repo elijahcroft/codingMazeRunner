@@ -243,7 +243,22 @@ function renderRoute() {
   const now = $("route").querySelector(".lvl.now");
   if (now && here !== renderRoute.shown) now.scrollIntoView({block: "nearest", inline: "center"});
   renderRoute.shown = here;   // scroll only when the level changes, not on every refresh
+  routeEdges();
 }
+// The row scrolls sideways with no scrollbar: a fade shows which end has more levels, and the mouse wheel scrolls it
+function routeEdges() {
+  const r = $("route");
+  r.classList.toggle("more-left", r.scrollLeft > 2);
+  r.classList.toggle("more-right", r.scrollLeft + r.clientWidth < r.scrollWidth - 2);
+}
+$("route").addEventListener("scroll", routeEdges);
+window.addEventListener("resize", routeEdges);
+$("route").addEventListener("wheel", e => {
+  const r = $("route");
+  if (!e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || r.scrollWidth <= r.clientWidth) return;
+  r.scrollLeft += e.deltaY;
+  e.preventDefault();
+}, {passive: false});
 $("route").addEventListener("click", e => {
   const b = e.target.closest("button[data-level]");
   if (!b || b.disabled || busy) return;
