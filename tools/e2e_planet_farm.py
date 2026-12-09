@@ -19,7 +19,9 @@ import time
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import wd  # the worktree's small chromedriver helper
+import planet_farm  # noqa: E402  (the job cards' own code, for the orders)
 
 
 def http_json(url, data=None):
@@ -150,8 +152,16 @@ class Kid:
         css = f'.buy[data-kind="{kind}"][data-key="{key}"]'
         if not self.d.exists(css):
             raise AssertionError(f"shop has no {kind}/{key}")
-        disabled = self.d.js("return document.querySelector(arguments[0]).disabled", css)
-        if disabled:
+        # 🌻 Sun blooms (job 16) cost more than a kid has on the day the card asks: keep farming until they can
+        for _ in range(25):
+            if not self.d.js("return document.querySelector(arguments[0]).disabled", css):
+                break
+            self.d.click("#shopClose")
+            self.d.wait("return document.getElementById('shop').hidden", 5, "the shop to close")
+            self.run()
+            self.d.click("#shopButton")
+            self.d.wait("return !document.getElementById('shop').hidden", 5, "the shop")
+        else:
             raise AssertionError(f"cannot afford {kind}/{key}")
         self.d.click(css)
         self.d.wait("return !!farm", 10, "the buy")
@@ -215,6 +225,7 @@ BUYS = {   # job number -> what its card says to buy
     7: [("upgrade", "battery")],
     9: [("crop", "carrot")],
     11: [("upgrade", "memory")],
+    16: [("crop", "bloom")],     # 🌻 Sun blooms (jobs 16 and 17 came after the meteor and perfect-day jobs)
 }
 
 
@@ -223,7 +234,7 @@ def scenario_a(base, shots):
     r = kid.report
     print("A: joined as", kid.id)
     try:
-        for job_no in range(1, 16):
+        for job_no in range(1, 18):
             st = kid.state()
             job = st["job"]
             print(f"  job {job['n']} {job['title']!r} day {st['day']} coins {st['coins']}")
@@ -238,7 +249,7 @@ def scenario_a(base, shots):
             # A kid whose code is already right (the first job) just presses Run.
             if job["code"] and job_no > 1:
                 kid.type_code(job["code"])
-            if job_no in (5, 7, 9, 11):
+            if job_no in BUYS:
                 for kind, key in BUYS[job_no]:
                     old = kid.state()["job"]["n"]
                     kid.buy(kind, key)
@@ -255,16 +266,21 @@ def scenario_a(base, shots):
             kid.expect(not st["job"] or st["job"]["n"] > before,
                        f"job {job_no} never finished; result: {st['result']!r}")
         kid.shot(os.path.join(shots, "a-jobs-done-1366.png"))
-        print("A: all 15 jobs done, coins", kid.state()["coins"])
+        print("A: all 17 jobs done, coins", kid.state()["coins"])
         # Some real shop buys for the yard.
         for kind, key in (("decor", "sign"), ("decor", "tree")):
             try:
                 kid.buy(kind, key)
             except AssertionError as e:
                 print("A: shop buy skipped:", e)
-        # Orders: the last card's berry program fills berry orders. Stop Auto
-        # only to press the card's own 🔄 Different order, then carry on; the
-        # third order brings a crate.
+        # Orders: write a program for whatever crop the order wants (the last card plants 🌻 blooms,
+        # and 🔄 Different order works once a day, so it can't be pressed until a berry order
+        # comes). Stop Auto only to change the code, then carry on; the third order brings a crate.
+        def code_for(crop):
+            if crop == "bloom":          # one bloom can't grow beside another: the gap job's code
+                return planet_farm.JOBS[16]["code"]
+            return planet_farm.JOBS[14]["code"].replace('"berry"', f'"{crop}"')     # the perfect-day job's care()
+        planted = []
         def open_crate_if_shown():
             if not kid.d.exists("#crate:not([hidden])"):
                 return False
@@ -296,29 +312,32 @@ def scenario_a(base, shots):
                 kid.d.click("#auto")
                 kid.wait_true("return document.getElementById('auto').checked", 5)
 
-        def berry_order():
+        def order_code():
             auto_off()
-            for _ in range(20):
-                st = kid.state()
-                if not st["order"] or st["order"]["crop"] == "berry":
-                    return
+            st = kid.state()
+            if not st["order"]:
+                return
+            if not planted and kid.d.exists("#orderSkip"):      # 🔄 once, the first time: it changes the order
                 old_crop, old_need = st["order"]["crop"], st["order"]["need"]
                 kid.d.click("#orderSkip")
                 kid.expect(kid.wait_true(
                     f"const o=farm.order; return o && (o.crop !== {old_crop!r} || o.need !== {old_need});", 6),
                     "the Different order button did not change the order")
                 kid.idle()
+                st = kid.state()
+            kid.type_code(code_for(st["order"]["crop"]))
+            planted[:] = [st["order"]["crop"]]
 
-        berry_order()
+        order_code()
         auto_on()
-        for _ in range(400):
+        for _ in range(600):
             st = kid.state()
             if st["orders"] >= 3:
                 break
             if open_crate_if_shown():
                 continue
-            if st["order"] and st["order"]["crop"] != "berry":
-                berry_order()
+            if st["order"] and [st["order"]["crop"]] != planted:
+                order_code()
                 auto_on()
                 continue
             time.sleep(.2)
@@ -386,11 +405,11 @@ def scenario_c(base, shots):
     kid = Kid(base, f"E2E Cy {RUN_TAG}")
     print("C: put-this kid", kid.id)
     try:
-        for job_no in range(1, 16):
+        for job_no in range(1, 18):
             st = kid.state()
             job = st["job"]
             assert job["n"] == job_no, (job_no, job)
-            if job_no in (5, 7, 9, 11):
+            if job_no in BUYS:
                 for kind, key in BUYS[job_no]:
                     kid.buy(kind, key)
                 continue
