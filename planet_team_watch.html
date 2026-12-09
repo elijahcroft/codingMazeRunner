@@ -60,6 +60,7 @@ teamTake = (take => out => {
     $("teamLevel").textContent = "";
     $("teamGoal").textContent = "The Team Mission isn't open yet. Turn it on from the teacher page.";
     $("teamJob").textContent = "";
+    $("teamJob").parentElement.style.visibility = "hidden";      // not a lone 🧭 (take() shows it again with a job)
     $("teamClock").textContent = "";
     $("teamDoors").replaceChildren();
     $("teamNews").replaceChildren();
