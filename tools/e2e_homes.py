@@ -352,7 +352,9 @@ def layout_issues(d, where):
         const r = el.getBoundingClientRect();
         if (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)
           out.push('off screen: ' + (el.id || el.className || el.tagName) + ' ' + (el.innerText || '').slice(0, 24));
-        if (el.scrollWidth > el.clientWidth + 2 && !['auto', 'scroll'].includes(getComputedStyle(el).overflowX))
+        // a one-off pop playing inside (the 🪙 number bumps to 1.5x as coins arrive) spills over on purpose for half a second
+        const popping = el.getAnimations({subtree: true}).some(a => a.effect && a.effect.getComputedTiming().endTime !== Infinity);
+        if (!popping && el.scrollWidth > el.clientWidth + 2 && !['auto', 'scroll'].includes(getComputedStyle(el).overflowX))
           out.push('cut-off text: ' + (el.id || el.className || el.tagName) + ' ' + (el.innerText || '').slice(0, 24));
       }
       const rb = document.getElementById('roomButtons');

@@ -410,7 +410,9 @@ def layout_issues(d):
         if (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)
           out.push('off screen: ' + (el.id || el.className || 'button') + ' ' + (el.innerText || '').slice(0, 30));
         const s = getComputedStyle(el);
-        if (el.scrollWidth > el.clientWidth + 2 && !['auto', 'scroll'].includes(s.overflowX))
+        // a one-off pop playing inside (the 🪙 number bumps to 1.5x as coins arrive) spills over on purpose for half a second
+        const popping = el.getAnimations({subtree: true}).some(a => a.effect && a.effect.getComputedTiming().endTime !== Infinity);
+        if (!popping && el.scrollWidth > el.clientWidth + 2 && !['auto', 'scroll'].includes(s.overflowX))
           out.push('cut-off text: ' + (el.id || el.className || 'button') + ' ' + (el.innerText || '').slice(0, 30));
       }
       if (scroll && scroll.scrollWidth > scroll.clientWidth + 2) out.push('the buttons scroll sideways');
