@@ -723,7 +723,8 @@ def do_sit_toy_gem_fish_chest(a, b, p, report):
                 # Walk away: the pane closes instead of letting you code from afar.
                 tap_world(a, gx - 110, chest["deep"], report)
                 time.sleep(2.2)
-                report.check("walking away from a chest puts the buttons back", a.js("return roomPane === 'do'"),
+                # the chest pane closes (the walk can end on a 🐛 wild bug, which opens its own pane)
+                report.check("walking away from a chest puts the buttons back", a.js("return roomPane !== 'chest'"),
                              a.js("return [roomPane, chestNear]"))
     else:
         report.problem("no wedding chest in the state")
@@ -845,11 +846,14 @@ def my_move_show_clap(a, b, p, report):
     else:
         report.problem("Ana has no Free stage show to perform")
     # The same pal can't do a show while a move is playing: a plain message, not silence.
+    # Every tip after the click is kept: a clap tip for the show that just ended can replace it within the second.
     pane(a, "do")
+    a.js("window._tips = []; const was = tipFor; window.tipFor = (...w) => { _tips.push(String(w[0])); return was(...w); };")
     click_room(a, "[data-perform]")
-    time.sleep(.5)
-    tip = text_of(a, "#roomTip")
-    report.check("starting a show during a move says what to do", "Wait" in tip or "wait" in tip or "One thing" in tip, tip)
+    time.sleep(.8)
+    tips = a.js("return _tips") or []
+    report.check("starting a show during a move says what to do",
+                 any("wait" in t.lower() or "One thing" in t or "One show" in t for t in tips), tips)
     shot(b, "hang-my-show", report, shot_dir)
 
 
