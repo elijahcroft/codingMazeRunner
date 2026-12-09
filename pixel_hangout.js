@@ -3118,8 +3118,9 @@ const PalHang = (() => {
     if (n < 0) return null;
     const [column, floor] = homeRooms(home)[n].at || [0, 0];
     if (roomAtSpot(home, column, floor + 1) >= 0 && Math.abs(at - stairsX(floor)) < 30 && y < ROOM_FLOOR + 2) return "up";
+    // The ⬇️ sign sits above the hole (at ROOM_FLOOR - 26), so it is part of the clickable stairs too.
     if (roomAtSpot(home, column, floor - 1) >= 0 && Math.abs(at - stairsX(floor - 1)) < 30
-        && y > ROOM_FLOOR - 16 && y < ROOM_FLOOR + 22) return "down";
+        && y > ROOM_FLOOR - 30 && y < ROOM_FLOOR + 22) return "down";
     return null;
   }
   /** ⛏️ Whether a click in a home is on the dirt wall in its Basement. Returns where to stand to dig, or null. */
@@ -4235,7 +4236,16 @@ const PalHang = (() => {
       const park = places.indexOf("park"), mx = park * W - cam + MURAL.x + MURAL.w + 40;
       if (park >= 0 && !inside && onScreen(mx)) sign(g, mx, "🖼️ Class mural", MURAL.y + MURAL.h + 4);     // on the sharp front layer
       if (!inside) stallSigns(g, places, state.market, cam, state.myStall);
-      if (!inside) places.forEach((name, i) => { const t = TITLE_SIGNS[name], x = t && i * W - cam + t[0]; if (t && onScreen(x)) sign(g, x, t[1], t[2], t[3]); });
+      if (!inside) places.forEach((name, i) => {
+        const t = TITLE_SIGNS[name], x = t && i * W - cam + t[0], bar = state.topBar;
+        if (!t || !onScreen(x)) return;
+        g.font = `800 ${t[3]}px ui-rounded, Nunito, system-ui, sans-serif`;
+        const wide = Math.ceil(g.measureText(t[1]).width) + 10;
+        if (!bar || x - wide / 2 > bar.right + 2 || t[2] > bar.bottom) { sign(g, x, t[1], t[2], t[3]); return; }
+        // 🗺️ The place bar covers the top left on small screens: the title moves beside it, or under it if there's no room.
+        if (bar.right + wide + 8 < W) sign(g, bar.right + 4 + wide / 2, t[1], t[2], t[3]);
+        else sign(g, x, t[1], Math.round(bar.bottom) + 2, t[3]);
+      });
       if (v >= 0 && !inside) {
         const man = state.snowman || {balls: 0, need: 30}, sx = v * W - cam + SNOWMAN_X, tx = v * W - cam + VILLAGE_TREE_X;
         if (onScreen(sx)) sign(g, sx, `⛄ ${man.balls} of ${man.need}: click to roll!`, 90, 6);

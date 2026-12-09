@@ -2418,6 +2418,9 @@ function miniMapNow() {
   const box = $("miniMap");
   if (!box || !roomStage || !roomStage.state || !myMember() || $("hangView").hidden) return;
   if (!$("bigMap").hidden) paintBigMap();
+  // 🪧 Where the bar ends, in the picture's own pixels: a place's title sign (🛍️ MARKET STREET) moves out from under it.
+  const cv = $("roomCanvas").getBoundingClientRect(), bar = box.getBoundingClientRect(), k = PalStage.W / (cv.width || PalStage.W);
+  roomStage.state.topBar = box.hidden || !bar.width ? null : {right: (bar.right - cv.left) * k, bottom: (bar.bottom - cv.top) * k};
   const where = hereName(), full = !!document.fullscreenElement, key = [where, full, atHome()].join("|");
   if (key === mapKey) return;
   mapKey = key;

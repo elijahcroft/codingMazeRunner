@@ -289,7 +289,7 @@ function gameTick(mine) {
   if (!gamePendingCover || !inRound() || gameBusy) return;
   const {cover, action, id} = gamePendingCover;
   if (currentGame().id !== id) { gamePendingCover = null; return; }
-  if (Math.hypot(mine.x - cover.x, (mine.y - cover.y) * 42) > 12) return;
+  if (Math.hypot(mine.x - cover.x, (mine.y - cover.y) * PalStage.GROUND_DEEP) > 12) return;
   gamePendingCover = null;
   gameDo(action, {cover: cover.key}).then(out => {
     if (out?.ok && action === "hide") tipFor(`You're hidden ${cover.at}!`);
