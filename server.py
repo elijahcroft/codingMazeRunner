@@ -15207,7 +15207,7 @@ def stuck_now():
 def lesson_plan():
     """🧭 For planning the next lesson: the chapter most students are on, how many are behind it, the
     mission most are stuck on (2+ misses, not finished, from saved work: not only who's here now) and
-    the class's slowest key. None with no students yet."""
+    the class's slowest key. None with no students yet, {"all_done": n} when they've all finished."""
     kids = team_kids()
     where, stuck = [], {}
     for q in kids:
@@ -15219,8 +15219,8 @@ def lesson_plan():
         for k, n in entry["misses"].items():
             if n >= 2 and k in pixel.LEVEL_BY_KEY and not done(k):
                 stuck.setdefault(k, []).append(q["name"])
-    if not where:
-        return None
+    if not where:      # every student has finished every mission: say so, not "No students yet"
+        return {"all_done": len(kids)} if kids else None
     top = max(set(where), key=lambda c: (where.count(c), -c))
     ch = pixel.CHAPTERS[top]
     out = {"chapter": ch["key"], "chapter_name": f"{ch['icon']} {ch['name']}", "on": where.count(top), "of": len(kids),

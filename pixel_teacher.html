@@ -1381,8 +1381,9 @@ $("stuckHint").addEventListener("click", async () => {
 let plan = null;                 // 🧭
 function paintPlan(p) {
   plan = p;
-  $("planDo").hidden = !p;
+  $("planDo").hidden = !p || !!p.all_done;
   if (!p) { $("planText").textContent = "No students yet."; return; }
+  if (p.all_done) { $("planText").textContent = `🎉 ${p.all_done === 1 ? "Your student has" : `All ${p.all_done} students have`} finished every mission. The 🕹️ Arcade is theirs.`; return; }
   const ch = p.stuck ? p.stuck.chapter : p.chapter;
   $("planText").innerHTML = `<b>${p.on} of ${p.of}</b> students are on <b>${esc(p.chapter_name)}</b>${p.behind ? `; ${p.behind} are behind it` : ""}.`
     + (p.stuck ? `<br>🧭 <b>${p.stuck.count}</b> are stuck on <b>${esc(p.stuck.name)}</b> (${esc(p.stuck.chapter_name)}): ${p.stuck.names.map(esc).join(", ")}.` : "")

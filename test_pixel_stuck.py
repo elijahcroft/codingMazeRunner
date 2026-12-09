@@ -65,6 +65,9 @@ class Stuck(unittest.TestCase):
         server.pixel_entry(server.players["id-Ben"])["solved"]["b1"] = [True, False, False]       # a finished one isn't stuck
         plan = server.lesson_plan()
         self.assertEqual((plan["stuck"], plan["slow_key"]), (None, "}"))
+        for name in ("Ana", "Ben", "Cy"):         # 🎉 all finished: the page says so, not "No students yet"
+            server.pixel_entry(server.players["id-" + name])["solved"] = {k: [True, False, False] for k in pixel.LEVEL_ORDER}
+        self.assertEqual(server.lesson_plan(), {"all_done": 3})
 
 if __name__ == "__main__":
     unittest.main()
