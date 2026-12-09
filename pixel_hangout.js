@@ -578,6 +578,142 @@ const PalHang = (() => {
     });
   }
 
+  // ---- ⚖️ The Court room ---------------------------------------------------------------------
+  // A courthouse with its front wall taken off, like a doll's house: a judge's bench in the middle,
+  // a witness stand on its left, a jury box on the right and two lawyers' tables at the front.
+  // Pals sit at all of them (SEATS); the gavel and the case board on the wall are toys (TOYS).
+  const COURT_WINDOWS = [228], CASE_BOARD = 74, GAVEL_X = 194, COURT_JUDGE = 150, COURT_WITNESS = 84, COURT_TABLES = [96, 224];
+  // How deep each thing stands, from 0 to 1 (SEATS has where pals sit): a chair just behind its seat, the desk in front of it.
+  const COURT_DEEP = {judgeChair: .01, judge: .04, bench: .2, witnessChair: .1, witnessSeat: .14, witness: .2,
+                      juryChairs: .16, jurySeat: .2, jury: .28, lawyerChairs: .55, lawyerSeat: .59, tables: .67};
+  const COURT_FEET = Object.fromEntries(Object.entries(COURT_DEEP).map(([k, d]) => [k, PalStage.groundOf({y: d})]));
+  function scales(g, x, y, s, colour) {      // ⚖️ a little pair of scales
+    line(g, [[x, y - 7 * s], [x, y + 5 * s]], colour, 1.2 * s);
+    line(g, [[x - 7 * s, y - 5 * s], [x + 7 * s, y - 5 * s]], colour, 1.1 * s);
+    box(g, x - 3 * s, y + 5 * s, 6 * s, 1.4 * s, .5, colour);
+    oval(g, x, y - 7.6 * s, 1.3 * s, 1.3 * s, colour);
+    for (const d of [-1, 1]) {
+      line(g, [[x + d * 7 * s, y - 5 * s], [x + d * 4.5 * s, y + 1 * s]], colour, .8);
+      line(g, [[x + d * 7 * s, y - 5 * s], [x + d * 9.5 * s, y + 1 * s]], colour, .8);
+      shape(g, [[x + d * 4 * s, y + 1 * s], [x + d * 10 * s, y + 1 * s], [x + d * 7 * s, y + 3.4 * s]], colour);
+    }
+  }
+  function courtHall(g) {
+    // the roof: a stone pediment over columns, with the name across it (TITLE_SIGNS)
+    shape(g, [[0, 28], [160, 2], [320, 28]], "#d9cfbd");
+    shape(g, [[14, 25], [160, 7], [306, 25]], "#f3ede1");
+    for (let x = 6; x < 316; x += 6) box(g, x, 26, 3, 2.4, 0, "#e6dccb");      // a row of little stone blocks under it
+    box(g, 0, 28, W, 3, 0, "#c9bca4");
+    // the wall: warm plaster up top, dark wood panels below
+    box(g, 4, 31, 312, 73, 0, "#f3e1bf");
+    box(g, 4, 31, 312, 3, 0, "#e3cda4");
+    box(g, 4, 74, 312, 30, 0, "#8a5a33");
+    box(g, 4, 74, 312, 2.4, 0, "#c48a55");
+    for (let x = 10; x < 310; x += 22) { box(g, x, 79, 17, 20, .8, "#7a4e2b"); box(g, x + 1, 80, 15, 1, 0, "#9c6a3e"); }
+    box(g, 4, 101, 312, 3, 0, "#5e3a1f");
+    // tall arched windows with the sky in them
+    for (const x of COURT_WINDOWS) {
+      glow(g, x, 54, 30, "#fff4d066");
+      box(g, x - 11, 38, 22, 34, 11, "#c9a36a");
+      box(g, x - 9, 40, 18, 30, 9, "#bfe3f6");
+      box(g, x - 9, 54, 18, 16, 0, "#d6eefa");
+      oval(g, x - 3, 47, 5, 2.4, "#ffffff");
+      line(g, [[x, 40], [x, 70]], "#c9a36a", 1.2); line(g, [[x - 9, 55], [x + 9, 55]], "#c9a36a", 1.2);
+      box(g, x - 13, 70, 26, 3, 1, "#e9d2a6");
+    }
+    // red curtains behind the judge, tied back with gold rope, and the court's seal between them
+    box(g, 118, 34, 84, 3, 1, "#c9962c");
+    for (const [x, d] of [[120, 1], [200, -1]]) {
+      shape(g, [[x, 36], [x + d * 22, 36], [x + d * 9, 62], [x + d * 13, 104], [x, 104]], "#9a1f35");
+      shape(g, [[x + d * 3, 36], [x + d * 9, 36], [x + d * 4, 62], [x + d * 6, 104], [x + d * 2, 104]], "#c23250");
+      oval(g, x + d * 9, 62, 3, 2, "#f2c14e");
+    }
+    for (let x = 118; x < 202; x += 7) oval(g, x + 3.5, 37, 3.6, 2.2, "#b0263f");      // the frill along the top
+    oval(g, 160, 54, 15, 15, "#c9962c"); oval(g, 160, 54, 13, 13, "#f2c14e"); oval(g, 160, 54, 10.5, 10.5, "#2a4a94");
+    scales(g, 160, 55, .9, "#ffd23f");
+    // a flag on a pole each side of the bench
+    for (const [x, d, a, b] of [[110, -1, "#2f6fe4", "#ffd23f"], [210, 1, "#1f8a4c", "#ffd23f"]]) {
+      line(g, [[x, 40], [x, 103]], "#6b4426", 1.4); oval(g, x, 39, 1.6, 1.6, "#f2c14e");
+      shape(g, [[x, 42], [x + d * 14, 43], [x + d * 13, 50], [x + d * 15, 57], [x, 57]], a);
+      oval(g, x + d * 7, 49.5, 2.2, 2.2, b);
+    }
+    // 📜 the case board on the left wall: a chalkboard with a scroll pinned on it
+    box(g, CASE_BOARD - 22, 40, 44, 32, 1.5, "#8a5a33");
+    box(g, CASE_BOARD - 19, 43, 38, 26, .5, "#2f5a48");
+    [[47, 16], [52, 22], [57, 12], [62, 18]].forEach(([y, w]) => line(g, [[CASE_BOARD - 15, y], [CASE_BOARD - 15 + w, y]], "#cfe3d6", .7));
+    box(g, CASE_BOARD + 4, 46, 12, 15, .8, "#fff3d0");
+    box(g, CASE_BOARD + 3, 45, 14, 2.4, 1, "#e0c88e"); box(g, CASE_BOARD + 3, 60, 14, 2.4, 1, "#e0c88e");
+    [49, 52, 55].forEach(y => line(g, [[CASE_BOARD + 6, y], [CASE_BOARD + 14, y]], "#a8875a", .6));
+    oval(g, CASE_BOARD + 10, 44, 1.4, 1.4, "#e8294f");
+    box(g, CASE_BOARD - 18, 69, 36, 2, .5, "#6b4426");
+    // pendant lamps in the corners
+    for (const x of [30, 290]) {
+      line(g, [[x, 31], [x, 38]], "#3a3450", .8);
+      glow(g, x, 42, 16, "#fff1c466");
+      shape(g, [[x - 5, 43], [x, 37], [x + 5, 43]], "#2f6b50"); oval(g, x, 43.5, 2, 1, "#ffe9a8");
+    }
+  }
+  function highChair(g, x, y, tall, leather = "#7a1f2e") {     // a chair seen from in front, its back standing up
+    ink(g, g => {
+      oval(g, x, y + 1, 10, 1.8, "#5a463026");
+      box(g, x - 9, y - tall, 18, tall - 6, 4, leather);
+      box(g, x - 7, y - tall + 2, 14, tall - 10, 3, "#a3304a");
+      [-5, 0, 5].forEach(dx => oval(g, x + dx, y - tall + 4, .8, .8, "#f2c14e"));
+      box(g, x - 10, y - 7, 20, 4, 1.5, leather);
+      [-7, 7].forEach(dx => box(g, x + dx - 1, y - 3, 2, 3, .4, "#3b2212"));
+    });
+  }
+  function judgeBench(g, y) {
+    ink(g, g => {
+      oval(g, 160, y + 1, 52, 3, "#3b221233");
+      // low enough that a judge sitting behind it shows over the top
+      box(g, 108, y - 5, 104, 5, 1, "#6b4426");                // the step up to it
+      box(g, 108, y - 5, 104, 1.4, 0, "#8a5a33");
+      box(g, 114, y - 20, 92, 15, 1, "#7a4e2b");               // the front
+      [[118, 26], [147, 26], [176, 26]].forEach(([x, w]) => { box(g, x, y - 17, w, 10, 1, "#6b4426"); box(g, x + 1, y - 16, w - 2, 1, 0, "#8a5a33"); });
+      box(g, 111, y - 23, 98, 4, 1.2, "#a8723f");              // the top, with gold along it
+      box(g, 111, y - 19.6, 98, 1.2, 0, "#c9962c");
+      oval(g, 160, y - 12, 6.4, 6.4, "#c9962c"); oval(g, 160, y - 12, 5.2, 5.2, "#f2c14e");
+      scales(g, 160, y - 11.6, .48, "#6b4426");
+      // a name plate, and the gavel on its block
+      box(g, 120, y - 26.4, 16, 4, .6, "#c9962c"); box(g, 121, y - 25.8, 14, 1.4, .3, "#fff0a0");
+      oval(g, GAVEL_X, y - 23.6, 6, 1.6, "#4a2c18"); box(g, GAVEL_X - 5, y - 26, 10, 2.6, .8, "#6b4426");
+      line(g, [[GAVEL_X - 8, y - 27], [GAVEL_X + 2, y - 31]], "#a8723f", 1.3);
+      box(g, GAVEL_X + 1, y - 35, 5, 8, 1.5, "#5a3820"); box(g, GAVEL_X + 1, y - 32.4, 5, 1.2, 0, "#c9962c");
+    });
+  }
+  function witnessStand(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 18, 2, "#3b221233");
+      box(g, x - 16, y - 15, 32, 15, 1, "#7a4e2b");
+      box(g, x - 13, y - 12, 26, 9, 1, "#6b4426");
+      box(g, x - 18, y - 18, 36, 4, 1.2, "#a8723f");
+      line(g, [[x + 10, y - 18], [x + 10, y - 26], [x + 6, y - 30]], "#3a3450", 1);      // a microphone on a bendy stem
+      oval(g, x + 5, y - 31, 2.2, 2.6, "#3a3450"); oval(g, x + 4.4, y - 31.8, .8, .8, "#9a94b0");
+    });
+  }
+  function juryBox(g, y) {
+    ink(g, g => {
+      oval(g, 274, y + 1, 42, 2.4, "#3b221233");
+      box(g, 234, y - 14, 80, 14, 1, "#7a4e2b");
+      for (let x = 238; x < 310; x += 18) box(g, x, y - 11, 14, 8, 1, "#6b4426");
+      box(g, 232, y - 17, 84, 4, 1.2, "#a8723f");
+      box(g, 232, y - 13.4, 84, 1, 0, "#c9962c");
+    });
+  }
+  function lawyerTable(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 28, 2.4, "#3b221233");
+      box(g, x - 24, y - 13, 48, 13, 1, "#8a5a33");             // the front panel
+      box(g, x - 21, y - 10, 42, 7, 1, "#7a4e2b");
+      box(g, x - 27, y - 16, 54, 4, 1.2, "#b97a45");            // the top
+      // papers, a pile of books and a glass of water
+      box(g, x - 18, y - 18, 10, 2.6, .4, "#fffdf6"); box(g, x - 16, y - 19.4, 9, 2, .4, "#f3ede1");
+      [["#2a4a94", 0], ["#9a1f35", 2.4], ["#1f8a4c", 4.8]].forEach(([c, dy]) => box(g, x + 4, y - 18.6 - dy, 12, 2.6, .5, c));
+      box(g, x - 3, y - 22, 4, 6, .8, "#d6eefa"); box(g, x - 3, y - 19, 4, 3, .5, "#9fd2ef");
+    });
+  }
+
   // ---- The places ---------------------------------------------------------------------
   // Each place is a little stage set, in layers:
   //   back:  the sky and everything far away. It is painted wider than the screen and slides
@@ -1356,6 +1492,42 @@ const PalHang = (() => {
       ],
       front: {grass: ["#5fa25a", "#79b86e"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
     },
+    // ⚖️ The Court room: a courthouse with its front off. Sit at the judge's bench, the witness
+    // stand, in the jury box or at a lawyer's table; bang the gavel; the case board gives a case.
+    court: {
+      back(g) {
+        sky(g, "#a9d8f2", "#fdf0dc");
+        sun(g, 290, 14, 9);
+        [[40, 12, .8], [150, 8, .7], [250, 14, .8], [-40, 10, .7], [360, 12, .7]].forEach(([x, y, s]) => cloud(g, x, y, s));
+        hills(g, 96, "#c6e2c4", [[-20, 70, 90], [130, 74, 200], [270, 68, 360]]);
+        soft(() => [[-40, 92, .34], [-6, 94, .3], [326, 92, .34], [360, 94, .3]].forEach(([x, y, s]) => tree(g, x, y, s, ["#8cc59a", "#9cd0a6", "#b0dab4"], null, "#7ab88a")));
+      },
+      floor(g) {
+        ground(g, 104, "#c08550", "#9f6838");
+        // polished boards, their seams running back towards the bench
+        [4, 10, 18, 28, 41, 57].forEach((dy, i) => box(g, SPAN[0], 104 + dy, SPAN[1] - SPAN[0], 1.4 + i * .3, 0, "#b07541"));
+        for (let x = -220; x <= 540; x += 24) line(g, [[160 + (x - 160) * .5, 104], [x, H]], "#a66c3a", .7);
+        [[40, 128], [250, 116], [70, 166], [276, 160], [170, 150]].forEach(([x, y]) => oval(g, x, y, 16, 1.6, "#d39b65"));     // shine
+        // the red carpet up to the bench, with gold edges
+        shape(g, [[146, 113], [174, 113], [194, H], [126, H]], "#a81d38");
+        shape(g, [[148, 113], [172, 113], [190, H], [130, H]], "#d0334f");
+        line(g, [[147, 113], [128, H]], "#f2c14e", 1.1);
+        line(g, [[173, 113], [192, H]], "#f2c14e", 1.1);
+      },
+      props: [
+        prop(100, g => courtHall(g)),     // in front of nothing: the judge's chair stands just in front of the wall
+        prop(COURT_FEET.judgeChair, g => highChair(g, COURT_JUDGE, COURT_FEET.judgeChair, 38)),
+        prop(COURT_FEET.bench, g => judgeBench(g, COURT_FEET.bench)),
+        prop(COURT_FEET.witnessChair, g => highChair(g, COURT_WITNESS, COURT_FEET.witnessChair, 22, "#6b4426")),
+        prop(COURT_FEET.witness, g => witnessStand(g, COURT_WITNESS, COURT_FEET.witness)),
+        prop(COURT_FEET.juryChairs, g => [246, 274, 302].forEach(x => highChair(g, x, COURT_FEET.juryChairs, 22, "#2a4a94"))),
+        prop(COURT_FEET.jury, g => juryBox(g, COURT_FEET.jury)),
+        prop(COURT_FEET.lawyerChairs, g => COURT_TABLES.forEach(x => highChair(g, x, COURT_FEET.lawyerChairs, 24, "#3a3450"))),
+        prop(COURT_FEET.tables, g => COURT_TABLES.forEach(x => lawyerTable(g, x, COURT_FEET.tables))),
+        prop(118, g => { potPlant(g, 12, 118); potPlant(g, 308, 132); }),
+      ],
+      front: {grass: ["#6aa863", "#83bd77"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
+    },
     // 🏛️ The Museum: a long gallery hall with columns, on a stone square. The class's paintings
     // hang in the six frames on its wall, drawn on top as they change (museumWall). A red carpet
     // runs up to a statue of a pal; there are velvet seats, and an easel to paint at.
@@ -1620,6 +1792,8 @@ const PalHang = (() => {
     sea: [[112, .59], [232, .72]],
     petpark: [[70, .39]],
     museum: [[86, MUSEUM_SEAT_DEEP], [234, MUSEUM_SEAT_DEEP]],
+    court: [[COURT_JUDGE, COURT_DEEP.judge], [COURT_WITNESS, COURT_DEEP.witnessSeat], [256, COURT_DEEP.jurySeat], [294, COURT_DEEP.jurySeat],
+            ...COURT_TABLES.map(x => [x, COURT_DEEP.lawyerSeat])],
     market: [], street: [], artpark: [],
     village: [], cavern: [], funpark: [],
     home: [], isle: [],
@@ -1636,6 +1810,7 @@ const PalHang = (() => {
     sea: [[160, .32, 34, "bubbles"], [92, .64, 36, "bubbles"], [300, .59, 34, "bubbles"]],
     petpark: [[122, .18, 40, "hoop"], [233, .65, 22, "fetch"], [160, .68, 16, "splash"]],
     museum: [],
+    court: [[GAVEL_X, COURT_DEEP.bench, 44, "gavel"], [CASE_BOARD, .1, 72, "case"]],
     market: [], street: [], artpark: [],
     village: [], cavern: [], funpark: [],
     home: [], isle: [],
@@ -1645,7 +1820,7 @@ const PalHang = (() => {
     park: [[70, .72], [168, .85], [304, .56]], wedding: [[22, .62], [160, .82], [300, .75]], beach: [[130, .82], [230, .59], [20, .75]],
     night: [[50, .69], [150, .82], [300, .62]], snowy: [[60, .78], [190, .62], [305, .82]], candy: [[90, .69], [240, .82], [20, .56]],
     space: [[80, .75], [240, .56], [310, .82]], sea: [[70, .74], [196, .59], [304, .83]],
-    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], market: [], street: [], artpark: [], village: [], cavern: [], funpark: [], home: [], isle: [],
+    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], market: [], street: [], artpark: [], court: [], village: [], cavern: [], funpark: [], home: [], isle: [],
   };
   // ❄️ The same spots as TREE_X, SNOWMAN_X and SNOWMAN_DEEP in pixel.py.
   const VILLAGE_TREE_X = 92, SNOWMAN_X = 238, SNOWMAN_DEEP = .49, SNOWMAN_REACH = 46;
@@ -1656,8 +1831,8 @@ const PalHang = (() => {
   const ORNAMENT_SLOTS = [[52, [-5, 5]], [64, [-10, 0, 10]], [76, [-15, -5, 5, 15]], [88, [-20, -10, 0, 10, 20]],
                           [100, [-20, -12, -4, 4, 12, 20]], [112, [-28, -20, -12, -4, 4, 12, 20, 28]]].flatMap(([y, xs]) => xs.map(dx => [dx, y]));
   const ORNAMENT_ORDER = ORNAMENT_SLOTS.map((_, i) => i * 11 % ORNAMENT_SLOTS.length);
-  const PLACE_ICON = {isle: "🏝️", home: "🏠", park: "🌳", wedding: "💒", beach: "🏖️", night: "🌙", snowy: "⛄", candy: "🍭", space: "🚀", sea: "🌊", petpark: "🐾", market: "🛍️", museum: "🏛️", village: "❄️", funpark: "🎡", cavern: "💎", street: "🛍️", artpark: "🎨"};
-  const PLACE_LABEL = {isle: "Island", home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market Street", street: "Market Street", artpark: "Art Park", museum: "Museum", village: "Snow Village", funpark: "Fun Park", cavern: "Crystal cave"};
+  const PLACE_ICON = {isle: "🏝️", home: "🏠", park: "🌳", wedding: "💒", beach: "🏖️", night: "🌙", snowy: "⛄", candy: "🍭", space: "🚀", sea: "🌊", petpark: "🐾", market: "🛍️", museum: "🏛️", village: "❄️", funpark: "🎡", cavern: "💎", street: "🛍️", artpark: "🎨", court: "⚖️"};
+  const PLACE_LABEL = {isle: "Island", home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market Street", street: "Market Street", artpark: "Art Park", court: "Court room", museum: "Museum", village: "Snow Village", funpark: "Fun Park", cavern: "Crystal cave"};
   const seatFeet = deep => PalStage.groundOf({y: deep});
   const placeAt = (places, x) => { const i = Math.floor(x / W); return places[i] ? {scene: places[i], left: i * W} : null; };
   /** The seat at a spot in the world (the furniture counts as well as the ground in front of it). */
@@ -1873,7 +2048,7 @@ const PalHang = (() => {
   }
   // 🏷️ The names of some places, on big signs: drawn sharp (step 7) so they are easy to read.
   const TITLE_SIGNS = {museum: [160, "🏛️ MUSEUM", 13, 7], petpark: [161, "🐾 PET PARK", 72, 8], market: [160, "🛍️ MARKET STREET", 4, 7],
-                       street: [160, "🛍️ MARKET STREET", 4, 7], artpark: [160, "🎨 ART PARK", 8, 7]};     // 🛍️ one street, its name on each half like a real street
+                       street: [160, "🛍️ MARKET STREET", 4, 7], artpark: [160, "🎨 ART PARK", 8, 7], court: [160, "⚖️ COURT ROOM", 14, 7]};     // 🛍️ one street, its name on each half like a real street
   // 🛒 The name over each stall, drawn at the screen's own sharpness (step 7) so it is easy to read.
   function stallSigns(g, places, all, cam, mine) {
     for (const scene in MARKET_FIRST) {
@@ -4235,6 +4410,8 @@ const PalHang = (() => {
       const onScreen = x => x > 30 && x < W - 30;          // a sign only over something you can see
       const park = places.indexOf("park"), mx = park * W - cam + MURAL.x + MURAL.w + 40;
       if (park >= 0 && !inside && onScreen(mx)) sign(g, mx, "🖼️ Class mural", MURAL.y + MURAL.h + 4);     // on the sharp front layer
+      const court = places.indexOf("court"), cx = court * W - cam + CASE_BOARD;
+      if (court >= 0 && !inside && onScreen(cx)) sign(g, cx, "📜 Click for a case", 74, 6);
       if (!inside) stallSigns(g, places, state.market, cam, state.myStall);
       if (!inside) places.forEach((name, i) => {
         const t = TITLE_SIGNS[name], x = t && i * W - cam + t[0], bar = state.topBar;

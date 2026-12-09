@@ -5184,6 +5184,8 @@ ROOM_WORDS = {
     "Happy": ["Hello!", "Hooray!", "I love you!", "Thank you!", "Ha ha ha!", "Wow!", "Yes!", "You're my best friend!"],
     "Hiding": ["Find me!", "Squeak!", "Over here!", "You can't see me!", "Peekaboo!", "I'm a rock!"],
     "Story": ["Look over there!", "Come with me!", "Oh no!", "Help!", "I have an idea!", "Follow me!", "What was that?", "We did it!", "Bye bye!"],
+    "Court": ["All rise!", "Order in the court!", "Objection!", "Overruled!", "I didn't do it!", "I saw it!",
+              "Guilty!", "Not guilty!", "Case closed!"],
 }
 ROOM_SAYS = {word for words in ROOM_WORDS.values() for word in words}
 ROOM_MOVES = ("wave", "dance", "jump", "cheer", "spin", "nap")
@@ -5414,6 +5416,13 @@ MARKET_STALLS = 8          # stalls standing in the Hang out: the sellers who pu
 STREET = "street"          # 🛍️ Market Street, next to the Market, with four more stalls
 MARKET_PLACES = (MARKET, STREET)
 ART_PARK = "artpark"       # 🎨 Art Park: easels to paint at, open from the start and never in HANG_WORLD
+# ⚖️ The Court room: a judge's bench, a witness stand and a jury box to sit at, a gavel to bang
+# and a case board that hands out a silly case to act out. Open from the start, never in HANG_WORLD.
+COURT = "court"
+COURT_CASES = ("Who ate all the cookies?", "Who let the dog out?", "The missing sock!", "Who drew on the wall?",
+               "The cake went missing!", "Who took the crown?", "The broken vase!", "Who ate the last pizza?",
+               "The dog ate my homework!", "Who hid the teddy?", "The great banana mystery!", "Who made this big mess?",
+               "Who popped the balloon?", "The lost puppy!", "Who took the cat's fish?", "The stolen ice cream!")
 MUSEUM_THEME_MAX = 24     # 🌟 letters in the teacher's Museum theme of the week
 SALES_MAX = 60             # 📒 lines kept in a seller's sales book (Market and Museum)
 MARKET_NEWS_MAX = 10       # "Ben bought your cookie!" notes kept for a seller who isn't here
@@ -5524,7 +5533,8 @@ PLACE_W = 320
 GROUND_DEEP = 66
 HANG_WORLD = HANG_PLACES + tuple(r["key"] for r in HANG_REWARDS if r["kind"] == "place")
 HANG_FINDS = tuple(f"{place}{i}" for place in HANG_WORLD for i in range(3))     # gems to find, three in each place
-HANG_TOYS = ("splash", "bounce", "apples", "bells", "cake", "petals", "sand", "coconut", "sparks", "fireflies", "stars", "snow", "candy", "rocket", "bubbles")
+HANG_TOYS = ("splash", "bounce", "apples", "bells", "cake", "petals", "sand", "coconut", "sparks", "fireflies", "stars", "snow", "candy", "rocket", "bubbles",
+             "gavel", "case")
 PLACED_EACH = 5            # drawings each student can leave out in the world
 PLACED_ALL = 60            # and in the whole world, oldest going first
 PLACE_GAP = .5             # seconds between placing drawings

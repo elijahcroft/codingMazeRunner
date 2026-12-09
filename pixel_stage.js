@@ -53,6 +53,7 @@ const PalStage = (() => {
       tada: () => notes([523, 659, 784, 1047], .09, .22),
       meow: () => { tone(620, 0, .14, "sawtooth", .03, 260); tone(880, .14, .24, "sawtooth", .03, -420); },
       drum: () => { tone(120, 0, .14, "sine", .14, -70); tone(120, .2, .14, "sine", .14, -70); },
+      gavel: () => [0, .22, .44].forEach(at => { tone(520, at, .05, "square", .05, -380); tone(90, at, .1, "sine", .12, -40); }),
       // 🐾 pet voices, soft and short
       woof: () => { tone(330, 0, .09, "square", .03, -120); tone(300, .13, .1, "square", .03, -120); },
       peep: () => notes([1568, 1760], .08, .07, "triangle"),
@@ -796,7 +797,7 @@ const PalStage = (() => {
 
     const BUDDY_SPOTS = [[-34, .12], [34, .12], [-58, -.1]];
     const DUST = {park: "#d9c594", wedding: "#fbd3e0", beach: "#e9d29a", night: "#5d8f88", snowy: "#ffffff", village: "#ffffff", cavern: "#8f7fd0",
-                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", market: "#eadcc0", street: "#eadcc0", artpark: "#9bd085", museum: "#e2d6c0", funpark: "#e9cfa8", home: "#d9b98a"};
+                  candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", market: "#eadcc0", street: "#eadcc0", artpark: "#9bd085", court: "#c08550", museum: "#e2d6c0", funpark: "#e9cfa8", home: "#d9b98a"};
     const worldW = () => (state.places || ["park"]).length * W;
     const clampX = x => Math.max(8, Math.min(worldW() - 8, x)), clampY = y => Math.max(0, Math.min(1, y));
     function placedThing(p) {
@@ -1829,6 +1830,7 @@ const PalStage = (() => {
       stars: {ink: ["#ffd93b", "#ffffff", "#c5a3ff"], sound: "ding", word: "Wow, stars!"}, snow: {ink: ["#ffffff", "#d6ecfa"], sound: "whoosh", word: "Brrr!", fall: true},
       candy: {ink: ["#ff8fa8", "#ffd27a", "#8fd0c8"], sound: "yay", word: "Sweet!", fall: true}, rocket: {ink: ["#ffa95c", "#ffe39a", "#ffffff"], sound: "fanfare", word: "Blast off!"},
       bubbles: {ink: ["#d6f4ff", "#7ab8ff", "#ffffff"], sound: "blip", word: "Bubbles!"},
+      gavel: {ink: ["#a8723f", "#f2c14e", "#ffffff"], sound: "gavel", word: "Order! Order!"}, case: {ink: ["#fff3d0", "#e0c88e", "#cfe3d6"], sound: "whoosh", word: "📜 A new case!"},
       // The things in a home (pixel.py FURNITURE "toy").
       pop: {ink: ["#ff8fa8", "#7ab8ff", "#ffd27a"], sound: "pop", word: "Pop!"}, glow: {ink: ["#ffe39a", "#fff6c8"], sound: "click", word: "Click!"},
       hug: {ink: ["#ff8fc7", "#ffc9e3"], sound: "ding", word: "Big hug!"}, snack: {ink: ["#ff8fa8", "#ffd27a", "#8fd0c8"], sound: "eat", word: "Yum yum!"},
@@ -1858,6 +1860,7 @@ const PalStage = (() => {
       else pop(m.x, base - 28, fx.ink, 30);
       if (name === "rocket") sparks.push({x: m.x - 12, y: base - 60, vy: -2.6, img: PROPS.rocket, life: 2400});
       floatUp(fx.word, m.x, base - 74);
+      if (name === "case" && m.toyText) say(m, "📜 " + m.toyText, now, m.toySound);      // ⚖️ the case to act out, the same on every screen
       setMove(m, fx.jump ? "jump" : fx.move || "cheer", now);
       m.bigHop = !!fx.jump;
       if (m.toySound) SFX.play(fx.sound);
@@ -1902,7 +1905,7 @@ const PalStage = (() => {
         m.tx = e.x; m.ty = e.y; m.fiveWith = 0; m.rest = m.restNext = m.toyNext = null;
         if (m.queue) endMove(m, now);
       } else if (e.kind === "toy" && m) {
-        m.tx = e.x; m.ty = e.y; m.fiveWith = 0; m.rest = m.restNext = null; m.toyNext = e.name; m.toySteps = e.steps || null; m.toySound = sound;
+        m.tx = e.x; m.ty = e.y; m.fiveWith = 0; m.rest = m.restNext = null; m.toyNext = e.name; m.toySteps = e.steps || null; m.toyText = e.text || null; m.toySound = sound;
         if (m.queue) endMove(m, now);
       } else if (e.kind === "go" && m) {
         m.x = m.tx = e.x; m.y = m.ty = e.y; m.rest = m.restNext = m.toyNext = null;

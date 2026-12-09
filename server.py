@@ -7054,11 +7054,14 @@ def room_shake(p, spot, data):
 TINKER_COINS, TINKER_PAID = 3, 10      # coins for a new version of a toy, for the first few things coded each day
 TOY_WORDS = {"splash": "fountain", "bounce": "bouncer", "apples": "apple tree", "bells": "bells", "cake": "cake", "petals": "flowers",
              "sand": "sand castle", "coconut": "palm tree", "sparks": "campfire", "fireflies": "fireflies", "stars": "stars",
-             "snow": "snow tree", "candy": "candy tree", "rocket": "rocket", "bubbles": "bubbles"}
+             "snow": "snow tree", "candy": "candy tree", "rocket": "rocket", "bubbles": "bubbles",
+             "gavel": "gavel", "case": "case board"}
 
 
 def room_toy(spot, name, steps=None):
     more = {"steps": steps} if steps else {}
+    if name == "case":                  # ⚖️ the case board hands the pal a silly case, the same one on every screen
+        more["text"] = random.choice(pixel.COURT_CASES)
     room_event("toy", seat=spot["seat"], name=name, x=spot["x"], y=spot["y"], **more)
 
 
@@ -9258,7 +9261,7 @@ def hang_earned():
 
 def hang_places():
     return (list(pixel.HANG_PLACES) + [r["key"] for r in hang_earned() if r["kind"] == "place"]
-            + [pixel.MARKET, pixel.STREET, pixel.ART_PARK] + ([pixel.MUSEUM] if museum_open() else []) + [pixel_magic.PARK] + ([pixel.VILLAGE] if winter() else [])
+            + [pixel.MARKET, pixel.STREET, pixel.ART_PARK, pixel.COURT] + ([pixel.MUSEUM] if museum_open() else []) + [pixel_magic.PARK] + ([pixel.VILLAGE] if winter() else [])
             + ([pixel_bolt.CAVE] if pixel_room.get("cave", {}).get("open") else []))
 
 
@@ -11811,7 +11814,7 @@ def room_find(p, spot, key):
 
 
 PLACE_WORDS = {"park": "Park", "wedding": "Wedding", "beach": "Beach", "night": "Night", "snowy": "Snowy hill", "candy": "Candy land", "space": "Outer space",
-               "sea": "Under the sea", "petpark": "Pet Park", "market": "Market Street", "street": "Market Street", "artpark": "Art Park", "museum": "Museum", "village": "Snow Village", "cavern": "Crystal cave", "funpark": "Fun Park"}
+               "sea": "Under the sea", "petpark": "Pet Park", "market": "Market Street", "street": "Market Street", "artpark": "Art Park", "court": "Court room", "museum": "Museum", "village": "Snow Village", "cavern": "Crystal cave", "funpark": "Fun Park"}
 
 
 def chests_today(entry):
