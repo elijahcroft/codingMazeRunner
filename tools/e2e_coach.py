@@ -296,6 +296,10 @@ def open_code(driver):
 
 
 def wait_mission_ready(driver, key):
+    if pixel.LEVEL_BY_KEY.get(key, {}).get("own"):       # 🏁 a challenge has no guide: the kid writes it (Dec 4)
+        driver.wait("return typeof mode !== 'undefined' && mode === %s && typeof view !== 'undefined' && !!view" % json.dumps(key),
+                    30, f"mission {key} to open")
+        return
     driver.wait("return typeof mode !== 'undefined' && mode === %s && "
                 "typeof view !== 'undefined' && !!view && "
                 "!document.getElementById('coach').hidden" % json.dumps(key),
@@ -834,9 +838,9 @@ def main():
                 else:
                     open_mission(driver, key)
                 preopened = None
-                target = mode_target(driver)
+                target = lv["reference"] if lv.get("own") else mode_target(driver)
                 expected_target = "\n".join(line for line, why in lv["coach"])
-                if target != expected_target:
+                if target != expected_target and not lv.get("own"):
                     entry["notes"].append("the page's coach target differs from pixel.py")
                 entry["target_chars"] = len(target)
                 entry["console"].extend(driver.logs())
@@ -858,7 +862,12 @@ def main():
                     print(f"{key:3} {lv['name']:22} STUCK {step.get('where')}")
                     break
 
-                step = type_coach(driver, target)
+                if lv.get("own"):       # 🏁 no guide to follow: write the answer straight in, as a kid who knows it would
+                    driver.js("const t = document.getElementById('code'); t.focus(); t.value = arguments[0];"
+                              "t.dispatchEvent(new Event('input', {bubbles: true}));", lv["reference"])
+                    target, step = lv["reference"], {"ok": True, "chars": len(lv["reference"]), "seconds": 0}
+                else:
+                    step = type_coach(driver, target)
                 if not step["ok"]:
                     entry["result"] = "STUCK"
                     entry["stuck"] = step
