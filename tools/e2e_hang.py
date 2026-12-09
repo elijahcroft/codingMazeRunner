@@ -207,10 +207,11 @@ def click_text(d, selector, text):
 
 
 def pane(d, name):
-    click_js(d, f'#roomTabs [data-pane="{name}"]')
-    if name == "place":     # 🗺️ Go to opens the big map over the picture; the side panel stays as it was
+    if name == "place":     # 🗺️ the Map button in the corner of the picture opens the big map (no Go to tab since Dec 8)
+        click_js(d, '#miniMap [data-mm-map]')
         wait(d, "return !document.getElementById('bigMap').hidden", 4, "the big map")
         return
+    click_js(d, f'#roomTabs [data-pane="{name}"]')
     wait(d, f"return roomPane === {json.dumps(name)}", 4, f"the {name} pane")
 
 

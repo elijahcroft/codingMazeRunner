@@ -765,7 +765,7 @@ function buildHomePaneNow(box) {
     box.innerHTML = (home ? homeLevelCard(home) : "") + `<p class="me-note">${home ? `You're visiting ${esc(home.name)}'s home. Walk through the doorways and click their things to play!`
       : shutLeft("shop") ? `Everyone has a home. Put your things in it now. In ${missionsWord(shutLeft("shop"))} the 🛍️ Shop opens, for more things and rooms!`
       : "Everyone has a home. Fill yours with things from the 🛍️ Shop, build more rooms, and make it grow into a castle!"}</p>` + heart +
-      `${shutLeft("home") ? "" : `<button class="wide" data-home="mine"><span>🏠</span>Go to my home</button>`}${shutLeft("island") ? "" : `<button class="wide" data-isle-go="1"><span>🏝️</span>Go to my island<small>Your house stands on it!</small></button>`}${home ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : ""}` +
+      `${home ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : shutLeft("home") ? "" : `<button class="wide" data-home="mine"><span>🏠</span>Go to my home</button>`}` +     // 🏝️ and other places: the 🗺️ Map
       (home ? rooms : "") + visit;
     return;
   }
@@ -1780,8 +1780,11 @@ function roomState(data) {
     mine: data.openhouse.mine, until: data.openhouse.until} : null);
   if (home !== homeSeen || people !== peopleSeen || house !== houseSeen || freshStuff) {
     if (!data.home !== (homeSeen === "null" || !homeSeen)) { furnArmed = artArmed = null; fishing = null; moving = false; $("roomTip").textContent = roomTipNow(); }
+    // 🚪 Back outside from a home or an island: its building page has nothing to do out here, so 👋 Do comes back
+    const wasInside = homeSeen && homeSeen !== home && !data.home && !data.island;
     homeSeen = home; peopleSeen = people; houseSeen = house;
-    if (["home", "art", "shop", "island"].includes(roomPane)) buildRoomButtons();
+    if (wasInside && ["home", "island"].includes(roomPane)) { roomPane = "do"; buildRoomButtons(); }
+    else if (["home", "art", "shop", "island"].includes(roomPane)) buildRoomButtons();
     const built = planAfterBuy && data.home && data.home.mine ? data.home.rooms.findIndex(r => r.kind === planAfterBuy) : -1;
     if (built >= 0) { planAfterBuy = null; openPlan(built); }
     else paintPlan();
@@ -2391,7 +2394,7 @@ $("roomButtons").addEventListener("click", async e => {
 // ---- 🗺️ Where you are, and the big map -----------------------------------------------------------
 // The corner of the stage always says where you are (📍 Park) next to a 🗺️ Map button. The map
 // covers the picture with every place as a picture card: its name, a 📍 where you are, which
-// friends are there, and your home and island. Click a card to go there. 🗺️ Go to opens it too.
+// friends are there, and your home and island. Click a card to go there. (There's no 🗺️ Go to button under the picture any more: the corner's Map is the one way in.)
 // At home, 🏗️ House opens the house plan for the rooms.
 let mapKey = "", bigMapKey = "";
 /** Where you are, in words: the place, the room in a home, or the island. */
@@ -2682,8 +2685,10 @@ $("weddingCard").addEventListener("click", e => {
 });
 $("roomTabs").addEventListener("click", e => {
   const b = e.target.closest("[data-pane]");
-  // 🗺️ Go to only opens the big map over the picture: the side panel keeps what it was showing
-  if (b && b.dataset.pane === "place") { freshTabs(null, "place"); paintShutTabs(); openBigMap(); return; }
+  // 🏠 Home and 🏝️ Island take you there: their side panel is for building, not a list of places to go.
+  // In a friend's home or on a friend's island they open as usual (that's where the ❤️ heart is).
+  if (b && b.dataset.pane === "home" && !b.classList.contains("soon-tab") && !shutLeft("home") && !atHome()) { freshTabs(null, "home"); goHome("mine"); return; }
+  if (b && b.dataset.pane === "island" && !b.classList.contains("soon-tab") && !shutLeft("island") && !onIsland()) { freshTabs(null, "island"); goIsland({}); return; }
   if (b) { roomPane = b.dataset.pane; freshTabs(null, roomPane); artArmed = furnArmed = buyArmed = null; moving = false; buildRoomButtons(); $("roomButtons").scrollTop = 0; }
 });
 $("roomButtons").addEventListener("click", e => {
