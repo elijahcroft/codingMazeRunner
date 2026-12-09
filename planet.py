@@ -302,6 +302,8 @@ class Rover(Brain):
 
     # Strange Planet's own wording for things the interpreter doesn't allow.
     def eval(self, node, frame):
+        if isinstance(node, (ast.Call, ast.Name, ast.Constant)):     # the commonest kinds: none of the checks below is about them
+            return super().eval(node, frame)
         if isinstance(node, (ast.List, ast.Tuple, ast.Dict, ast.Set, ast.ListComp,
                              ast.Subscript)):
             raise BotError("Lists and [ ] aren't part of Strange Planet — use a "
