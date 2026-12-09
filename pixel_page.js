@@ -144,9 +144,11 @@ function fitBar() {
   const bar = document.querySelector(".bar");
   if (!bar) return;
   const count = $("starCount");
-  bar.classList.remove("tight");
+  bar.classList.remove("tight", "tighter");
   count.style.flexShrink = "0";     // measured at full length: the count only shortens once icons alone aren't enough
   bar.classList.toggle("tight", bar.scrollWidth > bar.clientWidth + 1);
+  // Still too wide (ej's 👑 at 1024): the ⭐ goes too (the Missions sheet has it), so the 🪙 number is never cut to "…"
+  if (bar.classList.contains("tight")) bar.classList.toggle("tighter", bar.scrollWidth > bar.clientWidth + 1);
   count.style.flexShrink = "";
 }
 {
@@ -191,7 +193,7 @@ function currentPal() {
 function showStars() {
   const gems = S.chapters ? gemCount() : 0;
   // " of 279" is its own piece so a narrow bar can drop it and keep the numbers kids care about
-  $("starCount").innerHTML = `⭐ ${S.stars}<span class="of-all"> of ${S.max_stars}</span>${gems ? `<span class="gems"> · 💎 ${gems}</span>` : ""} · 🪙 <span class="star-coins">${S.hang.coins}</span>`;
+  $("starCount").innerHTML = `<span class="stars-part">⭐ ${S.stars}<span class="of-all"> of ${S.max_stars}</span>${gems ? `<span class="gems"> · 💎 ${gems}</span>` : ""} · </span>🪙 <span class="star-coins">${S.hang.coins}</span>`;
   $("starCount").title = `⭐ ${S.stars} stars won, of the ${S.max_stars} in all the missions${gems ? ` · 💎 ${gems} missions mastered` : ""} · 🪙 ${S.hang.coins} coins`;
   Joy.sync(S.lv);                // ⭐ the level ring, and 🪙 coins flying in for anything new
   Joy.coinsNow(S.hang.coins);

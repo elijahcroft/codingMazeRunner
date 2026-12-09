@@ -67,6 +67,7 @@
   .bar.tight :is(#mute, #ejPowers, #calm, #openGallery, #focus, #palPick, #logOut, #tabBake) .w, .bar.tight #starCount .of-all, .bar.tight #starCount .gems { display: none; }
   @media (min-width: 1181px) { .bar.tight { gap: 4px; } }     /* 1024 already has 3px */
   .bar.tight #palSelect { max-width: 82px; }     /* a long pal name shortens in its box; the list still shows it whole */
+  .bar.tighter #starCount .stars-part { display: none; }     /* the last step before "…": coins only */
   .bar > #starCount { flex-shrink: 1; }     /* and if even that isn't enough, the count shortens (…) rather than the bar running off */
   #openGallery { padding-left: 6px; padding-right: 6px; }
   /* 1024 wide, Draw: the bar was 1093 wide once "Now code my pal" was in it. Tighter buttons fit it, with room for the drawing's name. */

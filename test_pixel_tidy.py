@@ -20,6 +20,8 @@ class TopBarFits(unittest.TestCase):
     def test_the_count_drops_the_extras_first_and_coins_still_count_up(self):
         self.assertIn('<span class="of-all"> of ${S.max_stars}</span>', self.page)
         self.assertIn(".bar.tight #starCount .of-all, .bar.tight #starCount .gems { display: none; }", self.html)
+        self.assertIn(".bar.tighter #starCount .stars-part { display: none; }", self.html)     # still too wide: coins only, never "🪙 …"
+        self.assertIn('bar.classList.toggle("tighter", bar.scrollWidth > bar.clientWidth + 1)', self.page)
         self.assertIn('const c = to.querySelector(".star-coins"); if (c) c.textContent = value;', self.joy)
 
 
