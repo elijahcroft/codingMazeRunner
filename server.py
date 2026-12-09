@@ -6202,7 +6202,7 @@ pixel_online = {}               # id -> {"seen", "since", "view", "firsts", "fir
 ONLINE_GONE = 60                # no word from a page for this long and they've gone
 NEED_NO_CODE = 6 * 60           # on this long and not one run yet
 NEED_NO_STAR = 10 * 60          # on this long without finishing a new mission
-ONLINE_VIEWS = {"draw": "drawing", "stage": "coding", "hang": "in the Hang out"}
+ONLINE_VIEWS = {"draw": "drawing", "stage": "coding", "hang": "in the Hang out", "bake": "baking"}
 pixel_notes = {}                # 📣 id -> a note from the teacher, handed over with that page's next /pixel/rush ask
 NOTE_KEEP = 10 * 60             # a note nobody picked up in this long is dropped
 AWAY_SHOWN = 10 * 60            # 📴 a page that went quiet is listed as away for this long
@@ -15561,7 +15561,7 @@ def pixel_show_add(p, key, code, out, rewards, show_off=None):
 def pixel_class_board(after, have):
     """Everyone coding on Pixel Pals right now, the class's way through the chapters, and shows newer than `after`.
     `have` is the pal pictures the projector holds already, so each one travels once."""
-    now, day, kids, pals = time.time(), pixel_day(), [], {}
+    now, day, kids, pals, bakers = time.time(), pixel_day(), [], {}, []
 
     def who(pid):                   # a player id works as a login, so it never travels
         return hashlib.sha1(pid.encode()).hexdigest()[:12]
@@ -15575,6 +15575,9 @@ def pixel_class_board(after, have):
             continue
         entry = pixel_entry(q)
         view = on["view"] if online and on["view"] else "hang" if spot else "draw"
+        if view == "bake":                  # 🎂 on the Bake tab: their own box, with the newest cake they baked
+            bakers.append(cake_baker(q, who(q["id"])))
+            continue
         if view != "stage":                 # the projector board is the live coding floor, not everyone merely online
             continue
         key = pixel_open_key(q, now)
@@ -15601,7 +15604,8 @@ def pixel_class_board(after, have):
     kids.sort(key=lambda k: (k["name"].lower(), k["who"]))       # always the same order, so it's never a ranking
     shows = [{k: v for k, v in s.items() if k != "pid"} | {"name": hang_name(players[s["pid"]]), "who": who(s["pid"])}
              for s in pixel_shows["list"] if s["n"] > after and s["pid"] in players]
-    return {"n": pixel_shows["n"], "kids": kids, "pals": pals, "shows": shows,
+    bakers.sort(key=lambda k: (k["name"].lower(), k["who"]))
+    return {"n": pixel_shows["n"], "kids": kids, "pals": pals, "shows": shows, "bakers": bakers,
             "chapters": [{"icon": ch["icon"], "short": pixel.CHAPTER_SHORT.get(ch["key"], ch["name"]), "py": pixel.CHAPTER_PY[ch["key"]]} for ch in pixel.CHAPTERS],
             "today": {k: day.get(k, 0) for k in ("missions", "stars", "squashed", "turns", "fixes", "memory", "mastered", "lines")}}
 
@@ -17058,6 +17062,8 @@ CAKE_TITLE_MAX = 30
 THEME_MAX = 60
 cake_feed = []                       # the class's recent moments, for the projector
 cake_class = {"theme": "", "open": 0}   # the window theme, and levels opened for everyone
+cake_last = {}                       # 🎂 id -> the newest bake, for the Pixel Pals projector (memory only)
+CAKE_SHOW_STEPS = 300               # a bake longer than this plays its start, then shows the finished cake
 
 CAKE_BADGES = {
     "first": ("🎂", "First Customer", "Make a customer happy"),
@@ -17281,6 +17287,14 @@ def cake_record(p, key, code, results):
         if all(all(entry["stars"].get(x["key"], [False])) for x in cake.LEVELS
                if x["chapter"] == ci):
             badge("master_" + ch["key"])
+    # 🎂 The projector plays the newest bake: the first customer still waiting, else the first one.
+    shown = next((r for r in results if not r["happy"]), results[0]) if results else None
+    if shown:
+        cake_last[p["id"]] = {"n": cake_last.get(p["id"], {}).get("n", 0) + 1, "level": key,
+                              "steps": shown["steps"][:CAKE_SHOW_STEPS], "cake": shown["cake"],
+                              "face": shown["face"], "happy": run_stars[0],
+                              "plain": sorted({w for v in [shown["name"], *(shown.get("ticket") or {}).values()]
+                                               if isinstance(v, str) for w in (v, v.upper())})}
     unlocked = cake_unlocked(entry) - before_open
     # 🪙 A student who plays Pixel Pals gets coins for their pal, as for a mission there:
     # COINS_FIRST for the first happy bake and COINS_STAR for each new star.
@@ -17312,6 +17326,25 @@ def cake_window(viewer=None, teacher=False):
                       "mine": bool(viewer) and viewer["id"] == q["id"]})
     cakes.sort(key=lambda c: -c["at"])
     return {"theme": cake_class["theme"], "cakes": cakes}
+
+
+def cake_baker(q, who):
+    """🎂 A Pixel Pals student on the Bake tab, for the projector: the customer they're baking for,
+    the stars they have there, and their newest cake. Never their code or what went wrong."""
+    entry, last = cake_entry(q), cake_last.get(q["id"])
+    key = last["level"] if last else cake.LEVEL_ORDER[cake_frontier(q)]
+    lv = cake.LEVEL_BY_KEY[key]
+    face = last["face"] if last else lv["customers"][0]["face"] if lv["customers"] else "🏆"
+    bake = None
+    if last:      # words written on the cake are covered, as in shows, unless they're from the ticket or the teacher lets words show
+
+        def cover(text):
+            return text if text in last["plain"] or pixel_room["words"] and pixel.made_name_ok(str(text)) else "..."
+        bake = {"n": last["n"], "happy": last["happy"],
+                "steps": [dict(s, arg=cover(s["arg"])) if s["do"] == "write" else s for s in last["steps"]],
+                "cake": [dict(t, text=cover(t["text"])) if t.get("text") else t for t in last["cake"]]}
+    return {"who": who, "name": hang_name(q), "level": lv["name"], "face": face, "stand": entry["look"]["stand"],
+            "stars": entry["stars"].get(key, [False] * 3), "bake": bake}
 
 
 def cake_owner(public):

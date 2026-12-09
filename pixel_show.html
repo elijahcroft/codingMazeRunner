@@ -21,6 +21,7 @@
   .side { grid-area: board; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   .side > .board { flex: 1.35 1 0; }
   .side > .shows { flex: 1 1 0; }
+  .side > .bakery { flex: 1 1 0; }
   /* 🐍 Say it in words: this is a Python class. */
   .py-tag { flex: none; padding: 3px 12px; border-radius: 14px; background: #1f6335; color: #fff; font-weight: 900; }
   #todayPy { margin-left: .5em; padding: 1px 10px; border-radius: 10px; background: #1b1330; color: #ffe9a8; }
@@ -177,6 +178,24 @@
   .kid.ran .kid-pop { display: flex; inset: auto 0 0 auto; padding: .1em .6em; border-radius: .8em 0 0 0; background: #2f86e0; color: #fff; font-size: .9em; }
   @keyframes kid-won { 50% { transform: scale(1.04); box-shadow: 0 0 22px #ffc93c; } }
   .kid.small .kid-dots { display: none; }
+  /* 🎂 The Bakery: everyone on the Bake tab, each with their newest cake being made. It shares the right
+     column with 💻 Our coders, split by how many kids are in each (splitSide). */
+  .bakery { min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 10px 10px; background: #fff4f7e8; border-color: #8a3a5c; }
+  .bakery .board-top h2 { color: #8a3a5c; }
+  .chip.bake { background: #ffd3e1; color: #8a2752; }
+  #cakes { flex: 1; min-height: 0; display: grid; gap: 7px; align-content: start; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: var(--row, 150px); overflow: hidden; }
+  .baker { position: relative; min-width: 0; min-height: 0; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; font-size: calc(var(--k, 1) * 15px); line-height: 1.15; color: #4a2b2e;
+    background: #fff; border: 3px solid #ff9fc4; border-radius: 1em; transition: background .4s, border-color .4s; }
+  .baker canvas { display: block; width: 100%; height: 100%; min-height: 0; background: linear-gradient(#ffe9ef 0 78%, #f3c2a8 78%); }
+  .baker-words { min-width: 0; padding: .2em .55em .3em; display: grid; gap: .08em; }
+  .baker-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .baker .kid-name b { color: #d99a00; letter-spacing: .05em; }
+  .baker .kid-what { color: #7c5a5c; }
+  .baker.ran { border-color: #ff6f9f; }
+  .baker.won { border-color: #f0a800; background: #fff3c4; animation: kid-won .5s ease-out 3; }
+  .baker .kid-pop { display: none; inset: .3em .3em auto auto; padding: .1em .55em; border-radius: .7em; font-size: .95em; }
+  .baker.ran .kid-pop { display: flex; background: #ff6f9f; color: #fff; }
+  .baker.won .kid-pop { display: flex; background: #2b1d52; color: #ffe9a8; }
   /* 🎬 Show time: the newest shows from everyone's missions, played one after the other with their code. */
   .shows { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 6px; padding: 7px 10px 10px; background: #2b1d52; color: #fff; }
   .shows-bar { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: clamp(13px, 1.05vw, 20px); }
@@ -424,7 +443,8 @@
       <div id="map" aria-label="Map of the world. Click to move the camera."></div>
     </div></section>
   <div class="side" id="side">
-    <section class="panel board" aria-label="Everyone here"><div class="board-top"><h2>💻 Our coders</h2><span id="counts"></span></div><div id="people"><div id="cards"></div><div id="folds"></div></div></section>
+    <section class="panel board" id="coders" aria-label="Everyone here"><div class="board-top"><h2>💻 Our coders</h2><span id="counts"></span></div><div id="people"><div id="cards"></div><div id="folds"></div></div></section>
+    <section class="panel bakery" id="bakery" aria-label="Everyone baking in the Cake Shop" hidden><div class="board-top"><h2>🎂 In the Bakery</h2><span id="bakeCount"></span></div><div id="cakes"></div></section>
     <section class="panel shows" id="shows" aria-label="Shows from everyone's missions">
       <div class="shows-bar"><b id="showTitle">🎬 Show time!</b><button id="showCode" aria-pressed="true">💻 Code</button><button id="showNext">Next ⏭</button></div>
       <div class="shows-body" id="showsBody"></div>
@@ -521,6 +541,7 @@
 <script src="/pixel/stage.js"></script>
 <script src="/pixel/island.js"></script>
 <script src="/pixel/hangout.js"></script>
+<script src="/cake/render.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -1509,6 +1530,99 @@ function paintTrail() {
     box.append(el);
   });
 }
+// ---- 🎂 The Bakery: kids on the Bake tab, each card making their newest cake again ----------------
+const bakerEls = new Map();
+let cakeColours = "no";            // the Cake Shop's colours: asked for once, when the first baker comes
+function bakerEl(b) {
+  let el = bakerEls.get(b.who);
+  if (!el) {
+    el = document.createElement("div");
+    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="baker-words"><div class="kid-name"><span></span><b></b></div><div class="kid-what"></div></div><div class="kid-pop"></div>`;
+    el.bakeN = b.bake ? b.bake.n : 0;          // a cake that was there before this card: no replay
+    el.steps = [];
+    el.from = el.until = 0;
+    bakerEls.set(b.who, el);
+  }
+  return el;
+}
+function paintBaker(b) {
+  const el = bakerEl(b);
+  if (b.bake && b.bake.n !== el.bakeN) {        // they just pressed Bake!: the cake is made again, step by step
+    el.bakeN = b.bake.n;
+    el.steps = b.bake.steps;
+    el.stepMs = Math.min(260, 5000 / Math.max(1, el.steps.length));
+    el.from = performance.now();
+    el.until = el.from + el.steps.length * el.stepMs + (b.bake.happy ? 6000 : 0);
+  }
+  el.cake = b.bake ? b.bake.cake : null;
+  el.stand = b.stand;
+  el.face = b.face;
+  const put = (sel, html) => { const t = el.querySelector(sel); if (t.was !== html) { t.was = html; t.innerHTML = html; } };
+  put(".kid-name span", esc(b.name));
+  put(".kid-name b", b.stars.map(got => got ? "★" : "☆").join(""));
+  put(".kid-what", `${b.face} ${esc(b.level)}`);
+  return el;
+}
+function paintBakery() {
+  const bakers = board.bakers || [], box = $("cakes");
+  if (bakers.length && cakeColours === "no") {
+    cakeColours = "asking";
+    fetch("/cake/overview").then(r => r.json()).then(o => { CakeArt.setPalette(o.palette); cakeColours = "yes"; }).catch(() => { cakeColours = "no"; });
+  }
+  for (const [who, el] of bakerEls) if (!bakers.some(b => b.who === who)) { el.remove(); bakerEls.delete(who); }
+  bakers.forEach((b, i) => { const el = paintBaker(b); if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+  const html = bakers.length ? `<span class="chip bake">🎂 ${bakers.length} baking</span>` : "";
+  if ($("bakeCount").was !== html) { $("bakeCount").was = html; $("bakeCount").innerHTML = html; }
+  splitSide();
+  fitBakery();
+}
+// 💻 Our coders and 🎂 the Bakery share the right column by how many kids are in each (a quarter each at least).
+function splitSide() {
+  const coders = board.kids.filter(coding).length, bakers = (board.bakers || []).length;
+  $("bakery").hidden = !bakers;
+  $("coders").hidden = bakers > 0 && !coders;
+  const share = Math.min(.75, Math.max(.25, coders / Math.max(1, coders + bakers)));
+  $("coders").style.flexGrow = bakers ? 2.7 * share : "";
+  $("bakery").style.flexGrow = 2.7 * (1 - share);
+}
+// The most columns and the biggest cards that let every baker fit.
+function fitBakery() {
+  const box = $("cakes"), n = Math.max(1, box.children.length), w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return;
+  let best = null;
+  for (let cols = 1; cols <= 8; cols++) {
+    const rows = Math.ceil(n / cols), cw = (w - (cols - 1) * 7) / cols, ch = Math.min(cw * 1.2, (h - (rows - 1) * 7) / rows);
+    if (!best || Math.min(cw, ch) > best.size) best = {size: Math.min(cw, ch), cols, ch, cw};
+  }
+  box.style.setProperty("--cols", best.cols);
+  box.style.setProperty("--row", Math.floor(best.ch) + "px");
+  box.style.setProperty("--k", Math.max(.6, Math.min(1.6, best.cw / 190)));
+}
+new ResizeObserver(fitBakery).observe($("cakes"));
+let bakeDrawn = 0;
+function bakeFrame(now) {
+  requestAnimationFrame(bakeFrame);
+  if (document.hidden || $("bakery").hidden || cakeColours !== "yes" || now - bakeDrawn < 50) return;
+  bakeDrawn = now;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (const el of bakerEls.values()) {
+    const c = el.firstChild, w = c.clientWidth, h = c.clientHeight;
+    if (!w || !h) continue;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const t = (now - el.from) / el.stepMs, n = el.steps.length, k = Math.min(n, Math.floor(t)), baking = !!el.from && k < n;
+    const state = baking ? "ran" : now < el.until ? "won" : "";
+    el.className = "baker" + (state ? " " + state : "");
+    const pop = state === "ran" ? "🎂 Baking!" : state === "won" ? `${el.face} Happy!` : "";
+    if (el.lastChild.textContent !== pop) el.lastChild.textContent = pop;
+    const tiers = baking ? CakeArt.replay(el.steps, k + 1) : el.cake || [CakeArt.newTier()];
+    const anim = baking ? {do: el.steps[k].do, tier: tiers.length - 1, u: t - k} : null;
+    CakeArt.draw(g, w, h, {tiers, fit: el.cake || tiers, stand: el.stand, anim, now, floor: h * .78});
+  }
+}
+requestAnimationFrame(bakeFrame);
 async function pollBoard() {
   const data = await fetch(`/pixel/class?after=${boardAfter}&have=${Object.keys(palLooks).join(",")}`).then(r => r.json()).catch(() => null);
   if (data && data.n < boardAfter) boardAfter = 0;          // the server restarted: ask again from the start
@@ -1521,6 +1635,7 @@ async function pollBoard() {
     const used = new Set(data.kids.map(k => k.look));
     for (const look of Object.keys(palLooks)) if (!used.has(look)) { delete palLooks[look]; delete headPics[look]; }
     paintBoard();
+    paintBakery();
     pickBig();
     layoutSlots();
   }

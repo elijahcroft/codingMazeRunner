@@ -3,13 +3,15 @@ import json
 import unittest
 from unittest.mock import patch
 
+import cake
 import pixel
 import server
 
 
 class Board(unittest.TestCase):
     def setUp(self):
-        self.saved = (server.pixel_room, server.players, server.pixel_class, server.pixel_feed, server.pixel_online, server.pixel_shows)
+        self.saved = (server.pixel_room, server.players, server.pixel_class, server.pixel_feed, server.pixel_online, server.pixel_shows, server.cake_last)
+        server.cake_last = {}
         server.pixel_room = dict(server.room_empty(), open=True, words=False)
         server.players, server.pixel_class, server.pixel_feed, server.pixel_online = {}, {"open": 0}, [], {}
         server.pixel_shows = {"n": 0, "list": [], "ran": {}}
@@ -19,7 +21,7 @@ class Board(unittest.TestCase):
         self.addCleanup(self.restore)
 
     def restore(self):
-        (server.pixel_room, server.players, server.pixel_class, server.pixel_feed, server.pixel_online, server.pixel_shows) = self.saved
+        (server.pixel_room, server.players, server.pixel_class, server.pixel_feed, server.pixel_online, server.pixel_shows, server.cake_last) = self.saved
 
     def kid(self, name="Mia", view="stage", mission="a1", lines="1"):
         p = {"id": "private-" + name, "name": name}
@@ -147,6 +149,62 @@ class Board(unittest.TestCase):
     def test_the_missions_own_code_is_never_covered(self):
         for lv in pixel.LEVELS:
             self.assertEqual(server.pixel_show_code(lv["reference"]), (lv["reference"], False), lv["key"])
+
+
+    # 🎂 Kids on the Bake tab get their own box on the projector, with their newest cake.
+    def bake(self, p, code, key="1a"):
+        lv = cake.LEVEL_BY_KEY[key]
+        return server.cake_record(p, key, code, cake.run_level(lv, code))
+
+    def test_a_baker_is_in_the_bakery_not_on_the_coding_board(self):
+        self.kid("Mia", view="bake", mission="")
+        data = self.board()
+        self.assertEqual(data["kids"], [])
+        row = data["bakers"][0]
+        lv = cake.LEVEL_BY_KEY["1a"]
+        self.assertEqual((row["name"], row["level"], row["face"], row["stars"], row["bake"]),
+                         ("Mia", lv["name"], lv["customers"][0]["face"], [False] * 3, None))
+
+    def test_the_newest_bake_travels_with_its_stars(self):
+        p = self.kid("Mia", view="bake", mission="")
+        self.bake(p, cake.LEVEL_BY_KEY["1a"]["reference"])
+        row = self.board()["bakers"][0]
+        self.assertEqual((row["stars"], row["bake"]["n"], row["bake"]["happy"]), ([True] * 3, 1, True))
+        self.assertEqual(row["bake"]["cake"][0]["layers"], ["lemon", "lemon"])
+        self.assertEqual([s["do"] for s in row["bake"]["steps"]], ["layer", "layer", "frosting", "sprinkles"])
+        self.bake(p, cake.LEVEL_BY_KEY["1a"]["reference"])
+        self.assertEqual(self.board()["bakers"][0]["bake"]["n"], 2)
+
+    def test_a_miss_shows_the_customer_still_waiting_and_nothing_about_the_code(self):
+        p = self.kid("Mia", view="bake", mission="")
+        self.bake(p, 'layer("lemon")\nlayer("lemon")\nfrosting("white")\nfrostting()')
+        data = self.board()
+        row = data["bakers"][0]
+        self.assertEqual((row["face"], row["bake"]["happy"]), (cake.LEVEL_BY_KEY["1a"]["customers"][0]["face"], False))
+        for word in ("private-", "frostting", "error", "misses", "code"):
+            self.assertNotIn(word, json.dumps(data["bakers"]))
+
+    def test_words_on_a_cake_are_covered_unless_from_the_ticket_or_the_teacher_lets_them(self):
+        p = self.kid("Mia", view="bake", mission="")
+        self.bake(p, 'layer(order["flavour"])\nwrite("purple elephants")')
+        self.assertNotIn("elephants", json.dumps(self.board()))
+        self.assertEqual(self.board()["bakers"][0]["bake"]["cake"][0]["text"], "...")
+        self.bake(p, 'layer(order["flavour"])\nwrite(order["name"].upper())')
+        self.assertEqual(self.board()["bakers"][0]["bake"]["cake"][0]["text"], "SAM")
+        server.pixel_room["words"] = True
+        self.bake(p, 'layer(order["flavour"])\nwrite("purple elephants")')
+        self.assertEqual([s["arg"] for s in self.board()["bakers"][0]["bake"]["steps"] if s["do"] == "write"], ["purple elephants"])
+
+    def test_a_rude_word_on_a_cake_never_goes_up(self):
+        rude = sorted(pixel.NAME_ANYWHERE)[0] if isinstance(pixel.NAME_ANYWHERE, (set, frozenset)) else pixel.NAME_ANYWHERE[0]
+        server.pixel_room["words"] = True
+        p = self.kid("Mia", view="bake", mission="")
+        self.bake(p, f'layer(order["flavour"])\nwrite("{rude}")')
+        self.assertNotIn(rude, json.dumps(self.board()))
+
+    def test_the_teacher_sees_baking(self):
+        self.kid("Mia", view="bake", mission="")
+        self.assertEqual(server.pixel_online["private-Mia"]["view"], "bake")
 
 
 if __name__ == "__main__":
