@@ -72,16 +72,16 @@ the creatures on it only come from coding.
 
 | What | Where | How it works |
 |---|---|---|
-| 🏝️ **My island** | Out the front door of your 🏠 home, or 🏝️ Island → Go to my island | Every student's house now stands on their own island. It starts as a sandbar and grows to 4 screens wide (🗺️ Grow: 🪙 120, 250, 450). The 🛶 boat at the dock sails back to the Hang out; the house door goes back in. Go to and the map still go anywhere in one click |
+| 🏝️ **My island** | Out the front door of your 🏠 home, or press 🏝️ Island (it takes you there) | Every student's house now stands on their own island. It starts as a sandbar and grows to 4 screens wide (🗺️ Grow: 🪙 120, 250, 450). The 🛶 boat at the dock sails back to the Hang out; the house door goes back in. The 🗺️ Map still goes anywhere in one click |
 | 🌴 **Island pieces** | 🏝️ Island → Things to build | 17 to build (🪙 30 to 260): palms, flowers, sand castle, campfire, hammock, forest, waterfall, hot-air balloon, windmill, lighthouse (its light sweeps), volcano (it smokes), 🏆 trophy pier and the 👑 Rainbow arch (700). Each stands on a spot of its own size, so the island always looks tidy. When the spots are full, grow the island. ✋ Move things around moves a piece to another spot like it |
 | 🐚 **Shells and creatures** | On the beach of your island | **Each mission finished for the first time washes a shell up on the beach** (6 at most wait there). Click a shell to open it: a creature for one of your creature homes, 🪸 Tide pool, 🌼 Meadow, 🪺 Nest tree or ♨️ Lava spring (needs the volcano). 24 creatures, 6 for each home, some rare. **One in 20 is ⭐ golden**: it glows, and the class feed says so. They walk, swim and fly around their home |
 | 📖 **Creature book** | 🏝️ Island | Every creature, with a ❔ for ones not found yet, ×2 for extras and gold for golden ones |
 | 🏆 **Trophy pier** | 🏝️ Island → Trophy pier | Build it (🪙 40), then pick up to 6 of your trophies to stand on it for visitors to see |
 | ⛵ **Visiting** | 🏝️ Island → Visit a friend's island, or a friend's front door | A visitor can give the island one ❤️ (2 🪙 to the owner). Only the owner builds or opens shells |
 | ⭐ **Island levels** | 🏝️ Island, at the top | Sandbar → Little isle → Cozy isle → Palm isle → Sunny isle → Treasure isle → Dream isle → Paradise. Points come from size, pieces, creatures (golden count more) and hearts. Each new level pays 15 🪙 and goes in the class feed |
-| 🗺️ **Where you are + big map** | Top left of the Hang out picture | Always says where you are (*📍 🌳 Park*, *📍 🛋️ Kitchen*, *📍 🏝️ My island*). 🗺️ Map (or the 🗺️ Go to button) covers the picture with every place as a big picture card: its name, 📍 You're here, and which friends are there (*👫 Mia, Ben +1*), plus 🏠 My home and 🏝️ My island. Click a card to go; ✖ Close or Esc shuts it. At home, 🏗️ House opens the house plan for the rooms |
-| 🧭 **Buttons in three groups** | Under the Hang out picture | A thin line splits them: things to do (🎯 Games, 👋 Do, 💬 Say, 🎉 Party), places to go (🗺️ Go to, 🏠 Home, 🏝️ Island) and my things (🧢 Me, 🛍️ Shop, 🐾 Pets, 🖼️ Art, ✏️ Make, 🏆 Unlock) |
-| 🧱 **A tidy side panel** | Right of the Hang out picture | Top to bottom, always the same: what's open (*🛍️ Shop*) with 🪙 your coins on the same line; then its buttons, which never scroll sideways; then 💻 coding at the bottom, past a dashed line (💻 Next mission or 🎬 Free stage, ✨ My Move, 👏 Clap). 🗺️ Go to no longer fills the side with places: it opens the big map |
+| 🗺️ **Where you are + big map** | Top left of the Hang out picture | Always says where you are (*📍 🌳 Park*, *📍 🛋️ Kitchen*, *📍 🏝️ My island*). 🗺️ Map covers the picture with every place as a big picture card: its name, 📍 You're here, and which friends are there (*👫 Mia, Ben +1*), plus 🏠 My home and 🏝️ My island. Click a card to go; ✖ Close or Esc shuts it. At home, 🏗️ House opens the house plan for the rooms |
+| 🧭 **Buttons in three groups** | Under the Hang out picture | A thin line splits them: things to do (🎯 Games, 👋 Do, 💬 Say, 🎉 Party), my places (🏠 Home and 🏝️ Island: a press takes you there) and my things (🧢 Me, 🛍️ Shop, 🐾 Pets, 🖼️ Art, ✏️ Make, 🏆 Unlock) |
+| 🧱 **A tidy side panel** | Right of the Hang out picture | Top to bottom, always the same: what's open (*🛍️ Shop*) with 🪙 your coins on the same line; then its buttons, which never scroll sideways; then 💻 coding at the bottom, past a dashed line (💻 Next mission or 🎬 Free stage, ✨ My Move, 👏 Clap). going places is the 🗺️ Map's job, and 🏠 Home and 🏝️ Island take you straight there |
 | 🧹 **Shorter lists** | Hang out side panel | 👋 Do shows 8 magic (the ones used lately first, then the newest) and **✨ All my magic** for the rest. 🧢 Me shows *🏷️ Your title: Grand Master* with **✏️ Change** to pick another. 🛍️ Shop says *🪙 30 · ✔ 2* instead of *you have 2 of 61* (hover says it in words). 🎯 Games starts with Today's jobs folded to one line (*0 of 3 · ⚽ ⭕ 💻 ▼*); tap it for the jobs |
 | 💻 **One way back to coding** | Hang out | While 💻 Next mission shows at the bottom of the side panel, Pip's *Mission!* in the corner of the picture waits out of sight. He comes back with a 🔮 quiz to give, and on short screens where the side button is hidden |
 | 📏 **The top bar always fits** | Top of every screen | When the buttons don't fit, they keep only their icons (their titles still say what they do), the count drops *of 279* and 💎, and a long pal name shortens in its box. It measures itself, so it works whatever is in the bar |
@@ -244,7 +244,7 @@ The class save showed most students stopped coding right after the Hang out open
 
 | What | How it works |
 |---|---|
-| 🔓 **The Hang out opens step by step** | A new student starts with 🎯 Games, 👋 Do, 💬 Say, 🗺️ Go to, 🧢 Me and 🏆 Unlock. Coding opens the rest two at a time: 🏠 Home and 🐾 Pets after 5 missions, 🛍️ Shop and 🖼️ Art after 7, ✏️ Make and 🎉 Party after 9. Your turns and Fix its count too |
+| 🔓 **The Hang out opens step by step** | A new student starts with 🎯 Games, 👋 Do, 💬 Say, 🧢 Me and 🏆 Unlock (and the 🗺️ Map in the picture's corner). Coding opens the rest two at a time: 🏠 Home and 🐾 Pets after 5 missions, 🛍️ Shop and 🖼️ Art after 7, ✏️ Make and 🎉 Party after 9. Your turns and Fix its count too |
 | 🔒 **A shut button** | Says how many missions are left, with a 💻 Code a mission now button. A shut 🏠 Home still lets them visit a friend's home, and a shut 🖼️ Art still has the 🧱 Class mural, so every job of the day can be done |
 | 🎉 **When one opens** | The win card says so, the button gets a NEW tag, a banner says it the next time they come into the Hang out, and the projector's feed says "Ana opened 🏠 Home and 🐾 Pets by coding!" |
 | 👋 **Back for another lesson** | A student who already has a pal starts on 💻 Code at their next mission (mission 1 for someone who only drew), not on Draw. Brand-new students still start in Draw |
@@ -271,7 +271,7 @@ All of it is won only by coding. Nothing here can be bought.
 - **Where students see it:** the 💻 **Missions** list shows each chapter's treasure. The box under the stage says what comes next, with 👀 **See it**. The win card counts down to it.
 - **The last mission of a chapter** gives a treasure chest to tap open.
 - **Students who already finished chapters** have that magic now. A card tells them once.
-- **The park:** it is in 🗺️ Go to. Rides start see-through and fill in brick by brick. The board by the entrance says how many bricks are left and who helped. Hidden names are never listed.
+- **The park:** it is on the 🗺️ Map. Rides start see-through and fill in brick by brick. The board by the entrance says how many bricks are left and who helped. Hidden names are never listed.
 - **The projector** shows the bricks on the top row, and a banner when a ride opens.
 - **How long it takes:** the class did about 45 missions, Your turns and Fix its in each of its last lessons. The first ride should open in the first lesson, and all five in about five lessons. The gold rides last about seven more.
 - **Feeding a pet:** from the win card, the box under the stage in Code, or 🐾 Pets in the Hang out. It works from Code even when the Hang out is closed. Students have berries for all the coding they already did. A student with no pet yet keeps the berries. 🐾 Pets has the **Ride** button once a pet is a Giant.
@@ -498,7 +498,7 @@ Each student sees a one-time **✨ New in the Hang out!** card with Show me butt
 | ✚ Mirror 4 ways, ✨ sparkle pen, new stamps | 🎨 Draw | Nothing |
 | ✏️ Make a thing and give it to a friend | ✏️ Make tab in the Hang out | Nothing; it shows in the class feed |
 | 🌳 A world you walk into | The Hang out: walk up and down as well as along | Nothing |
-| 🗺️ Map | 🗺️ Go to: a picture of each place, who's there, 📍 where you are | Nothing |
+| 🗺️ Map | 🗺️ Map in the picture's corner: a picture of each place, who's there, 📍 where you are | Nothing |
 | 🏗️ House plan | Their home → 🏠 Home → 🏗️ My house plan | Nothing |
 | ⛏️ Basement and digging for treasure | 🛍️ Shop → 🔨 Rooms → Basement; then click the dirt wall down there | Nothing |
 | 🎯 Home goals | Their home → 🏠 Home → 🎯 Goals; a finished goal glows until it's pressed | Nothing |
@@ -823,9 +823,9 @@ later visit.
   hides it, so they never lose it. Grass, sand or snow along the bottom edge passes in front.
   Little animals potter about (a bird in the Park, a crab at the Beach, a cat at Night, a
   bunny on the Snowy hill) and birds cross the sky. All of it holds still in 🌿 Calm.
-- **🗺️ Map:** 🗺️ Go to opens the big map over the picture (the side panel stays as it was): a picture of every place with 👫 which friends are
+- **🗺️ Map:** the 🗺️ Map button in the picture's corner opens the big map over the picture (the side panel stays as it was; there's no Go to button under the picture any more): a picture of every place with 👫 which friends are
   there and a 📍 on the place you're in. Clicking one goes there. A full party meter makes the world
-  longer. 🗺️ Go to jumps just that student somewhere, not the whole class. A student
+  longer. The map jumps just that student somewhere, not the whole class. A student
   arriving, or jumping somewhere, lands on a free spot with room around it, so a whole
   class arriving at once fills the Park and then spills into the next place instead of
   landing in one heap.
@@ -958,7 +958,7 @@ later visit.
   pays nobody twice. Hidden names show **Secret pal** on screens, the projector and in the
   feed. If a game or wedding is on, the teacher page asks you to end it or wait first;
   closing the Hang out or the birthday child leaving ends the party cleanly.
-- **👋 Do, 💬 Say, 🎉 Party, 🗺️ Go to:** moves, words to tap, things to throw, and where
+- **👋 Do, 💬 Say, 🎉 Party, 🗺️ Map:** moves, words to tap, things to throw, and where
   everyone is. 💬 Say puts the wedding words first in the Wedding garden, and last everywhere
   else.
 - **🪑 Be a prop:** next to "You are...", this turns the pal into a still picture with no
@@ -1239,7 +1239,7 @@ the next round, and a walker who leaves is skipped without stopping the show. Th
 shows the game card, the runway and the walker big.
 
 **❄️ The Snow Village.** From 16 November to 31 December, the world has one more place at its
-far end: a snowy evening village. Students get there by walking, from 🗺️ Go to, or with
+far end: a snowy evening village. Students get there by walking, from the 🗺️ Map, or with
 **❄️ Take me** on the Snow Village card in Games, and each one sees a one-time banner saying
 it's open. In it:
 - **🎄 The class tree:** walking up to it (or clicking it) opens a pane where a student hangs

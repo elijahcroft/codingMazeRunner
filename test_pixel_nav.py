@@ -19,12 +19,12 @@ class HangoutNav(unittest.TestCase):
     def test_the_tabs_come_in_three_groups_with_places_together(self):
         tabs = self.html[self.html.index('id="roomTabs"'):self.html.index('id="soonTab"')]
         groups = [re.findall(r'data-pane="(\w+)"', g) for g in tabs.split('class="tab-split"')]
-        self.assertEqual(groups, [["games", "do", "say", "party"], ["place", "home", "island"],
+        self.assertEqual(groups, [["games", "do", "say", "party"], ["home", "island"],
                                   ["me", "shop", "pets", "art", "make", "unlock"]])
 
     def test_every_way_in_opens_the_big_map(self):
         self.assertIn('if (b.dataset.mmMap) { openBigMap(); return; }', self.room)      # 🗺️ Map in the corner
-        self.assertIn('if (b && b.dataset.pane === "place") { freshTabs(null, "place"); paintShutTabs(); openBigMap(); return; }', self.room)   # 🗺️ Go to
+        self.assertNotIn('data-pane="place"', self.html)      # no 🗺️ Go to tab: the corner Map is the one way in (Dec 8)
         self.assertIn('if (where === "map") { openBigMap(); return; }', self.room)       # ✨ the news card's Show me
 
     def test_a_card_goes_there_and_the_market_is_one_place(self):
@@ -44,8 +44,15 @@ class HangoutNav(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         self.assertIn(".room-buttons { flex: 1; min-height: 0; overflow: hidden auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));", self.html)
 
-    def test_go_to_opens_only_the_big_map_with_friends_on_it(self):
-        self.assertIn('if (b && b.dataset.pane === "place") { freshTabs(null, "place"); paintShutTabs(); openBigMap(); return; }', self.room)
+    def test_home_and_island_tabs_take_you_there(self):
+        self.assertIn('if (b && b.dataset.pane === "home" && !b.classList.contains("soon-tab") && !shutLeft("home") && !atHome()) { freshTabs(null, "home"); goHome("mine"); return; }', self.room)
+        self.assertIn('if (b && b.dataset.pane === "island" && !b.classList.contains("soon-tab") && !shutLeft("island") && !onIsland()) { freshTabs(null, "island"); goIsland({}); return; }', self.room)
+        self.assertNotIn('Go to my island<small>Your house stands on it!</small>', self.room)     # the Home page no longer sends you to the island
+
+    def test_back_outside_the_side_panel_goes_back_to_do(self):
+        self.assertIn('if (wasInside && ["home", "island"].includes(roomPane)) { roomPane = "do"; buildRoomButtons(); }', self.room)
+
+    def test_the_big_map_has_friends_on_it(self):
         self.assertNotIn('roomPane === "place"', self.room)
         self.assertIn('data-bm-friend="${m.seat}"', self.room)
         self.assertIn('if (d.bmFriend) { tap("go", {seat: +d.bmFriend})', self.room)

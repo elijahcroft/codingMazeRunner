@@ -176,6 +176,10 @@ def open_hang(d, report, timeout=35):
 
 
 def pane(d, name):
+    if name == "place":     # 🗺️ the corner Map opens the big map (no Go to tab since Dec 8)
+        d.js("const b=document.querySelector('#miniMap [data-mm-map]'); if(b) b.click();")
+        d.wait("return !document.getElementById('bigMap').hidden", 5, "the big map")
+        return
     d.js("const b=document.querySelector('#roomTabs [data-pane=\"%s\"]'); if(b) b.click();" % name)
     d.wait(f"return roomPane === {json.dumps(name)}", 5, "the " + name + " pane")
     time.sleep(.15)
