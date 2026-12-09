@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pixel Pals · Code book</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>📘</text></svg>">
 <style>
   :root { --ink: #2b2740; --soft: #6b6680; --line: #ddd8ea; --mint: #1f6b4a; --mint-bg: #e3f4ea; --paper: #fbfaf6; }
   * { box-sizing: border-box; }
@@ -120,7 +121,7 @@ function paint(b) {
 async function load() {
   const out = await call({name}).catch(() => null);
   if (!out) { $("msg").textContent = "Couldn't reach the server."; return; }
-  if (out.error) { $("keyBox").hidden = false; $("msg").textContent = out.error; return; }
+  if (out.error) { $("keyBox").hidden = false; $("msg").textContent = key ? out.error : "Type the admin key. It's printed when the server starts."; return; }     // no key typed yet: not "Wrong admin key."
   $("keyBox").hidden = true;
   $("msg").textContent = "";
   if (out.names) {

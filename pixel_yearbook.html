@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pixel Pals · End of term</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🎓</text></svg>">
 <style>
   :root { --ink: #2b2740; --soft: #6b6680; --line: #ddd8ea; --gold: #c9962c; --paper: #fbfaf6; --purple: #7a3fe4; }
   * { box-sizing: border-box; }
@@ -148,7 +149,7 @@ async function load() {
   const r = await fetch("/pixel/teacher", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({key, action: "yearbook"})})
     .then(x => x.json()).catch(() => null);
   if (!r) { $("msg").textContent = "Couldn't reach the server."; return; }
-  if (r.error) { $("keyBox").hidden = false; $("msg").textContent = r.error; return; }
+  if (r.error) { $("keyBox").hidden = false; $("msg").textContent = key ? r.error : "Type the admin key. It's printed when the server starts."; return; }     // no key typed yet: not "Wrong admin key."
   $("keyBox").hidden = true;
   $("msg").textContent = "";
   rows = r.rows;
