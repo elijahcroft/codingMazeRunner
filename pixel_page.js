@@ -137,6 +137,24 @@ const PYTHON = {
 };
 const ALL_PYTHON = Object.keys(PYTHON);
 
+// ---- 📏 The top bar always fits: icons only when the words would push it off the screen ----------
+// Measured, not guessed from the width: what's in the bar changes with the tab, the student and the coins.
+// Taking .tight off and putting it back happens in one go, so the sizes settle and the observer stops.
+function fitBar() {
+  const bar = document.querySelector(".bar");
+  if (!bar) return;
+  const count = $("starCount");
+  bar.classList.remove("tight");
+  count.style.flexShrink = "0";     // measured at full length: the count only shortens once icons alone aren't enough
+  bar.classList.toggle("tight", bar.scrollWidth > bar.clientWidth + 1);
+  count.style.flexShrink = "";
+}
+{
+  const bar = document.querySelector(".bar"), watch = new ResizeObserver(() => fitBar());
+  watch.observe(bar);
+  for (const el of bar.querySelectorAll(":scope > *")) watch.observe(el);
+}
+
 // ---- Getting going --------------------------------------------------------------------
 function pageEnter(data) {
   S = data;
@@ -172,7 +190,8 @@ function currentPal() {
 }
 function showStars() {
   const gems = S.chapters ? gemCount() : 0;
-  $("starCount").textContent = `⭐ ${S.stars} of ${S.max_stars}${gems ? ` · 💎 ${gems}` : ""} · 🪙 ${S.hang.coins}`;
+  // " of 279" is its own piece so a narrow bar can drop it and keep the numbers kids care about
+  $("starCount").innerHTML = `⭐ ${S.stars}<span class="of-all"> of ${S.max_stars}</span>${gems ? `<span class="gems"> · 💎 ${gems}</span>` : ""} · 🪙 <span class="star-coins">${S.hang.coins}</span>`;
   $("starCount").title = `⭐ ${S.stars} stars won, of the ${S.max_stars} in all the missions${gems ? ` · 💎 ${gems} missions mastered` : ""} · 🪙 ${S.hang.coins} coins`;
   Joy.sync(S.lv);                // ⭐ the level ring, and 🪙 coins flying in for anything new
   Joy.coinsNow(S.hang.coins);

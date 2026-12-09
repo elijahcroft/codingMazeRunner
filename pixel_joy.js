@@ -270,7 +270,7 @@ const Joy = (() => {
   function countTo(to, value) {
     if (to.id === "coinBar") { const b = document.getElementById("coinCount"); if (b) b.textContent = value; }
     else if (to.id === "studioCoins") to.textContent = value;
-    else if (to.id === "starCount") to.textContent = to.textContent.replace(/🪙 \d+$/, "🪙 " + value);
+    else if (to.id === "starCount") { const c = to.querySelector(".star-coins"); if (c) c.textContent = value; }
   }
   function coinTarget() {
     for (const id of ["coinBar", "studioCoins", "starCount", "lvBadge"]) { const e = document.getElementById(id); if (shown(e)) return e; }

@@ -62,6 +62,12 @@
   .app { height: 100vh; min-height: 500px; min-width: 980px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   @media (max-width: 1700px) { .brand { display: none; } .bar { gap: 5px; padding: 8px 9px; } .bar .btn { padding: 6px 7px; font-size: 15px; } .tabs button { padding: 4px 5px; font-size: 15px; } #title { padding: 6px 7px; font-size: 15px; } #saved { display: none; } }
   @media (max-width: 1366px) { #mute .w, #ejPowers .w, #calm .w, #openGallery .w, #focus .w, #palPick .w, #logOut .w, #tabBake .w { display: none; } }     /* 1024 wide: Sound and Calm keep only their icons so the bar fits; Undo and Redo keep their words, kids look for them. Up to 1366: 1280 was full to the edge, and a 🎂 Bake or 🕹️ Arcade tab ran off it */
+  /* 📏 Whatever the width: when the bar's buttons don't fit (ej's 👑, a long coin count), pixel_page.js adds .tight and
+     they keep only their icons, like at 1024. Their titles still say what they do. */
+  .bar.tight :is(#mute, #ejPowers, #calm, #openGallery, #focus, #palPick, #logOut, #tabBake) .w, .bar.tight #starCount .of-all, .bar.tight #starCount .gems { display: none; }
+  @media (min-width: 1181px) { .bar.tight { gap: 4px; } }     /* 1024 already has 3px */
+  .bar.tight #palSelect { max-width: 82px; }     /* a long pal name shortens in its box; the list still shows it whole */
+  .bar > #starCount { flex-shrink: 1; }     /* and if even that isn't enough, the count shortens (…) rather than the bar running off */
   #openGallery { padding-left: 6px; padding-right: 6px; }
   /* 1024 wide, Draw: the bar was 1093 wide once "Now code my pal" was in it. Tighter buttons fit it, with room for the drawing's name. */
   @media (max-width: 1240px) { .bar { gap: 4px; padding: 7px 6px; } .bar .btn { padding: 6px 5px; font-size: 14px; } .tabs button { padding: 4px 3px; font-size: 14px; } .bar .tabs { gap: 2px; } .tabs #tabBake { padding: 4px 1px; }
@@ -71,7 +77,7 @@
   .tabs { display: flex; gap: 4px; padding: 3px; background: var(--plum-soft); border: 2px solid var(--ink); border-radius: 10px; }
   .tabs button { border: 0; border-radius: 6px; background: none; padding: 4px 11px; font-weight: 900; white-space: nowrap; }
   .tabs button.on { background: var(--sun); box-shadow: 0 0 0 2px var(--ink); }
-  #starCount { font-weight: 900; white-space: nowrap; }
+  #starCount { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 900; white-space: nowrap; }     /* the last resort on a crowded bar: it shortens, the bar never runs off the screen */
   #mute { padding: 5px 8px; }
   .brand { font-size: 21px; font-weight: 900; letter-spacing: -.01em; white-space: nowrap; }
   .brand span { color: var(--pop-deep); }
