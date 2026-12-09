@@ -333,7 +333,7 @@ const Quest = (() => {
   /** 🏷️ The title you wear, in one line; ✏️ Change opens every title you have. */
   function titlesHtml() {
     const have = S.magic.titles, c = target(), next = c && c.left ? c : null, n = Object.keys(have).length;
-    const now = S.magic.title && have[S.magic.title] ? esc(have[S.magic.title]) : "None";
+    const now = S.magic.title && have[S.magic.title] ? esc(have[S.magic.title]) : "none";     // not "None": in a Python class that reads like Python
     const head = `<div class="title-now"><span>🏷️ Your title: <b>${now}</b><small>${n} of ${S.chapters.length + 1}</small></span>` +
       (n ? `<button data-titles-open="1" aria-expanded="${allTitles}">${allTitles ? "▲ Done" : "✏️ Change"}</button>` : "") + `</div>`;
     if (!allTitles && n) return head;
