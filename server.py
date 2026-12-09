@@ -8937,7 +8937,7 @@ room_news = threading.Condition()
 def room_empty():
     return {"seq": 0, "seats": 0, "here": {}, "events": [], "shower": None, "next_shower": 0,
             "shower_after_birthday": False, "game": None, "game_serial": 0,
-            "wedding": None, "wedding_serial": 0, "birthday": None, "birthday_serial": 0, "openhouses": [], "tinkers": {}, "cave": {"lit": [None] * pixel_bolt.CAVE_STONES, "open": False, "opened": 0}}
+            "wedding": None, "wedding_serial": 0, "photo": None, "photo_last": 0, "birthday": None, "birthday_serial": 0, "openhouses": [], "tinkers": {}, "cave": {"lit": [None] * pixel_bolt.CAVE_STONES, "open": False, "opened": 0}}
 
 
 pixel_room = dict(room_empty(), open=True, words=False)
@@ -9204,7 +9204,7 @@ def room_row(spot):
     return ({k: spot[k] for k in ("seat", "name", "x", "y", "mood", "rest", "pal", "buddies", "wear", "prop")}
             | {"hid": bool(spot.get("hid")), "wear_art": spot.get("wear_art", {}), "crown": bool(spot.get("crown")),
                "hold": spot.get("hold"), "pet": spot.get("pet"), "lv": spot.get("lv", 1), "sleepy": bool(spot.get("sleepy")), "bolt": spot.get("bolt"), "title": "" if spot.get("hid") else spot.get("title", ""),
-               "card": spot.get("card"), "belt": spot.get("belt", "")})
+               "card": spot.get("card"), "belt": spot.get("belt", ""), "pose": spot.get("pose")})
 
 
 def wear_art(entry):
@@ -10697,6 +10697,7 @@ def room_keep_up():
         room_event("leave", loc=gone["loc"], seat=gone["seat"])
     game_tick(now)
     wedding_tick(now)
+    photo_tick(now)
     birthday_tick(now)
     birthday_crowns_today()
     openhouse_keep_up(now)
@@ -10862,6 +10863,7 @@ def room_view(p, after, watch=0):
            "meter": hang_view(), "places": places, "game": game_view(spot["seat"] if spot else None),
            "island": island_view(isle_owner, p) if isle_owner else None,
            "wedding": wedding_view() if not loc else None, "birthday": birthday_view(),
+           "photo": photo_view(spot) if not loc else None,
            "cover": [] if loc else GAME_COVER, "home": home_view(owner, p) if owner else None, "world": hang_places(),
            "people": [room_person(s) for s in room["here"].values()], "loc": loc,
            "class_jobs": [DAY_JOBS[k][:2] for k in day_pick(day_order()[1], lambda k: k != "hoop" or "petpark" in hang_places())]}
@@ -14253,6 +14255,8 @@ def room_do(p, data):
                 return {"error": "You're in a game! Play it, or press Leave game in Games to do this."}
     if what in ("five", "give", "shake", "hop") and game and game["phase"] in ("hiding", "drawing", "playing") and data.get("seat") in game["joined"]:
         return {"error": "Your friend is playing a game right now."}
+    if what == "photo":                # 📸 after the game check: a player in a round plays first
+        return room_photo(p, spot, data)
     if what == "leave":
         room_leave(p["id"])
         game_tick(time.time())
@@ -15636,19 +15640,121 @@ def pixel_class_board(after, have):
 
 
 def class_photo():
-    """Lines everyone outside up in the Park: up to three rows, back to front, in name order."""
+    """Lines everyone outside up in the Park, in name order, then they pick poses before the flash."""
     here = sorted((s for s in pixel_room["here"].values() if not s["loc"]), key=lambda s: s["name"].lower())
     if not here:
         return
-    per_row = max(4, math.ceil(len(here) / 3))
-    depth = {1: (.5,), 2: (.3, .75), 3: (.15, .5, .85)}[math.ceil(len(here) / per_row)]      # one row stands in the middle
-    for i, spot in enumerate(here):
+    photo_line_up(here, pixel.PLACE_W // 2)
+    photo_begin(here, pixel.PLACE_W // 2, "", announce=False)
+    room_event("photo", loc=0, count=len(here), x=pixel.PLACE_W // 2, seconds=PHOTO_READY_SECONDS)      # this one says "get ready"
+
+
+# 📸 A class photo the kids take themselves: anyone outside presses 📸 Class photo, friends tap
+# Get in the photo and line up, everyone picks a pose, and when the countdown ends every screen
+# flashes. The teacher's 📸 Class photo does the same, with everyone outside already in it.
+PHOTO_READY_SECONDS = 15
+PHOTO_HOLD_SECONDS = 6           # the poses stay a moment after the flash
+PHOTO_GAP_SECONDS = 30           # the camera rests between one kids' photo and the next
+
+
+def photo_line_up(spots, middle):
+    """Up to three rows, back to front, in the order given, standing round `middle`."""
+    per_row = max(4, math.ceil(len(spots) / 3))
+    depth = {1: (.5,), 2: (.3, .75), 3: (.15, .5, .85)}[math.ceil(len(spots) / per_row)]      # one row stands in the middle
+    for i, spot in enumerate(spots):
         row, col = divmod(i, per_row)
-        in_row = min(per_row, len(here) - row * per_row)
-        spot.update(x=round(160 + (col - (in_row - 1) / 2) * min(34, 280 / max(1, per_row - 1))), y=depth[row], rest=None)
+        in_row = min(per_row, len(spots) - row * per_row)
+        spot.update(x=round(middle + (col - (in_row - 1) / 2) * min(56, 280 / max(1, per_row - 1))), y=depth[row], rest=None)
         spot.pop("bite", None)
         room_event("go", seat=spot["seat"], x=spot["x"], y=spot["y"])
-    room_event("photo", loc=0, count=len(here))
+
+
+def photo_people(photo):
+    """Who is in the photo and still outside, in the order they got in."""
+    by_seat = {s["seat"]: s for s in pixel_room["here"].values() if not s["loc"]}
+    return [by_seat[seat] for seat in photo["who"] if seat in by_seat]
+
+
+def photo_clear():
+    """The photo is over: every pose goes."""
+    for spot in pixel_room["here"].values():
+        spot.pop("pose", None)
+    if pixel_room.get("photo"):
+        room_event("pose", loc=0, clear=True)
+    pixel_room["photo"] = None
+
+
+def photo_begin(spots, middle, by_name, announce=True):
+    photo_clear()
+    pixel_room["photo"] = {"middle": middle, "by": by_name, "who": [s["seat"] for s in spots],
+                           "phase": "ready", "snap": time.time() + PHOTO_READY_SECONDS, "until": 0}
+    if announce:
+        room_event("photo", loc=0, style="ready", x=middle, by_name=by_name, seconds=PHOTO_READY_SECONDS)
+
+
+def photo_tick(now):
+    photo = pixel_room.get("photo")
+    if not photo:
+        return
+    if photo["phase"] == "ready" and now >= photo["snap"]:
+        people = photo_people(photo)
+        if not people:
+            photo_clear()
+            return
+        photo.update(phase="snap", until=now + PHOTO_HOLD_SECONDS)
+        photo_offer("snap", f"📸 Our class photo · {photo_day()}", x=photo["middle"],
+                    who=[s["seat"] for s in people], count=len(people))
+    elif photo["phase"] == "snap" and now >= photo["until"]:
+        photo_clear()
+        pixel_room["photo_last"] = now
+
+
+def photo_view(spot):
+    photo = pixel_room.get("photo")
+    if not photo or photo["phase"] != "ready":
+        return None
+    return {"by": photo["by"], "left": max(0, round(photo["snap"] - time.time(), 1)), "count": len(photo_people(photo)),
+            "in": bool(spot and spot["seat"] in photo["who"]), "pose": spot.get("pose") if spot else None}
+
+
+def room_photo(p, spot, data):
+    room, now, do = pixel_room, time.time(), data.get("do")
+    photo = room.get("photo")
+    if do == "start":
+        if spot["loc"]:
+            return {"error": "Go outside first, then take the photo!"}
+        if room.get("game") and room["game"]["phase"] != "results":
+            return {"error": "A game is on right now. Take the photo after the game."}
+        if room.get("wedding") or room.get("birthday"):
+            return {"error": "A party is on right now. Take the photo after it."}
+        if photo:
+            return {"error": "A class photo is happening! Tap 📸 Get in the photo."}
+        wait = room.get("photo_last", 0) + PHOTO_GAP_SECONDS - now
+        if wait > 0 and not no_wait(p):
+            return {"error": f"The camera needs a little rest. Try again in {math.ceil(wait)} seconds."}
+        places = hang_places()
+        middle = max(0, min(len(places) - 1, int(spot["x"]) // pixel.PLACE_W)) * pixel.PLACE_W + pixel.PLACE_W // 2
+        photo_line_up([spot], middle)
+        photo_begin([spot], middle, spot["name"])
+        return {"ok": True, "seconds": PHOTO_READY_SECONDS}
+    if not photo or photo["phase"] != "ready":
+        return {"error": "That photo was already taken! Press 📸 Class photo to take a new one."}
+    if do == "join":
+        if spot["loc"]:
+            return {"error": "Go outside to be in the photo!"}
+        if spot["seat"] not in photo["who"]:
+            photo["who"].append(spot["seat"])
+            photo_line_up(photo_people(photo), photo["middle"])
+        return {"ok": True}
+    if do == "pose":
+        if spot["seat"] not in photo["who"]:
+            return {"error": "Tap 📸 Get in the photo first!"}
+        if data.get("name") not in pixel.PHOTO_POSES:
+            return {"error": "bad"}
+        spot["pose"] = data["name"]
+        room_event("pose", seat=spot["seat"], name=data["name"])
+        return {"ok": True}
+    return {"error": "bad"}
 
 
 def game_brief():
@@ -17511,6 +17617,7 @@ PAGES = {
     "/pixel/life.js": ("pixel_life.js", "text/javascript; charset=utf-8"),
     "/pixel/hangout.js": ("pixel_hangout.js", "text/javascript; charset=utf-8"),
     "/pixel/room.js": ("pixel_room.js", "text/javascript; charset=utf-8"),
+    "/pixel/photo.js": ("pixel_photo.js", "text/javascript; charset=utf-8"),
     "/pixel/island.js": ("pixel_island.js", "text/javascript; charset=utf-8"),
     "/pixel/make.js": ("pixel_make.js", "text/javascript; charset=utf-8"),
     "/pixel/pets.js": ("pixel_pets.js", "text/javascript; charset=utf-8"),

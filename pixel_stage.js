@@ -972,7 +972,7 @@ const PalStage = (() => {
     function makeMember(m, you) {
       return {seat: m.seat, name: m.name, x: m.x, y: m.y, tx: m.x, ty: m.y, flip: false, mood: m.mood, move: null, moveFrom: 0, until: 0,
               talkUntil: 0, me: m.seat === you, rest: m.rest || null, restNext: null, wear: m.wear || {}, wearArt: m.wear_art || {}, holdArt: m.hold || null, size: m.pal.size, queue: null, spotUntil: 0, trail: false, sparked: 0,
-              crown: !!m.crown, lv: m.lv || 1, title: m.title || "", card: m.card || null, belt: m.belt || "", magic: null, sleepy: !!m.sleepy, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || ""};
+              crown: !!m.crown, lv: m.lv || 1, title: m.title || "", card: m.card || null, belt: m.belt || "", magic: null, sleepy: !!m.sleepy, pal: m.pal, pup: memberPuppet(m.pal, m.seat), concealed: !!m.concealed, tucked: !!m.tucked, playing: !!m.playing, role: m.role || "", prop: !!m.prop, hid: !!m.hid, team: m.team || "", pose: m.pose || null};
     }
     function roomStart(data, you) {
       roomStop();
@@ -1009,6 +1009,7 @@ const PalStage = (() => {
           clearBubble("s" + m.seat);
         }
         if ("hold" in row) m.holdArt = row.hold || null;
+        if ("pose" in row) m.pose = row.pose || null;      // 📸
         m.concealed = !!row.concealed; m.tucked = !!row.tucked; m.playing = !!row.playing; m.role = row.role || ""; m.prop = !!row.prop; m.hid = !!row.hid; m.team = row.team || "";
         if (m.concealed && m.tag) m.tag.style.display = "none";
       }
@@ -1517,6 +1518,17 @@ const PalStage = (() => {
       const top = base + ((rig.headTop == null ? rig.top : rig.headTop) - rig.feet - 1) * px - h;
       g.drawImage(BIRTHDAY_HAT, Math.round(m.x - w / 2), Math.round(top), w, h);
     }
+    // 📸 The pose's emoji beside the head, so a pal with no arms still shows its pose.
+    const POSE_ICONS = {peace: "✌️", star: "🌟", cool: "😎", silly: "🤪", love: "💖", strong: "💪", wow: "😮", shy: "🙈"};
+    function drawPoseIcon(m, base, rig) {
+      if (rig.empty || !POSE_ICONS[m.pose]) return;
+      const top = base + ((rig.headTop == null ? rig.top : rig.headTop) - rig.feet - 1) * m.pup.scale;
+      g.save();
+      g.font = "12px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+      g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(POSE_ICONS[m.pose], Math.round(m.x + m.pup.scale * m.size * .32 + 5), Math.round(top + 2));
+      g.restore();
+    }
     // An open book held in front of the tummy, sized to the pal.
     function drawBook(m, rig) {
       const tall = (rig.feet - rig.top + 1) * m.pup.scale, half = Math.max(5, Math.round(tall * .24)), high = Math.round(half * 1.2);
@@ -1680,7 +1692,7 @@ const PalStage = (() => {
         m.seatAt = null;
         const frame = roomFrame(m.pup, rideOf(m) && m.move === "walk" ? null : m.move, now), rig = m.pup.rigOf(frame), held = (now - m.moveFrom) / ROOM_LASTS[m.move];
         const ridden = rideOf(m);
-        const moveName = ridden && (!m.move || m.move === "walk") ? (ridden.sit ? "sit" : null) : m.move === "nap" ? "sleep" : m.move === "spin" ? null : m.move || m.rest;
+        const moveName = ridden && (!m.move || m.move === "walk") ? (ridden.sit ? "sit" : null) : m.move === "nap" ? "sleep" : m.move === "spin" ? null : m.move || (m.pose ? "pose_" + m.pose : m.rest);
         const pose = livePose(rig, m.pup.lifeline, t + m.seat * 1.3, {move: moveName, moveT: (now - m.moveFrom) / 1000, jump: Math.min(1, held || 0),
                                                                        mood: m.mood, talk: now < m.talkUntil});
         const up = m.move === "jump" ? Math.sin(Math.min(1, held) * Math.PI) * (m.bigHop ? 90 : 44) : 0;
@@ -1705,7 +1717,8 @@ const PalStage = (() => {
         if (Math.abs(squeeze) > .4) drawWear(m, roomBase(m) - hop);
         if (Math.abs(squeeze) > .4) { drawHold(m, roomBase(m) - hop, rig, now); drawEat(m, roomBase(m) - hop, rig, now); }
         if (m.crown) drawBirthdayHat(m, roomBase(m) - hop);
-        if (m.rest === "read" && !m.move && !rig.empty) drawBook(m, rig);
+        if (m.rest === "read" && !m.move && !m.pose && !rig.empty) drawBook(m, rig);
+        if (m.pose && !m.move) drawPoseIcon(m, roomBase(m) - hop, rig);
         });
         // A soft shadow on the ground under the pal. It stays down when the pal jumps, and shrinks.
         if (!rig.empty) inDepth(m, m.pup.scale, () => {
@@ -1897,6 +1910,13 @@ const PalStage = (() => {
       const m = state.room.find(x => x.seat === e.seat), now = performance.now();
       if (e.kind === "join") {
         if (!state.room.some(x => x.seat === e.member.seat)) state.room.push(roomMember(e.member, state.you));
+      } else if (e.kind === "pose") {             // 📸 a pose for the class photo, or every pose gone after it
+        if (e.clear) for (const x of state.room) x.pose = null;
+        else if (m) {
+          m.pose = e.name || null;
+          pop(m.x, roomBase(m) - 34, ["#ffd93b", "#ffffff", "#ff8fc7"], 10);
+          if (sound) SFX.play("pop");
+        }
       } else if (e.kind === "leave" && m) {
         clearTag(m);
         clearBubble("s" + m.seat);

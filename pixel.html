@@ -693,6 +693,31 @@
   #weddingCard button.wedding-no { background: #f3eef8; box-shadow: 0 3px 0 #dacfe8; }
   #weddingCard button[disabled] { opacity: .55; cursor: default; box-shadow: none; }
   #weddingCard .wedding-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
+  /* 📸 Class photo: the countdown and the poses along the top, the flash, then the picture to keep. */
+  #photoBar { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 28; width: max-content; max-width: 96%;
+              padding: 6px 10px 8px; border-radius: 18px; background: #fffdf6f2; color: #2c5352; box-shadow: 0 6px 20px #2c535233; text-align: center; animation: drop-in .3s ease-out; }
+  #photoBar .photo-head { font-size: clamp(15px, 1.6vw, 20px); font-weight: 900; }
+  #photoBar .photo-left { display: inline-block; min-width: 1.6em; padding: 0 .35em; border-radius: 99px; background: #ffe39a; color: #8a4b00; }
+  #photoBar.soon .photo-left { background: #ff5fa2; color: #fff; animation: photo-beat .5s ease-in-out infinite; }
+  #photoBar .photo-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 5px; }
+  #photoBar button { display: inline-flex; flex-direction: column; align-items: center; min-width: 54px; padding: 3px 6px; border: 0; border-radius: 12px;
+                     background: #eef3e8; color: #27484a; font: inherit; font-size: 12px; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #d3ddc9; }
+  #photoBar button span { font-size: 22px; line-height: 1.1; }
+  #photoBar button[aria-pressed="true"] { background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; outline: 3px solid #ff5fa2; }
+  #photoBar button:active { transform: translateY(2px); box-shadow: 0 1px 0 #d3ddc9; }
+  #photoBar .photo-join { margin-top: 5px; padding: 7px 16px; font-size: 17px; background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; }
+  #roomHost:has(> #photoBar:not([hidden])) > #hangBanner { top: calc(6% + 96px); }     /* below the poses, not on them */
+  @keyframes photo-beat { 50% { transform: scale(1.25); } }
+  body.calm #photoBar, body.calm #photoBar.soon .photo-left { animation: none; }
+  .photo-flash { position: absolute; inset: 0; z-index: 45; background: #fff; pointer-events: none; }
+  #photoCard { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-1.5deg); z-index: 44; width: min(86%, 560px);
+               padding: 12px 12px 10px; border-radius: 6px; background: #fffdf6; box-shadow: 0 14px 40px #1b153055; text-align: center; animation: photo-in .5s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes photo-in { from { transform: translate(-50%, -50%) scale(.3) rotate(-10deg); opacity: 0; } }
+  #photoCard img { display: block; width: 100%; height: auto; border-radius: 3px; image-rendering: pixelated; }
+  #photoCard .photo-row { display: flex; justify-content: center; gap: 8px; margin-top: 9px; }
+  #photoCard button { min-height: 40px; padding: 6px 16px; border: 0; border-radius: 13px; background: #eef3e8; color: #27484a; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #d3ddc9; }
+  #photoCard .photo-save { background: #ffd27a; box-shadow: 0 3px 0 #e0a93f; }
+  body.calm #photoCard { animation: none; }
   /* 🎁 A present from a friend: what it is, and one tap to use it. */
   #giftCard { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 27; width: min(94%, 400px); max-height: 82%; overflow: auto;
               padding: 10px 12px; border-radius: 18px; background: #fffdf6f7; color: #2c5352; box-shadow: 0 8px 26px #2c535233; text-align: center;
@@ -2457,6 +2482,8 @@
         <div id="powerCard" role="dialog" aria-modal="false" aria-label="Your pal is sleepy" hidden></div>
         <div id="weddingCard" role="dialog" aria-modal="false" aria-label="Wedding" hidden></div>
         <div id="giftCard" role="dialog" aria-modal="false" aria-label="A present" hidden></div>
+        <div id="photoBar" role="group" aria-label="Class photo" hidden></div>
+        <div id="photoCard" role="dialog" aria-modal="false" aria-label="Your class photo" hidden></div>
         <button id="pipQuest" type="button" hidden aria-label="Pip has a mission for you"><canvas id="pipQuestPic" aria-hidden="true"></canvas><b aria-hidden="true">❗</b><i id="pipQuiz" aria-hidden="true" hidden>🔮</i><small>Mission!</small></button>
         <div id="questCard" role="dialog" aria-modal="false" aria-label="Pip's mission" hidden></div>
         <button id="dailyGift" type="button" hidden>🎁 <b>A surprise for you!</b><small>Tap to open</small></button>
@@ -2685,6 +2712,7 @@
 <script src="/pixel/prizes.js"></script>
 <script src="/pixel/quest.js"></script>
 <script src="/pixel/games.js"></script>
+<script src="/pixel/photo.js"></script>
 <script src="/pixel/grasp.js"></script>
 <script src="/pixel/check.js"></script>
 <script src="/pixel/bolt.js"></script>

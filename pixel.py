@@ -5190,6 +5190,8 @@ ROOM_WORDS = {
 ROOM_SAYS = {word for words in ROOM_WORDS.values() for word in words}
 ROOM_MOVES = ("wave", "dance", "jump", "cheer", "spin", "nap")
 ROOM_RESTS = ("sit", "read")
+# 📸 How a pal can stand in a class photo the kids take themselves.
+PHOTO_POSES = ("peace", "star", "cool", "silly", "love", "strong", "wow", "shy")
 ROOM_BUDDIES = 3           # how many of a student's other drawings come to the Hang out
 ROOM_FX = ("hearts", "stars", "confetti", "petals", "bouquet", "bells", "march", "cake")
 LIVE_WORDS_MAX = 60

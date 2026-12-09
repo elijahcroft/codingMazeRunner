@@ -342,7 +342,7 @@ function buildRoomButtons() {
       (S.free_open && S.hang.free_show
         ? `<button data-perform="1"><span>🎤</span>My show<small>Play your Free stage show for everyone</small></button>` : "") +
       (S.hang.card ? `<button data-showcard="1"><span>🗂️</span>Show my card<small>It pops up over your pal</small></button>` : "") +
-      weddingButtonHtml();
+      photoButtonHtml(false) + weddingButtonHtml();
   } else box.innerHTML = ROOM_PANES[roomPane].map(big).join("") + (roomPane === "party" ? weddingButtonHtml() : "");
   box.scrollTop = keepScroll;     // a poll refreshes the same pane in place, not back to the top
   fitRoomScreen();     // the main buttons hide at a chest: the picture takes their room
@@ -1647,9 +1647,9 @@ function roomEvent(e, you) {
     if (roomPane === "me") buildRoomButtons();
   } else if (e.kind === "photo") {             // a class photo, or a wedding/fashion keepsake for the projector
     if (!e.style) {
-      banner(`📸 Class photo! Say cheese!<small>Look at the big screen</small>`, 5000, true, true);
+      banner(`📸 Class photo! Strike a pose!<small>Pick one at the top of the picture</small>`, 5000, true, true);
       PalStage.SFX.play("ding");
-    }
+    } else if (e.style === "ready" || e.style === "snap") photoEvent(e);     // 📸 pixel_photo.js
   } else if (e.kind === "danceparty") {        // 3 pals danced at once
     roomStage.roomApply({kind: "fx", name: "confetti", x: e.x}, false);
     banner(`🪩 Dance party! 🪩<small>${e.seats.length} pals dancing together · +1 for the class party</small>`, 4000, true);
@@ -1721,6 +1721,7 @@ function roomState(data) {
   roomInfo = data;
   if (!data.mural && wasMural) data.mural = wasMural;     // snapshots carry the picture; small updates keep it
   paintGameState(data);
+  paintPhotoBar(data.photo);
   paintHouseStatus();
   paintOpenHouseBar(data);
   let freshStuff = false;       // prizes and new rooms arrive here, not only from a buy

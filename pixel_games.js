@@ -111,6 +111,7 @@ function buildGamePane(box) {
       <button data-game="create" data-kind="fashion"><b>👗 Fashion show</b><small>Pick a theme · dress up · walk the runway and cheer</small></button>
       <button data-game="create" data-kind="petrace"><b>🐾 Pet race</b><small>Your pets race to the flag · tap 📣 Cheer to help yours</small></button>
       ${propGameButton()}
+      ${photoButtonHtml(true)}
       <p class="me-note">Finish a game for 🪙 coins and class-party points. Winners get extra coins. Your first game of each kind gives a 🎁 gift, and so does every third one after that.</p>${propKeepButton()}`;
     paintPropPictures();
     return;

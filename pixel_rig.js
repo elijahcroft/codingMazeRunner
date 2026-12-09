@@ -856,7 +856,24 @@ const PixelRig = (() => {
       return {eyes: "happy", mouth: "open", lean: Math.sin(t * 30) * rig.size / 16, lift: Math.abs(Math.sin(t * 15)) * rig.size / 16, squash: 1 + Math.sin(t * 30) * .05};
     },
     flap(t, rig) { return {wing: Math.sin(t * 28) * 30, arm: rig.arms.map(() => 90 + Math.sin(t * 28) * 40), lift: 2 + Math.sin(t * 7) * 2}; },
+    // 📸 Poses for a class photo: held still, with only a little breath so the pal stays alive.
+    pose_peace(t, rig) { return photoPose(t, rig, {arm: armsUp(rig, 150), eyes: "wink", mouth: "smile"}); },
+    pose_star(t, rig) { return photoPose(t, rig, {arm: [165, 165], eyes: "happy", mouth: "open", squash: 1.06, wing: 26, ear: -14}); },
+    pose_cool(t, rig) { return photoPose(t, rig, {arm: rig.arms.map(() => 42), eyes: "shades", mouth: "smile", lean: rig.size / 16}); },
+    pose_silly(t, rig) { return photoPose(t, rig, {arm: [160, 60], eyes: "wink", mouth: "tongue", lean: -2 * rig.size / 16, headX: Math.round(rig.size / 16)}); },
+    pose_love(t, rig) { return photoPose(t, rig, {arm: [118, 118], eyes: "happy", mouth: "smile", tail: 24}); },
+    pose_strong(t, rig) { return photoPose(t, rig, {arm: [100, 100], eyes: "open", mouth: "smile", squash: 1.04, ear: -10}); },
+    pose_wow(t, rig) { return photoPose(t, rig, {arm: [130, 130], eyes: "wide", mouth: "o", squash: 1.1, ear: -24, wing: 22}); },
+    pose_shy(t, rig) { return photoPose(t, rig, {arm: rig.arms.map(() => 14), eyes: "happy", mouth: "smile", headY: Math.round(rig.size / 16), look: [0, 1], ear: 20}); },
   };
+  function photoPose(t, rig, p) { return Object.assign({}, p, {squash: (p.squash || 1) + Math.sin(t * 2.6) * .015}); }
+  // One arm up and the other where it rests (a pal with one arm lifts that one).
+  function armsUp(rig, up) {
+    const arm = [null, null];
+    for (const a of rig.arms) arm[a.side < 0 ? 0 : 1] = a.rest;
+    arm[rig.arms.find(a => a.side > 0) ? 1 : 0] = up;
+    return arm;
+  }
   const LASTS = {jump: .62, wave: 1.6, cheer: 1.4, dance: 2.4, sad: 1.6, happy: 1.2, surprised: 1, cross: 1.4, sleep: 2.6, giggle: .8, flap: 1.4};
 
   // A mood stays on the face until another one replaces it.

@@ -1185,7 +1185,7 @@ $("photo").addEventListener("click", async () => {
   else if (out.error) $("photo").textContent = "📸 " + out.error;
   else {
     const extra = out.inside && out.message ? " " + out.message.replace(/^📸\s*/, "") : "";
-    $("photo").textContent = "📸 Say cheese! Look at the projector" + extra;
+    $("photo").textContent = "📸 Kids are picking poses · flash in 15 seconds" + extra;
   }
   setTimeout(() => { $("photo").textContent = "📸 Class photo"; }, 4000);
 });
