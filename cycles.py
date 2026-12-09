@@ -292,7 +292,7 @@ class Brain:
             frame.vars[name] = value
 
     def number(self, value, what):
-        if isinstance(value, bool) or not isinstance(value, int):
+        if type(value) is not int:      # True/False aren't numbers here (bool is a kind of int)
             raise BotError(f"{what} needs a whole number, not {value!r}.")
         return value
 
@@ -354,6 +354,12 @@ class Brain:
 
     def eval(self, node, frame):
         self.tick()   # every piece of an expression is work, not just each line
+        # The commonest kinds first (a sensor call, a name): the kinds never overlap, so the order
+        # only changes speed, and a big battle was spending most of its time on the checks
+        if isinstance(node, ast.Call):
+            return self.call(node, frame)
+        if isinstance(node, ast.Name):
+            return self.lookup(node.id, frame)
         if isinstance(node, ast.Constant):
             v = node.value
             if v is None or isinstance(v, (int, bool)):
@@ -363,8 +369,6 @@ class Brain:
             if isinstance(v, float):
                 raise BotError(f"Use whole numbers here, like {int(v) or 1} (not {v}).")
             raise BotError("Use whole numbers, short text, True/False or None.")
-        if isinstance(node, ast.Name):
-            return self.lookup(node.id, frame)
         if isinstance(node, ast.UnaryOp):
             v = self.eval(node.operand, frame)
             if isinstance(node.op, ast.Not):
@@ -393,8 +397,6 @@ class Brain:
                     return False
                 left = right
             return True
-        if isinstance(node, ast.Call):
-            return self.call(node, frame)
         if isinstance(node, ast.IfExp):   # "left" if wall_right() else "right"
             branch = node.body if self.eval(node.test, frame) else node.orelse
             return self.eval(branch, frame)
@@ -412,10 +414,10 @@ class Brain:
                        "sensors, + - * // % and comparisons.")
 
     def call(self, node, frame):
-        if isinstance(node.func, ast.Attribute):
-            raise BotError(f"{ast.unparse(node.func)}() isn't part of Light Cycles "
-                           f"— use the sensors, or make a command with def.")
-        if not isinstance(node.func, ast.Name):
+        if not isinstance(node.func, ast.Name):      # a plain name is nearly every call: one check
+            if isinstance(node.func, ast.Attribute):
+                raise BotError(f"{ast.unparse(node.func)}() isn't part of Light Cycles "
+                               f"— use the sensors, or make a command with def.")
             raise BotError("I can only call plain commands, like  space_ahead()")
         if node.keywords:
             raise BotError("Commands don't take name=value arguments here.")
