@@ -41,6 +41,7 @@
   .views { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #efe8ff; }
   .views button { font: inherit; font-size: .82em; color: #2b1d52; border: 0; border-radius: 10px; padding: 4px 11px; background: none; cursor: pointer; }
   .views button[aria-pressed="true"] { background: #7b5cd6; color: #fff; }
+  @media (max-width: 1250px) { .views button { padding: 4px 6px; } }     /* 1024 wide: 🖼️ Gallery ran 2px off the screen and the page scrolled sideways */
   /* 🖼️ the Gallery: one drawing big at a time, the 🌟 class favourites beside it */
   #galleryBig { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 24%); gap: 14px;
     padding: 14px; border: 3px solid #2b1d52; border-radius: 20px; background: #fffdf6; box-shadow: 0 5px 0 #2b1d5233; }

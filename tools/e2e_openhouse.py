@@ -261,6 +261,10 @@ def main():
         for label, name in (("ana", "Ana"), ("ben", "Ben"), ("cy", "Cy")):
             check(f"{name} can log in", login(drivers[label], name))
             check(f"{name} is in the Hang out", open_hang(drivers[label]))
+        # setup() sent Ana and Ben home, but a pal with no browser for 14 s leaves (ROOM_AWAY), and starting
+        # five browsers takes longer than that: back home now their pages keep them here
+        for name in ("Ana", "Ben"):
+            post("/pixel/room/do", {"id": ids[name], "what": "home"})
         check("Ana starts in her own home", wait(ana, "return !!(roomInfo.home && roomInfo.home.mine)", 12, "Ana's home"),
               ana.js("return roomInfo.home"))
         check("Ben starts in his own home", wait(ben, "return !!(roomInfo.home && roomInfo.home.mine)", 12, "Ben's home"),

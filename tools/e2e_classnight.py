@@ -176,6 +176,10 @@ def open_hang(d, report, timeout=35):
 
 
 def pane(d, name):
+    if name == "place":     # 🗺️ the corner Map opens the big map (no Go to tab since Dec 8)
+        d.js("const b=document.querySelector('#miniMap [data-mm-map]'); if(b) b.click();")
+        d.wait("return !document.getElementById('bigMap').hidden", 5, "the big map")
+        return
     d.js("const b=document.querySelector('#roomTabs [data-pane=\"%s\"]'); if(b) b.click();" % name)
     d.wait(f"return roomPane === {json.dumps(name)}", 5, "the " + name + " pane")
     time.sleep(.15)
@@ -584,7 +588,8 @@ def main():
         p = Driver(args.driver, args.browser, W, H)
         drivers.append(p)
         p.request("POST", f"/session/{p.sid}/url", {"url": base + "/pixel/show"})
-        p.wait("return typeof PalStage !== 'undefined' && document.querySelectorAll('#people button').length >= 3",
+        # 💻 the board lists only kids who are coding (Dec 4); everyone in the Hang out is in 📷 Follow someone
+        p.wait("return typeof PalStage !== 'undefined' && document.querySelectorAll('#camFollow option:not(:first-child)').length >= 3",
                35, "the projector")
         t = Driver(args.driver, args.browser, W, H)
         drivers.append(t)

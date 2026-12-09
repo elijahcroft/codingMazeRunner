@@ -895,7 +895,7 @@ function paintHouseStatus() {
   } else houseInviteSeen = null;
   const left = houseInviteSeen ? Math.max(0, Math.ceil(houseInviteSeen.localUntil - Date.now() / 1000)) : 0;
   const show = !!invite && left > 0 && !$("hangView").hidden;
-  el.hidden = !show;
+  if (el.hidden === show) { el.hidden = !show; fitRoomScreen(); }     // the picture makes room for the invite (the tip under it fell off a 1024x600 screen)
   $("hangView").classList.toggle("house-invited", show);
   if (show) {
     $("houseTitle").textContent = `🏠 ${invite.name}'s open house!`;

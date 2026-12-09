@@ -554,7 +554,9 @@ def home_shop_and_place(a, b, cy, report):
     buy_tile(a, "balloons")
     ok = wait(a, f"return S.hang.stuff.filter(k => k === 'balloons').length === {before_balloons + 2}", 6, "the second balloons")
     report.check("the same thing can be bought a second time", ok, stuff(a).count("balloons"))
-    report.check("a bought thing says how many you have", "you have 2" in text_of(a, "#roomButtons"), text_of(a, "#roomButtons")[:500])
+    # ✔ 2 on the tile (Dec 8), and its title says it in words
+    tile = a.js("const b = document.querySelector('#roomButtons [data-buy=\"balloons\"]'); return b ? [b.innerText, b.title] : null") or ["", ""]
+    report.check("a bought thing says how many you have", "✔ 2" in tile[0] and tile[1].startswith("You have 2"), tile)
 
     # The other pieces for the toy check, and two rooms.
     for key in ("globe", "easel", "bathtub", "puppy", "kitty"):
