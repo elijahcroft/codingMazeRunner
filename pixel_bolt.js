@@ -62,7 +62,7 @@ function boltCardHtml() {
   const b = S.hang.bolt;
   if (!b) return "";
   const n = b.next ? Math.round(100 * (b.xp - b.from) / (b.next[0] - b.from)) : 100;
-  return `<div class="mk-card"><canvas data-botpic="${b.stage}"></canvas><p><b>🤖 ${esc(b.name)}</b><br><small>${b.found ? (b.next ? `${b.xp} of ${b.next[0]} new things coded. Next: ${esc(b.next[1])}` : "It's as big as it gets!") : `Bolt is lost! It's in the ${esc(placeWord(b.lost && b.lost.place))}.`}</small></p></div>` +
+  return `<div class="mk-card"><canvas data-botpic="${b.stage}"></canvas><p><b>🤖 ${esc(b.name)}</b><br><small>${b.found ? (b.next ? `${b.xp} of ${b.next[0]} new things coded. Next: ${esc(b.next[1])}` : "It's as big as it gets!") : `Bolt is lost! Look in: ${esc(placeWord(b.lost && b.lost.place))}.`}</small></p></div>` +
     (b.next ? `<i class="goal-bar wide-bar"><i style="width:${n}%"></i></i>` : "") +
     `<button class="wide" data-bolt="${b.found ? "code" : "find"}"><span>🤖</span>${b.found ? "Code Bolt" : "Find Bolt"}</button>`;
 }
