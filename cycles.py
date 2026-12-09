@@ -422,6 +422,8 @@ class Brain:
         if node.keywords:
             raise BotError("Commands don't take name=value arguments here.")
         name = node.func.id
+        if not node.args and name in self.sensors:      # a sensor, like space_ahead(): nothing to work out first
+            return self.sensors[name]()
         args = [self.eval(a, frame) for a in node.args]
         if name in self.sensors:
             if args:
