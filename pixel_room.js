@@ -1255,7 +1255,9 @@ function buildMePane(box) {
     `<button data-pal="${esc(d.key)}" aria-pressed="${S.pal === d.key}"><canvas data-palpic="${esc(d.key)}"></canvas>${esc(d.title || "My drawing")}</button>`).join("") : "";
   const book = S.hang.fish_book, fish = S.hang.fish;
   const hide = `<button class="wide" data-hidename aria-pressed="${!!S.hang.hide_name}"><span>🙈</span>${S.hang.hide_name ? "Your name tag is invisible to others. Click to show it." : "Make my name tag disappear"}</button>`;
-  box.innerHTML = hide + Quest.titlesHtml() + cardHtml() + who + ownWearHtml(pics) + goals + (gifts.length ? "" : `<p class="me-note">Finish a mission or all 3 of today's 🎯 jobs to get a gift box! Click a 🔒 thing to see how to get it.</p>`) + slots +
+  const nick = `<div class="isle-name"><b>🏷️ My name in Pixel Pals</b><input id="nickName" maxlength="20" placeholder="${esc(S.you.name)}" value="${esc(S.hang.nick || "")}" autocomplete="off" aria-label="Your name in Pixel Pals">` +
+    `<button class="main" data-nicksave>Save</button><small id="nickMsg" role="status">${S.hang.nick ? `Your login is still ${esc(S.you.name)}.` : "Friends see this name. Leave it empty to use your login name."}</small></div>`;
+  box.innerHTML = nick + hide + Quest.titlesHtml() + cardHtml() + who + ownWearHtml(pics) + goals + (gifts.length ? "" : `<p class="me-note">Finish a mission or all 3 of today's 🎯 jobs to get a gift box! Click a 🔒 thing to see how to get it.</p>`) + slots +
     `<h4>🙌 Friends you've high-fived: ${friends.length}</h4><p class="me-note">${friends.length ? friends.map(esc).join(", ") : "Click a friend's pal to high-five them."}</p>` +
     kindWordsHtml(friends) + thanksHtml() +
     `<h4>🎣 Fish book: ${Object.keys(fish).length} of ${Object.keys(book).length}</h4><p class="me-note fish-book">${Object.keys(book).map(k =>
@@ -2329,6 +2331,7 @@ function buildIslandPane(box) {
 }
 $("roomButtons").addEventListener("keydown", e => {      // ✏️ Enter in the island's name box saves it
   if (e.key === "Enter" && e.target.id === "isleName") { e.preventDefault(); e.target.parentNode.querySelector("[data-isle-name]").click(); }
+  if (e.key === "Enter" && e.target.id === "nickName") { e.preventDefault(); saveNick(); }
 });
 $("roomButtons").addEventListener("click", async e => {
   const b = e.target.closest("[data-isle-go], [data-isle-visit], [data-isle-heart], [data-isle-grow], [data-isle-buy], [data-isle-move], [data-isle-stopmove], [data-isle-show], [data-isle-paint], [data-isle-code], [data-isle-idea], [data-isle-name], " +
@@ -2780,6 +2783,7 @@ $("roomButtons").addEventListener("click", e => {
   }
   if (pick("drawthing")) { drawFurniture(); return; }
   if (e.target.closest("[data-hidename]")) { hideMyName(); return; }
+  if (e.target.closest("[data-nicksave]")) { saveNick(); return; }
   if (e.target.closest("[data-cardsave]")) { saveCard(); return; }
   if (pick("sew")) { sewPick = pick("sew") === "start" ? "pick" : null; buildRoomButtons(); return; }
   if (pick("sewkey")) { sewPick = pick("sewkey"); buildRoomButtons(); return; }
@@ -2823,6 +2827,14 @@ $("roomButtons").addEventListener("click", e => {
     tipFor(out.error === "wait" ? "One moment! Let that finish." : out.error, 4500);
   });
 });
+async function saveNick() {           // 🏷️ the name friends see; empty goes back to the login name
+  const out = await tap("nick", {name: $("nickName").value});
+  if (!out || !out.ok) { $("nickMsg").textContent = out && out.error && out.error.length > 4 ? "🙈 " + out.error : "Couldn't save. Try again."; return; }
+  S.hang.nick = out.nick;
+  if (roomPane === "me") buildRoomButtons();
+  PalStage.SFX.play("pop");
+  tipFor(out.nick ? `🏷️ Friends now see you as ${out.nick}!` : "🏷️ Friends see your login name again.", 4500);
+}
 async function hideMyName() {
   const out = await tap("hidename", {on: !S.hang.hide_name});
   if (!out || !out.ok) return;

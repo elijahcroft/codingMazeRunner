@@ -601,7 +601,7 @@ async function refresh() {
   setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
   $("rows").innerHTML = data.students.map(s => `
     <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}"${s.online ? " data-on" : ""}${$("onlyOn").checked && !s.online ? " hidden" : ""}>
-      <td><div class="who"><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}<button class="look-name" data-look="${esc(s.name)}" title="See their mission and code">${esc(s.name)}${s.belt ? ` <span title="Their 🪐 planet">${s.belt}</span>` : ""} <span aria-hidden="true">👀</span></button></div></td>
+      <td><div class="who"><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}<button class="look-name" data-look="${esc(s.name)}" title="See their mission and code">${esc(s.name)}${s.belt ? ` <span title="Their 🪐 planet">${s.belt}</span>` : ""} <span aria-hidden="true">👀</span></button>${s.nick ? `<small title="The name classmates see">🏷️ ${esc(s.nick)} <button class="btn" data-nick-clear="${esc(s.name)}" title="Take this name away: back to their login name">✖</button></small>` : ""}</div></td>
       <td>${esc(s.level_name)}<br><small style="color:var(--soft)">${esc(s.chapter)}</small></td>
       <td>${s.misses >= 3 ? `<b style="color:var(--warn)">${s.misses} misses</b>` : s.runs_here}</td>
       <td>${s.stars}</td><td>${s.turns}${s.fixes ? ` · 🐞 ${s.fixes}` : ""}</td><td>${learnCell(s)}</td><td>${s.drawings}</td>
@@ -1203,6 +1203,8 @@ $("propPool").addEventListener("click", async e => {
   refresh();
 });
 $("rows").addEventListener("click", async e => {
+  const nc = e.target.closest("[data-nick-clear]");      // 🏷️ back to their login name
+  if (nc) { await call({action: "nick_clear", name: nc.dataset.nickClear}); refresh(); return; }
   const b = e.target.closest("[data-let-in]");
   if (!b) return;
   b.disabled = true;

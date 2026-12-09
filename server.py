@@ -6600,7 +6600,7 @@ def toy_power_won(p, entry, toy, code):
     got = next((x for x in open_ if checks[x["ch"]](report, toy)), None)
     if got:
         entry.setdefault("toy_powers", []).append(got["ch"])
-        pixel_feed_add(f"⚡ {p['name']} used {got['icon']} {got['name']} in a Hang out toy!")
+        pixel_feed_add(f"⚡ {hang_name(p)} used {got['icon']} {got['name']} in a Hang out toy!")
         got = dict(got, done=True, coins=pixel_pay(p, pixel_power.POWER_COINS, play=False))
     return got
 
@@ -7186,7 +7186,7 @@ def pixel_spin(p):
         if golden:
             prize.update(coins=prize["coins"] * 2, golden=True)
         if coins == max(s[1] or 0 for s in slots):
-            pixel_feed_add(f"💰 {p['name']} hit the JACKPOT on the prize wheel!")
+            pixel_feed_add(f"💰 {hang_name(p)} hit the JACKPOT on the prize wheel!")
         pixel_pay(p, prize["coins"], play=False, level=False)
     pixel_save_soon()
     return {"ok": True, "prize": prize, "coins": entry["coins"], "gifts": pixel_owned(entry),
@@ -7274,7 +7274,7 @@ def pixel_quiz(p, data):
     perfect = finished and all(q["got"])
     if perfect:
         coins += pixel.QUIZ_ALL
-        pixel_feed_add(f"🔮 {p['name']} got every question right in Pip's Quiz!")
+        pixel_feed_add(f"🔮 {hang_name(p)} got every question right in Pip's Quiz!")
         room_event("learned", what="quiz", by=hang_name(p))
     if finished:
         day, kid = pixel_day(), pixel_day_kid(p)
@@ -8066,7 +8066,7 @@ def map_friends(p):
             continue
         lv = pixel.LEVEL_BY_KEY.get(e.get("reached"))
         if lv:
-            out.setdefault(pixel.CHAPTERS[lv["chapter"]]["key"], []).append(q["name"])
+            out.setdefault(pixel.CHAPTERS[lv["chapter"]]["key"], []).append(pal_name(q))
     return {k: {"names": sorted(v)[:MAP_FRIENDS], "more": max(0, len(v) - MAP_FRIENDS)} for k, v in out.items()}
 
 
@@ -8177,7 +8177,7 @@ def pixel_badge(p, key, earned=None):
         return
     entry["badges"].append(key)
     icon, name, how = PIXEL_BADGES[key]
-    pixel_feed_add(f"{icon} {p['name']} earned {name}")
+    pixel_feed_add(f"{icon} {hang_name(p)} earned {name}")
     if earned is not None:
         earned.append({"icon": icon, "name": name, "how": how})
 
@@ -8282,7 +8282,7 @@ def pixel_state(p):
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
             "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")), "symbol_best": entry.get("symbol_best", 0), "typo_words": typo_words_top(), "made_bug": made_view(p), "make_after": pixel_bugs.MAKE_AFTER,
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
-                     "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "thanks": entry.get("thanks", [])[-8:][::-1], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "move": pixel_move_public(entry),
+                     "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "thanks": entry.get("thanks", [])[-8:][::-1], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "nick": entry.get("nick", ""), "move": pixel_move_public(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
                      "found": entry["found"], "gems": len(pixel.HANG_FINDS), "place_max": pixel.PLACED_EACH, "chests": chests_view(entry),
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
@@ -8362,7 +8362,7 @@ def bug_catch(p, kind, rewards, earned, count=True):
     caught = pixel_bugs.catch(pixel_entry(p), kind)
     rewards["bug"] = caught
     if caught["new"] and pixel_bugs.FEED_NEW:
-        pixel_feed_add(f"{caught['emoji']} {p['name']} caught a {caught['name']}!")
+        pixel_feed_add(f"{caught['emoji']} {hang_name(p)} caught a {caught['name']}!")
     if caught["kinds"] >= pixel_bugs.BADGE_KINDS:
         pixel_badge(p, "bugjar", earned)
 
@@ -8709,7 +8709,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
             pixel_badge(p, "loop", earned)
     if first:
         entry.setdefault("finished_on", {})[key] = pixel_day_name()       # 🔁 so Pip's Quiz knows which ideas are old
-        pixel_feed_add(f"⭐ {p['name']} finished {pixel.LEVEL_BY_KEY[key]['name']}")
+        pixel_feed_add(f"⭐ {hang_name(p)} finished {pixel.LEVEL_BY_KEY[key]['name']}")
         day["missions"] += 1
         kid["missions"] += 1
         day["lines"] = day.get("lines", 0) + pixel.code_lines(code)     # 📝 lines of working Python, for the projector
@@ -8742,7 +8742,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         passed = [m for m in pixel.LINES_MILESTONES if had < m <= entry["lines"]]
         if passed:
             rewards["lines_milestone"] = passed[-1]
-            pixel_feed_add(f"💻 {p['name']} has written {passed[-1]} lines of code!")
+            pixel_feed_add(f"💻 {hang_name(p)} has written {passed[-1]} lines of code!")
             if passed[-1] >= 50:            # 📽️ a big one goes on the projector
                 room_event("learned", what="lines", about=passed[-1], by=hang_name(p))
         if entry["lines"] >= pixel.LINES_BADGE:
@@ -8780,7 +8780,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         day["turns"] += 1
         kid["turns"] += 1
         pixel_badge(p, "remix", earned)
-        pixel_feed_add(f"🎨 {p['name']} did Your turn on {pixel.LEVEL_BY_KEY[key]['name']}")
+        pixel_feed_add(f"🎨 {hang_name(p)} did Your turn on {pixel.LEVEL_BY_KEY[key]['name']}")
     lv = pixel.LEVEL_BY_KEY[key]
     # A Fix it counts only after the mission is finished, and only when the page says it's one.
     fixed = bool(fixing is True and old[0] and out.get("fix") and key not in entry["fixed"])
@@ -8790,7 +8790,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         day["fixes"] += 1
         kid["fixes"] += 1
         pixel_badge(p, "fix", earned)
-        pixel_feed_add(f"🐞 {p['name']} fixed the bug in {lv['name']}")
+        pixel_feed_add(f"🐞 {hang_name(p)} fixed the bug in {lv['name']}")
         if not rewards.get("bug") and fix_is_sneaky(key):      # 🪰 a bug with no red message, caught by watching
             bug_catch(p, "sneaky", rewards, earned, count=False)
     # 📘 The code book keeps the code of a first finish, a Your turn and a Fix it, with the day, for the teacher.
@@ -8811,7 +8811,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         rewards["mastered"] = True
         day["mastered"] = day.get("mastered", 0) + 1
         kid["mastered"] = kid.get("mastered", 0) + 1
-        pixel_feed_add(f"💎 {p['name']} mastered {lv['name']}!")
+        pixel_feed_add(f"💎 {hang_name(p)} mastered {lv['name']}!")
         room_event("learned", what="master", about=lv["name"], by=hang_name(p))
         if sum(pixel_mastered(entry, k) for k in pixel.LEVEL_ORDER) >= pixel.MASTER_BADGE:
             pixel_badge(p, "master", earned)
@@ -8825,7 +8825,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     if pay and random.random() < pixel.LUCKY_CHANCE:
         pay *= 2
         rewards["lucky"] = True
-        pixel_feed_add(f"🍀 {p['name']} got LUCKY: double coins!")
+        pixel_feed_add(f"🍀 {hang_name(p)} got LUCKY: double coins!")
     if pay and pixel_rush_left():
         pay *= 2
         rewards["rush"] = True
@@ -8844,13 +8844,13 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         if had_magic.get(ch, 0) < level:
             spell = pixel_magic.SPELLS[ch]
             rewards["spell"] = {"key": ch, "super": level == 2}
-            pixel_feed_add(f"🪄 {p['name']} won {'SUPER ' if level == 2 else ''}{spell['name']} magic!")
+            pixel_feed_add(f"🪄 {hang_name(p)} won {'SUPER ' if level == 2 else ''}{spell['name']} magic!")
             room_event("learned", what="magic", about=("SUPER " if level == 2 else "") + spell["name"], by=hang_name(p))
     belt = belt_view(entry)["have"]
     if belt > had_belt:                 # 🥋 a new belt: on the win card, the class feed and the name tag
         b = pixel.BELTS[belt - 1]
         rewards["belt"] = {"icon": b["icon"], "name": b["name"], "about": b["about"]}
-        pixel_feed_add(f"🪐 {p['name']} reached the {b['icon']} {b['name']}!")
+        pixel_feed_add(f"🪐 {hang_name(p)} reached the {b['icon']} {b['name']}!")
         spot = pixel_room["here"].get(p["id"])
         if spot:
             spot["belt"] = b["icon"]
@@ -8865,7 +8865,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         if fewer.get(key) == "asked" and lines <= pip_lines:
             fewer[key] = "done"
             rewards["fewer"] = {"done": True, "lines": lines, "pip": pip_lines, "coins": pixel_pay(p, pixel.FEWER_COINS, play=False)}
-            pixel_feed_add(f"⛳ {p['name']} did {pixel.LEVEL_BY_KEY[key]['name']} in just {lines} lines!")
+            pixel_feed_add(f"⛳ {hang_name(p)} did {pixel.LEVEL_BY_KEY[key]['name']} in just {lines} lines!")
         elif fewer.get(key) == "asked" or (key not in fewer and lines > pip_lines and entry.get("speed") != "gentle"
                                            and entry["runs"][key] <= pixel.FEWER_TRIES):
             fewer[key] = "asked"
@@ -8883,7 +8883,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
                 rewards["door"]["home"] = {"key": home_thing, "name": pixel.FURNITURE[home_thing]["name"]}
         if len(doors) == pixel.WINTER_DOORS:     # 🎉 the last door: a little party for them, and the class hears
             rewards["door"]["last"] = True
-            pixel_feed_add(f"🎉 {p['name']} opened every door of the ❄️ winter calendar!")
+            pixel_feed_add(f"🎉 {hang_name(p)} opened every door of the ❄️ winter calendar!")
             spot = pixel_room["here"].get(p["id"])
             if spot:
                 room_event("fx", loc=spot["loc"], seat=spot["seat"], name="confetti", x=spot["x"])
@@ -8891,7 +8891,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     won = [k for k in pixel_owned(entry) if k not in had_prizes and (pixel.GIFTS[k].get("goal") or pixel.GIFTS[k].get("level"))]
     for k in won:
         if pixel.GIFTS[k].get("goal") and pixel.GIFTS[k]["goal"][0] in pixel_items.CODE_GOALS:
-            pixel_feed_add(f"🏅 {p['name']} unlocked the {pixel.GIFTS[k]['name']} by coding!")
+            pixel_feed_add(f"🏅 {hang_name(p)} unlocked the {pixel.GIFTS[k]['name']} by coding!")
     won += pixel_prizes(p)
     if won:
         rewards["unlocked"], rewards["gifts"], rewards["stuff"] = won, pixel_owned(entry), entry["stuff"]
@@ -8900,7 +8900,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     if opened and not pixel_hang_needs(entry):
         rewards["tabs_opened"] = opened
         names = {"home": "🏠 Home", "pets": "🐾 Pets", "shop": "🛍️ Shop", "art": "🖼️ Art", "make": "✏️ Make", "party": "🎉 Party", "island": "🏝️ Island"}
-        pixel_feed_add(f"🔓 {p['name']} opened {' and '.join(names[k] for k in opened)} by coding!")
+        pixel_feed_add(f"🔓 {hang_name(p)} opened {' and '.join(names[k] for k in opened)} by coding!")
     if first or remixed or fixed or mastered or gained:
         rewards["progress"] = pixel_progress(entry)
     return dict(rewards, gained=gained, badges=earned, coins=coins)
@@ -9180,9 +9180,24 @@ def room_buddies(entry):
     return [room_compact(d) for d in drawn[:pixel.ROOM_BUDDIES]]
 
 
+def pal_name(p):
+    """🏷️ A child's display name in Pixel Pals, or their login name if they haven't picked one."""
+    return pixel_entry(p).get("nick") or p["name"]
+
+
 def hang_name(p):
     """The name other children see in the Hang out: a child can hide theirs."""
-    return "Secret pal" if pixel_entry(p).get("hide_name") else p["name"]
+    return "Secret pal" if pixel_entry(p).get("hide_name") else pal_name(p)
+
+
+def nick_problem(p, nick):
+    """Why a typed display name can't be used, or "" if it's fine. Nobody can take a classmate's name."""
+    if not pixel.made_name_ok(nick) or nick.lower() == "secret pal":
+        return "Pick a different name."
+    for q in players.values():
+        if q is not p and nick.lower() in (q["name"].lower(), (q.get("pixel") or {}).get("nick", "").lower()):
+            return "Someone in the class already has that name. Try another one."
+    return ""
 
 
 def room_row(spot):
@@ -14466,6 +14481,16 @@ def room_do(p, data):
         room_event("name", seat=seat, name=spot["name"], hid=spot["hid"], title="" if spot["hid"] else spot.get("title", ""))
         pixel_save_soon()
         return {"ok": True, "on": pixel_entry(p)["hide_name"]}
+    elif what == "nick":                 # 🏷️ a display name; empty goes back to the login name
+        nick = clean_player_name(data.get("name", ""))[:pixel.MADE_NAME_MAX]
+        why = nick and nick_problem(p, nick)
+        if why:
+            return {"error": why}
+        pixel_entry(p)["nick"] = nick
+        spot["name"] = hang_name(p)
+        room_event("name", seat=seat, name=spot["name"], hid=spot["hid"], title="" if spot["hid"] else spot.get("title", ""))
+        pixel_save_soon()
+        return {"ok": True, "nick": nick}
     elif what == "prop_keep":
         return prop_keep(p)
     elif what == "prop":
@@ -14926,7 +14951,7 @@ def pixel_overview():
         at = pixel_play_at(entry)             # where they really are, whatever the teacher opened
         key = pixel.LEVEL_ORDER[at]
         lv = pixel.LEVEL_BY_KEY[key]
-        rows.append({"name": q["name"], "level": key, "level_name": lv["name"], "at": at,
+        rows.append({"name": q["name"], "nick": entry.get("nick", ""), "level": key, "level_name": lv["name"], "at": at,
                      "chapter": pixel.CHAPTERS[lv["chapter"]]["name"], "stars": pixel_stars(entry),
                      "place": pixel_where_class(entry, at),
                      "drawings": len(entry["drawings"]), "misses": entry["misses"].get(key, 0),
@@ -15040,7 +15065,7 @@ def show_off_won(p, key, out):
     built.append(key)
     coins = pixel_pay(p, pixel.SHOW_OFF_COINS, play=False)
     ch = next(c for c in pixel.CHAPTERS if c["key"] == key)
-    pixel_feed_add(f"🏗️ {p['name']} showed off {ch['icon']} {ch['name']}")
+    pixel_feed_add(f"🏗️ {hang_name(p)} showed off {ch['icon']} {ch['name']}")
     return {"key": key, "coins": coins}
 
 
@@ -15532,7 +15557,7 @@ def kid_mission_won(p, m, out):
     maker = players.get(m["pid"])
     if maker:
         pixel_pay(maker, pixel.KID_MAKER_COINS, play=False)
-        pixel_feed_add(f"✍️ {p['name']} finished {maker['name']}'s class mission!")
+        pixel_feed_add(f"✍️ {hang_name(p)} finished {maker['name']}'s class mission!")
     return {"mid": m["mid"], "coins": coins}
 
 
@@ -15945,6 +15970,17 @@ def pixel_teacher(data):
         pixel_notes[q["id"]] = {"text": text, "at": time.time()}
         on = pixel_online.get(q["id"])
         return {"ok": True, "online": bool(on and time.time() - on["seen"] <= ONLINE_GONE)}
+    if action == "nick_clear":         # 🏷️ the teacher takes a display name away: back to the login name
+        kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
+        if not kids:
+            return {"error": "No student with that name."}
+        for q in kids:
+            pixel_entry(q)["nick"] = ""
+            spot = pixel_room["here"].get(q["id"])
+            if spot:
+                spot["name"] = hang_name(q)
+                room_event("name", seat=spot["seat"], name=spot["name"], hid=spot["hid"], title="" if spot["hid"] else spot.get("title", ""))
+        return {"ok": True}
     if action == "let_in":             # the teacher opens the Hang out for one student early
         kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
         if not kids:
@@ -17024,7 +17060,7 @@ def pixel_post(path, data):
                 if not out["error"] and len(out["steps"]) >= FREE_FEED_STEPS \
                         and time.time() - entry.get("free_fed", 0) >= FREE_FEED_GAP:
                     entry["free_fed"] = int(time.time())
-                    pixel_feed_add(f"🎬 {p['name']} made a show on the Free stage")
+                    pixel_feed_add(f"🎬 {hang_name(p)} made a show on the Free stage")
                 built, solved = show_off_won(p, off, out), kid_mission_won(p, made, out)
                 pixel_show_add(p, "free", code, out, {}, show_off=off if off and not out["error"] and out["stars"][0] else None)
                 pixel_save_soon()
