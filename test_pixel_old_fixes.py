@@ -28,5 +28,12 @@ class OldFixes(unittest.TestCase):
         self.assertNotIn("(mine.y - cover.y) * 42)", self.games)
 
 
+    def test_a_friends_home_page_still_takes_you_home(self):
+        # Dec 8: 🏠 Home goes straight home from outside, but in a friend's home it opens their page (the ❤️),
+        # so that page needs its own way home (e2e_openhouse caught it after the merge)
+        self.assertIn('`${(!home || !home.mine) && !shutLeft("home") ? `<button class="wide" data-home="mine"><span>🏠</span>Go to my home</button>` : ""}`', self.room)
+        self.assertIn('`${home ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : ""}`', self.room)
+
+
 if __name__ == "__main__":
     unittest.main()

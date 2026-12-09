@@ -765,7 +765,8 @@ function buildHomePaneNow(box) {
     box.innerHTML = (home ? homeLevelCard(home) : "") + `<p class="me-note">${home ? `You're visiting ${esc(home.name)}'s home. Walk through the doorways and click their things to play!`
       : shutLeft("shop") ? `Everyone has a home. Put your things in it now. In ${missionsWord(shutLeft("shop"))} the 🛍️ Shop opens, for more things and rooms!`
       : "Everyone has a home. Fill yours with things from the 🛍️ Shop, build more rooms, and make it grow into a castle!"}</p>` + heart +
-      `${home ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : shutLeft("home") ? "" : `<button class="wide" data-home="mine"><span>🏠</span>Go to my home</button>`}` +     // 🏝️ and other places: the 🗺️ Map
+      `${(!home || !home.mine) && !shutLeft("home") ? `<button class="wide" data-home="mine"><span>🏠</span>Go to my home</button>` : ""}` +     // in a friend's home too: the 🏠 tab opens their page there
+      `${home ? `<button class="wide" data-home="out"><span>🚪</span>Go back outside</button>` : ""}` +     // 🏝️ and other places: the 🗺️ Map
       (home ? rooms : "") + visit;
     return;
   }
