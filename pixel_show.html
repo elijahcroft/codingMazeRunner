@@ -308,6 +308,19 @@
   #swRow pre { margin: 0; padding: 12px 16px; border-radius: 14px; background: #1b1530; color: #e8f5ff; font: 700 clamp(14px, 1.6vw, 30px)/1.35 ui-monospace, monospace; white-space: pre-wrap; }
   #swRow b { display: block; margin: 8px 0 0; font-size: clamp(18px, 2vw, 34px); }
   /* ⌨️ Symbol race: one class total, no names */
+  /* 🐲 The Bug monster: a small bar that stays in the corner, and a big card when it comes, is hit hard, or falls */
+  #monsterBar { position: fixed; left: 14px; bottom: 14px; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px; background: #2b1d52; color: #fff; font-weight: 800; font-size: clamp(15px, 1.5vw, 28px); box-shadow: 0 6px 20px #0006; }
+  #monsterBar[hidden], #monsterBig[hidden] { display: none; }
+  #monsterBar .face { font-size: 1.6em; line-height: 1; }
+  #monsterBar.hit .face { animation: monsterShake .5s; }
+  #monsterBar .track { width: clamp(120px, 16vw, 320px); height: .8em; border-radius: 999px; background: #ffffff33; overflow: hidden; }
+  #monsterBar .track i { display: block; height: 100%; background: #ff5d73; border-radius: 999px; transition: width .6s; }
+  @keyframes monsterShake { 20% { transform: translateX(-8px) rotate(-12deg); } 50% { transform: translateX(8px) rotate(10deg); } 80% { transform: translateX(-4px); } }
+  #monsterBig { position: fixed; inset: 0; z-index: 56; display: flex; align-items: center; justify-content: center; background: #1b1530cc; pointer-events: none; }
+  #monsterBig > div { min-width: min(80vw, 900px); padding: 26px 44px; border-radius: 28px; background: #fffdf6; border: 6px solid #ff5d73; box-shadow: 0 18px 60px #0008; color: #3b1f6b; text-align: center; }
+  #monsterBig b { display: block; font-size: clamp(80px, 12vw, 220px); line-height: 1.1; }
+  #monsterBig h2 { margin: 0; font-size: clamp(26px, 3.2vw, 54px); }
+  #monsterBig p { margin: 8px 0 0; font-size: clamp(18px, 2.1vw, 36px); font-weight: 800; }
   #srBig { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; background: #1b1530cc; pointer-events: none; }
   #srBig[hidden] { display: none; }
   #srBig > div { min-width: min(80vw, 900px); padding: 26px 44px; border-radius: 28px; background: #fffdf6; border: 6px solid #7a3fe4; box-shadow: 0 18px 60px #0008; color: #3b1f6b; text-align: center; }
@@ -506,6 +519,8 @@
 <div id="swBig" role="status" hidden><div><h2 id="swTitle"></h2><p class="ask" id="swAsk"></p><div id="swRow"></div></div></div>
 <div id="cpBig" role="status" hidden><div><h2 id="cpTitle"></h2><p id="cpJob" class="ask"></p><pre id="cpPlaced"></pre><p id="cpWrong"></p><div id="cpTiles"></div><p id="cpMore"></p></div></div>
 <div id="lsBig" role="status" hidden><div><small>🧪 Let's try one line of Python</small><code id="lsLine"></code><p id="lsSaid"></p></div></div>
+<div id="monsterBar" role="status" hidden><span class="face">🐲</span><div class="track"><i id="monsterFill"></i></div><span id="monsterWords"></span></div>
+<div id="monsterBig" role="status" hidden><div><b id="monsterFace">🐲</b><h2 id="monsterTitle"></h2><p id="monsterMore"></p></div></div>
 <div id="srBig" role="status" hidden><div><h2 id="srTitle"></h2><b id="srTotal"></b><p id="srMore"></p><p id="srMissing"></p></div></div>
 <div id="goalDone" role="status" hidden><div><b>🎉 We did it!</b><span id="goalDoneWhat"></span></div></div>
 <div id="lesson" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" hidden>
@@ -2012,6 +2027,29 @@ async function playBugFix(bd) {
   }
   bdStage.stop();
 }                 // 🏆 was the class goal done at the last look (null: no goal seen yet)
+// 🐲 The Bug monster: one health bar for the class, no names. A big card for 8 s when it comes and when it falls.
+let monsterWas = null, monsterBigTimer = 0;
+function paintMonster(m) {
+  $("monsterBar").hidden = !m;
+  if (!m) { monsterWas = null; $("monsterBig").hidden = true; return; }
+  $("monsterFill").style.width = `${Math.max(0, 100 * m.left / m.max)}%`;
+  $("monsterWords").textContent = m.beaten ? "🎉 Beaten!" : `${m.left} ${m.left === 1 ? "hit" : "hits"} to go`;
+  $("monsterBar").querySelector(".face").textContent = m.beaten ? "😵" : "🐲";
+  const fresh = !monsterWas || monsterWas.mid !== m.mid, fell = m.beaten && monsterWas && !monsterWas.beaten && !fresh;
+  if (monsterWas && !fresh && m.left < monsterWas.left) {
+    $("monsterBar").classList.remove("hit"); void $("monsterBar").offsetWidth; $("monsterBar").classList.add("hit");
+  }
+  if ((fresh && !m.beaten) || fell) {
+    $("monsterFace").textContent = fell ? "🎉" : "🐲";
+    $("monsterTitle").textContent = fell ? "We beat the Bug monster!" : "A Bug monster is here!";
+    $("monsterMore").textContent = fell ? `${m.helpers} of us hit it with code. 🪙 ${m.prize} for every one!` : `Every mission you finish is a hit. It needs ${m.max}. Beat it together!`;
+    $("monsterBig").hidden = false;
+    clearTimeout(monsterBigTimer);
+    monsterBigTimer = setTimeout(() => { $("monsterBig").hidden = true; }, 8000);
+  }
+  monsterWas = m;
+}
+
 async function refresh() {
   const over = await fetch("/pixel/overview").then(r => r.json()).catch(() => null);
   if (!over) return;
@@ -2027,6 +2065,7 @@ async function refresh() {
     $("goalDone").hidden = false;
     setTimeout(() => { $("goalDone").hidden = true; }, 8000);
   }
+  paintMonster(over.monster);
   const sr = over.symbol_race;       // ⌨️ one class total: nobody is named
   $("srBig").hidden = !sr;
   if (sr) {

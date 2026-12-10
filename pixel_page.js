@@ -1398,6 +1398,7 @@ async function runShow() {
   if (out.rewards.tabs_opened) { freshTabs(out.rewards.tabs_opened); if (!out.rewards.first) flashToast(tabsWords(out.rewards.tabs_opened)); }
   if (out.rewards.mastered) setTimeout(masteredCard, PalStage.calm ? 0 : 900);
   if (out.rewards.first) celebrate(out.rewards);
+  else if (out.rewards.monster) flashToast(out.rewards.monster.left > 0 ? `💥 Your code hit the 🐲 Bug monster! ${out.rewards.monster.left} to go.` : "💥 The last hit! The class beat the 🐲 Bug monster! 🎉");
   else if (out.rewards.gained) { flyStars(out.rewards.gained); showRewards(out.rewards); }
   else showRewards(out.rewards);
   paintSteps("stage");
@@ -1701,13 +1702,29 @@ function tabsLine(r) {
 function bugWin(r) {
   return r.bug ? `<p class="guess-said">${r.bug.emoji} ${r.bug.new ? "NEW for your 🫙 jar: " : "Caught on the way: "}<b>${esc(r.bug.name)}</b>!</p>` : "";
 }
+// 🐲 The Bug monster (the teacher lets it in): every mission, Your turn or Fix it is one hit from the whole class.
+function monsterWin(r) {
+  if (!r.monster) return "";
+  const left = r.monster.left;
+  return `<p class="guess-said">💥 Your code hit the 🐲 Bug monster! ${left > 0 ? `<b>${left}</b> more ${left === 1 ? "hit" : "hits"} from the class to beat it.` : "<b>That was the last hit. The class beat it!</b> 🎉"}</p>`;
+}
+// What every ask says about it: tell them once when it comes, and once when it falls.
+function monsterNews(m) {
+  if (!m) return;
+  const tag = m.mid + (m.beaten ? "!" : "");
+  if (sessionStorage.getItem("pixelMonster") === tag) return;
+  sessionStorage.setItem("pixelMonster", tag);
+  if (!m.beaten) flashToast("🐲 A Bug monster is here! Every mission you finish hits it. Beat it with your class!");
+  else if (m.mine) { flashToast(`🎉 Your class beat the Bug monster! You helped: +${m.prize} 🪙`); refreshState(); }
+  else flashToast("🎉 Your class beat the Bug monster!");
+}
 function celebrate(r) {
   const n = view.best.filter(Boolean).length, lvLine = Joy.levelLine();
   winRow++;
   $("winTitle").textContent = mode === "m1" ? "Your own move!" : r.hang_opened ? "The Hang out is open!" : "✅ Mission done!";
   const l = levelOf(mode), named = l ? `<p class="win-name">${levelIcon(l.key)} ${esc(l.name)}: done!</p>` : "";
   $("winStars").innerHTML = [0, 1, 2].map(i => `<span class="${i < n ? "on" : ""}" style="animation-delay:${i * 180}ms">★</span>`).join("");
-  $("winBody").innerHTML = named + luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + bugWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r);
+  $("winBody").innerHTML = named + luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + bugWin(r) + monsterWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r);
   $("winDo").innerHTML = "";
   $("win").hidden = false;
   confettiBurst();
@@ -1728,7 +1745,7 @@ function celebrate(r) {
   };
   const after = () => { eggNote(); questNote(); cardNote(); return r.move ? showMoveNames(r) : showWinButtons(r); };
   if (!r.gift) { after(); return; }
-  $("winBody").innerHTML = named + luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + bugWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
+  $("winBody").innerHTML = named + luckyLine(r) + lvLine + tabsLine(r) + linesWin(r) + memoryWin(r) + bugWin(r) + monsterWin(r) + streakLine() + (r.guess ? guessLine(r.guess) : "") + playMoreWin(r) + `<button class="gift-box" id="giftOpen" aria-label="Open your gift"><span>🎁</span>Tap to open!</button>`;
   $("winDo").innerHTML = `<button class="btn" id="giftLater">Open it later</button>`;
   $("giftLater").addEventListener("click", after);
   $("giftOpen").addEventListener("click", () => {

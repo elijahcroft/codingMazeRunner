@@ -8750,6 +8750,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         pixel_feed_add(f"⭐ {hang_name(p)} finished {pixel.LEVEL_BY_KEY[key]['name']}")
         day["missions"] += 1
         kid["missions"] += 1
+        monster_hit(p, rewards)
         day["lines"] = day.get("lines", 0) + pixel.code_lines(code)     # 📝 lines of working Python, for the projector
         if day["first_mission"] is None:
             day["first_mission"] = {"pid": p["id"], "name": pixel.LEVEL_BY_KEY[key]["name"]}
@@ -8817,6 +8818,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         rewards["remixed"] = True
         day["turns"] += 1
         kid["turns"] += 1
+        monster_hit(p, rewards)
         pixel_badge(p, "remix", earned)
         pixel_feed_add(f"🎨 {hang_name(p)} did Your turn on {pixel.LEVEL_BY_KEY[key]['name']}")
     lv = pixel.LEVEL_BY_KEY[key]
@@ -8827,6 +8829,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
         rewards["fixed"] = True
         day["fixes"] += 1
         kid["fixes"] += 1
+        monster_hit(p, rewards)
         pixel_badge(p, "fix", earned)
         pixel_feed_add(f"🐞 {hang_name(p)} fixed the bug in {lv['name']}")
         if not rewards.get("bug") and fix_is_sneaky(key):      # 🪰 a bug with no red message, caught by watching
@@ -15038,7 +15041,7 @@ def pixel_overview():
             for row in pixel_ideas(pixel_entry(q)):
                 tally = ideas.setdefault(row["idea"], {"idea": row["idea"], "got": 0, "learning": 0, "not": 0})
                 tally[row["state"] or "not"] += 1
-    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "puzzle_week": puzzle_week(), "plan": lesson_plan(), "class_puzzle": class_puzzle_view(), "line_show": line_show_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "short_missions": short_wall_missions(),
+    return {"students": rows, "forgets": quiz_forgets(), "class_missions": class_missions, "asks_off": bool(pixel_class.get("asks_off")), "monster": monster_view(), "bug_day": bug_day_view(), "symbols": symbols_class(), "stuck": stuck_now(), "puzzle_week": puzzle_week(), "plan": lesson_plan(), "class_puzzle": class_puzzle_view(), "line_show": line_show_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "short_missions": short_wall_missions(),
             "helps": [{k: h[k] for k in ("helper", "helped", "mission", "day")} for h in pixel_class.get("helps", [])][-20:][::-1], "today_idea": today_idea_view(),
             "chapter_list": [{"key": c["key"], "icon": c["icon"], "name": c["name"]} for c in pixel.CHAPTERS], "museum_theme": pixel_class.get("museum_theme", ""), "ideas": list(ideas.values()), "missions": [{"key": k, "name": pixel.LEVEL_BY_KEY[k]["name"]} for k in pixel.LEVEL_ORDER],
             "strip": pixel_class_strip(rows), "same": pixel_same_problems(rows), "goal": pixel_goal_view(), "team_goal": team_goal_view(),
@@ -15422,6 +15425,64 @@ def symbols_done(p, data):
         out["coins"] = pixel_pay(p, pixel.SYMBOL_COINS, play=False)
     pixel_save_soon()
     return out
+
+
+# ---- 🐲 The Bug monster: the teacher lets it in, and every mission, Your turn or Fix it anyone finishes is a hit.
+# One health bar for the whole class on the projector, no names. When it falls, everyone who hit it gets the prize.
+# Kept in pixel_class["monster"], so a restart keeps it; it leaves by itself the next day.
+MONSTER_PER_KID = 3         # hits it needs for each student here when it comes: more than Lesson time's usual 2
+MONSTER_MIN = 6
+MONSTER_PRIZE = 20          # 🪙 for every student who landed a hit
+MONSTER_STAY = 5 * 60       # seconds the beaten monster stays up
+
+
+def monster_now():
+    m = pixel_class.get("monster")
+    if m and (m["day"] != pixel_day_name() or (m["beaten"] and time.time() > m["beaten"] + MONSTER_STAY)):
+        pixel_class.pop("monster", None)
+        return None
+    return m
+
+
+def monster_start():
+    now = time.time()
+    here = sum(1 for pid, on in pixel_online.items() if now - on["seen"] <= ONLINE_GONE and pid in players and not players[pid].get("pixel", {}).get("admin"))
+    pixel_class["monster"] = {"mid": "%08x" % random.getrandbits(32), "day": pixel_day_name(), "max": max(MONSTER_MIN, MONSTER_PER_KID * here),
+                              "hits": 0, "by": {}, "beaten": 0}
+    pixel_feed_add("🐲 A Bug monster is here! Every mission anyone finishes is a hit.")
+    pixel_save_soon()
+
+
+def monster_hit(p, rewards):
+    """One hit from a mission, Your turn or Fix it. The last hit pays everyone who helped."""
+    m = monster_now()
+    if not m or m["beaten"]:
+        return
+    m["hits"] += 1
+    m["by"][p["id"]] = m["by"].get(p["id"], 0) + 1
+    rewards["monster"] = {"left": m["max"] - m["hits"]}
+    if m["hits"] >= m["max"]:
+        m["beaten"] = time.time()
+        for pid in m["by"]:
+            if pid in players and players[pid].get("pixel"):
+                pixel_pay(players[pid], MONSTER_PRIZE, play=False)
+                monster_prize_more(players[pid])
+        pixel_feed_add(f"🎉 The class beat the Bug monster together! {MONSTER_PRIZE} 🪙 for everyone who hit it.")
+
+
+def monster_prize_more(p):
+    """A place for one more prize for each helper (🎟️ a golden ticket, when there are tickets)."""
+
+
+def monster_view(p=None):
+    """For the projector, the teacher and each page: how many hits to go. No names. `mine`: this student's own hits."""
+    m = monster_now()
+    if not m:
+        return None
+    view = {"mid": m["mid"], "max": m["max"], "left": m["max"] - m["hits"], "helpers": len(m["by"]), "beaten": bool(m["beaten"]), "prize": MONSTER_PRIZE}
+    if p:
+        view["mine"] = m["by"].get(p["id"], 0)
+    return view
 
 
 def symbol_race_now():
@@ -15941,6 +16002,14 @@ def pixel_teacher(data):
             return {"error": "bad"}
         pixel_save_soon()
         return {"ok": True, "bug_day": bug_day_view()}
+    if action == "monster":            # 🐲 the Bug monster comes (or goes)
+        if data.get("do") == "start":
+            monster_start()
+        elif data.get("do") == "end":
+            pixel_class.pop("monster", None)
+        else:
+            return {"error": "bad"}
+        return {"ok": True, "monster": monster_view()}
     if action == "symbol_race":        # ⌨️ a one-minute Symbol warm-up for everyone at once
         if data.get("do") == "start":
             now = time.time()
@@ -16880,7 +16949,7 @@ def pixel_get(path, query):
         if path == "/pixel/overview":       # the projector has no login, so no student rows
             over = pixel_overview()
             return {"feed": over["feed"], "room_open": pixel_room["open"], "address": f"http://{get_lan_ip()}:{PORT}/pixel",
-                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view(), "bug_day": bug_day_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "line_show": line_show_view(), "class_puzzle": class_puzzle_view()}
+                    "rush": pixel_rush_left(), "goal": over["goal"], "team_goal": over["team_goal"], "today_idea": today_idea_view(), "monster": monster_view(), "bug_day": bug_day_view(), "short_wall": short_wall_view(), "symbol_race": symbol_race_view(), "line_show": line_show_view(), "class_puzzle": class_puzzle_view()}
         if path == "/pixel/class":          # 💻 the projector's board: everyone here, and the newest shows
             try:
                 after = int(query.get("after", ["0"])[0])
@@ -16912,6 +16981,8 @@ def pixel_get(path, query):
                 out.update(friend_ask_news(p))          # 🙋
                 if breather_now():
                     out["breather"] = breather_now()
+                if monster_now():
+                    out["monster"] = monster_view(p)
                 if timer_view():
                     out["timer"] = timer_view()
                 return out

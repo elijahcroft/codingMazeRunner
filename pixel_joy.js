@@ -420,7 +420,7 @@ const Joy = (() => {
     if (document.hidden || !app || app.hidden) return;
     asked = rushNews();
     const who = typeof me === "string" && me ? `?id=${encodeURIComponent(me)}${asked}` : "";
-    fetch("/pixel/rush" + who).then(r => r.json()).then(o => { rush(o.left); if (o.lesson !== undefined && typeof lessonNews === "function") lessonNews(o.lesson); if (o.note) teacherNote(o.note); if (o.ask && typeof friendAskCard === "function") friendAskCard(o.ask); if (o.ask_news) flashToast(o.ask_news); if (o.breather && typeof Breather !== "undefined") Breather.together(o.breather); if (typeof ClassTimer !== "undefined") ClassTimer.update(o.timer || null); }).catch(() => {});
+    fetch("/pixel/rush" + who).then(r => r.json()).then(o => { rush(o.left); if (o.lesson !== undefined && typeof lessonNews === "function") lessonNews(o.lesson); if (o.note) teacherNote(o.note); if (typeof monsterNews === "function") monsterNews(o.monster); if (o.ask && typeof friendAskCard === "function") friendAskCard(o.ask); if (o.ask_news) flashToast(o.ask_news); if (o.breather && typeof Breather !== "undefined") Breather.together(o.breather); if (typeof ClassTimer !== "undefined") ClassTimer.update(o.timer || null); }).catch(() => {});
   }
   // 📣 A word from the teacher (a hint, or "I'm coming"): stays until OK, or 30 s.
   function teacherNote(text) {

@@ -303,6 +303,13 @@
     <span id="lsNow" style="font-size:14px;color:var(--soft)">Type one line: the projector shows it big with what Python says (len("Luna") ➜ 4), for 2 minutes. Good for explaining one idea live.</span>
   </form>
 
+  <h2>🐲 Bug monster</h2>
+  <div class="card row">
+    <button class="btn" id="monsterStart">🐲 Let the Bug monster in</button>
+    <button class="btn" id="monsterEnd" hidden>Send it away</button>
+    <span id="monsterNow" style="font-size:14px;color:var(--soft)">A monster for the whole class to beat by coding. Every new mission, 🎨 Your turn and 🐞 Fix it anyone finishes is one hit. It needs 3 hits for each student here now, so 2 missions each won't do it. The projector shows one health bar, no names. When it falls, every student who hit it gets 🪙 20. It leaves at the end of the day.</span>
+  </div>
+
   <h2>⌨️ Symbol race</h2>
   <div class="card row">
     <button class="btn" id="srStart">⌨️ Start a 1-minute race for everyone</button>
@@ -654,6 +661,10 @@ async function refresh() {
   if (data.line_show) $("lsNow").textContent = `On the projector: ${data.line_show.line}  ➜  ${data.line_show.error || data.line_show.said}`;
   else if ($("lsNow").dataset.was) $("lsNow").textContent = $("lsNow").dataset.was;
   $("lsNow").dataset.was ||= $("lsNow").textContent;
+  $("monsterEnd").hidden = !data.monster;
+  $("monsterStart").textContent = data.monster ? "🐲 Start a new one" : "🐲 Let the Bug monster in";
+  if (data.monster) $("monsterNow").textContent = data.monster.beaten ? `🎉 Beaten! ${data.monster.helpers} ${data.monster.helpers === 1 ? "student" : "students"} hit it and got 🪙 ${data.monster.prize} each.`
+    : `${data.monster.left} of ${data.monster.max} hits to go. ${data.monster.helpers} ${data.monster.helpers === 1 ? "student has" : "students have"} hit it so far.`;
   $("srEnd").hidden = !data.symbol_race;
   if (data.symbol_race) $("srNow").textContent = `${data.symbol_race.left ? `${data.symbol_race.left} s left. ` : "Finished! "}${data.symbol_race.total} symbols together, ${data.symbol_race.kids} racing.`;
   $("symbolsBox").hidden = !(data.symbols || []).length;
@@ -1374,6 +1385,8 @@ $("lsForm").addEventListener("submit", async e => {        // 🧪
   refresh();
 });
 $("lsClear").addEventListener("click", () => call({action: "line_show", do: "clear"}).then(refresh).catch(() => null));
+for (const [id, d] of [["monsterStart", "start"], ["monsterEnd", "end"]])
+  $(id).addEventListener("click", () => call({action: "monster", do: d}).then(refresh).catch(() => null));
 for (const [id, d] of [["srStart", "start"], ["srEnd", "end"]])
   $(id).addEventListener("click", () => call({action: "symbol_race", do: d}).then(refresh).catch(() => null));
 for (const [id, d] of [["swStart", "start"], ["swReveal", "reveal"], ["swEnd", "end"]])
