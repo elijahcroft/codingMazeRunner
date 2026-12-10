@@ -207,7 +207,7 @@ function paintLesson() {
   const on = S.lesson;
   document.body.classList.toggle("lesson", !!on);
   $("lessonNote").hidden = !on;
-  if (on) $("lessonNote").textContent = on.done < on.need ? `📚 Lesson: ${on.done} of ${on.need} done` : `📚 Lesson: ${minsWord(on.mins_left)} more of coding`;
+  if (on) $("lessonNote").textContent = on.done < on.need ? `📚 Lesson: ${on.done} of ${on.need} done` : `📚 Lesson: ${on.mins_left} min to go`;
   if (lessonWas && !on) { flashToast("🎉 Lesson time is done! Go wherever you like."); StageSFX.play("fanfare"); }
   lessonWas = !!on;
 }
