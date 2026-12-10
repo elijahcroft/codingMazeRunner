@@ -957,7 +957,6 @@ function goodPrefix() {
 const coachActions = {
   back() { coachOops = ""; coachPut(goodPrefix()); coachFocus(); },
   own() { coachWay = "own"; updateEditor(); $("code").focus(); },
-  more() { easeDown(memAt()); coachFocus(); },
   steps() { showSteps(); },
   try(n) { tryTap(n); },
   tryDone() { tryEnd(); },
@@ -1242,11 +1241,12 @@ function paintMemory(box, names, at) {
     (step < 3 ? `<div class="ease-line">${easeLine(line, mine, step === 2)}</div>`
       : clues.length ? `<p class="coach-clues">Use: ${clues.map(c => c === SAY_CLUE ? `your own words inside <kbd>" "</kbd>` : `<kbd>${esc(c)}</kbd>`).join(" · ")}</p>` : "") +
     (memOops ? `<p class="coach-oops soft" role="status">Almost! ${fmt(memOops)}</p>` : "") +
-    `<div class="coach-row">${step > 1 ? `<button class="btn" id="easeMore" data-coach="more">👀 A bit more help</button>` : ""}<span class="mem-pay" id="easePay">${view.best[0] ? "" : `+${step} 🪙 for this line`}</span></div>`;
+    `<div class="coach-row"><span class="mem-pay" id="easePay">${view.best[0] ? "" : `+${step} 🪙 for this line`}</span></div>`;
+  // No button for more help here: they have to try. Stuck a while? The teacher comes over.
   if (step > 1) easeTimer = setTimeout(() => {
-    if (!$("easeMore")) return;
-    $("easeMore").classList.add("main");
-    $("easePay").textContent = "Not sure? That's OK! Press this for help.";
+    if (!$("easePay")) return;
+    $("easePay").textContent = "Stuck? Put your hand up and your teacher will help.";
+    $("easePay").dataset.hand = "1";      // ✋ the next ask tells the teacher's page too (rushNews in pixel_joy.js)
   }, EASE_IDLE_MS);
 }
 // 💻 Passing 10, 25, 50, 100... lines of code written in missions.

@@ -46,6 +46,24 @@ class NeedsYouNow(unittest.TestCase):
         for t in range(0, minutes * 60 + 1, 15):
             self.ask(p, view, start + t)
 
+    def test_a_hand_up_line_reaches_the_teacher_after_a_minute(self):
+        p = self.kid("Hana", runs=("a1",))
+        server.pixel_get("/pixel/rush", {"id": [p["id"]], "v": ["stage"], "m": ["a1"]})
+        t = server.pixel_online[p["id"]]["seen"]
+        server.pixel_online_touch(p, "stage", "a1", now=t + 15, hand=True)
+        self.assertIsNone(self.row("Hana", t + 30)["need"])                 # not straight away: they may get it
+        for dt in range(30, 91, 15):
+            server.pixel_online_touch(p, "stage", "a1", now=t + dt, hand=True)
+        need = self.row("Hana", t + 95)["need"]
+        self.assertEqual(need["why"], "hand")
+        self.assertIn("put a hand up", need["text"])
+        server.pixel_online_touch(p, "stage", "a1", now=t + 105)            # they wrote the line: it goes
+        self.assertIsNone(self.row("Hana", t + 110)["need"])
+        with open("pixel_joy.js", encoding="utf-8") as f:
+            self.assertIn('"&h=1"', f.read())
+        with open("pixel_page.js", encoding="utf-8") as f:
+            self.assertIn('dataset.hand = "1"', f.read())
+
     def test_the_rush_ask_with_an_id_marks_the_student_online(self):
         p = self.kid("Noa")
         out = server.pixel_get("/pixel/rush", {"id": [p["id"]], "v": ["draw"]})

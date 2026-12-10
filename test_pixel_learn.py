@@ -484,7 +484,7 @@ class ThePage(unittest.TestCase):
             js = f.read()
         self.assertIn("easeDone[i] ?? null", js)
         self.assertIn("memoryWin(r)", js)
-        self.assertIn('data-coach="more"', js)
+        self.assertNotIn('data-coach="more"', js)      # no button to skip trying
 
     def test_a_drawing_that_never_coded_asks_to_talk_once(self):
         with open("pixel_page.js", encoding="utf-8") as f:

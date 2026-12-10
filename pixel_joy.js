@@ -409,7 +409,7 @@ const Joy = (() => {
   function rushNews() {
     const view = document.querySelector("nav [data-view].on"), open = typeof mode === "string" ? mode : "", code = document.getElementById("code");
     const typed = open && code ? code.value.split("\n").filter(l => l.trim() && !l.trim().startsWith("#")).length : 0;
-    return `&v=${view ? view.dataset.view : ""}&m=${encodeURIComponent(open)}&l=${typed}`;
+    return `&v=${view ? view.dataset.view : ""}&m=${encodeURIComponent(open)}&l=${typed}${document.querySelector("#easePay[data-hand]") ? "&h=1" : ""}`;
   }
   // 📽️ Say so soon when they change view, open a mission or write another line, so the projector keeps up.
   function askIfNew() {

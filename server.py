@@ -6202,6 +6202,7 @@ pixel_online = {}               # id -> {"seen", "since", "view", "firsts", "fir
 ONLINE_GONE = 60                # no word from a page for this long and they've gone
 NEED_NO_CODE = 6 * 60           # on this long and not one run yet
 NEED_NO_STAR = 10 * 60          # on this long without finishing a new mission
+NEED_HAND = 60                  # ✋ this long with "Stuck? Put your hand up" on a line they have to write themselves
 ONLINE_VIEWS = {"draw": "drawing", "stage": "coding", "hang": "in the Hang out", "bake": "baking"}
 pixel_notes = {}                # 📣 id -> a note from the teacher, handed over with that page's next /pixel/rush ask
 NOTE_KEEP = 10 * 60             # a note nobody picked up in this long is dropped
@@ -7065,7 +7066,7 @@ def room_toy(spot, name, steps=None):
     room_event("toy", seat=spot["seat"], name=name, x=spot["x"], y=spot["y"], **more)
 
 
-def pixel_online_touch(p, view, mission="", now=None, lines=0):
+def pixel_online_touch(p, view, mission="", now=None, lines=0, hand=False):
     """A page said hello: start (or keep) the clocks the Needs you card reads."""
     now = time.time() if now is None else now
     firsts = pixel_firsts(pixel_entry(p))
@@ -7079,6 +7080,7 @@ def pixel_online_touch(p, view, mission="", now=None, lines=0):
     on["seen"], on["view"] = now, view if view in ONLINE_VIEWS else ""
     on["mission"] = mission if mission in pixel.LEVEL_BY_KEY else ""
     on["free"], on["lines"] = mission == "free", lines
+    on["hand"] = (on.get("hand") or now) if hand and view == "stage" else 0       # ✋ since when their page has said "put your hand up"
 
 
 def lesson_clock(p, view, mission, secs):
@@ -7112,6 +7114,9 @@ def pixel_need(p, row, now=None):
     view = ONLINE_VIEWS.get(on["view"], "")
     if row["misses"] >= 3:
         return {"why": "misses", "min": 0, "text": f"🔴 {row['misses']} tries in a row went wrong on {row['level_name']}"}
+    if on.get("hand") and now - on["hand"] >= NEED_HAND:
+        mins = int((now - on["hand"]) // 60)
+        return {"why": "hand", "min": mins, "text": f"✋ Stuck on one line of {row['level_name']} for {mins} min · their screen says to put a hand up"}
     if row["place"] == "not" and now - on["since"] >= NEED_NO_CODE:
         mins = int((now - on["since"]) // 60)
         return {"why": "nocode", "min": mins, "text": f"🌱 No code run yet · on for {mins} min" + (f", {view}" if view else "")}
@@ -16886,7 +16891,8 @@ def pixel_get(path, query):
             if p and p.get("pixel"):        # and 🙋 who is online, for the teacher
                 lines = query.get("l", [""])[0]
                 pixel_online_touch(p, query.get("v", [""])[0], query.get("m", [""])[0],
-                                   lines=min(int(lines), pixel.LINES_MAX) if lines.isascii() and lines.isdigit() else 0)
+                                   lines=min(int(lines), pixel.LINES_MAX) if lines.isascii() and lines.isdigit() else 0,
+                                   hand=query.get("h", [""])[0] == "1")
                 note = pixel_notes.pop(p["id"], None)
                 out = {"left": pixel_rush_left(), "lesson": lesson_of(p)}
                 if note and time.time() - note["at"] <= NOTE_KEEP:
