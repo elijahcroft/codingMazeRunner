@@ -62,6 +62,8 @@ class LessonClock(unittest.TestCase):
         server.pixel_record(p, "a1", lv["reference"], good)
         self.assertNotIn("a1", server.pixel_entry(p)["misses"])              # the in-a-row count empties at the win
         self.assertEqual(self.today("Cy")[1]["hard"], {"name": lv["name"], "min": 0, "misses": 2})
+        server.lesson_clock(p, "stage", "a2", 5)                               # a few seconds on the next one doesn't hide it
+        self.assertEqual(self.today("Cy")[1]["hard"], {"name": lv["name"], "min": 0, "misses": 2})
 
     def test_the_page_shows_them(self):
         with open("pixel_teacher.html", encoding="utf-8") as f:

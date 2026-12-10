@@ -186,7 +186,7 @@ class StudioOverHttp(unittest.TestCase):
 
     def test_the_open_overview_has_no_student_rows(self):
         self.join()
-        self.assertEqual(set(self.get("/pixel/overview")), {"feed", "address", "room_open", "rush", "goal", "team_goal", "today_idea", "bug_day", "short_wall", "symbol_race", "line_show", "class_puzzle"})     # 🎯 🏆 📅: counts and words, no names
+        self.assertEqual(set(self.get("/pixel/overview")), {"feed", "address", "room_open", "rush", "goal", "team_goal", "today_idea", "bug_day", "short_wall", "symbol_race", "line_show", "class_puzzle", "monster"})     # 🎯 🏆 📅: counts and words, no names
 
     def test_saves_reach_the_file_and_a_burst_shares_one_write(self):
         me = self.post("/join", {"name": "Mia"})["id"]

@@ -7108,9 +7108,9 @@ def today_time(kid):
     """One student's ⏱️ part of the 📝 Today table: minutes on each screen, and the mission that took longest."""
     clock, on, miss = kid.get("secs") or {}, kid.get("on") or {}, kid.get("miss") or {}
     mins = {where: round(clock.get(where, 0) / 60) for where in ("stage", "draw", "hang", "bake", "other")}
-    hard = max(set(on) | set(miss), key=lambda k: (on.get(k, 0), miss.get(k, 0)), default=None)
-    return {"mins": mins, "hard": {"name": pixel.LEVEL_BY_KEY[hard]["name"], "min": round(on.get(hard, 0) / 60), "misses": miss.get(hard, 0)}
-            if hard in pixel.LEVEL_BY_KEY and (on.get(hard, 0) >= 60 or miss.get(hard, 0)) else None}
+    worth = [k for k in set(on) | set(miss) if k in pixel.LEVEL_BY_KEY and (on.get(k, 0) >= 60 or miss.get(k, 0))]     # a glance at a mission isn't news
+    hard = max(worth, key=lambda k: (on.get(k, 0), miss.get(k, 0)), default=None)
+    return {"mins": mins, "hard": {"name": pixel.LEVEL_BY_KEY[hard]["name"], "min": round(on.get(hard, 0) / 60), "misses": miss.get(hard, 0)} if hard else None}
 
 
 def pixel_need(p, row, now=None):
