@@ -511,7 +511,7 @@
   <div class="card">
     <p class="row" style="margin:0"><button class="btn" id="todayLook">👀 Show today</button><button class="btn" id="todayCsv">⬇️ Download as a spreadsheet (CSV)</button>
       <span style="font-size:14px;color:var(--soft)">For you after class: who did what today. Only on this page.</span></p>
-    <div class="scroll"><table id="todayTable" hidden><thead><tr><th>Name</th><th>Missions today</th><th>Stars today</th><th>🐞 Bugs squashed</th><th>🎨 Your turns + 🐞 Fix its</th><th>Now on</th></tr></thead><tbody id="todayRows"></tbody></table></div>
+    <div class="scroll"><table id="todayTable" hidden><thead><tr><th>Name</th><th>Missions today</th><th>Stars today</th><th>🐞 Bugs squashed</th><th>🎨 Your turns + 🐞 Fix its</th><th>⏱️ Minutes: 💻 coding · 🎨 drawing · 🎉 Hang out</th><th>🧗 Longest on</th><th>Now on</th></tr></thead><tbody id="todayRows"></tbody></table></div>
     <p id="todayNote" style="margin:6px 0 0;font-size:14px;color:var(--soft)" hidden></p>
   </div>
 
@@ -840,6 +840,7 @@ $("themeClear").addEventListener("click", () => call({action: "museum_theme", te
 $("teamSet").addEventListener("click", () => call({action: "team_goal", what: $("teamWhat").value, need: +$("teamNeed").value}).then(refresh).catch(() => null));
 $("teamClear").addEventListener("click", () => call({action: "team_goal", what: ""}).then(refresh).catch(() => null));
 // 📝 Today, student by student: a table here, or a CSV to keep.
+const todayHard = h => !h ? "" : `${esc(h.name)}: ${h.min} min` + (h.misses ? `, ${h.misses} ${h.misses === 1 ? "try" : "tries"} went wrong` : "");
 async function getToday() {
   const out = await call({action: "today"}).catch(() => null);
   if (!out || out.error) { $("todayNote").hidden = false; $("todayNote").textContent = "Couldn't reach the server."; return null; }
@@ -849,9 +850,10 @@ $("todayLook").addEventListener("click", async () => {
   const out = await getToday();
   if (!out) return;
   $("todayTable").hidden = !out.students.length;
-  $("todayNote").hidden = !!out.students.length;
-  $("todayNote").textContent = "Nobody has played today yet.";
+  $("todayNote").hidden = !!out.students.length && out.coding === null;
+  $("todayNote").textContent = out.students.length ? `⏱️ ${out.coding}% of the class's time today was on 💻 Code. Minutes are counted while Pixel Pals is the tab on top.` : "Nobody has played today yet.";
   $("todayRows").innerHTML = out.students.map(s => `<tr><td>${esc(s.name)}</td><td>${s.missions}</td><td>${s.stars}</td><td>${s.squashed}</td><td>${s.turns}</td>
+    <td>${s.mins.stage} · ${s.mins.draw} · ${s.mins.hang + s.mins.bake}</td><td>${todayHard(s.hard)}</td>
     <td>${esc(s.now)}${s.coded ? "" : ' <small style="color:var(--warn)">(no code yet)</small>'}</td></tr>`).join("");
 });
 $("todayCsv").addEventListener("click", async () => {
@@ -862,8 +864,10 @@ $("todayCsv").addEventListener("click", async () => {
     if (/^[=+\-@]/.test(t)) t = "'" + t;          // a name like =1+2 stays a name in a spreadsheet
     return /[",\n']/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
-  const lines = [["Name", "Missions today", "Stars today", "Bugs squashed", "Your turns + Fix its", "Now on", "Has run code"]]
-    .concat(out.students.map(s => [s.name, s.missions, s.stars, s.squashed, s.turns, s.now, s.coded ? "yes" : "no"]));
+  const lines = [["Name", "Missions today", "Stars today", "Bugs squashed", "Your turns + Fix its", "Now on", "Has run code",
+                  "Minutes coding", "Minutes drawing", "Minutes in the Hang out", "Minutes baking", "Longest on", "Minutes on it", "Tries that went wrong on it"]]
+    .concat(out.students.map(s => [s.name, s.missions, s.stars, s.squashed, s.turns, s.now, s.coded ? "yes" : "no",
+                                   s.mins.stage, s.mins.draw, s.mins.hang, s.mins.bake, s.hard ? s.hard.name : "", s.hard ? s.hard.min : "", s.hard ? s.hard.misses : ""]));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([lines.map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
   a.download = `pixel-pals-${out.day}.csv`;

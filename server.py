@@ -7074,9 +7074,32 @@ def pixel_online_touch(p, view, mission="", now=None, lines=0):
         on = pixel_online[p["id"]] = {"since": now, "firsts": firsts, "firsts_since": now}
     if on["firsts"] != firsts:
         on["firsts"], on["firsts_since"] = firsts, now
+    if 0 < now - on.get("seen", now) <= ONLINE_GONE:      # ⏱️ the time since their last hello goes to the screen they were on
+        lesson_clock(p, on.get("view", ""), on.get("mission", ""), now - on["seen"])
     on["seen"], on["view"] = now, view if view in ONLINE_VIEWS else ""
     on["mission"] = mission if mission in pixel.LEVEL_BY_KEY else ""
     on["free"], on["lines"] = mission == "free", lines
+
+
+def lesson_clock(p, view, mission, secs):
+    """⏱️ Adds time to today's record for one student: seconds on each screen, and on each mission while coding.
+    For the teacher's 📝 Today table. Kept with the day's other counts, so it lasts as long as they do."""
+    kid = pixel_day_kid(p)
+    clock = kid.setdefault("secs", {})
+    where = view if view in ONLINE_VIEWS else "other"
+    clock[where] = round(clock.get(where, 0) + secs)
+    if where == "stage" and mission in pixel.LEVEL_BY_KEY:
+        on = kid.setdefault("on", {})
+        on[mission] = round(on.get(mission, 0) + secs)
+
+
+def today_time(kid):
+    """One student's ⏱️ part of the 📝 Today table: minutes on each screen, and the mission that took longest."""
+    clock, on, miss = kid.get("secs") or {}, kid.get("on") or {}, kid.get("miss") or {}
+    mins = {where: round(clock.get(where, 0) / 60) for where in ("stage", "draw", "hang", "bake", "other")}
+    hard = max(set(on) | set(miss), key=lambda k: (on.get(k, 0), miss.get(k, 0)), default=None)
+    return {"mins": mins, "hard": {"name": pixel.LEVEL_BY_KEY[hard]["name"], "min": round(on.get(hard, 0) / 60), "misses": miss.get(hard, 0)}
+            if hard in pixel.LEVEL_BY_KEY and (on.get(hard, 0) >= 60 or miss.get(hard, 0)) else None}
 
 
 def pixel_need(p, row, now=None):
@@ -8701,6 +8724,7 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     rewards["first"] = bool(first)
     if not out["stars"][0]:
         entry["misses"][key] = entry["misses"].get(key, 0) + 1
+        kid.setdefault("miss", {})[key] = kid.get("miss", {}).get(key, 0) + 1      # ⏱️ kept for the day: the count above empties at a win
     else:
         entry["misses"].pop(key, None)
         pixel.ease_after(key, steps, eased, entry["ease"])
@@ -16025,9 +16049,11 @@ def pixel_teacher(data):
                          "squashed": kid.get("squashed", 0), "turns": kid.get("turns", 0) + kid.get("fixes", 0),
                          "now": next((pixel.LEVEL_BY_KEY[k]["name"] for k in pixel.LEVEL_ORDER       # their first unfinished one,
                                       if not (entry["solved"].get(k) or [False])[0]), "All done! 🏁"),       # whatever the teacher opened
-                         "coded": bool(any(entry["runs"].values()))})
+                         "coded": bool(any(entry["runs"].values())), **today_time(kid)})
         rows.sort(key=lambda r: r["name"].lower())
-        return {"ok": True, "day": pixel_day_name(), "students": rows}
+        total = sum(sum(r["mins"].values()) for r in rows)
+        return {"ok": True, "day": pixel_day_name(), "students": rows,
+                "coding": round(100 * sum(r["mins"]["stage"] for r in rows) / total) if total else None}
     if action == "look":               # 👀 one student's open mission and their code from its last Show time
         q = next((q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")), None)
         if not q:
