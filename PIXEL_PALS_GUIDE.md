@@ -4,6 +4,25 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: ⌨️ the code bar in the Hang out (Dec 9)
+
+One line of Python under the Hang out picture. The student types it, presses Enter, and their
+pal does it straight away. Everyone in the same place sees it, with the code in the banner.
+
+| What | How it works |
+|---|---|
+| ⌨️ **Code button** | At the end of the tip line under the picture. It opens one typing line; the picture gets a little smaller to make room, so nothing is covered. Esc or the button folds it away |
+| 🐣 **What they can type** | The commands from the missions they have finished. Everyone in the Hang out has `say("Hello!")`, `jump()`, `right(2)` and `left(2)`. Opening the bar lists theirs in the tip line |
+| 🔁 **Loops** | A one-line loop, like `for i in range(3): jump()`, opens when they finish every mission in 🔁 Again! Again! |
+| 🔒 **Not open yet** | A command from a later mission says which mission and chapter opens it: *dance() opens when you finish the mission "Dance floor" in ✨ Come Alive* |
+| 🐞 **Mistakes** | The same plain messages as the missions (*I don't know 'jmp'. Did you mean jump() ?*) |
+| 💬 **say() words** | A word from 💬 Say always shows. Their own words show only when *Let them type their own words* is on, and rude words are turned away |
+| 🪙 **Pay** | +2 🪙 the first time a student uses each different command (and their first loop). Nothing after that, so it can't be farmed |
+| ⏳ **Limits** | One line of 80 letters, at most 12 moves or 8 seconds, and one run every 3 seconds. Hidden during a game round |
+| 👏 **Claps and the projector** | It plays like a ✨ My Move, so friends get the 👏 Clap button and the projector's Auto camera goes to it |
+
+**Your part:** nothing to set up. Lesson time still locks the Hang out, code bar included.
+
 ## New: ✨ Extras, fewer buttons until they're useful (Dec 9)
 
 Almost nobody used five of the add-ons, so they now stay out of sight. Nothing is deleted.

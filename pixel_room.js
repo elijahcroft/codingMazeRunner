@@ -79,7 +79,7 @@ const roomTipNow = () => (onIsland() ? (myIsland() ? ISLAND_TIP : `🏝️ ${roo
 function fitRoomScreen() {
   const host = $("roomHost"), wrap = host.parentElement, main = wrap.parentElement;
   const full = document.fullscreenElement === wrap;
-  const tall = main.clientHeight - $("meterBar").closest(".hang-meter").offsetHeight - $("roomTip").offsetHeight - $("gameStatus").offsetHeight - $("houseStatus").offsetHeight - $("roomTabs").offsetHeight - ($("roomTabs").offsetHeight ? 72 : 62);     // the gaps and the frame
+  const tall = main.clientHeight - $("meterBar").closest(".hang-meter").offsetHeight - $("codeBarRow").offsetHeight - $("gameStatus").offsetHeight - $("houseStatus").offsetHeight - $("roomTabs").offsetHeight - ($("roomTabs").offsetHeight ? 72 : 62);     // the gaps and the frame
   const narrow = matchMedia("(max-width: 900px)").matches;       // 📱 one column: the page scrolls, so the full width
   const width = full ? Math.min(wrap.clientWidth - 32, (wrap.clientHeight - 36) * 16 / 9) : narrow ? wrap.clientWidth - 16 : Math.min(wrap.clientWidth - 16, tall * 16 / 9);     // full: room for the white frame
   host.style.width = Math.max(120, Math.floor(width)) + "px";
@@ -1637,7 +1637,7 @@ function roomEvent(e, you) {
     if (e.play || (S.arcade && S.arcade.play)) banner(`🕹️ <b>${esc(e.by)}</b> ${e.new ? "made a game" : "updated a game"}: ${esc(e.title)}<small>Play it in the 🕹️ Arcade tab</small>`, 4000, true);
     if (e.play && S.arcade && !S.arcade.play) { S.arcade.play = true; $("tabArcade").hidden = false; }
   } else if (e.kind === "mymove") {
-    banner(e.perform ? `🎤 <b>${esc(e.by)}</b>'s show` : `✨ <b>${esc(e.by)}</b>: ${esc(e.title)}`, e.ms + 700);
+    banner(e.perform ? `🎤 <b>${esc(e.by)}</b>'s show` : e.codebar ? `⌨️ <b>${esc(e.by)}</b> typed  <code>${esc(e.title)}</code>` : `✨ <b>${esc(e.by)}</b>: ${esc(e.title)}`, e.ms + 700);
     if (e.seat !== you) showClap(e.seat, e.by, e.ms + 700);
   } else if (e.kind === "party") {
     banner(`🎉 CLASS PARTY! 🎉${e.reward ? `<small>New for everyone: ${esc(e.reward.name)}</small>` : ""}`, 6000, true);

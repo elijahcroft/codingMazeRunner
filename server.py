@@ -109,6 +109,7 @@ import cycles
 import pixel
 import pixel_bolt
 import pixel_bugs
+import pixel_codebar
 import pixel_extras
 import pixel_petschool
 import pixel_magic
@@ -8288,7 +8289,7 @@ def pixel_state(p):
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
             "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")), "symbol_best": entry.get("symbol_best", 0), "typo_words": typo_words_top(), "made_bug": made_view(p), "make_after": pixel_bugs.MAKE_AFTER,
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
-                     "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "thanks": entry.get("thanks", [])[-8:][::-1], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "nick": entry.get("nick", ""), "move": pixel_move_public(entry),
+                     "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "thanks": entry.get("thanks", [])[-8:][::-1], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "nick": entry.get("nick", ""), "move": pixel_move_public(entry), "codebar": codebar_view(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
                      "found": entry["found"], "gems": len(pixel.HANG_FINDS), "place_max": pixel.PLACED_EACH, "chests": chests_view(entry),
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
@@ -11679,6 +11680,38 @@ def room_my_move(p, spot):
     return {"ok": True, "ms": ms}
 
 
+def codebar_view(entry):
+    """⌨️ What this student can type in the Hang out's code bar (pixel_codebar.py)."""
+    return dict(pixel_codebar.codebar_open(entry["solved"]), coins=pixel_codebar.CODEBAR_COINS,
+                hints=[pixel_codebar.codebar_hint(c) for c in pixel_codebar.codebar_open(entry["solved"])["can"]])
+
+
+def room_codebar(p, spot, data):
+    """⌨️ One line of Python typed under the picture: this student's pal does it, for everyone in the same place."""
+    entry, now = pixel_entry(p), time.time()
+    left = max(spot.get("codebar_until", 0), spot.get("move_until", 0)) - now
+    if left > 0 and not no_wait(p):
+        return {"error": f"Your pal is still busy. Try again in {math.ceil(left)} second{'s' if math.ceil(left) != 1 else ''}.", "wait": math.ceil(left)}
+    spot["codebar_until"] = now + pixel_codebar.CODEBAR_GAP           # a miss waits too, so the bar can't be hammered
+    out = pixel_codebar.codebar_run(data.get("code"), entry["solved"], pixel_room["words"])
+    if "error" in out:
+        return {"error": out["error"]}
+    lo, hi = room_span(spot)
+    steps, spot["x"], ms = pixel.stage_move(out["steps"], spot["x"], True, hi, pixel_codebar.CODEBAR_MS, min_x=lo)     # the words were checked in codebar_run
+    spot["rest"] = None
+    spot["move_until"] = now + ms / 1000
+    spot["codebar_until"] = now + max(pixel_codebar.CODEBAR_GAP, ms / 1000)
+    spot["claps"] = 0
+    room_event("mymove", seat=spot["seat"], by=spot["name"], title=data["code"].strip(), steps=steps, loop=False, big=False, ms=ms, codebar=True)
+    used = entry.setdefault("codebar", [])                            # ⌨️ the different commands paid for so far
+    new = [name for name in out["used"] if name not in used]
+    used.extend(new)
+    coins = pixel_pay(p, pixel_codebar.CODEBAR_COINS * len(new), play=False) if new else 0
+    if new:
+        pixel_save_soon()
+    return {"ok": True, "ms": ms, "new": new, "coins": coins}
+
+
 def room_perform(p, spot, data):
     """🎤 A student's Free stage show, played by their pal for everyone in the Hang out.
     Only the steps the Hang out can show are kept, words follow the My Move rule, and
@@ -14420,6 +14453,8 @@ def room_do(p, data):
         return thing_poke(p, spot, data)
     elif what == "mymove":
         return room_my_move(p, spot)
+    elif what == "codebar":
+        return room_codebar(p, spot, data)
     elif what == "perform":
         return room_perform(p, spot, data)
     elif what == "clap":
@@ -17642,6 +17677,7 @@ PAGES = {
     "/pixel/bolt.js": ("pixel_bolt.js", "text/javascript; charset=utf-8"),
     "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
     "/pixel/extras.js": ("pixel_extras.js", "text/javascript; charset=utf-8"),
+    "/pixel/codebar.js": ("pixel_codebar.js", "text/javascript; charset=utf-8"),
     "/pixel/bugs.js": ("pixel_bugs.js", "text/javascript; charset=utf-8"),
     "/pixel/arcade.js": ("pixel_arcade.js", "text/javascript; charset=utf-8"),
     "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),
