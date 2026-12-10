@@ -639,6 +639,11 @@
   .hang-screen .bubble { border: 0; border-radius: 16px; box-shadow: 0 3px 12px #2c535240; }
   .hang-screen .bubble::after { border: 0; }
   #roomTip { margin: 6px 0 0; flex: none; font-size: 16px; font-weight: 800; text-align: center; color: #27484a; }
+  /* 🎟️ golden tickets (pixel_tickets.js): the count by the coins, and the booth's golden tiles in the Shop */
+  #ticketBar { margin-left: 8px; white-space: nowrap; }
+  #ticketBar[hidden] { display: none; }
+  .room-buttons h4.ticket-head { color: #8a5a00; }
+  .room-buttons button.ticket-tile { background: linear-gradient(#fff6c9, #ffe08a); box-shadow: 0 3px 0 #e0a93f; }
   /* ⌨️ the code bar (pixel_codebar.js): its button sits at the end of the tip, and the line opens under it */
   .codebar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; flex: none; min-width: 0; margin-top: 6px; }
   .codebar-row #roomTip { flex: 1; min-width: 0; margin: 0; }
@@ -2531,7 +2536,7 @@
       <!-- The side panel, top to bottom: what's open and your coins | its buttons | 💻 coding, always at the bottom -->
       <div class="side-head">
         <h3 id="paneTitle" class="pane-title"></h3>
-        <div id="coinBar">🪙 <b id="coinCount">0</b><span class="coin-word"> coins</span><small id="coinNote"></small><span id="coinWish" hidden><small id="coinWishName"></small><i class="goal-bar"><i id="coinWishBar"></i></i></span><button id="coinNudge" type="button" hidden>🛍️ You can buy something! See the Shop →</button></div>
+        <div id="coinBar">🪙 <b id="coinCount">0</b><span class="coin-word"> coins</span><span id="ticketBar" title="Golden tickets: spend them at the Ticket booth in the Shop" hidden>🎟️ <b id="ticketCount">0</b></span><small id="coinNote"></small><span id="coinWish" hidden><small id="coinWishName"></small><i class="goal-bar"><i id="coinWishBar"></i></i></span><button id="coinNudge" type="button" hidden>🛍️ You can buy something! See the Shop →</button></div>
       </div>
       <div id="palStrip" hidden><canvas id="palStripPic"></canvas><span>You are <b id="palStripName"></b></span><button id="palSwitch">🔄 Switch</button><button id="palFollow" aria-pressed="true"></button><button id="palProp" aria-pressed="false" title="Turn your pal into a still picture with no face or name, so friends have to find you">🪑 Be a prop</button></div>
       <div class="room-buttons" id="roomButtons"></div>
@@ -2742,6 +2747,7 @@
 <script src="/pixel/checkin.js"></script>
 <script src="/pixel/arcade.js"></script>
 <script src="/pixel/extras.js"></script>
+<script src="/pixel/tickets.js"></script>
 <script src="/pixel/page.js"></script>
 <script src="/pixel/codebar.js"></script>
 <script>

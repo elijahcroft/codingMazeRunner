@@ -4,6 +4,21 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: 🎟️ golden tickets for extra missions (Dec 9)
+
+Most students did exactly the missions Lesson time asked for, then stopped. A golden ticket
+pays for every mission after that.
+
+| What | How it works |
+|---|---|
+| 🎟️ **Winning one** | 📚 Lesson time on: each **new** mission after the number you asked for wins a ticket. Lesson time off: each new mission after the 2nd that day. Playing an old mission again never counts |
+| 🏁 **On the win card** | Before one is due: *1 more new mission = 🎟️ a golden ticket*. When one is won: *You won a golden ticket! You have 3* |
+| 🔢 **The count** | Next to the coins, in the top bar and in the Hang out. It shows once a student has a ticket |
+| 🎪 **Ticket booth** | At the top of 🛍️ Shop in the Hang out: 8 golden things to wear that coins can't buy. Duck hat and glasses 🎟️ 1, board and sparkles 🎟️ 2, cape and knight helmet 🎟️ 3, butterfly wings 🎟️ 4, unicorn 🎟️ 5. Click once to try it, again to get it. Each is got once and worn from 🧢 Me |
+| 👑 **Admin** | The Admin button gives the golden things with everything else, as it does for the Shop |
+
+**Your part:** nothing to set up. With Lesson time on, the number you pick is where tickets start.
+
 ## New: ⌨️ the code bar in the Hang out (Dec 9)
 
 One line of Python under the Hang out picture. The student types it, presses Enter, and their

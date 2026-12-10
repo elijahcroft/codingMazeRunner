@@ -200,6 +200,7 @@ function showStars() {
   paintLesson();
   Bugs.paint();
   extrasPaint();
+  ticketsPaint();
 }
 
 // ---- 📚 Lesson time: until the missions the teacher asked for are done, only Code opens ----------

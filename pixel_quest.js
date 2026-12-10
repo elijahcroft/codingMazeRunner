@@ -235,7 +235,7 @@ const Quest = (() => {
       : `<p class="win-quest">⛳ Extra challenge: can you do it in <b>${r.fewer.pip} lines</b>? Yours has ${r.fewer.lines}. (+${r.fewer.coins} 🪙)</p>`;
     const door = r.door ? `<p class="win-quest got">📅 Door ${r.door.n} of your winter calendar opened! +${r.door.coins} 🪙` +
       `${r.door.home ? ` And a 🔮 ${esc(r.door.home.name)} for your home!` : ""}${r.door.last ? " 🎉 That's every door!" : ""}</p>` : "";
-    return belt + door + fewer + (mode === "m1" ? prize : prize + brickLine(r));       // My Move has all its names to fit in
+    return ticketLine(r) + belt + door + fewer + (mode === "m1" ? prize : prize + brickLine(r));       // My Move has all its names to fit in
   }
   function brickLine(r) { return brickWords(r) + berryWin(r) + (r.shell ? `<p class="win-quest">🐚 A shell washed up on your 🏝️ island!</p>` : ""); }
   function brickWords(r) {

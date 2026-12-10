@@ -7,6 +7,7 @@ Each thing is got in one way:
   "level"      won by getting to that ⭐ pal level (the Level road)
   "goal"       won by reaching a count, as [what is counted, how many] (server.pixel_progress)
   "set_prize"  won by having every piece of that furniture set
+  "tickets"    bought at the 🎟️ Ticket booth with golden tickets (pixel_tickets.py): golden, and coins can't buy it
 """
 
 # What pals wear in the Hang out, on top of pixel.WEAR_SLOTS. They can't be used in code.
@@ -31,6 +32,8 @@ RIDES = {
     # 👑 Legendary
     "pegasus": {"name": "Pegasus", "price": 700, "legend": True}, "rainbowphoenix": {"name": "Rainbow phoenix", "price": 1000, "legend": True},
     "golddragon": {"name": "Golden dragon", "price": 1500, "legend": True},
+    # 🎟️ Ticket booth
+    "tk_board": {"name": "Golden board", "tickets": 2}, "tk_unicorn": {"name": "Golden unicorn", "tickets": 5},
     # 👑 The teacher's own: only from the Admin button on the teacher's computer, never in the Shop, a box or a wheel.
     "kingdragon": {"name": "Galaxy king dragon", "admin": True},
 }
@@ -51,6 +54,8 @@ BACKS = {
     # 👑 Legendary
     "phoenixwings": {"name": "Phoenix wings", "price": 500, "legend": True}, "galaxywings": {"name": "Galaxy wings", "price": 800, "legend": True},
     "goldwings": {"name": "Golden wings", "price": 1200, "legend": True},
+    # 🎟️ Ticket booth
+    "tk_cape": {"name": "Golden cape", "tickets": 3}, "tk_wings": {"name": "Golden butterfly wings", "tickets": 4},
 }
 # More hats, faces and sparkles.
 WEARS = {
@@ -83,6 +88,9 @@ WEARS = {
     "icecrown": {"name": "Ice queen crown", "slot": "hat", "price": 500, "legend": True},
     "novaspark": {"name": "Supernova sparkles", "slot": "sparkle", "price": 750, "legend": True},
     "cosmiccrown": {"name": "Cosmic crown", "slot": "hat", "price": 1000, "legend": True},
+    # 🎟️ Ticket booth
+    "tk_duckhat": {"name": "Golden duck hat", "slot": "hat", "tickets": 1}, "tk_specs": {"name": "Golden glasses", "slot": "face", "tickets": 1},
+    "tk_spark": {"name": "Golden ticket sparkles", "slot": "sparkle", "tickets": 2}, "tk_knight": {"name": "Golden knight helmet", "slot": "hat", "tickets": 3},
 }
 GIFTS = dict({key: dict(item, slot="ride") for key, item in RIDES.items()},
              **{key: dict(item, slot="back") for key, item in BACKS.items()}, **WEARS)

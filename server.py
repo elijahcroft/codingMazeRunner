@@ -109,6 +109,7 @@ import cycles
 import pixel
 import pixel_bolt
 import pixel_bugs
+import pixel_tickets
 import pixel_codebar
 import pixel_extras
 import pixel_petschool
@@ -8089,6 +8090,39 @@ FREE_FEED_STEPS = 5        # a Free stage show this long goes on the class's lis
 FREE_FEED_GAP = 300        # seconds, at most once in this long for each student
 
 
+# ---- 🎟️ Golden tickets (pixel_tickets.py): one for every new mission beyond what the lesson asks ----
+def ticket_lesson(p):
+    """{"done", "need"} while this student is in 📚 Lesson time (also once they've done enough), else None."""
+    lesson = pixel_class.get("lesson")
+    if not lesson or p["id"] in lesson["let_go"]:
+        return None
+    entry = pixel_entry(p)
+    own = entry.get("lesson_need")
+    if own == 0:
+        return None
+    now = lesson_of(p)
+    if now and "done" in now and "need" in now:
+        return now
+    return {"done": lesson_work(entry) - lesson["base"].get(p["id"], 0), "need": lesson["need"] if own is None else own}
+
+
+def ticket_view(p):
+    entry = pixel_entry(p)
+    return {"have": entry.get("tickets", 0), "shop": pixel_tickets.TICKET_SHOP,
+            "to_go": pixel_tickets.ticket_to_go(ticket_lesson(p), pixel_day_kid(p)["missions"])}
+
+
+def room_ticket_buy(p, key):
+    """🎟️ The Ticket booth in the Shop."""
+    entry = pixel_entry(p)
+    out = pixel_tickets.ticket_buy(entry, key)
+    if out.get("ok"):
+        pixel_feed_add(f"🎟️ {hang_name(p)} got the {out['name']} with golden tickets!")
+        pixel_save_soon()
+        out["gifts"] = pixel_owned(entry)
+    return out
+
+
 def extras_of(entry):
     """✨ Which little-used extras this student's page shows (pixel_extras.py)."""
     return pixel_extras.extras_view(entry, pixel_class.get("extras_on"), pixel_firsts(entry) == len(pixel.LEVEL_ORDER))
@@ -8265,7 +8299,7 @@ def pixel_state(p):
     pixel_day_touch(p)
     frontier = pixel_frontier(entry)
     return {"you": {"name": p["name"], "admin": bool(entry.get("admin"))}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry), "prize_hello": prize_hello(entry),
-            "lesson": lesson_of(p), "magic": magic_view(entry), "park": park_view(p), "extras": extras_of(entry),
+            "lesson": lesson_of(p), "magic": magic_view(entry), "park": park_view(p), "extras": extras_of(entry), "tickets": ticket_view(p),
             "pay": [pixel.COINS_FIRST, pixel.COINS_STAR], "play_more": pixel.PLAY_PER_MISSION, "quiz_left": pixel_quiz_left(p), "check": pixel_check_due(entry), "master_coins": pixel.MASTER_COINS,
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
@@ -8840,6 +8874,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     if gained:
         day_job(p, "star")
     # 🧱 A brick for the class's Fun Park, and 🪄 what finishing or mastering a whole chapter wins.
+    if first:                           # 🎟️ a golden ticket for a new mission beyond what's needed
+        rewards["ticket"] = pixel_tickets.ticket_mission(entry, ticket_lesson(p), kid["missions"])
     if first and island_shell(p):
         rewards["shell"] = True         # 🐚 one more shell on the student's island beach
     bricks = bool(first) + bool(remixed) + bool(fixed)
@@ -14455,6 +14491,8 @@ def room_do(p, data):
         return room_my_move(p, spot)
     elif what == "codebar":
         return room_codebar(p, spot, data)
+    elif what == "ticketbuy":
+        return room_ticket_buy(p, data.get("key"))
     elif what == "perform":
         return room_perform(p, spot, data)
     elif what == "clap":
@@ -17678,6 +17716,7 @@ PAGES = {
     "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
     "/pixel/extras.js": ("pixel_extras.js", "text/javascript; charset=utf-8"),
     "/pixel/codebar.js": ("pixel_codebar.js", "text/javascript; charset=utf-8"),
+    "/pixel/tickets.js": ("pixel_tickets.js", "text/javascript; charset=utf-8"),
     "/pixel/bugs.js": ("pixel_bugs.js", "text/javascript; charset=utf-8"),
     "/pixel/arcade.js": ("pixel_arcade.js", "text/javascript; charset=utf-8"),
     "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),
