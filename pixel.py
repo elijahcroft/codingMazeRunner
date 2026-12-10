@@ -2096,7 +2096,7 @@ LEVELS = [
                ('say("Here I am!")', "Your pal talks."),
                ('left(5)', "Walk left. 5 steps."),
      ],
-     "goals": [("Your pal goes to spot 7", lambda r: 7 in _visited(r), lambda r: f"Your pal stopped on spot {r.x}. The light is on spot 7. How many steps is that from spot 2?"),
+     "goals": [("Your pal goes to spot 7", lambda r: 7 in _visited(r), lambda r: _early_spot(r)),
                ("Your pal says something there", lambda r: r.first("right", "say"), None),
                ("Then your pal walks back to spot 2", lambda r: r.x == 2 and r.n("left") >= 1, None)],
      "hints": ["From 2 to 7 is 5 steps, so try  right(5)", 'right(5)\nsay("Here I am!")\nleft(5)'],
@@ -2345,7 +2345,7 @@ LEVELS = [
                ('    say(i + 1)', "Say i plus 1."),
                ('    jump()', "Jump. Inside the loop."),
      ],
-     "goals": [("Your pal says 1, 2, 3, 4, 5", lambda r: all(str(n) in r.said for n in range(1, 6)), lambda r: f"I heard: {', '.join(r.said[:6]) or 'nothing'}. I need 1 to 5."),
+     "goals": [("Your pal says 1, 2, 3, 4, 5", lambda r: all(str(n) in r.said for n in range(1, 6)), lambda r: _early_count(r)),
                ("You use a for loop", lambda r: r.fors >= 1, "Try  for i in range(5):  and push  say(i + 1)  in under it."),
                ("Your pal jumps on every number", lambda r: r.n("jump") >= 5, None)],
      "hints": ["Inside the loop, try  say(i + 1)", "for i in range(5):\n    say(i + 1)\n    jump()"],
@@ -2359,7 +2359,7 @@ LEVELS = [
                ('    say("Hi " + name)', "Say Hi, then the name."),
                ('    jump()', "Jump. Inside the loop."),
      ],
-     "goals": [("Your pal greets three different names", lambda r: len(set(r.said)) >= 3, "I need three different hellos."),
+     "goals": [("Your pal greets three different names", lambda r: len(set(r.said)) >= 3, lambda r: _early_hellos(r)),
                ("You use a list and a for loop", lambda r: r.lists >= 1 and r.fors >= 1, 'Try  for name in ["Ana", "Ben", "Cy"]:'),
                ("A jump for each one too", lambda r: r.n("jump") >= 3, None)],
      "hints": ['for name in ["Ana", "Ben", "Cy"]:   then push in  say("Hi " + name)',
@@ -2374,7 +2374,7 @@ LEVELS = [
                ('say("I am " + name)', "Say I am, then Luna."),
                ('say(name.upper() + " IS HERE")', "Say it in BIG letters."),
      ],
-     "goals": [("Your pal says its name from a variable", lambda r: r.said_var() >= 1, 'Try  name = "Luna"  and then  say("I am " + name)'),
+     "goals": [("Your pal says its name from a variable", lambda r: r.said_var() >= 1, lambda r: _early_name_tag(r)),
                ("Your pal says it twice", lambda r: r.said_var() >= 2, None),
                ("One time it SHOUTS with .upper()", lambda r: r.upper >= 1, None)],
      "hints": ['name = "Luna"\nsay("I am " + name)', 'name = "Luna"\nsay("I am " + name)\nsay(name.upper() + " IS HERE")'],
@@ -5165,6 +5165,57 @@ def _hops(r):
             out.append((jumps, args[0] if args else ""))
             jumps = 0
     return out
+
+
+# ---- What a miss says on the early missions, where nearly the whole class is. Each one names what the
+# pal really did and the one thing to change, for the mistakes beginners make most. ----
+def _early_spot(r):
+    """Find the spotlight: where the pal walked to, not only where it ended up."""
+    far = max(_visited(r))
+    if far == START:
+        return f"Your pal didn't walk to the right yet. It starts on spot {START} and the light is on spot 7. Use  right( )  with the number of steps inside."
+    if far > 7:
+        return f"Your pal walked to spot {far}. That's past the light on spot 7! Count the steps from spot {START} to spot 7."
+    return f"Your pal walked to spot {far}. The light is on spot 7, so that's {7 - far} more. How many steps is it from spot {START} to spot 7?"
+
+
+def _early_in_quotes(r):
+    """The variable whose own name the pal said as a word, because it's inside the quotes. None if there isn't one."""
+    for name, value in r.values.items():
+        if len(name) < 2 or not isinstance(value, (str, int)) or isinstance(value, bool):
+            continue
+        if any(re.search(rf"\b{re.escape(name)}\b", said) and str(value) not in said for said in r.said):
+            return name
+    return None
+
+
+def _early_count(r):
+    """Count with me: counting from 0, or the letters i + 1 inside quotes."""
+    heard = f"I heard: {', '.join(r.said[:6]) or 'nothing'}. I need 1 to 5."
+    if r.said[:1] == ["0"]:
+        return heard + " i starts at 0, so say one more than i:  say(i + 1)"
+    if any(re.search(r"\bi\b", said) for said in r.said):
+        return heard + " The quotes make your pal say the letters. Take the quotes off:  say(i + 1)"
+    return heard
+
+
+def _early_hellos(r):
+    """Hello, everyone: the same hello three times because name is inside the quotes."""
+    name = _early_in_quotes(r)
+    if name:
+        return f'Your pal said the word  {name}  each time, not the names in your list.  {name}  is inside the quotes. Put it outside, after a  +  , like  say("Hi " + {name})'
+    return "I need three different hellos."
+
+
+def _early_name_tag(r):
+    """Name tag: no variable yet, the variable inside the quotes, or a variable nobody says."""
+    name = _early_in_quotes(r)
+    if name:
+        return f'Your pal said the word  {name}  , not what  {name}  keeps.  {name}  is inside the quotes. Put it outside, after a  +  , like  say("I am " + {name})'
+    made = next((n for n, v in r.values.items() if isinstance(v, str) and v), None)
+    if made:
+        return f'You made  {made}  . Now use it in a say, like  say("I am " + {made})'
+    return 'First keep the name: type  name = "Luna"  on line 1. Then use it on line 2:  say("I am " + name)'
 
 
 def _visited(r):

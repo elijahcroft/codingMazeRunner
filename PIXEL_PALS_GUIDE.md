@@ -4,6 +4,19 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: where the lesson goes, and a 🐲 Bug monster (Dec 9)
+
+The class data from seven lessons showed most students doing exactly the 2 missions Lesson time asked for, and a few doing none.
+These are for that.
+
+| What | Where students see it | Your part |
+|---|---|---|
+| ⏱️ **Where the lesson went** | Nothing | 📝 After class → **👀 Show today**: for each student, minutes on 💻 coding · 🎨 drawing · 🎉 Hang out, and **🧗 Longest on**: the mission they spent longest on and how many tries went wrong. A line under the table says what share of the class's time was on Code. It's in the CSV too. Minutes count while Pixel Pals is the tab on top |
+| 📚 **Lesson time with minutes** | "📚 Lesson: 6 minutes more of coding" once their missions are done, and a note saying to try the next mission | 🎛️ Run the class → Lesson time: "Everyone finishes **2** missions and codes for at least **15 minutes**". Both have to be done before Draw and the Hang out open, so a fast student keeps coding. Pick "no set time" for how it was before. 🔓 Let go still opens everything for one student |
+| ✋ **Hand up** | On a line they have to write themselves there is no "A bit more help" button any more. After 20 seconds it says "Stuck? Put your hand up and your teacher will help." | After a minute of that, 🙋 Right now → Needs you now shows "✋ Stuck on one line of … · their screen says to put a hand up" |
+| 🐲 **Bug monster** | A note when it comes. Each new mission, 🎨 Your turn or 🐞 Fix it says "💥 Your code hit the 🐲 Bug monster! 7 more hits from the class to beat it." When it falls, everyone who hit it gets 🪙 20 | 🎛️ Run the class → **🐲 Let the Bug monster in**. It needs 3 hits for each student here, so 2 missions each won't beat it. The projector shows one health bar in the corner, no names. It leaves at the end of the day, or press Send it away |
+| 💬 **Clearer misses on early missions** | Find the spotlight says where the pal walked to ("spot 5, so that's 2 more"). Count with me says "i starts at 0". Name tag and Hello, everyone say when a name is inside the quotes | Nothing |
+
 ## New: nine more missions at the end (Dec 4)
 
 Two students had finished all 60 missions, so three chapters go after 🔍 Find It (69 missions
