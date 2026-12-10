@@ -38,17 +38,36 @@ class LessonTime(unittest.TestCase):
         self.assertTrue(server.room_do(ana, {"what": "join"})["ok"])
         self.start(2)
         self.assertNotIn(ana["id"], server.pixel_room["here"])       # taken out of the Hang out
-        self.assertEqual(server.pixel_state(ana)["lesson"], {"done": 0, "need": 2})
+        self.assertEqual(server.pixel_state(ana)["lesson"], {"done": 0, "need": 2, "mins_left": 0})
         self.assertIn("lesson", server.room_do(ana, {"what": "join"})["error"])
         self.finish(ana, 1)
-        self.assertEqual(server.lesson_of(ana), {"done": 1, "need": 2})
+        self.assertEqual(server.lesson_of(ana), {"done": 1, "need": 2, "mins_left": 0})
         server.pixel_entry(ana)["remixed"].append(pixel.LEVEL_ORDER[0])
         self.assertIsNone(server.lesson_of(ana))
         self.assertTrue(server.room_do(ana, {"what": "join"})["ok"])
 
+    def test_minutes_on_code_as_well(self):
+        ana = self.kid("Ana")
+        self.assertTrue(server.pixel_teacher({"action": "lesson_time", "need": 1, "mins": 10})["ok"])
+        self.finish(ana, 1)                                   # the mission is done, the minutes aren't
+        self.assertEqual(server.lesson_of(ana), {"done": 1, "need": 1, "mins_left": 10})
+        server.lesson_clock(ana, "hang", "", 600)             # time anywhere but Code doesn't count
+        server.lesson_clock(ana, "stage", "a2", 9 * 60 + 30)
+        self.assertEqual(server.lesson_of(ana)["mins_left"], 1)
+        server.lesson_clock(ana, "stage", "a2", 30)
+        self.assertIsNone(server.lesson_of(ana))
+        ben = self.kid("Ben")                                 # the minutes alone don't open it either
+        server.lesson_clock(ben, "stage", "a1", 600)
+        self.assertEqual(server.lesson_of(ben), {"done": 0, "need": 1, "mins_left": 0})
+        self.assertIn("error", server.pixel_teacher({"action": "lesson_time", "need": 1, "mins": 999}))
+        with open("pixel_page.js", encoding="utf-8") as f:
+            self.assertIn("mins_left", f.read())
+        with open("pixel_teacher.html", encoding="utf-8") as f:
+            self.assertIn('id="lessonMins"', f.read())
+
     def test_a_student_who_joins_later_has_it_too(self):
         self.start(1)
-        self.assertEqual(server.lesson_of(self.kid("Late")), {"done": 0, "need": 1})
+        self.assertEqual(server.lesson_of(self.kid("Late")), {"done": 0, "need": 1, "mins_left": 0})
 
     def test_off_and_let_go(self):
         ana, ben = self.kid("Ana"), self.kid("Ben")
@@ -75,13 +94,13 @@ class LessonTime(unittest.TestCase):
         self.assertTrue(each("Ben", 4)["ok"])        # more for Ben
         self.assertTrue(each("Cy", 0)["ok"])         # Cy is never locked
         self.start(2)
-        self.assertEqual(server.lesson_of(ana), {"done": 0, "need": 1})
-        self.assertEqual(server.lesson_of(ben), {"done": 0, "need": 4})
+        self.assertEqual(server.lesson_of(ana), {"done": 0, "need": 1, "mins_left": 0})
+        self.assertEqual(server.lesson_of(ben), {"done": 0, "need": 4, "mins_left": 0})
         self.assertIsNone(server.lesson_of(cy))
         self.finish(ana, 1)
         self.assertIsNone(server.lesson_of(ana))
         self.assertTrue(each("Ben", None)["ok"])     # back to the class's number
-        self.assertEqual(server.lesson_of(ben), {"done": 0, "need": 2})
+        self.assertEqual(server.lesson_of(ben), {"done": 0, "need": 2, "mins_left": 0})
         rows = {s["name"]: s for s in server.pixel_overview()["students"]}
         self.assertEqual((rows["Ana"]["lesson_own"], rows["Ben"]["lesson_own"], rows["Cy"]["lesson_own"]), (1, None, 0))
 

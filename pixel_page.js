@@ -207,11 +207,14 @@ function paintLesson() {
   const on = S.lesson;
   document.body.classList.toggle("lesson", !!on);
   $("lessonNote").hidden = !on;
-  if (on) $("lessonNote").textContent = `📚 Lesson: ${on.done} of ${on.need} done`;
+  if (on) $("lessonNote").textContent = on.done < on.need ? `📚 Lesson: ${on.done} of ${on.need} done` : `📚 Lesson: ${minsWord(on.mins_left)} more of coding`;
   if (lessonWas && !on) { flashToast("🎉 Lesson time is done! Go wherever you like."); StageSFX.play("fanfare"); }
   lessonWas = !!on;
 }
-const lessonWords = () => `📚 Lesson time! Finish ${missionsWord(S.lesson.need - S.lesson.done)} to open everything again.`;
+const minsWord = n => `${n} ${n === 1 ? "minute" : "minutes"}`;
+// ⏱️ The missions are done but the teacher's minutes on Code aren't: say how long, and what to do meanwhile.
+const lessonWords = () => S.lesson.done < S.lesson.need ? `📚 Lesson time! Finish ${missionsWord(S.lesson.need - S.lesson.done)} to open everything again.`
+  : `📚 Lesson time! Keep coding for ${minsWord(S.lesson.mins_left)} more. Then everything opens. Try the next mission!`;
 // What the server says about Lesson time, every few seconds: anyone somewhere else is brought to Code.
 let lessonMoving = false;
 async function lessonNews(lesson) {

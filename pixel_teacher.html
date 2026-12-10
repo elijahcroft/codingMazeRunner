@@ -215,11 +215,13 @@
     <div class="row">
       <span>Everyone finishes</span>
       <select id="lessonNeed" aria-label="How many missions"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+      <span>and codes for at least</span>
+      <select id="lessonMins" aria-label="How many minutes on Code"><option value="0">no set time</option><option value="10">10 minutes</option><option value="15" selected>15 minutes</option><option value="20">20 minutes</option><option value="25">25 minutes</option><option value="30">30 minutes</option><option value="40">40 minutes</option></select>
       <span>before Draw and the Hang out open.</span>
       <button class="btn" id="lessonOn">📚 Start lesson time</button>
       <button class="btn" id="lessonOff" hidden>⏹ Stop, open everything</button>
     </div>
-    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">New missions, 🎨 Your turns and 🐞 Fix its all count, from when you press start. It stays on until you stop it.</p>
+    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">New missions, 🎨 Your turns and 🐞 Fix its all count, from when you press start. ⏱️ Minutes count while 💻 Code is on their screen, so a student who finishes the missions fast keeps coding until the time is up. It stays on until you stop it.</p>
     <p id="lessonWho" style="margin:8px 0 0;font-size:14px" hidden></p>
     <details id="lessonEach" style="margin-top:8px">
       <summary>🧒 A different number for some students</summary>
@@ -678,8 +680,8 @@ async function refresh() {
   $("lessonOff").hidden = $("lessonWho").hidden = !data.lesson;
   $("lessonOn").textContent = data.lesson ? "📚 Start again from 0" : "📚 Start lesson time";
   const busy = data.students.filter(s => s.lesson && s.online), through = data.students.filter(s => !s.lesson && s.online);
-  $("lessonWho").innerHTML = `<b>On now (${data.lesson} to do).</b> ` + (busy.length ? "Still working: " + busy.map(s =>
-    `${esc(s.name)} ${s.lesson.done}/${s.lesson.need} <button class="btn" data-let-go="${esc(s.name)}" title="Opens everything for this student now">🔓 Let go</button>`).join(" ") : "Nobody here is still working.")
+  $("lessonWho").innerHTML = `<b>On now (${data.lesson} to do${data.lesson_mins ? `, ${data.lesson_mins} min on Code` : ""}).</b> ` + (busy.length ? "Still working: " + busy.map(s =>
+    `${esc(s.name)} ${s.lesson.done}/${s.lesson.need}${s.lesson.mins_left ? ` · ${s.lesson.mins_left} min left` : ""} <button class="btn" data-let-go="${esc(s.name)}" title="Opens everything for this student now">🔓 Let go</button>`).join(" ") : "Nobody here is still working.")
     + (through.length ? `<br>✅ Done: ${through.map(s => esc(s.name)).join(", ")}` : "");
   paintLessonEach(data);
   paintSpeedEach(data);
@@ -1266,7 +1268,7 @@ $("recapGo").addEventListener("click", async () => {
   b.disabled = false;
   recapNoteTimer = setTimeout(() => { note.hidden = true; }, 20000);
 });
-$("lessonOn").addEventListener("click", async () => { await call({action: "lesson_time", need: +$("lessonNeed").value}); refresh(); });
+$("lessonOn").addEventListener("click", async () => { await call({action: "lesson_time", need: +$("lessonNeed").value, mins: +$("lessonMins").value}); refresh(); });
 $("lessonOff").addEventListener("click", async () => { await call({action: "lesson_time", need: 0}); refresh(); });
 // 📚 Each student's own number of missions (or the class's number).
 function paintLessonEach(data) {

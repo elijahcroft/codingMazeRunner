@@ -6216,6 +6216,7 @@ def pixel_firsts(entry):
 # 📚 Lesson time: the teacher picks how many missions, and until a student has done that many
 # since it was switched on, only the Code tab opens. Kept in pixel_class["lesson"], so a restart keeps it.
 LESSON_MAX = 10
+LESSON_MINS_MAX = 60        # ⏱️ and at most this many minutes on Code
 
 
 def lesson_work(entry):
@@ -6236,7 +6237,11 @@ def lesson_of(p):
     total = 2 * len(pixel.LEVELS) + sum(bool(lv["fix"]) for lv in pixel.LEVELS)
     need = min(lesson["need"] if own is None else own, total - base)       # nobody is asked for more than there is left to do
     done = lesson_work(entry) - base
-    return {"done": done, "need": need} if done < need else None
+    # ⏱️ and the minutes on Code the teacher asked for, so nobody does the missions in a rush and leaves
+    secs = lesson.get("mins", 0) * 60 - lesson.get("coded", {}).get(p["id"], 0) if need > 0 else 0
+    if done < need or secs > 0:
+        return {"done": done, "need": need, "mins_left": max(0, -(-secs // 60))}
+    return None
 
 
 # 🔓 The Hang out opens bit by bit. A new student gets the first few buttons, and every
@@ -6254,8 +6259,8 @@ def hang_shut(entry):
     return {pane: need - done for pane, need in HANG_TABS.items() if done < need}
 
 
-def lesson_start(need):
-    pixel_class["lesson"] = {"need": need, "let_go": [],
+def lesson_start(need, mins=0):
+    pixel_class["lesson"] = {"need": need, "let_go": [], "mins": mins, "coded": {},
                              "base": {q["id"]: lesson_work(pixel_entry(q)) for q in players.values() if q.get("pixel")}}
     for pid in list(pixel_room["here"]):
         if pid in players and lesson_of(players[pid]):
@@ -7093,6 +7098,10 @@ def lesson_clock(p, view, mission, secs):
     if where == "stage" and mission in pixel.LEVEL_BY_KEY:
         on = kid.setdefault("on", {})
         on[mission] = round(on.get(mission, 0) + secs)
+    lesson = pixel_class.get("lesson")
+    if where == "stage" and lesson and lesson.get("mins"):       # 📚 Lesson time's minutes on Code
+        coded = lesson.setdefault("coded", {})
+        coded[p["id"]] = round(coded.get(p["id"], 0) + secs)
 
 
 def today_time(kid):
@@ -15041,7 +15050,7 @@ def pixel_overview():
                      "open_houses": [openhouse_public(o) for o in pixel_room.get("openhouses", [])],
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "prop_pool": len(pixel_class.get("prop_pool", [])), "memory": not pixel_class.get("memory_off"),
-            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "freeze": pixel_freeze["on"], "blocks_on": bool(pixel_class.get("blocks_on")), "checks_on": not pixel_class.get("checks_off"), "arcade_play_on": not pixel_class.get("arcade_play_off"), "arcade_ideas_on": bool(pixel_class.get("arcade_ideas_on")), "arcade_ai_ready": arcade_ai.ready(), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
+            "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "lesson_mins": (pixel_class.get("lesson") or {}).get("mins", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "freeze": pixel_freeze["on"], "blocks_on": bool(pixel_class.get("blocks_on")), "checks_on": not pixel_class.get("checks_off"), "arcade_play_on": not pixel_class.get("arcade_play_off"), "arcade_ideas_on": bool(pixel_class.get("arcade_ideas_on")), "arcade_ai_ready": arcade_ai.ready(), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
                            "emoji": pixel_bugs.card(m["kind"])["emoji"]} for m in pixel_class.get("made_bugs", [])], "magic_on": not pixel_class.get("magic_off"), "shells_on": not pixel_class.get("shells_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
@@ -16129,8 +16138,11 @@ def pixel_teacher(data):
         need = data.get("need")
         if type(need) is not int or not 0 <= need <= LESSON_MAX:
             return {"error": "Pick how many missions."}
+        mins = data.get("mins", 0)
+        if type(mins) is not int or not 0 <= mins <= LESSON_MINS_MAX:
+            return {"error": "Pick how many minutes."}
         if need:
-            lesson_start(need)
+            lesson_start(need, mins)
         else:
             pixel_class.pop("lesson", None)
             room_event("lesson", loc=None)
