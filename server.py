@@ -109,6 +109,7 @@ import cycles
 import pixel
 import pixel_bolt
 import pixel_bugs
+import pixel_extras
 import pixel_petschool
 import pixel_magic
 import pixel_island
@@ -8087,6 +8088,11 @@ FREE_FEED_STEPS = 5        # a Free stage show this long goes on the class's lis
 FREE_FEED_GAP = 300        # seconds, at most once in this long for each student
 
 
+def extras_of(entry):
+    """✨ Which little-used extras this student's page shows (pixel_extras.py)."""
+    return pixel_extras.extras_view(entry, pixel_class.get("extras_on"), pixel_firsts(entry) == len(pixel.LEVEL_ORDER))
+
+
 def pixel_free_open(entry):
     return bool(entry["solved"].get(pixel.FREE_AFTER, [False])[0])
 
@@ -8258,7 +8264,7 @@ def pixel_state(p):
     pixel_day_touch(p)
     frontier = pixel_frontier(entry)
     return {"you": {"name": p["name"], "admin": bool(entry.get("admin"))}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry), "prize_hello": prize_hello(entry),
-            "lesson": lesson_of(p), "magic": magic_view(entry), "park": park_view(p),
+            "lesson": lesson_of(p), "magic": magic_view(entry), "park": park_view(p), "extras": extras_of(entry),
             "pay": [pixel.COINS_FIRST, pixel.COINS_STAR], "play_more": pixel.PLAY_PER_MISSION, "quiz_left": pixel_quiz_left(p), "check": pixel_check_due(entry), "master_coins": pixel.MASTER_COINS,
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
@@ -8866,8 +8872,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
             fewer[key] = "done"
             rewards["fewer"] = {"done": True, "lines": lines, "pip": pip_lines, "coins": pixel_pay(p, pixel.FEWER_COINS, play=False)}
             pixel_feed_add(f"⛳ {hang_name(p)} did {pixel.LEVEL_BY_KEY[key]['name']} in just {lines} lines!")
-        elif fewer.get(key) == "asked" or (key not in fewer and lines > pip_lines and entry.get("speed") != "gentle"
-                                           and entry["runs"][key] <= pixel.FEWER_TRIES):
+        elif extras_of(entry)["fewer"] and (fewer.get(key) == "asked" or (key not in fewer and lines > pip_lines and entry.get("speed") != "gentle"
+                                                                         and entry["runs"][key] <= pixel.FEWER_TRIES)):
             fewer[key] = "asked"
             rewards["fewer"] = {"done": False, "lines": lines, "pip": pip_lines, "coins": pixel.FEWER_COINS}
     doors = entry.setdefault("doors", [])
@@ -15013,7 +15019,7 @@ def pixel_overview():
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "prop_pool": len(pixel_class.get("prop_pool", [])), "memory": not pixel_class.get("memory_off"),
             "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "freeze": pixel_freeze["on"], "blocks_on": bool(pixel_class.get("blocks_on")), "checks_on": not pixel_class.get("checks_off"), "arcade_play_on": not pixel_class.get("arcade_play_off"), "arcade_ideas_on": bool(pixel_class.get("arcade_ideas_on")), "arcade_ai_ready": arcade_ai.ready(), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
-                           "emoji": pixel_bugs.card(m["kind"])["emoji"]} for m in pixel_class.get("made_bugs", [])], "magic_on": not pixel_class.get("magic_off"), "shells_on": not pixel_class.get("shells_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
+                           "emoji": pixel_bugs.card(m["kind"])["emoji"]} for m in pixel_class.get("made_bugs", [])], "magic_on": not pixel_class.get("magic_off"), "shells_on": not pixel_class.get("shells_off"), "extras_on": bool(pixel_class.get("extras_on")), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
@@ -16159,6 +16165,10 @@ def pixel_teacher(data):
         pixel_class["tabs_open"] = not data.get("on")
         room_event("tabs", loc=None, open=pixel_class["tabs_open"])
         return {"ok": True}
+    if action == "extras":             # ✨ the little-used extras, shown to everyone or only to students who used them
+        pixel_class["extras_on"] = bool(data.get("on"))
+        pixel_save_soon()
+        return {"ok": True}
     if action == "shells":             # 🐚 a shell on your island for each new mission, on or off
         pixel_class["shells_off"] = not data.get("on")
         return {"ok": True}
@@ -16972,6 +16982,7 @@ def pixel_post(path, data):
             if not isinstance(line, str) or not line.strip() or "\n" in line or len(line) > pixel.TRY_LINE_MAX:
                 return {"error": "Type one line."}
             code = data.get("code")
+            entry["tried_line"] = True         # ✨ they keep 🧪 Try a line when Extras is switched off
             return try_line(line, code if isinstance(code, str) and len(code) <= pixel.MAX_CODE else "")
         if path == "/pixel/class_mission":     # ✍️ make a class mission from a Free stage show
             return kid_mission_new(p, data)
@@ -17630,6 +17641,7 @@ PAGES = {
     "/pixel/park.js": ("pixel_park.js", "text/javascript; charset=utf-8"),
     "/pixel/bolt.js": ("pixel_bolt.js", "text/javascript; charset=utf-8"),
     "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
+    "/pixel/extras.js": ("pixel_extras.js", "text/javascript; charset=utf-8"),
     "/pixel/bugs.js": ("pixel_bugs.js", "text/javascript; charset=utf-8"),
     "/pixel/arcade.js": ("pixel_arcade.js", "text/javascript; charset=utf-8"),
     "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),

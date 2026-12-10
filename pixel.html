@@ -1113,6 +1113,7 @@
   .room-buttons .jobs .jobs-head .jobs-icons { grid-row: 1 / 3; grid-column: 2; font-size: 18px; white-space: nowrap; }
   .room-buttons .jobs.folded { padding-bottom: 6px; }
   .jobs.winter { background: #e2e8fb; }     /* ❄️ the Snow Village card */
+  body.no-extra-try #tryOpen, body.no-extra-try #tryLine { display: none; }     /* ✨ an extra: shown when the teacher's Extras switch is on */
   body.coaching:not(.building) #tryOpen, body.coaching:not(.building) #tryLine, body.coaching:not(.building) #readCodeOpen, body.one-thing #readCodeOpen { display: none; }     /* 🧪 for writing your own code, not while the guide types with you */
   .friend-ask { position: fixed; right: 14px; bottom: 14px; z-index: 79; max-width: min(92vw, 380px); padding: 10px 14px; background: #fff8e1; border: 3px solid var(--ink); border-radius: 14px; font-weight: 700; }
   .friend-ask p { margin: 4px 0; }
@@ -2728,6 +2729,7 @@
 <script src="/pixel/vote.js"></script>
 <script src="/pixel/checkin.js"></script>
 <script src="/pixel/arcade.js"></script>
+<script src="/pixel/extras.js"></script>
 <script src="/pixel/page.js"></script>
 <script>
 // 👑 ej powers: only on the teacher's own computer (the server checks too).

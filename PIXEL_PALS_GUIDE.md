@@ -4,6 +4,17 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: ✨ Extras, fewer buttons until they're useful (Dec 9)
+
+Almost nobody used five of the add-ons, so they now stay out of sight. Nothing is deleted.
+
+| What | How it works |
+|---|---|
+| ✨ **Extras switch** | ⚙️ Switches, off to start. Off: students don't see 🔧 toy code (the *See its code* button after tapping a Hang out toy), 🏗️ Show it off and 🎬 Free stage on the Missions map, the ⛳ Fewer lines challenge after a win, or 🧪 Try a line under the code. On: everyone sees them, as before |
+| 🙋 **A student who used one keeps it** | Whoever has run toy code, built a Show it off, matched Pip's lines, made a Free stage show or tried a line still sees that button with the switch off |
+| 🎬 **Free stage after the last mission** | A student who finishes every mission gets the Free stage by itself, as the next thing to do |
+| 🎨 🐞 **Not touched** | Your turn and Fix it stay where they are: they are part of the learning path |
+
 ## New: nine more missions at the end (Dec 4)
 
 Two students had finished all 60 missions, so three chapters go after 🔍 Find It (69 missions

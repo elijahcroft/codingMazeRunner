@@ -25,6 +25,9 @@ class Fewer(unittest.TestCase):
             p = patch.object(server, name)
             p.start()
             self.addCleanup(p.stop)
+        extras = patch.dict(server.pixel_class, {"extras_on": True})      # ✨ Fewer lines is an extra the teacher switches on
+        extras.start()
+        self.addCleanup(extras.stop)
         opened = patch.object(server, "pixel_is_open", lambda entry, key: True)      # 🔮 Pip's checks aren't what this is about
         opened.start()
         self.addCleanup(opened.stop)

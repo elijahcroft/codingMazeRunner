@@ -199,6 +199,7 @@ function showStars() {
   Joy.coinsNow(S.hang.coins);
   paintLesson();
   Bugs.paint();
+  extrasPaint();
 }
 
 // ---- 📚 Lesson time: until the missions the teacher asked for are done, only Code opens ----------
@@ -334,7 +335,7 @@ function paintSteps(name) {
     : name === "draw" && !S.stars && drewSomething() ? ["💻 Now code my pal →", "stage"]
     : name === "draw" && S.stars && todo ? ["💻 Keep coding →", "stage", to.key]          // back next lesson: the way to their mission
     : name === "stage" && todo && view && view.best[0] && todo.key !== mode ? ["💻 Next mission →", null, todo.key]
-    : name === "stage" && !todo && S.free_open && mode !== "free" && view && view.best[0] ? ["🎬 Free stage →", null, "free"]
+    : name === "stage" && !todo && S.free_open && extraOn("free") && mode !== "free" && view && view.best[0] ? ["🎬 Free stage →", null, "free"]
     : name === "stage" && !todo && !S.hang.needs ? ["🎉 Go hang out →", "hang"]
     : null;      // 🎉 not in the Hang out: its 💻 Next mission button and Pip already lead to code
   go.hidden = !next;
@@ -1667,7 +1668,7 @@ function winButtons(r) {
   const hang = !S.hang.needs;
   if (S.lesson) return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : firstGameButton()}${winTurnButton()}`;
   if (r.hang_opened) return `<button class="btn main" data-view="hang">🎉 Go to the Hang out!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : ""}`;
-  if (mode === "m1") return `<button class="btn main" data-view="hang">🎉 Go show everyone!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : ""}${S.free_open ? ` <button class="btn" data-mission="free">🎬 Free stage</button>` : ""}`;
+  if (mode === "m1") return `<button class="btn main" data-view="hang">🎉 Go show everyone!</button>${next ? ` <button class="btn" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : ""}${S.free_open && extraOn("free") ? ` <button class="btn" data-mission="free">🎬 Free stage</button>` : ""}`;
   return `${next ? `<button class="btn main" data-mission="${esc(next.key)}">${nextLabel(next)}</button>` : firstGameButton()}${winTurnButton()}${quizButton()}${hang && !quizButton() ? ` <button class="btn" data-view="hang">🎉 Hang out</button>` : ""}`;
 }
 // 🔥 Missions finished one after another in this sitting. It only ever counts up, and
@@ -1747,7 +1748,7 @@ function nameTiles() {
   return `<div class="name-tiles">${S.hang.names.map(n => `<button class="btn" data-move-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>`;
 }
 function showMoveNames(r) {
-  const unlocked = r.free_opened ? `<p class="guess-said">🔓 New: 🎬 Free stage, with stage toys like  scene("beach")  and  friend("cat")!</p>` : "";
+  const unlocked = r.free_opened && extraOn("free") ? `<p class="guess-said">🔓 New: 🎬 Free stage, with stage toys like  scene("beach")  and  friend("cat")!</p>` : "";
   $("winBody").insertAdjacentHTML("beforeend", `${unlocked}${moveMeaning(r.move)}<p class="win-ask">Pick a name for your move:</p>${nameTiles()}`);
   $("winDo").innerHTML = "";
   nameThen(() => showWinButtons(r));
@@ -1786,7 +1787,7 @@ function openMissions() {
     `<section class="map-ch"><h3>🕹️ Mini Arcade</h3><p class="map-about">Your first real game, one step at a time: move with the arrow keys, a star falls, catch it, game over.</p>` +
     `<div class="lvls"><button class="lvl" data-firstgame="1" ${S.arcade && S.arcade.play ? "" : "disabled"}>${S.arcade && S.arcade.play ? "" : "🔒 "}📘 First game, step by step` +
     `<span class="none">${S.arcade && S.arcade.play ? "A real game!" : "Opens with the Arcade"}</span></button></div></section>` +
-    `<h3>🎬 Free stage</h3><div class="lvls"><button class="lvl${mode === "free" ? " here" : ""}" data-mission="free" ${S.free_open ? "" : "disabled"}>${S.free_open ? "" : "🔒 "}Free stage<span class="none">${S.free_open ? "Any show you like" : "Finish My Move"}</span></button></div>`;
+    (!extraOn("free") ? "" : `<h3>🎬 Free stage</h3><div class="lvls"><button class="lvl${mode === "free" ? " here" : ""}" data-mission="free" ${S.free_open ? "" : "disabled"}>${S.free_open ? "" : "🔒 "}Free stage<span class="none">${S.free_open ? "Any show you like" : "Finish My Move"}</span></button></div>`);
   $("trophies").innerHTML = S.badges.map(b =>
     `<div class="trophy${b.got ? " got" : ""}"><i>${b.icon}</i><span><b>${esc(b.name)}</b>${esc(b.how)}</span></div>`).join("");
   $("missions").hidden = false;
@@ -1807,7 +1808,7 @@ function mapAbout(ch) {
   const wins = [`${s.icon} ${esc(s.name)} magic`, `🏷️ the title ${esc(s.title)}`]
     .concat(ch.egg ? [ch.egg === "golden" ? "🌟 a golden egg" : "🥚 a pet egg"] : [], ch.arcade ? ["🕹️ the Arcade, to make your own games"] : []);
   const finished = ch.levels.every(l => l.stars[0]), built = (S.show_offs || []).includes(ch.key);
-  return `<p class="map-about">${esc(ch.learn || "")}<small>Finish it to win: ${wins.join(", ")}.</small>${finished && S.free_open ? `<span class="map-build">
+  return `<p class="map-about">${esc(ch.learn || "")}<small>Finish it to win: ${wins.join(", ")}.</small>${finished && S.free_open && (built || extraOn("show_off")) ? `<span class="map-build">
     <button class="btn${built ? "" : " main"}" data-show-off="${ch.key}">🏗️ Show it off${built ? " ✔" : ` +${S.show_off_coins} 🪙`}</button><small>${esc(ch.show_off)}</small></span>` : ""}${f ? `<span class="map-friends">${
     f.names.map(n => `<i>🚩 ${esc(n)}</i>`).join("")}${f.more ? `<i>+ ${f.more} more</i>` : ""}</span>` : ""}</p>`;
 }

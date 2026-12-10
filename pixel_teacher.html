@@ -385,6 +385,7 @@
   <label class="switch"><input type="checkbox" id="checkinOn" checked><span><b>💛 Daily feelings check-in</b><small>Once a day, a student coming back taps how they feel (Happy, Calm, Silly, Sleepy, Sad, Cross). Only this page sees it, under 🙋 Needs you. Sad or Cross offers a 🫧 breather.</small></span></label>
   <label class="switch"><input type="checkbox" id="checksOn" checked><span><b>🔮 Pip's check before some missions</b><small>Every few missions, the next one opens after three short questions about code the student already wrote. Nobody can fail: a wrong pick gets a hint and another go. When off, missions open straight away. Turning it back on never locks a mission a student already reached.</small></span></label>
   <label class="switch"><input type="checkbox" id="magicOn" checked><span><b>🪄 Magic and rides in the Hang out</b><small>A student who finishes every mission of a chapter wins its magic: a trick their pal does in the Hang out, like growing giant. With every gem in the chapter it turns SUPER. When off, nobody can do magic or go on the Fun Park rides. Nothing is lost, titles stay, and coding still builds the park.</small></span></label>
+  <label class="switch"><input type="checkbox" id="extrasOn"><span><b>✨ Extras</b><small>Off: students don't see five little-used buttons: 🔧 toy code in the Hang out, 🏗️ Show it off and 🎬 Free stage on the Missions map, ⛳ Fewer lines after a win, 🧪 Try a line under the code. A student who has already used one keeps it, and the Free stage still opens by itself once every mission is done. On: everyone sees them. Nothing is lost either way.</small></span></label>
   <label class="switch"><input type="checkbox" id="shellsOn" checked><span><b>🐚 Shells on islands after missions</b><small>Each new mission a student finishes washes a shell up on their own island (6 at most wait there). A shell opens into a creature for their island. When off, missions don't give shells. Shells already there and creatures stay.</small></span></label>
   <label class="switch"><input type="checkbox" id="tabsSteps" checked><span><b>🔓 Hang out opens step by step as students code</b><small>A new student starts with 6 Hang out buttons (Games, Do, Say, Go to, Me, Unlock). Coding opens the rest two at a time: Home and Pets after 5 missions, Your turns or Fix its, Shop and Art after 7, Make and Party after 9. Students who were in the Hang out before keep everything. Turn this off to open every button for everyone right now.</small></span></label>
   <p id="tabsWho" class="small" hidden style="margin:4px 0 0;font-weight:700"></p>
@@ -670,6 +671,7 @@ async function refresh() {
     : "Needs a DeepSeek key: put it in ~/.config/pixel-pals/deepseek_key and restart the server.";
   $("magicOn").checked = data.magic_on !== false;
   $("shellsOn").checked = data.shells_on !== false;
+  $("extrasOn").checked = !!data.extras_on;
   $("tabsSteps").checked = data.tabs_steps !== false;
   const fair = data.park;
   $("roomPark").textContent = !fair ? "" : fair.next ? `🎡 Fun Park: ${fair.open.length} of ${Object.keys(fair.rides).length} rides built${fair.gold.length ? `, ${fair.gold.length} gold` : ""}. 🧱 ${fair.have} of ${fair.need} for the ${fair.name}.` : "🎡 Fun Park: every ride is built.";
@@ -1343,6 +1345,7 @@ $("powerWho").addEventListener("click", async e => {
 });
 $("graspOn").addEventListener("change", async e => { await call({action: "grasp", on: e.target.checked}); refresh(); });
 $("magicOn").addEventListener("change", async e => { await call({action: "magic", on: e.target.checked}); refresh(); });
+$("extrasOn").addEventListener("change", async e => { await call({action: "extras", on: e.target.checked}); refresh(); });
 $("shellsOn").addEventListener("change", async e => { await call({action: "shells", on: e.target.checked}); refresh(); });
 $("tabsSteps").addEventListener("change", async e => { await call({action: "tabs", on: e.target.checked}); refresh(); });
 let stuckNow = null;           // 🧭 the mission most students here are stuck on
