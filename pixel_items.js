@@ -319,6 +319,30 @@ const PalItems = (() => {
     phoenixspark: ["#e8452f", "#ffa95c", "#ffd93b", "#fff2a6", "#ff5f7a"],
     novaspark: ["#ffffff", "#ff5fd2", "#35ffd8", "#ffd93b", "#b98af0", "#7ab8ff"],
   };
+  // ---- 🎟️ Ticket booth (pixel_tickets.py): things that are already here, painted all in gold ----
+  const GOLD = ["#6a3d0c", "#a9701a", "#d99a2e", "#f5b83d", "#ffd93b", "#fff2a6", "#ffffff"];
+  const goldInk = c => {
+    if (typeof c !== "string" || c[0] !== "#") return c;
+    const n = parseInt(c.slice(1, 7), 16), light = (.3 * (n >> 16) + .59 * (n >> 8 & 255) + .11 * (n & 255)) / 255;
+    return GOLD[Math.min(GOLD.length - 1, Math.floor(light * GOLD.length))];
+  };
+  const goldPad = p => ({
+    dot: (x, y, c) => p.dot(x, y, goldInk(c)), oval: (x, y, rx, ry, c) => p.oval(x, y, rx, ry, goldInk(c)),
+    box: (x, y, w, h, c) => p.box(x, y, w, h, goldInk(c)), poly: (pts, c) => p.poly(pts, goldInk(c)),
+    line: (x0, y0, x1, y1, c, thick) => p.line(x0, y0, x1, y1, goldInk(c), thick),
+    rows: (x, y, rows, ink) => p.rows(x, y, rows, Object.fromEntries(Object.entries(ink).map(([k, c]) => [k, goldInk(c)]))),
+  });
+  const GOLD_TRAIL = ["#ffd93b", "#fff2a6", "#ffffff", "#f5b83d"];
+  const TICKET_GOLD = {tk_board: "skateboard", tk_unicorn: "unicornride", tk_cape: "redcape", tk_wings: "butterflywings", tk_duckhat: "duckhat", tk_specs: "glasses3d", tk_knight: "knight"};
+  for (const [key, from] of Object.entries(TICKET_GOLD)) {
+    if (WEAR[from]) WEAR[key] = [WEAR[from][0], WEAR[from][1], p => WEAR[from][2](goldPad(p)), WEAR[from][3]];
+    else {
+      const all = RIDES[from] ? RIDES : BACKS;
+      all[key] = Object.assign({}, all[from], {draw: (p, f) => all[from].draw(goldPad(p), f)}, RIDES[from] ? {trail: GOLD_TRAIL} : {});
+    }
+  }
+  if (FACE_BELOW.glasses3d) FACE_BELOW.tk_specs = FACE_BELOW.glasses3d;
+  SPARKLES.tk_spark = GOLD_TRAIL;
   const kept = {};
   const keep = (key, make) => kept[key] || (kept[key] = make());
   const ride = (key, frame = 0) => { const r = RIDES[key]; return keep(`r:${key}:${frame}`, () => pixels(r.w, r.h, p => r.draw(p, frame))); };

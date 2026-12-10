@@ -109,6 +109,10 @@ import cycles
 import pixel
 import pixel_bolt
 import pixel_bugs
+import pixel_postcards
+import pixel_tickets
+import pixel_codebar
+import pixel_extras
 import pixel_petschool
 import pixel_magic
 import pixel_island
@@ -8124,6 +8128,44 @@ FREE_FEED_STEPS = 5        # a Free stage show this long goes on the class's lis
 FREE_FEED_GAP = 300        # seconds, at most once in this long for each student
 
 
+# ---- 🎟️ Golden tickets (pixel_tickets.py): one for every new mission beyond what the lesson asks ----
+def ticket_lesson(p):
+    """{"done", "need"} while this student is in 📚 Lesson time (also once they've done enough), else None."""
+    lesson = pixel_class.get("lesson")
+    if not lesson or p["id"] in lesson["let_go"]:
+        return None
+    entry = pixel_entry(p)
+    own = entry.get("lesson_need")
+    if own == 0:
+        return None
+    now = lesson_of(p)
+    if now and "done" in now and "need" in now:
+        return now
+    return {"done": lesson_work(entry) - lesson["base"].get(p["id"], 0), "need": lesson["need"] if own is None else own}
+
+
+def ticket_view(p):
+    entry = pixel_entry(p)
+    return {"have": entry.get("tickets", 0), "shop": pixel_tickets.TICKET_SHOP,
+            "to_go": pixel_tickets.ticket_to_go(ticket_lesson(p), pixel_day_kid(p)["missions"])}
+
+
+def room_ticket_buy(p, key):
+    """🎟️ The Ticket booth in the Shop."""
+    entry = pixel_entry(p)
+    out = pixel_tickets.ticket_buy(entry, key)
+    if out.get("ok"):
+        pixel_feed_add(f"🎟️ {hang_name(p)} got the {out['name']} with golden tickets!")
+        pixel_save_soon()
+        out["gifts"] = pixel_owned(entry)
+    return out
+
+
+def extras_of(entry):
+    """✨ Which little-used extras this student's page shows (pixel_extras.py)."""
+    return pixel_extras.extras_view(entry, pixel_class.get("extras_on"), pixel_firsts(entry) == len(pixel.LEVEL_ORDER))
+
+
 def pixel_free_open(entry):
     return bool(entry["solved"].get(pixel.FREE_AFTER, [False])[0])
 
@@ -8295,7 +8337,7 @@ def pixel_state(p):
     pixel_day_touch(p)
     frontier = pixel_frontier(entry)
     return {"you": {"name": p["name"], "admin": bool(entry.get("admin"))}, "news": int(entry.get("news", 0) >= pixel.NEWS), "lv": pixel_level_view(entry), "prize_hello": prize_hello(entry),
-            "lesson": lesson_of(p), "magic": magic_view(entry), "park": park_view(p),
+            "lesson": lesson_of(p), "magic": magic_view(entry), "park": park_view(p), "extras": extras_of(entry), "tickets": ticket_view(p), "postcards": postcard_view(p),
             "pay": [pixel.COINS_FIRST, pixel.COINS_STAR], "play_more": pixel.PLAY_PER_MISSION, "quiz_left": pixel_quiz_left(p), "check": pixel_check_due(entry), "master_coins": pixel.MASTER_COINS,
             "drawings": list(entry["drawings"]), "pal": pixel_pal(entry)["key"], "pip": pixel.PIP,
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
@@ -8319,7 +8361,7 @@ def pixel_state(p):
             "class_stars": pixel_class_stars(), "room_words": pixel.ROOM_WORDS,
             "bugs": entry.get("bugs", {}), "bug_cards": pixel_bugs.cards(), "checkin": checkin_today(entry), "checkin_off": bool(pixel_class.get("checkin_off")), "symbol_best": entry.get("symbol_best", 0), "typo_words": typo_words_top(), "made_bug": made_view(p), "make_after": pixel_bugs.MAKE_AFTER,
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
-                     "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "thanks": entry.get("thanks", [])[-8:][::-1], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "nick": entry.get("nick", ""), "move": pixel_move_public(entry),
+                     "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "thanks": entry.get("thanks", [])[-8:][::-1], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "nick": entry.get("nick", ""), "move": pixel_move_public(entry), "codebar": codebar_view(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
                      "found": entry["found"], "gems": len(pixel.HANG_FINDS), "place_max": pixel.PLACED_EACH, "chests": chests_view(entry),
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
@@ -8874,6 +8916,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
     if gained:
         day_job(p, "star")
     # 🧱 A brick for the class's Fun Park, and 🪄 what finishing or mastering a whole chapter wins.
+    if first:                           # 🎟️ a golden ticket for a new mission beyond what's needed
+        rewards["ticket"] = pixel_tickets.ticket_mission(entry, ticket_lesson(p), kid["missions"])
     if first and island_shell(p):
         rewards["shell"] = True         # 🐚 one more shell on the student's island beach
     bricks = bool(first) + bool(remixed) + bool(fixed)
@@ -8907,8 +8951,8 @@ def pixel_record(p, key, code, out, guess=None, fixing=False, eased=None):
             fewer[key] = "done"
             rewards["fewer"] = {"done": True, "lines": lines, "pip": pip_lines, "coins": pixel_pay(p, pixel.FEWER_COINS, play=False)}
             pixel_feed_add(f"⛳ {hang_name(p)} did {pixel.LEVEL_BY_KEY[key]['name']} in just {lines} lines!")
-        elif fewer.get(key) == "asked" or (key not in fewer and lines > pip_lines and entry.get("speed") != "gentle"
-                                           and entry["runs"][key] <= pixel.FEWER_TRIES):
+        elif extras_of(entry)["fewer"] and (fewer.get(key) == "asked" or (key not in fewer and lines > pip_lines and entry.get("speed") != "gentle"
+                                                                         and entry["runs"][key] <= pixel.FEWER_TRIES)):
             fewer[key] = "asked"
             rewards["fewer"] = {"done": False, "lines": lines, "pip": pip_lines, "coins": pixel.FEWER_COINS}
     doors = entry.setdefault("doors", [])
@@ -11714,6 +11758,38 @@ def room_my_move(p, spot):
     return {"ok": True, "ms": ms}
 
 
+def codebar_view(entry):
+    """⌨️ What this student can type in the Hang out's code bar (pixel_codebar.py)."""
+    return dict(pixel_codebar.codebar_open(entry["solved"]), coins=pixel_codebar.CODEBAR_COINS,
+                hints=[pixel_codebar.codebar_hint(c) for c in pixel_codebar.codebar_open(entry["solved"])["can"]])
+
+
+def room_codebar(p, spot, data):
+    """⌨️ One line of Python typed under the picture: this student's pal does it, for everyone in the same place."""
+    entry, now = pixel_entry(p), time.time()
+    left = max(spot.get("codebar_until", 0), spot.get("move_until", 0)) - now
+    if left > 0 and not no_wait(p):
+        return {"error": f"Your pal is still busy. Try again in {math.ceil(left)} second{'s' if math.ceil(left) != 1 else ''}.", "wait": math.ceil(left)}
+    spot["codebar_until"] = now + pixel_codebar.CODEBAR_GAP           # a miss waits too, so the bar can't be hammered
+    out = pixel_codebar.codebar_run(data.get("code"), entry["solved"], pixel_room["words"])
+    if "error" in out:
+        return {"error": out["error"]}
+    lo, hi = room_span(spot)
+    steps, spot["x"], ms = pixel.stage_move(out["steps"], spot["x"], True, hi, pixel_codebar.CODEBAR_MS, min_x=lo)     # the words were checked in codebar_run
+    spot["rest"] = None
+    spot["move_until"] = now + ms / 1000
+    spot["codebar_until"] = now + max(pixel_codebar.CODEBAR_GAP, ms / 1000)
+    spot["claps"] = 0
+    room_event("mymove", seat=spot["seat"], by=spot["name"], title=data["code"].strip(), steps=steps, loop=False, big=False, ms=ms, codebar=True)
+    used = entry.setdefault("codebar", [])                            # ⌨️ the different commands paid for so far
+    new = [name for name in out["used"] if name not in used]
+    used.extend(new)
+    coins = pixel_pay(p, pixel_codebar.CODEBAR_COINS * len(new), play=False) if new else 0
+    if new:
+        pixel_save_soon()
+    return {"ok": True, "ms": ms, "new": new, "coins": coins}
+
+
 def room_perform(p, spot, data):
     """🎤 A student's Free stage show, played by their pal for everyone in the Hang out.
     Only the steps the Hang out can show are kept, words follow the My Move rule, and
@@ -14455,6 +14531,10 @@ def room_do(p, data):
         return thing_poke(p, spot, data)
     elif what == "mymove":
         return room_my_move(p, spot)
+    elif what == "codebar":
+        return room_codebar(p, spot, data)
+    elif what == "ticketbuy":
+        return room_ticket_buy(p, data.get("key"))
     elif what == "perform":
         return room_perform(p, spot, data)
     elif what == "clap":
@@ -14808,6 +14888,68 @@ def kind_word(p, to, word):
     return {"ok": True, "kind_given": kind_given(p)}
 
 
+# ---- 💌 Code postcards (pixel_postcards.py): a tiny program for a friend ---------------------------
+def postcard_view(p):
+    entry = pixel_entry(p)
+    return {"on": not pixel_class.get("postcards_off"), "got": pixel_postcards.postcard_box(entry),
+            "left": pixel_postcards.POSTCARD_DAY - pixel_postcards.postcard_sent_today(entry, pixel_day_name()),
+            "coins": pixel_postcards.POSTCARD_COINS, "lines": pixel_postcards.POSTCARD_LINES, "starter": pixel_postcards.POSTCARD_STARTER,
+            "chips": [c for c in pixel_postcards.postcard_chips(entry["solved"]) if (pixel_show_code(c) or (0, True))[1] is False]}     # only ones that pass the word check as they are
+
+
+def postcard_post(p, data):
+    """try: check a postcard and play it on the sender's own pal. send: to a friend. open: one that came. del: throw one away."""
+    entry, do = pixel_entry(p), data.get("do")
+    if pixel_class.get("postcards_off"):
+        return {"error": "💌 Postcards are resting today."}
+    if do in ("open", "del"):
+        card = next((c for c in entry.get("postcards") or [] if c["id"] == data.get("card")), None)
+        if not card:
+            return {"error": "That postcard isn't here any more."}
+        if do == "del":
+            entry["postcards"].remove(card)
+            pixel_save_soon()
+            return {"ok": True, "postcards": postcard_view(p)}
+        sender = players.get(card["from"])
+        pal = pixel_pal(pixel_entry(sender)) if sender and sender.get("pixel") else pixel.PIP
+        if not card["seen"]:
+            card["seen"] = True
+            pixel_save_soon()
+        friend = bool(sender) and hang_name(sender) in entry["friends"]
+        return {"ok": True, "by": card["by"], "code": card["code"], "pal": pal, "steps": pixel.perform(card["code"], pal)["steps"],
+                "reply": hang_name(sender) if friend else None, "postcards": postcard_view(p)}
+    if do not in ("try", "send"):
+        return {"error": "bad"}
+    if lesson_of(p):
+        return {"error": "📚 It's lesson time! Finish your missions first."}
+    out = pixel_postcards.postcard_check(data.get("code"), entry["solved"], pixel_show_code, pixel_room["words"])
+    if "error" in out:
+        return out
+    if do == "try":
+        return {"ok": True, "steps": out["steps"]}
+    to = data.get("to")
+    them = next((q for q in players.values() if q.get("pixel") and q is not p and hang_name(q) == to), None) if isinstance(to, str) and to in entry["friends"] else None
+    if not them:
+        return {"error": "Pick a friend first. A postcard can only go to a friend you have high-fived."}
+    sent = pixel_postcards.postcard_send(entry, pixel_entry(them), out["code"], pixel_day_name(), time.time(), p["id"], hang_name(p))
+    if "error" in sent:
+        return sent
+    coins = pixel_pay(p, pixel_postcards.POSTCARD_COINS, play=False) if sent["first"] else 0
+    spot = pixel_room["here"].get(them["id"])
+    if spot:
+        room_event("postcard", loc=None, for_seat=spot["seat"], by=hang_name(p))      # 💌 their badge lights up straight away
+    pixel_save_soon()
+    return {"ok": True, "coins": coins, "to": to, "postcards": postcard_view(p)}
+
+
+def postcard_teacher_list():
+    """💌 Every postcard still kept, newest first, for the teacher."""
+    rows = [{"to_id": q["id"], "to": q["name"], "card": c["id"], "from": players[c["from"]]["name"] if c["from"] in players else c["by"],
+             "code": c["code"], "day": c["day"], "at": c["at"]}
+            for q in players.values() if q.get("pixel") for c in q["pixel"].get("postcards") or []]
+    return sorted(rows, key=lambda r: -r["at"])
+
+
 def yearbook_row(q):
     """🎓 One student's page in the end of term yearbook and on their certificate."""
     entry = pixel_entry(q)
@@ -15054,7 +15196,7 @@ def pixel_overview():
                      "people": {s["real"]: room_person(s) for s in pixel_room["here"].values()}},
             "meter": hang_view(), "stars": pixel_class_stars(), "placed": room_placed_counts(), "prop_pool": len(pixel_class.get("prop_pool", [])), "memory": not pixel_class.get("memory_off"),
             "lesson": (pixel_class.get("lesson") or {}).get("need", 0), "lesson_mins": (pixel_class.get("lesson") or {}).get("mins", 0), "power": pixel_class.get("power", "off"), "bolt_on": not pixel_class.get("bolt_off"), "checkin_on": not pixel_class.get("checkin_off"), "freeze": pixel_freeze["on"], "blocks_on": bool(pixel_class.get("blocks_on")), "checks_on": not pixel_class.get("checks_off"), "arcade_play_on": not pixel_class.get("arcade_play_off"), "arcade_ideas_on": bool(pixel_class.get("arcade_ideas_on")), "arcade_ai_ready": arcade_ai.ready(), "made_bugs": [{"id": m["id"], "by": m["by"], "lines": m["lines"], "fix": m["fix"], "bad": m["bad"], "caught": m["caught"],
-                           "emoji": pixel_bugs.card(m["kind"])["emoji"]} for m in pixel_class.get("made_bugs", [])], "magic_on": not pixel_class.get("magic_off"), "shells_on": not pixel_class.get("shells_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
+                           "emoji": pixel_bugs.card(m["kind"])["emoji"]} for m in pixel_class.get("made_bugs", [])], "magic_on": not pixel_class.get("magic_off"), "shells_on": not pixel_class.get("shells_off"), "extras_on": bool(pixel_class.get("extras_on")), "postcards_on": not pixel_class.get("postcards_off"), "tabs_steps": not pixel_class.get("tabs_open"), "park": park_view(),
             "grasp_on": not pixel_class.get("grasp_off"), "grasp": pixel_grasp_class(),
             "mural": mural_teacher_view(), "museum": {"open": museum_open(), "count": len(museum_works())}}
 
@@ -15467,11 +15609,12 @@ def monster_hit(p, rewards):
             if pid in players and players[pid].get("pixel"):
                 pixel_pay(players[pid], MONSTER_PRIZE, play=False)
                 monster_prize_more(players[pid])
-        pixel_feed_add(f"🎉 The class beat the Bug monster together! {MONSTER_PRIZE} 🪙 for everyone who hit it.")
+        pixel_feed_add(f"🎉 The class beat the Bug monster together! {MONSTER_PRIZE} 🪙 and a 🎟️ golden ticket for everyone who hit it.")
 
 
 def monster_prize_more(p):
-    """A place for one more prize for each helper (🎟️ a golden ticket, when there are tickets)."""
+    """One more prize for each helper: 🎟️ a golden ticket."""
+    pixel_tickets.ticket_give(pixel_entry(p), 1, "🐲 Bug monster")
 
 
 def monster_view(p=None):
@@ -16270,6 +16413,25 @@ def pixel_teacher(data):
     if action == "tabs":               # 🔓 the Hang out opens step by step, or all at once for everyone
         pixel_class["tabs_open"] = not data.get("on")
         room_event("tabs", loc=None, open=pixel_class["tabs_open"])
+        return {"ok": True}
+    if action == "postcards":          # 💌 code postcards, on or off
+        pixel_class["postcards_off"] = not data.get("on")
+        pixel_save_soon()
+        return {"ok": True}
+    if action == "postcard_list":      # 💌 what students sent each other
+        return {"ok": True, "cards": postcard_teacher_list()}
+    if action == "postcard_del":       # 💌 the teacher takes one away
+        q = players.get(data.get("id"))
+        box = q["pixel"].get("postcards") if q and q.get("pixel") else None
+        card = next((c for c in box or [] if c["id"] == data.get("card")), None)
+        if not card:
+            return {"error": "That postcard isn't there any more."}
+        box.remove(card)
+        pixel_save_soon()
+        return {"ok": True}
+    if action == "extras":             # ✨ the little-used extras, shown to everyone or only to students who used them
+        pixel_class["extras_on"] = bool(data.get("on"))
+        pixel_save_soon()
         return {"ok": True}
     if action == "shells":             # 🐚 a shell on your island for each new mission, on or off
         pixel_class["shells_off"] = not data.get("on")
@@ -17080,6 +17242,8 @@ def pixel_post(path, data):
             return bug_day_vote(p, data)
         if path == "/pixel/thanks":            # 🙏 a thank-you for the friend who helped
             return friend_thanks(p, data.get("word"))
+        if path == "/pixel/postcard":          # 💌 a tiny program for a friend
+            return postcard_post(p, data)
         if path == "/pixel/ask":               # 🙋 ask a friend who finished it, or answer an ask
             return friend_ask(p, data)
         if path == "/pixel/tryline":           # 🧪 one line of Python, tried on its own
@@ -17087,6 +17251,7 @@ def pixel_post(path, data):
             if not isinstance(line, str) or not line.strip() or "\n" in line or len(line) > pixel.TRY_LINE_MAX:
                 return {"error": "Type one line."}
             code = data.get("code")
+            entry["tried_line"] = True         # ✨ they keep 🧪 Try a line when Extras is switched off
             return try_line(line, code if isinstance(code, str) and len(code) <= pixel.MAX_CODE else "")
         if path == "/pixel/class_mission":     # ✍️ make a class mission from a Free stage show
             return kid_mission_new(p, data)
@@ -17745,6 +17910,10 @@ PAGES = {
     "/pixel/park.js": ("pixel_park.js", "text/javascript; charset=utf-8"),
     "/pixel/bolt.js": ("pixel_bolt.js", "text/javascript; charset=utf-8"),
     "/pixel/power.js": ("pixel_power.js", "text/javascript; charset=utf-8"),
+    "/pixel/extras.js": ("pixel_extras.js", "text/javascript; charset=utf-8"),
+    "/pixel/codebar.js": ("pixel_codebar.js", "text/javascript; charset=utf-8"),
+    "/pixel/tickets.js": ("pixel_tickets.js", "text/javascript; charset=utf-8"),
+    "/pixel/postcards.js": ("pixel_postcards.js", "text/javascript; charset=utf-8"),
     "/pixel/bugs.js": ("pixel_bugs.js", "text/javascript; charset=utf-8"),
     "/pixel/arcade.js": ("pixel_arcade.js", "text/javascript; charset=utf-8"),
     "/pixel/breather.js": ("pixel_breather.js", "text/javascript; charset=utf-8"),

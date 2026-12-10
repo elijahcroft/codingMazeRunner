@@ -79,7 +79,7 @@ const roomTipNow = () => (onIsland() ? (myIsland() ? ISLAND_TIP : `🏝️ ${roo
 function fitRoomScreen() {
   const host = $("roomHost"), wrap = host.parentElement, main = wrap.parentElement;
   const full = document.fullscreenElement === wrap;
-  const tall = main.clientHeight - $("meterBar").closest(".hang-meter").offsetHeight - $("roomTip").offsetHeight - $("gameStatus").offsetHeight - $("houseStatus").offsetHeight - $("roomTabs").offsetHeight - ($("roomTabs").offsetHeight ? 72 : 62);     // the gaps and the frame
+  const tall = main.clientHeight - $("meterBar").closest(".hang-meter").offsetHeight - $("codeBarRow").offsetHeight - $("gameStatus").offsetHeight - $("houseStatus").offsetHeight - $("roomTabs").offsetHeight - ($("roomTabs").offsetHeight ? 72 : 62);     // the gaps and the frame
   const narrow = matchMedia("(max-width: 900px)").matches;       // 📱 one column: the page scrolls, so the full width
   const width = full ? Math.min(wrap.clientWidth - 32, (wrap.clientHeight - 36) * 16 / 9) : narrow ? wrap.clientWidth - 16 : Math.min(wrap.clientWidth - 16, tall * 16 / 9);     // full: room for the white frame
   host.style.width = Math.max(120, Math.floor(width)) + "px";
@@ -434,7 +434,7 @@ function buildShopPane(box) {
   // 🎁 The Mystery box: something to wear from the gift boxes, but which? Only while there's one left to find.
   const mystery = S.hang.mystery_left > 0 ? `<button class="wide mystery-box${coins < S.hang.mystery_price ? " dear" : ""}" data-mystery="1" aria-pressed="${buyArmed === "mystery"}">` +
     `<span>🎁</span>${buyArmed === "mystery" ? "Click again to open it!" : `Mystery box · 🪙 ${S.hang.mystery_price}`}<small>Something new to wear... but what? ${S.hang.mystery_left} to find</small></button>` : "";
-  box.innerHTML = (now.length ? "" : `<p class="me-note">🪙 Not enough coins yet. A coding mission pays the most!</p>`) +
+  box.innerHTML = ticketBoothHtml() + (now.length ? "" : `<p class="me-note">🪙 Not enough coins yet. A coding mission pays the most!</p>`) +
     SHOP_TABS.map(([part, icon, word]) => {
       if (part === "eggs") return `<h4 data-shopsec="eggs">${icon} ${word}</h4>` + eggShopHtml() + `<button class="wide" data-pane="pets"><span>🐾</span>My pets and eggs</button>`;
       const list = now.filter(([, item]) => partOf(item) === part).map(tile).join("") + (part === "wear" ? mystery +
@@ -1150,6 +1150,7 @@ function howToGet(key) {
   const item = S.hang.catalog[key];
   if (item.goal) { const [have, n, what] = goalLeft(key); return `${GOAL_WORDS[what][0]} ${have} / ${n}`; }
   if (item.level) return `⭐ Level ${item.level}`;
+  if (item.tickets) return `🎟️ ${item.tickets}`;
   if (item.price) return `🛍️ 🪙 ${item.price}`;
   if (item.class) return "🎉 Class party";
   return "🎁 Gift box";
@@ -1158,6 +1159,7 @@ function howToGetLong(key) {
   const item = S.hang.catalog[key];
   if (item.goal) { const [have, n, what] = goalLeft(key); return `${GOAL_WORDS[what][1](n)} to unlock the ${item.name}! You have ${have}.`; }
   if (item.level) return `Get to ⭐ level ${item.level} to win the ${item.name}! Coins you earn fill your level.`;
+  if (item.tickets) return `The ${item.name} is at the 🎟️ Ticket booth in the 🛍️ Shop for ${item.tickets} golden ticket${item.tickets === 1 ? "" : "s"}. Finish extra missions to win tickets!`;
   if (item.price) return `The ${item.name} is in the 🛍️ Shop for 🪙 ${item.price}.`;
   if (item.class) return `The ${item.name} comes when the class party meter fills up!`;
   return `The ${item.name} can come out of a 🎁 gift box. Finish a mission, play a game, or do all 3 of today's 🎯 jobs to get one!`;
@@ -1259,7 +1261,7 @@ function buildMePane(box) {
     `<button class="main" data-nicksave>Save</button><small id="nickMsg" role="status">${S.hang.nick ? `Your login is still ${esc(S.you.name)}.` : "Friends see this name. Leave it empty to use your login name."}</small></div>`;
   box.innerHTML = nick + hide + Quest.titlesHtml() + cardHtml() + who + ownWearHtml(pics) + goals + (gifts.length ? "" : `<p class="me-note">Finish a mission or all 3 of today's 🎯 jobs to get a gift box! Click a 🔒 thing to see how to get it.</p>`) + slots +
     `<h4>🙌 Friends you've high-fived: ${friends.length}</h4><p class="me-note">${friends.length ? friends.map(esc).join(", ") : "Click a friend's pal to high-five them."}</p>` +
-    kindWordsHtml(friends) + thanksHtml() +
+    postcardMeHtml(friends) + kindWordsHtml(friends) + thanksHtml() +
     `<h4>🎣 Fish book: ${Object.keys(fish).length} of ${Object.keys(book).length}</h4><p class="me-note fish-book">${Object.keys(book).map(k =>
       fish[k] ? `<span title="${esc(book[k][1])}">${book[k][0]}<small>×${fish[k]}</small></span>` : "❔").join(" ")}</p>` +
     (Object.keys(fish).length ? "" : `<p class="me-note">Click the pier at the Beach (the blue ring) to go fishing.</p>`);
@@ -1371,7 +1373,7 @@ function paintNextMission() {
   const b = $("nextMission"), next = nextCoding();
   b.hidden = !next;
   if (!next) return;
-  const giftLeft = Object.entries(S.hang.catalog).some(([k, g]) => !g.class && !g.price && !g.goal && !S.hang.gifts.includes(k));
+  const giftLeft = Object.entries(S.hang.catalog).some(([k, g]) => !g.class && !g.price && !g.goal && !g.tickets && !S.hang.gifts.includes(k));
   b.innerHTML = next.check
     ? `<b>🔮 Pip's check</b><small>3 quick questions open your next mission</small>`
     : next.free
@@ -1400,7 +1402,7 @@ async function openPipQuest() {
   else if (next.check) prize.push("🔓 your next mission", "🪙 for each one right first time");
   else if (next.turn || next.fix) prize.push(`🪙 +15`);
   else {
-    const giftLeft = Object.entries(S.hang.catalog).some(([k, g]) => !g.class && !g.price && !g.goal && !S.hang.gifts.includes(k));
+    const giftLeft = Object.entries(S.hang.catalog).some(([k, g]) => !g.class && !g.price && !g.goal && !g.tickets && !S.hang.gifts.includes(k));
     const own = (level && level.ease || []).filter(Boolean), mem = own.reduce((a, n) => a + n, 0);
     prize.push(`🪙 up to ${(S.pay ? S.pay[0] + 3 * S.pay[1] : 50) + mem}`);
     const magic = questPrize(next.key);
@@ -1633,11 +1635,12 @@ function roomEvent(e, you) {
     if (g && g.kind === "fashion" && e.moment) banner(esc(e.message), 3500);
   } else if (e.kind === "levelup" && e.seat !== you && e.by && roomStage && roomStage.state.room.some(m => m.seat === e.seat)) {      // ⭐ a friend here levelled up: clap for them!
     if ($("clapGo").hidden) showClap(e.seat, e.by, 8000);         // a friend's ✨ My Move being clapped keeps the button
+  } else if (e.kind === "postcard") { postcardEvent(e);         // 💌 pixel_postcards.js
   } else if (e.kind === "arcade") {          // 🕹️ a classmate posted a game: the Arcade tab is where to play it
     if (e.play || (S.arcade && S.arcade.play)) banner(`🕹️ <b>${esc(e.by)}</b> ${e.new ? "made a game" : "updated a game"}: ${esc(e.title)}<small>Play it in the 🕹️ Arcade tab</small>`, 4000, true);
     if (e.play && S.arcade && !S.arcade.play) { S.arcade.play = true; $("tabArcade").hidden = false; }
   } else if (e.kind === "mymove") {
-    banner(e.perform ? `🎤 <b>${esc(e.by)}</b>'s show` : `✨ <b>${esc(e.by)}</b>: ${esc(e.title)}`, e.ms + 700);
+    banner(e.perform ? `🎤 <b>${esc(e.by)}</b>'s show` : e.codebar ? `⌨️ <b>${esc(e.by)}</b> typed  <code>${esc(e.title)}</code>` : `✨ <b>${esc(e.by)}</b>: ${esc(e.title)}`, e.ms + 700);
     if (e.seat !== you) showClap(e.seat, e.by, e.ms + 700);
   } else if (e.kind === "party") {
     banner(`🎉 CLASS PARTY! 🎉${e.reward ? `<small>New for everyone: ${esc(e.reward.name)}</small>` : ""}`, 6000, true);

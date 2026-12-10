@@ -307,7 +307,7 @@
   <div class="card row">
     <button class="btn" id="monsterStart">🐲 Let the Bug monster in</button>
     <button class="btn" id="monsterEnd" hidden>Send it away</button>
-    <span id="monsterNow" style="font-size:14px;color:var(--soft)">A monster for the whole class to beat by coding. Every new mission, 🎨 Your turn and 🐞 Fix it anyone finishes is one hit. It needs 3 hits for each student here now, so 2 missions each won't do it. The projector shows one health bar, no names. When it falls, every student who hit it gets 🪙 20. It leaves at the end of the day.</span>
+    <span id="monsterNow" style="font-size:14px;color:var(--soft)">A monster for the whole class to beat by coding. Every new mission, 🎨 Your turn and 🐞 Fix it anyone finishes is one hit. It needs 3 hits for each student here now, so 2 missions each won't do it. The projector shows one health bar, no names. When it falls, every student who hit it gets 🪙 20 and a 🎟️ golden ticket. It leaves at the end of the day.</span>
   </div>
 
   <h2>⌨️ Symbol race</h2>
@@ -395,6 +395,8 @@
   <label class="switch"><input type="checkbox" id="checkinOn" checked><span><b>💛 Daily feelings check-in</b><small>Once a day, a student coming back taps how they feel (Happy, Calm, Silly, Sleepy, Sad, Cross). Only this page sees it, under 🙋 Needs you. Sad or Cross offers a 🫧 breather.</small></span></label>
   <label class="switch"><input type="checkbox" id="checksOn" checked><span><b>🔮 Pip's check before some missions</b><small>Every few missions, the next one opens after three short questions about code the student already wrote. Nobody can fail: a wrong pick gets a hint and another go. When off, missions open straight away. Turning it back on never locks a mission a student already reached.</small></span></label>
   <label class="switch"><input type="checkbox" id="magicOn" checked><span><b>🪄 Magic and rides in the Hang out</b><small>A student who finishes every mission of a chapter wins its magic: a trick their pal does in the Hang out, like growing giant. With every gem in the chapter it turns SUPER. When off, nobody can do magic or go on the Fun Park rides. Nothing is lost, titles stay, and coding still builds the park.</small></span></label>
+  <label class="switch"><input type="checkbox" id="postcardsOn" checked><span><b>💌 Code postcards</b><small>A student writes a tiny program (up to 6 lines) and sends it to a friend they have high-fived, from 🧢 Me in the Hang out. The friend watches the sender's pal do it. 3 a day each. Rude words are turned away, and you can read them all under 🎨 Their work. When off, nobody can send or open one. Nothing is lost.</small></span></label>
+  <label class="switch"><input type="checkbox" id="extrasOn"><span><b>✨ Extras</b><small>Off: students don't see five little-used buttons: 🔧 toy code in the Hang out, 🏗️ Show it off and 🎬 Free stage on the Missions map, ⛳ Fewer lines after a win, 🧪 Try a line under the code. A student who has already used one keeps it, and the Free stage still opens by itself once every mission is done. On: everyone sees them. Nothing is lost either way.</small></span></label>
   <label class="switch"><input type="checkbox" id="shellsOn" checked><span><b>🐚 Shells on islands after missions</b><small>Each new mission a student finishes washes a shell up on their own island (6 at most wait there). A shell opens into a creature for their island. When off, missions don't give shells. Shells already there and creatures stay.</small></span></label>
   <label class="switch"><input type="checkbox" id="tabsSteps" checked><span><b>🔓 Hang out opens step by step as students code</b><small>A new student starts with 6 Hang out buttons (Games, Do, Say, Go to, Me, Unlock). Coding opens the rest two at a time: Home and Pets after 5 missions, Your turns or Fix its, Shop and Art after 7, Make and Party after 9. Students who were in the Hang out before keep everything. Turn this off to open every button for everyone right now.</small></span></label>
   <p id="tabsWho" class="small" hidden style="margin:4px 0 0;font-weight:700"></p>
@@ -477,6 +479,9 @@
     <h3 style="margin:14px 0 4px;font-size:17px">🗂️ Students' cards</h3>
     <p style="margin:0;font-size:14px;color:var(--soft)">After the 🗂️ Pet card mission, a student can code a card about themselves (up to 5 short facts). Friends see it when they high-five them. Clear one that isn't kind: they can make a new one. 📺 Whose card? puts one on the projector as Python with no name, for the class to guess; 🙋 Reveal shows whose it is.</p>
     <table class="made-list" id="cardList"></table>
+    <h3 style="margin:14px 0 4px;font-size:17px">💌 Code postcards</h3>
+    <p style="margin:0;font-size:14px;color:var(--soft)">Tiny programs students sent to friends (each student keeps the newest 10). Rude words are turned away, but code can still be unkind. 🗑️ takes one out of the friend's box. <button class="btn" id="postcardLook">👀 See the postcards</button></p>
+    <table class="made-list" id="postcardList"></table>
     <h3 style="margin:14px 0 4px;font-size:17px">🛠️ Bugs students made</h3>
     <p style="margin:0;font-size:14px;color:var(--soft)">After 3 kinds in their 🫙 Bug jar, a student can write a few lines that work, then break one. Each classmate gets one made bug a day as an extra wild bug in the Hang out, at their level. Rude words are turned away; 🗑️ takes one away.</p>
     <table class="made-list" id="bugList"></table>
@@ -663,7 +668,7 @@ async function refresh() {
   $("lsNow").dataset.was ||= $("lsNow").textContent;
   $("monsterEnd").hidden = !data.monster;
   $("monsterStart").textContent = data.monster ? "🐲 Start a new one" : "🐲 Let the Bug monster in";
-  if (data.monster) $("monsterNow").textContent = data.monster.beaten ? `🎉 Beaten! ${data.monster.helpers} ${data.monster.helpers === 1 ? "student" : "students"} hit it and got 🪙 ${data.monster.prize} each.`
+  if (data.monster) $("monsterNow").textContent = data.monster.beaten ? `🎉 Beaten! ${data.monster.helpers} ${data.monster.helpers === 1 ? "student" : "students"} hit it and got 🪙 ${data.monster.prize} and a 🎟️ golden ticket each.`
     : `${data.monster.left} of ${data.monster.max} hits to go. ${data.monster.helpers} ${data.monster.helpers === 1 ? "student has" : "students have"} hit it so far.`;
   $("srEnd").hidden = !data.symbol_race;
   if (data.symbol_race) $("srNow").textContent = `${data.symbol_race.left ? `${data.symbol_race.left} s left. ` : "Finished! "}${data.symbol_race.total} symbols together, ${data.symbol_race.kids} racing.`;
@@ -684,6 +689,8 @@ async function refresh() {
     : "Needs a DeepSeek key: put it in ~/.config/pixel-pals/deepseek_key and restart the server.";
   $("magicOn").checked = data.magic_on !== false;
   $("shellsOn").checked = data.shells_on !== false;
+  $("extrasOn").checked = !!data.extras_on;
+  $("postcardsOn").checked = data.postcards_on !== false;
   $("tabsSteps").checked = data.tabs_steps !== false;
   const fair = data.park;
   $("roomPark").textContent = !fair ? "" : fair.next ? `🎡 Fun Park: ${fair.open.length} of ${Object.keys(fair.rides).length} rides built${fair.gold.length ? `, ${fair.gold.length} gold` : ""}. 🧱 ${fair.have} of ${fair.need} for the ${fair.name}.` : "🎡 Fun Park: every ride is built.";
@@ -1361,6 +1368,24 @@ $("powerWho").addEventListener("click", async e => {
 });
 $("graspOn").addEventListener("change", async e => { await call({action: "grasp", on: e.target.checked}); refresh(); });
 $("magicOn").addEventListener("change", async e => { await call({action: "magic", on: e.target.checked}); refresh(); });
+$("postcardsOn").addEventListener("change", async e => { await call({action: "postcards", on: e.target.checked}); refresh(); });
+// 💌 Code postcards students sent each other, newest first. 🗑️ takes one out of the friend's box.
+async function showPostcards() {
+  const out = await call({action: "postcard_list"}).catch(() => null);
+  $("postcardList").innerHTML = !out || out.error ? `<tr><td style="color:var(--soft)">Couldn't reach the server.</td></tr>`
+    : out.cards.length ? out.cards.map(c => `<tr><td><b>${esc(c.from)}</b> to <b>${esc(c.to)}</b><br><small style="color:var(--soft)">${esc(c.day)}</small></td><td><pre style="margin:0;white-space:pre-wrap">${esc(c.code)}</pre></td>
+    <td><button class="btn" data-postcard-del="${esc(c.card)}" data-postcard-of="${esc(c.to_id)}">🗑️ Take away</button></td></tr>`).join("")
+    : `<tr><td style="color:var(--soft)">No postcards yet.</td></tr>`;
+}
+$("postcardLook").addEventListener("click", showPostcards);
+$("postcardList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-postcard-del]");
+  if (!b) return;
+  b.disabled = true;
+  await call({action: "postcard_del", id: b.dataset.postcardOf, card: Number(b.dataset.postcardDel)}).catch(() => null);
+  showPostcards();
+});
+$("extrasOn").addEventListener("change", async e => { await call({action: "extras", on: e.target.checked}); refresh(); });
 $("shellsOn").addEventListener("change", async e => { await call({action: "shells", on: e.target.checked}); refresh(); });
 $("tabsSteps").addEventListener("change", async e => { await call({action: "tabs", on: e.target.checked}); refresh(); });
 let stuckNow = null;           // 🧭 the mission most students here are stuck on

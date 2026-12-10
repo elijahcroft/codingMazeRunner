@@ -14,8 +14,69 @@ These are for that.
 | ⏱️ **Where the lesson went** | Nothing | 📝 After class → **👀 Show today**: for each student, minutes on 💻 coding · 🎨 drawing · 🎉 Hang out, and **🧗 Longest on**: the mission they spent longest on and how many tries went wrong. A line under the table says what share of the class's time was on Code. It's in the CSV too. Minutes count while Pixel Pals is the tab on top |
 | 📚 **Lesson time with minutes** | "📚 Lesson: 6 min to go" once their missions are done, and a note saying to try the next mission | 🎛️ Run the class → Lesson time: "Everyone finishes **2** missions and codes for at least **15 minutes**". Both have to be done before Draw and the Hang out open, so a fast student keeps coding. Pick "no set time" for how it was before. 🔓 Let go still opens everything for one student |
 | ✋ **Hand up** | On a line they have to write themselves there is no "A bit more help" button any more. After 20 seconds it says "Stuck? Put your hand up and your teacher will help." | After a minute of that, 🙋 Right now → Needs you now shows "✋ Stuck on one line of … · their screen says to put a hand up" |
-| 🐲 **Bug monster** | A note when it comes. Each new mission, 🎨 Your turn or 🐞 Fix it says "💥 Your code hit the 🐲 Bug monster! 7 more hits from the class to beat it." When it falls, everyone who hit it gets 🪙 20 | 🎛️ Run the class → **🐲 Let the Bug monster in**. It needs 3 hits for each student here, so 2 missions each won't beat it. The projector shows one health bar in the corner, no names. It leaves at the end of the day, or press Send it away |
+| 🐲 **Bug monster** | A note when it comes. Each new mission, 🎨 Your turn or 🐞 Fix it says "💥 Your code hit the 🐲 Bug monster! 7 more hits from the class to beat it." When it falls, everyone who hit it gets 🪙 20 and a 🎟️ golden ticket | 🎛️ Run the class → **🐲 Let the Bug monster in**. It needs 3 hits for each student here, so 2 missions each won't beat it. The projector shows one health bar in the corner, no names. It leaves at the end of the day, or press Send it away |
 | 💬 **Clearer misses on early missions** | Find the spotlight says where the pal walked to ("spot 5, so that's 2 more"). Count with me says "i starts at 0". Name tag and Hello, everyone say when a name is inside the quotes | Nothing |
+## New: 💌 code postcards (Dec 9)
+
+A student sends a friend a tiny program. The friend opens it and watches the sender's pal do it.
+
+| What | How it works |
+|---|---|
+| ✍️ **Writing one** | Hang out, 🧢 Me, **💌 Send a code postcard**. Pick a friend, write 1 to 6 lines (the green buttons are the commands they have learned), ▶ **Try it** plays it on their own pal, then 💌 **Send** |
+| 📬 **Getting one** | A 💌 shows on the friend's 🧢 Me button (straight away if they are in the Hang out). In Me, *💌 From Ana* opens it: Ana's pal performs the program on a small stage with the code next to it. ▶ Play again, or 💌 **Write back** |
+| 🤝 **Only to friends** | A friend is someone they have high-fived in the Hang out |
+| 🔢 **Limits** | 3 sent a day each. A student keeps the newest 10 that came |
+| 🪙 **Pay** | +5 🪙 for the first postcard sent each day |
+| 💬 **Words** | The same check as code on the projector: rude words are turned away, and their own words in quotes or # notes only pass when *Let them type their own words* is on. Otherwise they use the words from 💬 Say, like `say("Hello!")` |
+| 📚 **Lesson time** | No sending until the lesson's missions are done |
+
+**Your part:** ⚙️ Switches has **💌 Code postcards** (on to start; off stops sending and opening, nothing is lost).
+🎨 Their work, under *Names students typed*, has **👀 See the postcards**: who sent what to whom, with 🗑️ Take away.
+
+## New: 🎟️ golden tickets for extra missions (Dec 9)
+
+Most students did exactly the missions Lesson time asked for, then stopped. A golden ticket
+pays for every mission after that.
+
+| What | How it works |
+|---|---|
+| 🎟️ **Winning one** | 📚 Lesson time on: each **new** mission after the number you asked for wins a ticket. Lesson time off: each new mission after the 2nd that day. Playing an old mission again never counts |
+| 🏁 **On the win card** | Before one is due: *1 more new mission = 🎟️ a golden ticket*. When one is won: *You won a golden ticket! You have 3* |
+| 🔢 **The count** | Next to the coins, in the top bar and in the Hang out. It shows once a student has a ticket |
+| 🎪 **Ticket booth** | At the top of 🛍️ Shop in the Hang out: 8 golden things to wear that coins can't buy. Duck hat and glasses 🎟️ 1, board and sparkles 🎟️ 2, cape and knight helmet 🎟️ 3, butterfly wings 🎟️ 4, unicorn 🎟️ 5. Click once to try it, again to get it. Each is got once and worn from 🧢 Me |
+| 👑 **Admin** | The Admin button gives the golden things with everything else, as it does for the Shop |
+
+**Your part:** nothing to set up. With Lesson time on, the number you pick is where tickets start.
+
+## New: ⌨️ the code bar in the Hang out (Dec 9)
+
+One line of Python under the Hang out picture. The student types it, presses Enter, and their
+pal does it straight away. Everyone in the same place sees it, with the code in the banner.
+
+| What | How it works |
+|---|---|
+| ⌨️ **Code button** | At the end of the tip line under the picture. It opens one typing line; the picture gets a little smaller to make room, so nothing is covered. Esc or the button folds it away |
+| 🐣 **What they can type** | The commands from the missions they have finished. Everyone in the Hang out has `say("Hello!")`, `jump()`, `right(2)` and `left(2)`. Opening the bar lists theirs in the tip line |
+| 🔁 **Loops** | A one-line loop, like `for i in range(3): jump()`, opens when they finish every mission in 🔁 Again! Again! |
+| 🔒 **Not open yet** | A command from a later mission says which mission and chapter opens it: *dance() opens when you finish the mission "Dance floor" in ✨ Come Alive* |
+| 🐞 **Mistakes** | The same plain messages as the missions (*I don't know 'jmp'. Did you mean jump() ?*) |
+| 💬 **say() words** | A word from 💬 Say always shows. Their own words show only when *Let them type their own words* is on, and rude words are turned away |
+| 🪙 **Pay** | +2 🪙 the first time a student uses each different command (and their first loop). Nothing after that, so it can't be farmed |
+| ⏳ **Limits** | One line of 80 letters, at most 12 moves or 8 seconds, and one run every 3 seconds. Hidden during a game round |
+| 👏 **Claps and the projector** | It plays like a ✨ My Move, so friends get the 👏 Clap button and the projector's Auto camera goes to it |
+
+**Your part:** nothing to set up. Lesson time still locks the Hang out, code bar included.
+
+## New: ✨ Extras, fewer buttons until they're useful (Dec 9)
+
+Almost nobody used five of the add-ons, so they now stay out of sight. Nothing is deleted.
+
+| What | How it works |
+|---|---|
+| ✨ **Extras switch** | ⚙️ Switches, off to start. Off: students don't see 🔧 toy code (the *See its code* button after tapping a Hang out toy), 🏗️ Show it off and 🎬 Free stage on the Missions map, the ⛳ Fewer lines challenge after a win, or 🧪 Try a line under the code. On: everyone sees them, as before |
+| 🙋 **A student who used one keeps it** | Whoever has run toy code, built a Show it off, matched Pip's lines, made a Free stage show or tried a line still sees that button with the switch off |
+| 🎬 **Free stage after the last mission** | A student who finishes every mission gets the Free stage by itself, as the next thing to do |
+| 🎨 🐞 **Not touched** | Your turn and Fix it stay where they are: they are part of the learning path |
 
 ## New: nine more missions at the end (Dec 4)
 

@@ -235,7 +235,7 @@ const Quest = (() => {
       : `<p class="win-quest">⛳ Extra challenge: can you do it in <b>${r.fewer.pip} lines</b>? Yours has ${r.fewer.lines}. (+${r.fewer.coins} 🪙)</p>`;
     const door = r.door ? `<p class="win-quest got">📅 Door ${r.door.n} of your winter calendar opened! +${r.door.coins} 🪙` +
       `${r.door.home ? ` And a 🔮 ${esc(r.door.home.name)} for your home!` : ""}${r.door.last ? " 🎉 That's every door!" : ""}</p>` : "";
-    return belt + door + fewer + (mode === "m1" ? prize : prize + brickLine(r));       // My Move has all its names to fit in
+    return ticketLine(r) + belt + door + fewer + (mode === "m1" ? prize : prize + brickLine(r));       // My Move has all its names to fit in
   }
   function brickLine(r) { return brickWords(r) + berryWin(r) + (r.shell ? `<p class="win-quest">🐚 A shell washed up on your 🏝️ island!</p>` : ""); }
   function brickWords(r) {
@@ -283,7 +283,7 @@ const Quest = (() => {
     const idea = !d ? "" : `<p class="belt-line"><b>📅 Today's idea: ${ideaName}</b><small>${
       d.me === "behind" ? `It's coming up! Keep going with your missions to get there.`
       : d.me === "here" ? `That's where you are! ${esc(d.learn)}`
-      : d.show_off && S.free_open ? `You know it already! Try its build: <button class="btn main" data-show-off="${esc(d.ch)}">🏗️ Show it off</button>`
+      : d.show_off && S.free_open && extraOn("show_off") ? `You know it already! Try its build: <button class="btn main" data-show-off="${esc(d.ch)}">🏗️ Show it off</button>`
       : `You know it already! Help a friend with it.`}</small></p>`;
     return `<div class="quest-top">${idea}${team}${S.belt ? beltLine() : ""}<p><b>🪄 Magic won: ${won} of ${all}</b><i class="goal-bar"><i style="width:${won / all * 100}%"></i></i><small>Finish a chapter to open its ${chestPic()} treasure.</small></p>` +
       (p && p.next ? `<p><b>${p.rides[p.next].icon} Our class builds: ${esc(p.name)}</b><i class="goal-bar"><i style="width:${p.have / p.need * 100}%"></i></i><small>🧱 ${p.have} of ${p.need}. Every mission is a brick!</small></p>` : "") + `</div>`;

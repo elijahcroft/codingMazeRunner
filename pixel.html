@@ -639,6 +639,36 @@
   .hang-screen .bubble { border: 0; border-radius: 16px; box-shadow: 0 3px 12px #2c535240; }
   .hang-screen .bubble::after { border: 0; }
   #roomTip { margin: 6px 0 0; flex: none; font-size: 16px; font-weight: 800; text-align: center; color: #27484a; }
+  /* 💌 code postcards (pixel_postcards.js): the code on the left, the pal's small stage on the right */
+  .postcard-card { width: min(900px, 100%); }
+  .postcard-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 12px; margin-top: 6px; }
+  .postcard-grid > div { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .postcard-grid > div[hidden] { display: none; }
+  #postcardNote { margin: 4px 0 0; font-weight: 800; }
+  #postcardNote.bad { color: #b3261e; }
+  .postcard-to { font-weight: 900; }
+  .postcard-to select { font: inherit; font-weight: 800; padding: 3px 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; }
+  #postcardCode, #postcardShow { margin: 0; height: 144px; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 10px; font: 16px/22px var(--mono); white-space: pre; tab-size: 4; resize: none; overflow: auto; background: #1f1933; color: #f4efff; caret-color: #fff; outline: none; }
+  #postcardHost { width: 100%; }
+  .room-tabs button.postcard-new { position: relative; }
+  .room-tabs button.postcard-new::after { content: "💌"; position: absolute; top: -4px; right: 0; font-size: 15px; }
+  .room-buttons button.postcard-row.new { background: #ffe3f1; box-shadow: 0 3px 0 #f2a9cb; }
+  @media (max-width: 760px) { .postcard-grid { grid-template-columns: 1fr; } }
+  /* 🎟️ golden tickets (pixel_tickets.js): the count by the coins, and the booth's golden tiles in the Shop */
+  #ticketBar { margin-left: 8px; white-space: nowrap; }
+  #ticketBar[hidden] { display: none; }
+  .room-buttons h4.ticket-head { color: #8a5a00; }
+  .room-buttons button.ticket-tile { background: linear-gradient(#fff6c9, #ffe08a); box-shadow: 0 3px 0 #e0a93f; }
+  /* ⌨️ the code bar (pixel_codebar.js): its button sits at the end of the tip, and the line opens under it */
+  .codebar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; flex: none; min-width: 0; margin-top: 6px; }
+  .codebar-row #roomTip { flex: 1; min-width: 0; margin: 0; }
+  #codeBarOpen { flex: none; padding: 3px 10px; border: 2px solid var(--ink); border-radius: 99px; background: #f3ecff; color: #3b1f6b; font: inherit; font-size: 14px; font-weight: 900; white-space: nowrap; cursor: pointer; }
+  #codeBarOpen[aria-expanded="true"] { background: #ffd27a; color: var(--ink); }
+  .codebar { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .codebar[hidden] { display: none; }
+  .codebar input { flex: 1; min-width: 0; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font: 700 16px/1.3 var(--mono); }
+  .codebar .btn { flex: none; padding: 4px 12px; font-size: 15px; white-space: nowrap; }
+  .hang-view:is(.playing, .racing, .chesting) :is(#codeBarOpen, .codebar) { display: none; }     /* a round has its own things to press */
   #hangBanner { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 6px 18px; background: linear-gradient(#fffdf6, #fff4e0); border: 2px solid #f0d6a4; border-radius: 20px; font-size: clamp(15px, 1.7vw, 22px); font-weight: 800; text-align: center; text-wrap: balance; pointer-events: none; box-shadow: 0 4px 0 #e8c88a66, 0 10px 24px #2c53522e; animation: drop-in .3s ease-out; }
   /* 🎉 An open house: a little banner in the home, with the door for the host. */
   #openHouseBar { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); z-index: 25; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; max-width: 94%; padding: 4px 12px; border-radius: 999px; background: #fff3c4f2; color: #5a4208; font-size: clamp(13px, 1.4vw, 17px); font-weight: 800; line-height: 1.25; text-align: center; box-shadow: 0 3px 12px #2c535233; }
@@ -1113,6 +1143,7 @@
   .room-buttons .jobs .jobs-head .jobs-icons { grid-row: 1 / 3; grid-column: 2; font-size: 18px; white-space: nowrap; }
   .room-buttons .jobs.folded { padding-bottom: 6px; }
   .jobs.winter { background: #e2e8fb; }     /* ❄️ the Snow Village card */
+  body.no-extra-try #tryOpen, body.no-extra-try #tryLine { display: none; }     /* ✨ an extra: shown when the teacher's Extras switch is on */
   body.coaching:not(.building) #tryOpen, body.coaching:not(.building) #tryLine, body.coaching:not(.building) #readCodeOpen, body.one-thing #readCodeOpen { display: none; }     /* 🧪 for writing your own code, not while the guide types with you */
   .friend-ask { position: fixed; right: 14px; bottom: 14px; z-index: 79; max-width: min(92vw, 380px); padding: 10px 14px; background: #fff8e1; border: 3px solid var(--ink); border-radius: 14px; font-weight: 700; }
   .friend-ask p { margin: 4px 0; }
@@ -1409,6 +1440,7 @@
     .room-tabs button { padding: 2px 1px 3px; font-size: 13px; }
     .room-tabs button span { font-size: 19px; }
     #roomTip { margin-top: 2px; font-size: 14px; }
+    .codebar-row { margin-top: 2px; }
   }
   .room-buttons .tap-code { font: 700 12px/1.1 var(--mono); color: #6a4fb0; background: none; padding: 0; white-space: normal; overflow-wrap: normal; }
   .room-buttons button:hover:not(:disabled) { background: #e5efdc; }
@@ -2512,13 +2544,14 @@
         <button data-pane="unlock"><span>🏆</span>Unlock</button>
         <button class="soon-tab" id="soonTab" data-pane="shop" hidden><span>🔒</span><b>soon</b></button>
       </div>
-      <p id="roomTip">Walk to the edge to explore! Gold ring: sit. Pink ring: play. Blue ring: fish. Find the 💎 gems!</p>
+      <div id="codeBarRow" class="codebar-row"><p id="roomTip">Walk to the edge to explore! Gold ring: sit. Pink ring: play. Blue ring: fish. Find the 💎 gems!</p><button id="codeBarOpen" type="button" aria-expanded="false" aria-controls="codeBar" title="Type Python and your pal does it">⌨️ Code</button>
+        <form id="codeBar" class="codebar" hidden autocomplete="off"><span aria-hidden="true">⌨️</span><input id="codeBarLine" maxlength="80" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Type Python, like  jump()  then press Enter" aria-label="One line of Python for your pal"><button class="btn main" id="codeBarRun">▶ Do it</button></form></div>
     </section>
     <section class="hang-side">
       <!-- The side panel, top to bottom: what's open and your coins | its buttons | 💻 coding, always at the bottom -->
       <div class="side-head">
         <h3 id="paneTitle" class="pane-title"></h3>
-        <div id="coinBar">🪙 <b id="coinCount">0</b><span class="coin-word"> coins</span><small id="coinNote"></small><span id="coinWish" hidden><small id="coinWishName"></small><i class="goal-bar"><i id="coinWishBar"></i></i></span><button id="coinNudge" type="button" hidden>🛍️ You can buy something! See the Shop →</button></div>
+        <div id="coinBar">🪙 <b id="coinCount">0</b><span class="coin-word"> coins</span><span id="ticketBar" title="Golden tickets: spend them at the Ticket booth in the Shop" hidden>🎟️ <b id="ticketCount">0</b></span><small id="coinNote"></small><span id="coinWish" hidden><small id="coinWishName"></small><i class="goal-bar"><i id="coinWishBar"></i></i></span><button id="coinNudge" type="button" hidden>🛍️ You can buy something! See the Shop →</button></div>
       </div>
       <div id="palStrip" hidden><canvas id="palStripPic"></canvas><span>You are <b id="palStripName"></b></span><button id="palSwitch">🔄 Switch</button><button id="palFollow" aria-pressed="true"></button><button id="palProp" aria-pressed="false" title="Turn your pal into a still picture with no face or name, so friends have to find you">🪑 Be a prop</button></div>
       <div class="room-buttons" id="roomButtons"></div>
@@ -2584,6 +2617,25 @@
   <div class="panel mk-studio" id="makeStudio"></div>
 </section>
 
+<section id="postcardSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="postcardTitle" hidden>
+  <div class="panel sheet-card postcard-card">
+    <div class="shelf-head"><h2 style="margin:0;font-size:22px;font-weight:900" id="postcardTitle">💌 Send a code postcard</h2><button class="btn" id="postcardClose">Close</button></div>
+    <p id="postcardNote" role="status"></p>
+    <div class="postcard-grid">
+      <div id="postcardWrite">
+        <label class="postcard-to">To: <select id="postcardTo" aria-label="Which friend gets it"></select></label>
+        <textarea id="postcardCode" rows="6" maxlength="300" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Your postcard's code"></textarea>
+        <div class="chips" id="postcardChips"></div>
+        <div class="do-row"><button class="btn" id="postcardTry">▶ Try it</button><button class="btn main" id="postcardSend">💌 Send</button></div>
+      </div>
+      <div id="postcardRead" hidden>
+        <pre id="postcardShow"></pre>
+        <div class="do-row"><button class="btn" id="postcardAgain">▶ Play again</button><button class="btn main" id="postcardReply">💌 Write back</button></div>
+      </div>
+      <div><div class="screen" id="postcardHost"><canvas id="postcardCanvas" aria-label="The postcard's pal"></canvas></div></div>
+    </div>
+  </div>
+</section>
 <section id="thingSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Code your thing" hidden>
   <div class="panel sheet-card thing-card">
     <div class="shelf-head"><h2 style="margin:0;font-size:22px;font-weight:900" id="thingTitle">💻 Code your thing</h2><button class="btn" id="closeThing">Close</button></div>
@@ -2728,7 +2780,11 @@
 <script src="/pixel/vote.js"></script>
 <script src="/pixel/checkin.js"></script>
 <script src="/pixel/arcade.js"></script>
+<script src="/pixel/extras.js"></script>
+<script src="/pixel/tickets.js"></script>
 <script src="/pixel/page.js"></script>
+<script src="/pixel/codebar.js"></script>
+<script src="/pixel/postcards.js"></script>
 <script>
 // 👑 ej powers: only on the teacher's own computer (the server checks too).
 if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {

@@ -5562,7 +5562,7 @@ PET_NAMES = ("Buttons", "Pickle", "Mochi", "Biscuit", "Peanut", "Sprinkles", "No
              "Pancake", "Doodle", "Sprout", "Ginger", "Kiwi", "Luna", "Bubblegum", "Marshmallow", "Pepper", "Ziggy Jr")
 
 
-BOX_GIFTS = tuple(key for key, gift in GIFTS.items() if not any(gift.get(k) for k in ("class", "price", "goal", "level", "admin")))
+BOX_GIFTS = tuple(key for key, gift in GIFTS.items() if not any(gift.get(k) for k in ("class", "price", "goal", "level", "admin", "tickets")))
 GOAL_GIFTS = tuple(key for key, gift in GIFTS.items() if gift.get("goal"))
 LEVEL_GIFTS = tuple(key for key, gift in GIFTS.items() if gift.get("level"))
 WEAR_SLOTS = ("hat", "face", "sparkle")

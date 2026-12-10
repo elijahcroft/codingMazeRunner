@@ -126,7 +126,7 @@ class Fancy(Room):
         with open("pixel_items.js") as f:
             stage += f.read()
         for key, gift in pixel.GIFTS.items():
-            self.assertRegex(stage, rf"\b{key}: [\[{{]", key)
+            self.assertRegex(stage, rf'\b{key}: "\w+"' if gift.get("tickets") and gift["slot"] != "sparkle" else rf"\b{key}(: | = )[\[{{G]", key)     # 🎟️ a golden copy of another picture
 
 
 class DrawAndGuess(Room):

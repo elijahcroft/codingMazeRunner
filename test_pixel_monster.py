@@ -51,6 +51,8 @@ class BugMonster(unittest.TestCase):
         self.assertEqual((view["left"], view["helpers"], view["mine"]), (0, 2, 4))
         self.assertEqual(server.pixel_entry(ana)["coins"], coins_before_last + server.MONSTER_PRIZE)
         self.assertEqual(server.pixel_entry(cy)["coins"], before[cy["id"]])         # no hit, no prize
+        self.assertEqual(server.pixel_entry(cy).get("tickets", 0), 0)
+        self.assertGreaterEqual(server.pixel_entry(ana)["tickets"], 1)             # 🎟️ a golden ticket too
         self.win(ben, keys[4])                                    # a beaten monster takes no more hits
         self.assertEqual(server.monster_view()["left"], 0)
         self.assertNotIn("name", str(server.monster_view()))

@@ -69,7 +69,7 @@ function playToyHere(toy) {
   if (!atHome()) toy = Object.assign({}, toy, {place: roomStage.state.places[Math.floor(toy.x / PalStage.W)]});
   if (power && power.sleepy && !atHome() && !inRound()) { openTinker(toy); return; }      // a sleepy pal's way to wake up
   tap("toy", {name: toy.fx, x: toy.x, y: toy.y});
-  if (atHome() || inRound()) return;
+  if (atHome() || inRound() || !extraOn("toy")) return;      // ✨ toy code is an extra
   const low = power && power.bars <= 2, now = performance.now();
   if (!low && (now - tinkerOffered < TINKER_OFFER_GAP || (tinkerSkips.get(tinkerKey(toy)) || 0) >= 2)) return;
   tinkerOffered = now;

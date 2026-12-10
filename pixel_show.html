@@ -2045,7 +2045,7 @@ function paintMonster(m) {
   if ((fresh && !m.beaten) || fell) {
     $("monsterFace").textContent = fell ? "🎉" : "🐲";
     $("monsterTitle").textContent = fell ? "We beat the Bug monster!" : "A Bug monster is here!";
-    $("monsterMore").textContent = fell ? `${m.helpers} of us hit it with code. 🪙 ${m.prize} for every one!` : `Every mission you finish is a hit. It needs ${m.max}. Beat it together!`;
+    $("monsterMore").textContent = fell ? `${m.helpers} of us hit it with code. 🪙 ${m.prize} and a 🎟️ golden ticket for every one!` : `Every mission you finish is a hit. It needs ${m.max}. Beat it together!`;
     $("monsterBig").hidden = false;
     clearTimeout(monsterBigTimer);
     monsterBigTimer = setTimeout(() => { $("monsterBig").hidden = true; }, 8000);

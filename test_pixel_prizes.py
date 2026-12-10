@@ -12,7 +12,7 @@ from test_pixel_more_fun import Room
 class Catalogue(unittest.TestCase):
     def test_everything_is_got_in_exactly_one_way(self):
         for key, item in {**pixel_items.GIFTS, **pixel_items.FURNITURE, **pixel_items.WALLS, **pixel_items.FLOORS}.items():
-            ways = [bool(item.get("price")), "level" in item, "goal" in item, "set_prize" in item, "admin" in item]     # 👑 admin: only the teacher's button
+            ways = [bool(item.get("price")), "level" in item, "goal" in item, "set_prize" in item, "admin" in item, "tickets" in item]     # 👑 admin: only the teacher's button; 🎟️ tickets: the Ticket booth
             self.assertEqual(sum(ways), 1, key)
             self.assertEqual(key in pixel.SHOP, bool(item.get("price")), key)
             self.assertNotIn(key, pixel.BOX_GIFTS)
@@ -50,8 +50,12 @@ class Catalogue(unittest.TestCase):
         with open("pixel_items.js", encoding="utf-8") as f:
             js = f.read()
         rides, backs = js[js.index("const RIDES"):js.index("const BACKS")], js[js.index("const BACKS"):js.index("const WEAR =")]
-        self.assertEqual(set(re.findall(r"\n    (\w+): \{w:", rides)) - {"traincar"}, set(pixel_items.RIDES))     # 🚂 a car behind a Code train isn't sold
-        self.assertEqual(set(re.findall(r"\n    (\w+): \{kind:", backs)), set(pixel_items.BACKS))
+        golden = dict(re.findall(r'(tk_\w+): "(\w+)"', re.search(r"const TICKET_GOLD = \{(.*?)\};", js).group(1)))     # 🎟️ a golden copy of a thing that's drawn
+        tickets = lambda things: {k for k, item in things.items() if "tickets" in item}
+        self.assertEqual(set(re.findall(r"\n    (\w+): \{w:", rides)) - {"traincar"}, set(pixel_items.RIDES) - tickets(pixel_items.RIDES))     # 🚂 a car behind a Code train isn't sold
+        self.assertEqual(set(re.findall(r"\n    (\w+): \{kind:", backs)), set(pixel_items.BACKS) - tickets(pixel_items.BACKS))
+        for key in tickets(pixel_items.RIDES) | tickets(pixel_items.BACKS):
+            self.assertIn(golden[key], {**pixel_items.RIDES, **pixel_items.BACKS})
         for key in [*pixel_items.WALLS, *pixel_items.FLOORS]:
             self.assertRegex(js, rf"\n    {key}\(g, W, top")
 
