@@ -639,6 +639,21 @@
   .hang-screen .bubble { border: 0; border-radius: 16px; box-shadow: 0 3px 12px #2c535240; }
   .hang-screen .bubble::after { border: 0; }
   #roomTip { margin: 6px 0 0; flex: none; font-size: 16px; font-weight: 800; text-align: center; color: #27484a; }
+  /* 💌 code postcards (pixel_postcards.js): the code on the left, the pal's small stage on the right */
+  .postcard-card { width: min(900px, 100%); }
+  .postcard-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 12px; margin-top: 6px; }
+  .postcard-grid > div { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .postcard-grid > div[hidden] { display: none; }
+  #postcardNote { margin: 4px 0 0; font-weight: 800; }
+  #postcardNote.bad { color: #b3261e; }
+  .postcard-to { font-weight: 900; }
+  .postcard-to select { font: inherit; font-weight: 800; padding: 3px 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; }
+  #postcardCode, #postcardShow { margin: 0; height: 144px; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 10px; font: 16px/22px var(--mono); white-space: pre; tab-size: 4; resize: none; overflow: auto; background: #1f1933; color: #f4efff; caret-color: #fff; outline: none; }
+  #postcardHost { width: 100%; }
+  .room-tabs button.postcard-new { position: relative; }
+  .room-tabs button.postcard-new::after { content: "💌"; position: absolute; top: -4px; right: 0; font-size: 15px; }
+  .room-buttons button.postcard-row.new { background: #ffe3f1; box-shadow: 0 3px 0 #f2a9cb; }
+  @media (max-width: 760px) { .postcard-grid { grid-template-columns: 1fr; } }
   /* 🎟️ golden tickets (pixel_tickets.js): the count by the coins, and the booth's golden tiles in the Shop */
   #ticketBar { margin-left: 8px; white-space: nowrap; }
   #ticketBar[hidden] { display: none; }
@@ -2602,6 +2617,25 @@
   <div class="panel mk-studio" id="makeStudio"></div>
 </section>
 
+<section id="postcardSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="postcardTitle" hidden>
+  <div class="panel sheet-card postcard-card">
+    <div class="shelf-head"><h2 style="margin:0;font-size:22px;font-weight:900" id="postcardTitle">💌 Send a code postcard</h2><button class="btn" id="postcardClose">Close</button></div>
+    <p id="postcardNote" role="status"></p>
+    <div class="postcard-grid">
+      <div id="postcardWrite">
+        <label class="postcard-to">To: <select id="postcardTo" aria-label="Which friend gets it"></select></label>
+        <textarea id="postcardCode" rows="6" maxlength="300" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Your postcard's code"></textarea>
+        <div class="chips" id="postcardChips"></div>
+        <div class="do-row"><button class="btn" id="postcardTry">▶ Try it</button><button class="btn main" id="postcardSend">💌 Send</button></div>
+      </div>
+      <div id="postcardRead" hidden>
+        <pre id="postcardShow"></pre>
+        <div class="do-row"><button class="btn" id="postcardAgain">▶ Play again</button><button class="btn main" id="postcardReply">💌 Write back</button></div>
+      </div>
+      <div><div class="screen" id="postcardHost"><canvas id="postcardCanvas" aria-label="The postcard's pal"></canvas></div></div>
+    </div>
+  </div>
+</section>
 <section id="thingSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Code your thing" hidden>
   <div class="panel sheet-card thing-card">
     <div class="shelf-head"><h2 style="margin:0;font-size:22px;font-weight:900" id="thingTitle">💻 Code your thing</h2><button class="btn" id="closeThing">Close</button></div>
@@ -2750,6 +2784,7 @@
 <script src="/pixel/tickets.js"></script>
 <script src="/pixel/page.js"></script>
 <script src="/pixel/codebar.js"></script>
+<script src="/pixel/postcards.js"></script>
 <script>
 // 👑 ej powers: only on the teacher's own computer (the server checks too).
 if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {

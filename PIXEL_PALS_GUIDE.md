@@ -4,6 +4,23 @@ Students draw a character, code it with real Python, then hang out together. It 
 made for students who find "get the robot to the exit" pointless: the goal is to make
 your own character do something fun, and show the class.
 
+## New: 💌 code postcards (Dec 9)
+
+A student sends a friend a tiny program. The friend opens it and watches the sender's pal do it.
+
+| What | How it works |
+|---|---|
+| ✍️ **Writing one** | Hang out, 🧢 Me, **💌 Send a code postcard**. Pick a friend, write 1 to 6 lines (the green buttons are the commands they have learned), ▶ **Try it** plays it on their own pal, then 💌 **Send** |
+| 📬 **Getting one** | A 💌 shows on the friend's 🧢 Me button (straight away if they are in the Hang out). In Me, *💌 From Ana* opens it: Ana's pal performs the program on a small stage with the code next to it. ▶ Play again, or 💌 **Write back** |
+| 🤝 **Only to friends** | A friend is someone they have high-fived in the Hang out |
+| 🔢 **Limits** | 3 sent a day each. A student keeps the newest 10 that came |
+| 🪙 **Pay** | +5 🪙 for the first postcard sent each day |
+| 💬 **Words** | The same check as code on the projector: rude words are turned away, and their own words in quotes or # notes only pass when *Let them type their own words* is on. Otherwise they use the words from 💬 Say, like `say("Hello!")` |
+| 📚 **Lesson time** | No sending until the lesson's missions are done |
+
+**Your part:** ⚙️ Switches has **💌 Code postcards** (on to start; off stops sending and opening, nothing is lost).
+🎨 Their work, under *Names students typed*, has **👀 See the postcards**: who sent what to whom, with 🗑️ Take away.
+
 ## New: 🎟️ golden tickets for extra missions (Dec 9)
 
 Most students did exactly the missions Lesson time asked for, then stopped. A golden ticket

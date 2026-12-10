@@ -1261,7 +1261,7 @@ function buildMePane(box) {
     `<button class="main" data-nicksave>Save</button><small id="nickMsg" role="status">${S.hang.nick ? `Your login is still ${esc(S.you.name)}.` : "Friends see this name. Leave it empty to use your login name."}</small></div>`;
   box.innerHTML = nick + hide + Quest.titlesHtml() + cardHtml() + who + ownWearHtml(pics) + goals + (gifts.length ? "" : `<p class="me-note">Finish a mission or all 3 of today's 🎯 jobs to get a gift box! Click a 🔒 thing to see how to get it.</p>`) + slots +
     `<h4>🙌 Friends you've high-fived: ${friends.length}</h4><p class="me-note">${friends.length ? friends.map(esc).join(", ") : "Click a friend's pal to high-five them."}</p>` +
-    kindWordsHtml(friends) + thanksHtml() +
+    postcardMeHtml(friends) + kindWordsHtml(friends) + thanksHtml() +
     `<h4>🎣 Fish book: ${Object.keys(fish).length} of ${Object.keys(book).length}</h4><p class="me-note fish-book">${Object.keys(book).map(k =>
       fish[k] ? `<span title="${esc(book[k][1])}">${book[k][0]}<small>×${fish[k]}</small></span>` : "❔").join(" ")}</p>` +
     (Object.keys(fish).length ? "" : `<p class="me-note">Click the pier at the Beach (the blue ring) to go fishing.</p>`);
@@ -1635,6 +1635,7 @@ function roomEvent(e, you) {
     if (g && g.kind === "fashion" && e.moment) banner(esc(e.message), 3500);
   } else if (e.kind === "levelup" && e.seat !== you && e.by && roomStage && roomStage.state.room.some(m => m.seat === e.seat)) {      // ⭐ a friend here levelled up: clap for them!
     if ($("clapGo").hidden) showClap(e.seat, e.by, 8000);         // a friend's ✨ My Move being clapped keeps the button
+  } else if (e.kind === "postcard") { postcardEvent(e);         // 💌 pixel_postcards.js
   } else if (e.kind === "arcade") {          // 🕹️ a classmate posted a game: the Arcade tab is where to play it
     if (e.play || (S.arcade && S.arcade.play)) banner(`🕹️ <b>${esc(e.by)}</b> ${e.new ? "made a game" : "updated a game"}: ${esc(e.title)}<small>Play it in the 🕹️ Arcade tab</small>`, 4000, true);
     if (e.play && S.arcade && !S.arcade.play) { S.arcade.play = true; $("tabArcade").hidden = false; }
