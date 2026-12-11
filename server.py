@@ -1588,6 +1588,7 @@ def load_state():
     cake_class.update(data.get("cake_class") or {})
     pixel_class.update(data.get("pixel_class") or {})
     pixel_deeper_ground(data.get("pixel_class") or {})
+    pixel_world_moved(data.get("pixel_class") or {})
     planet_class_settings.update(data.get("planet_class") or {})
     planet_levels.update(data.get("planet_levels") or {})
     # A level's author was saved when it was made: an old blank name is now a
@@ -1616,6 +1617,26 @@ def pixel_deeper_ground(saved):
                 if "y" in item:
                     item["y"] = move(item["y"])
     pixel_class["deep66"] = True
+
+
+def pixel_world_moved(saved):
+    """Snowy hill, Candy land and Under the sea left the Hang out on Dec 10 and the play-pretend places
+    went in before the Court room, so every place after the Night moved. Drawings put out in the world
+    move once with their place. One that stood in a place that has gone moves to the Park."""
+    if saved.get("world_dec10"):
+        return
+    level = (saved.get("hang") or {}).get("level", 0)
+    old = (list(pixel.HANG_PLACES) + [name for at, name in ((1, "snowy"), (3, "candy"), (5, "space"), (7, "sea"), (8, "petpark")) if level >= at]
+           + [pixel.MARKET, pixel.STREET, pixel.ART_PARK, pixel.COURT] + ([pixel.MUSEUM] if (saved.get("hang") or {}).get("museum") else []) + [pixel_magic.PARK, pixel.VILLAGE])
+    new = hang_places()
+    for row in pixel_class.get("placed", []):
+        x = row.get("x")
+        if not isinstance(x, (int, float)):
+            continue
+        at = int(x // pixel.PLACE_W)
+        name = old[at] if 0 <= at < len(old) else None
+        row["x"] = (new.index(name) * pixel.PLACE_W if name in new else 0) + x % pixel.PLACE_W
+    pixel_class["world_dec10"] = True
 
 
 def clean_player_name(name):
@@ -6002,7 +6023,7 @@ def admin_action(data):
 # /pixel/show, and the teacher's overview is /pixel/teacher.
 # ---------------------------------------------------------------------------
 pixel_feed = []                      # the class's recent moments, for the projector
-pixel_class = {"open": 0, "deep66": True}     # missions opened for everyone; deep66: see pixel_deeper_ground
+pixel_class = {"open": 0, "deep66": True, "world_dec10": True}     # missions opened for everyone; deep66: see pixel_deeper_ground; world_dec10: pixel_world_moved
 pixel_write_timer = [None]
 
 PIXEL_BADGES = {
@@ -7065,13 +7086,14 @@ TINKER_COINS, TINKER_PAID = 3, 10      # coins for a new version of a toy, for t
 TOY_WORDS = {"splash": "fountain", "bounce": "bouncer", "apples": "apple tree", "bells": "bells", "cake": "cake", "petals": "flowers",
              "sand": "sand castle", "coconut": "palm tree", "sparks": "campfire", "fireflies": "fireflies", "stars": "stars",
              "snow": "snow tree", "candy": "candy tree", "rocket": "rocket", "bubbles": "bubbles",
-             "gavel": "gavel", "case": "case board"}
+             "gavel": "gavel", "case": "case board", "order": "order board", "oven": "pizza oven", "lesson": "blackboard",
+             "schoolbell": "school bell", "checkup": "check-up chart", "plaster": "first aid box", "wish": "wish list", "sleigh": "sleigh"}
 
 
 def room_toy(spot, name, steps=None):
     more = {"steps": steps} if steps else {}
-    if name == "case":                  # ⚖️ the case board hands the pal a silly case, the same one on every screen
-        more["text"] = random.choice(pixel.COURT_CASES)
+    if name in pixel.PLACE_CARDS:       # ⚖️ 🍕 📚 🩺 🎁 a board hands the pal a card to act out, the same one on every screen
+        more["text"] = random.choice(pixel.PLACE_CARDS[name])
     room_event("toy", seat=spot["seat"], name=name, x=spot["x"], y=spot["y"], **more)
 
 
@@ -8183,6 +8205,44 @@ def pixel_free_level(entry):
             "remix": {"ask": "", "hint": "", "done": True, "coins": 0}, "fix": None, "guess": None}
 
 
+def xmas_open(key):
+    """🎄 The Christmas mission with this key, while winter is on. None the rest of the year."""
+    return pixel.XMAS_BY_KEY.get(key) if isinstance(key, str) and winter() else None
+
+
+def xmas_view(entry):
+    """🎄 The Christmas missions for the page: which are done, and what the next prize is."""
+    done = entry.get("xmas", [])
+    prizes = sorted((pixel.GIFTS[k]["goal"][1], pixel.GIFTS[k]["name"]) for k in pixel.GOAL_GIFTS if pixel.GIFTS[k]["goal"][0] == "xmas")
+    return {"on": winter(), "coins": pixel.XMAS_COINS, "done": len(done), "prizes": [{"at": at, "name": name} for at, name in prizes],
+            "missions": [{"key": m["key"], "icon": m["icon"], "name": m["name"], "done": m["key"] in done} for m in pixel.XMAS_MISSIONS]}
+
+
+def pixel_xmas_level(entry, m):
+    """🎄 A Christmas mission, shaped like the Free stage so the page opens it the same way, with its goals on top."""
+    view = pixel_free_level(entry)
+    done = m["key"] in entry.get("xmas", [])
+    view.update(name=m["name"], chapter={"icon": m["icon"], "name": "Christmas"}, pip=m["pip"], job=m["job"], xmas=m["key"],
+                goals=[g[0] for g in m["goals"]], best=[done] * len(m["goals"]), hints=["Look at the ☆ lines under the job. Do the first one that has no ★ yet.", m["hint"]],
+                commands=pixel.xmas_commands(pixel.LEVEL_ORDER[pixel_frontier(entry)]),
+                code=entry.get("xmas_code", {}).get(m["key"]) or m["start"], start=m["start"], ideas=[], shows=[])
+    return view
+
+
+def xmas_won(p, m, out):
+    """🎄 Every goal of a Christmas mission met for the first time: coins, and it counts towards the prizes. What it won, or None."""
+    entry = pixel_entry(p)
+    done = entry.setdefault("xmas", [])
+    if not m or out["error"] or not all(out["stars"]) or m["key"] in done:
+        return None
+    had = set(pixel_owned(entry))
+    done.append(m["key"])
+    coins = pixel_pay(p, pixel.XMAS_COINS, play=False)
+    prizes = [pixel.GIFTS[k]["name"] for k in pixel_owned(entry) if k not in had and pixel.GIFTS[k].get("goal", [""])[0] == "xmas"]
+    pixel_feed_add(f"🎄 {hang_name(p)} finished the Christmas mission {m['icon']} {m['name']}!")
+    return {"key": m["key"], "coins": coins, "prizes": prizes, "done": len(done), "of": len(pixel.XMAS_MISSIONS)}
+
+
 def pixel_is_open(entry, key):
     if key == "free":
         return pixel_free_open(entry)
@@ -8276,7 +8336,7 @@ def pixel_progress(entry):
             "remixed": sum(k in pixel.LEVEL_BY_KEY for k in entry["remixed"]), "fixed": sum(k in pixel.LEVEL_BY_KEY for k in entry["fixed"]),
             "mastered": sum(pixel_mastered(entry, k) for k in entry["remixed"] if k in pixel.LEVEL_BY_KEY),
             "bolt": entry["bolt"].get("xp", 0), "shakes": entry["shake_count"], "crystals": len(entry["crystals"]),
-            "bugs": len(entry.get("bugs", {})), "doors": len(entry.get("doors", []))}
+            "bugs": len(entry.get("bugs", {})), "doors": len(entry.get("doors", [])), "xmas": len(entry.get("xmas", []))}
 
 
 def pixel_owned(entry):
@@ -8343,7 +8403,7 @@ def pixel_state(p):
             "max_drawings": pixel.MAX_DRAWINGS, "max_frames": pixel.MAX_FRAMES,
             "poses": pixel.POSE_NAMES,
             "belt": belt_view(entry), "belts": pixel.BELTS,
-            "friends": map_friends(p), "class_missions": kid_missions_view(p), "easy_read": bool(entry.get("easy_read")), "pace": entry.get("speed", ""), "today_idea": today_idea_view(entry), "team_goal": team_goal_view(), "show_offs": list(entry.get("show_offs", [])), "show_off_coins": pixel.SHOW_OFF_COINS,
+            "friends": map_friends(p), "class_missions": kid_missions_view(p), "easy_read": bool(entry.get("easy_read")), "pace": entry.get("speed", ""), "today_idea": today_idea_view(entry), "team_goal": team_goal_view(), "show_offs": list(entry.get("show_offs", [])), "xmas": xmas_view(entry), "show_off_coins": pixel.SHOW_OFF_COINS,
             "chapters": [dict(ch, learn=pixel.CHAPTER_LEARN.get(ch["key"], ""), show_off=pixel.SHOW_OFF[ch["key"]][0], egg=pixel.CHAPTER_EGGS.get(ch["key"]),
                               arcade=any(lv["key"] in pixel.ARCADE_WON_AT for lv in pixel.LEVELS if lv["chapter"] == i), levels=[
                 {"key": lv["key"], "name": lv["name"],
@@ -8363,7 +8423,7 @@ def pixel_state(p):
             "hang": {"needs": pixel_hang_needs(entry), "shut": hang_shut(entry), "tab_steps": HANG_TABS, "gifts": pixel_owned(entry), "catalog": pixel.GIFTS,
                      "wear": entry["wear"], "friends": entry["friends"], "kind_given": kind_given(p), "kind_words": pixel.KIND_WORDS, "thanks": entry.get("thanks", [])[-8:][::-1], "progress": pixel_progress(entry), "buddies": bool(entry.get("buddies_on")), "hide_name": bool(entry.get("hide_name")), "nick": entry.get("nick", ""), "move": pixel_move_public(entry), "codebar": codebar_view(entry),
                      "card": entry.get("card"), "card_code": entry.get("card_code") or CARD_START, "card_open": card_open(entry), "card_near": bool(entry["solved"].get("g3", [False])[0]),
-                     "found": entry["found"], "gems": len(pixel.HANG_FINDS), "place_max": pixel.PLACED_EACH, "chests": chests_view(entry),
+                     "found": [k for k in entry["found"] if k in pixel.HANG_FINDS], "gems": len(pixel.HANG_FINDS), "place_max": pixel.PLACED_EACH, "chests": chests_view(entry),
                      "free_show": bool((entry["free_code"] or "").strip() or entry["free_shows"]),
                      "names": pixel.MOVE_NAMES, "coins": entry["coins"], "shop": pixel.SHOP, "stuff": entry["stuff"],
                      "furniture": pixel.FURNITURE, "walls": pixel.HOME_WALLS, "floors": pixel.HOME_FLOORS,
@@ -9361,7 +9421,8 @@ def hang_earned():
 
 def hang_places():
     return (list(pixel.HANG_PLACES) + [r["key"] for r in hang_earned() if r["kind"] == "place"]
-            + [pixel.MARKET, pixel.STREET, pixel.ART_PARK, pixel.COURT] + ([pixel.MUSEUM] if museum_open() else []) + [pixel_magic.PARK] + ([pixel.VILLAGE] if winter() else [])
+            + list(pixel.ROLE_PLACES) + [pixel.COURT, pixel.MARKET, pixel.STREET, pixel.ART_PARK] + ([pixel.MUSEUM] if museum_open() else []) + [pixel_magic.PARK]
+            + ([pixel.VILLAGE, pixel.WORKSHOP] if winter() else [])
             + ([pixel_bolt.CAVE] if pixel_room.get("cave", {}).get("open") else []))
 
 
@@ -11592,6 +11653,8 @@ def room_buy(p, key):
     entry, item = pixel_entry(p), pixel.SHOP.get(key)
     if not item or key in entry["gifts"] or item["kind"] != "furniture" and key in entry["stuff"]:
         return {"error": "bad"}
+    if item.get("xmas") and not winter():
+        return {"error": "🎄 The Christmas shelf opens again next winter!"}
     if item["kind"] == "furniture":      # 🛋️ as many as the ⭐ level allows of each thing
         most, more = pixel_cap(entry, "copies")
         if entry["stuff"].count(key) >= most:
@@ -11941,14 +12004,14 @@ def room_find(p, spot, key):
         day, kid = pixel_day(), pixel_day_kid(p)
         day["gems"] += 1
         kid["gems"] += 1
-        if len(entry["found"]) == len(pixel.HANG_FINDS):
+        if set(entry["found"]) >= set(pixel.HANG_FINDS):       # (gems from places that have gone don't count)
             pixel_badge(p, "treasure", earned)
         pixel_save_soon()
-    return {"ok": True, "found": len(entry["found"]), "badges": earned}
+    return {"ok": True, "found": len(set(entry["found"]) & set(pixel.HANG_FINDS)), "badges": earned}
 
 
 PLACE_WORDS = {"park": "Park", "wedding": "Wedding", "beach": "Beach", "night": "Night", "snowy": "Snowy hill", "candy": "Candy land", "space": "Outer space",
-               "sea": "Under the sea", "petpark": "Pet Park", "market": "Market Street", "street": "Market Street", "artpark": "Art Park", "court": "Court room", "museum": "Museum", "village": "Snow Village", "cavern": "Crystal cave", "funpark": "Fun Park"}
+               "sea": "Under the sea", "petpark": "Pet Park", "market": "Market Street", "street": "Market Street", "artpark": "Art Park", "court": "Court room", "pizza": "Pizza place", "school": "School", "doctor": "Pal doctor", "workshop": "Santa's workshop", "museum": "Museum", "village": "Snow Village", "cavern": "Crystal cave", "funpark": "Fun Park"}
 
 
 def chests_today(entry):
@@ -17203,6 +17266,9 @@ def pixel_get(path, query):
             return pixel_state(p)
         if path == "/pixel/level":
             entry, key = pixel_entry(p), query.get("level", [""])[0]
+            xm = xmas_open(query.get("xmas", [""])[0]) if key == "free" else None      # 🎄 open to everyone, whatever mission they are up to
+            if xm:
+                return pixel_xmas_level(entry, xm)
             return pixel_level(entry, key) if pixel_is_open(entry, key) else {"error": "🔒 Finish the mission before this one first."}
         return {"error": "not found"}
 
@@ -17420,7 +17486,8 @@ def pixel_post(path, data):
     if path == "/pixel/run":
         key = str(data.get("level", ""))
         with lock:
-            allowed = pixel_is_open(entry, key)
+            xm = xmas_open(data.get("xmas")) if key == "free" else None       # 🎄 a Christmas mission
+            allowed = bool(xm) or pixel_is_open(entry, key)
         if not allowed:
             return {"error": "🔒 That mission isn't open yet."}
         if key == "free":     # no stars and nothing to win: just keep the code
@@ -17431,9 +17498,14 @@ def pixel_post(path, data):
                     [(pixel.KID_CHECKS[c][0], pixel.KID_CHECKS[c][1], None) for c in made["checks"]] if made else []
                 lv = dict(pixel.FREE, commands=pixel.free_commands(pixel.LEVEL_ORDER[pixel_frontier(entry)]),
                           setup=pixel.free_setup(pixel_stars(entry)), goals=goals)
+                if xm:        # 🎄 its own goals and commands, and every place open for scene()
+                    lv = dict(pixel.FREE, commands=pixel.xmas_commands(pixel.LEVEL_ORDER[pixel_frontier(entry)]), goals=xm["goals"])
             out = pixel.run_level(lv, code, pal, seed=random.randrange(10 ** 6))
             with lock:
-                entry["free_code"] = code[:pixel.MAX_CODE]
+                if xm:
+                    entry.setdefault("xmas_code", {})[xm["key"]] = code[:pixel.MAX_CODE]
+                else:
+                    entry["free_code"] = code[:pixel.MAX_CODE]
                 entry["free_runs"] += 1
                 entry["active"] = int(time.time())
                 earned, caught = [], {}
@@ -17448,9 +17520,11 @@ def pixel_post(path, data):
                     entry["free_fed"] = int(time.time())
                     pixel_feed_add(f"🎬 {hang_name(p)} made a show on the Free stage")
                 built, solved = show_off_won(p, off, out), kid_mission_won(p, made, out)
+                merry = xmas_won(p, xm, out)
                 pixel_show_add(p, "free", code, out, {}, show_off=off if off and not out["error"] and out["stars"][0] else None)
                 pixel_save_soon()
                 rewards = dict(caught, badges=earned) if earned or caught else {}
+                rewards = dict(rewards, xmas=merry) if merry else rewards
                 rewards = dict(rewards, show_off=built) if built else rewards
                 return dict(out, rewards=dict(rewards, class_mission=solved) if solved else rewards, state=pixel_state(p), bug=bug_named(out))
         lv = pixel.LEVEL_BY_KEY[key]

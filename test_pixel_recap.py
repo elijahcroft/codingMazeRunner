@@ -102,8 +102,8 @@ class Recap(unittest.TestCase):
         self.assertEqual((out["turns"], out["fixes"]), (1, 1))
         self.assertEqual(out["games"], [{"key": "apples", "icon": "🍎", "name": "Apple grab", "count": 1}])
         self.assertEqual((out["shows"], out["fish"], out["gems"], out["drawings"]), (1, 1, 1, 1))
-        self.assertEqual(out["party"], {"points": 0, "goal": 15, "next": "Golden crown"})
-        self.assertEqual(out["unlocks"], ["Snowy hill"])
+        self.assertEqual(out["party"], {"points": 0, "goal": 15, "next": "Rainbow sparkles"})
+        self.assertEqual(out["unlocks"], ["Golden crown"])
 
     def test_yesterdays_events_do_not_count(self):
         mia = self.kid("Mia")
@@ -179,7 +179,7 @@ class Recap(unittest.TestCase):
         out = server.pixel_recap_view()
         self.assertEqual((out["missions"], out["stars"], out["students"], out["shoutouts"]),
                          (0, 0, 0, []))
-        self.assertEqual(out["party"], {"points": 0, "goal": 10, "next": "Snowy hill"})
+        self.assertEqual(out["party"], {"points": 0, "goal": 10, "next": "Golden crown"})
         self.assertEqual(server.pixel_recap_show()["students"], 0)
 
     def test_an_old_state_file_loads_and_makes_a_recap(self):

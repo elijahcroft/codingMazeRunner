@@ -156,7 +156,7 @@ def setup_state(base, tag, report):
         out = post(base, "/pixel/run", {"id": ids[name], "level": "free", "code": SHOW})
         report.check(f"setup: {name}'s Free stage show runs", not out.get("error"), out.get("error"))
     world = get(base, "/pixel/room?after=-1&wait=0").get("world", [])
-    for place in ("park", "wedding", "beach", "night", "snowy", "candy", "space", "sea"):
+    for place in ("park", "wedding", "beach", "night", "space", "pizza", "school", "doctor"):
         report.check(f"setup: {place} is open", place in world, world)
     return names, ids, world
 
@@ -573,7 +573,7 @@ def walk_checks(a, b, p, report):
             up = mine(a)
             report.check("the up arrow changes depth", up and moved and up["y"] < moved["y"], [moved, up])
     # every place, by Go to
-    for place in ("park", "wedding", "beach", "night", "snowy", "candy", "space", "sea"):
+    for place in ("park", "wedding", "beach", "night", "space", "pizza", "school", "doctor"):
         pane(a, "place")
         click_js(a, f'#bigMap [data-bm-go="{place}"]')
         ok = wait(a, f"return document.getElementById('hangView').dataset.place === {json.dumps(place)}", 7, f"Go to {place}")
@@ -582,7 +582,7 @@ def walk_checks(a, b, p, report):
     shot(a, "hang-under-the-sea", report, shot_dir)
     # the projector knows the whole world
     world = a.js("return roomInfo && roomInfo.places ? roomInfo.places.join() : ''")
-    report.check("all open places are in one world", all(x in world for x in ("park", "wedding", "beach", "night", "snowy", "candy", "space", "sea")), world)
+    report.check("all open places are in one world", all(x in world for x in ("park", "wedding", "beach", "night", "space", "pizza", "school", "doctor")), world)
 
 
 def do_sit_toy_gem_fish_chest(a, b, p, report):

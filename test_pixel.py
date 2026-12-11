@@ -1067,11 +1067,12 @@ class TheHangOut(unittest.TestCase):
         mia = self.student("Mia")
         self.do(mia, "join")
         self.do(mia, "walk", x=5000, y=.5)
-        self.assertEqual(self.news("walk")[-1]["x"], 9 * pixel.PLACE_W - 8)      # the four places, the 🛒 Market, 🛍️ Market Street, 🎨 Art Park, ⚖️ the Court room and the 🎡 Fun Park
+        self.assertEqual(self.news("walk")[-1]["x"], 12 * pixel.PLACE_W - 8)      # the four places, 🍕 🏫 🩺 the play-pretend places, ⚖️ the Court room, the 🛒 Market, 🛍️ Market Street, 🎨 Art Park and the 🎡 Fun Park
         with server.lock:
-            server.hang_fill(pixel.party_goal(0))
+            for level in range(3):          # the third party brings a place: 🚀 Outer space
+                server.hang_fill(pixel.party_goal(level))
         self.do(mia, "walk", x=5000, y=.5)
-        self.assertEqual(self.news("walk")[-1]["x"], 10 * pixel.PLACE_W - 8)
+        self.assertEqual(self.news("walk")[-1]["x"], 13 * pixel.PLACE_W - 8)
 
     def test_going_somewhere_takes_only_you(self):
         self.setup_room()
@@ -1281,14 +1282,15 @@ class TheHangOut(unittest.TestCase):
         self.setup_room()
         me = self.student("Mia")
         self.do(me, "join")
-        self.assertIn("error", self.do(me, "go", name="snowy"))
+        self.assertIn("error", self.do(me, "go", name="space"))
         with server.lock:
-            server.hang_fill(pixel.party_goal(0) + 1)
+            server.hang_meter()["level"] = 2          # the first two parties bring gifts, the third a place
+            server.hang_fill(pixel.party_goal(2) + 1)
         party = self.news("party")[-1]
-        self.assertEqual(party["reward"]["key"], "snowy")
-        self.assertEqual(server.hang_meter(), {"points": 1, "level": 1})
-        self.assertIn("snowy", self.view(me)["places"])
-        self.assertTrue(self.do(me, "go", name="snowy")["ok"])
+        self.assertEqual(party["reward"]["key"], "space")
+        self.assertEqual(server.hang_meter(), {"points": 1, "level": 3})
+        self.assertIn("space", self.view(me)["places"])
+        self.assertTrue(self.do(me, "go", name="space")["ok"])
 
     def test_a_class_gift_comes_to_everyone(self):
         self.setup_room()

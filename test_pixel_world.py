@@ -39,7 +39,21 @@ class DeeperGround(unittest.TestCase):
         self.assertEqual(home["items"][0]["y"], before)
 
     def test_a_new_class_never_moves_things(self):
-        self.assertIn('pixel_class = {"open": 0, "deep66": True}', source("server.py"))     # it starts done, so its saves say so
+        self.assertIn('pixel_class = {"open": 0, "deep66": True, "world_dec10": True}', source("server.py"))     # it starts done, so its saves say so
+
+    def test_drawings_put_out_move_once_with_their_place(self):
+        """Dec 10: three places left and three came in before the Court room, so places after the Night moved."""
+        saved = {"hang": {"level": 4, "points": 0}}          # the old world: park wedding beach night snowy candy market street artpark court funpark
+        server.pixel_class = {"hang": dict(saved["hang"]), "placed": [{"x": 1205, "y": .5}, {"x": 4 * 320 + 30, "y": .5}, {"x": 6 * 320 + 40, "y": .5},
+                                                                      {"x": 9 * 320 + 50, "y": .5}, {"x": 10 * 320 + 60, "y": .5}]}
+        server.pixel_world_moved(saved)
+        places = server.hang_places()
+        where = [(places[int(row["x"] // 320)], row["x"] % 320) for row in server.pixel_class["placed"]]
+        self.assertEqual(where, [("night", 245), ("park", 30), ("market", 40), ("court", 50), ("funpark", 60)])
+        before = [row["x"] for row in server.pixel_class["placed"]]
+        server.pixel_world_moved({"world_dec10": True})
+        self.assertEqual([row["x"] for row in server.pixel_class["placed"]], before)
+        self.assertTrue(server.pixel_class["world_dec10"])
 
 
 class Agree(unittest.TestCase):

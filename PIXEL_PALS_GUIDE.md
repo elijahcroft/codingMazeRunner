@@ -48,6 +48,44 @@ pays for every mission after that.
 
 **Your part:** nothing to set up. With Lesson time on, the number you pick is where tickets start.
 
+## New: 🎭 play-pretend places, a tidier Hang out and 🎄 Christmas (Dec 10)
+
+**Places.** Snowy hill, Candy land and Under the sea are gone from the Hang out. In their place are
+three rooms to play pretend in, open from the start, next to the ⚖️ Court room:
+
+| Place | Seats (the part goes on the pal's name tag) | To click |
+|---|---|---|
+| 🍕 **Pizza place** | 👩‍🍳 Chef and 🧾 Waiter behind the counter, four 🍽️ Customers at the tables, 🛵 Delivery on the scooter | 🍕 the menu board hands out an order (*A pizza with pineapple!*), 🔥 the oven |
+| 🏫 **School** | 🍎 Teacher at the big desk, six 🎒 Pupils | 📚 the blackboard hands out a lesson (*Count to 10 together!*), 🔔 the school bell |
+| 🩺 **Pal doctor** | 🩺 Doctor, 🤒 Patient on the bed, 💉 Nurse, two ⏳ Waiting chairs | 🩺 the check-up chart says what's wrong (*You have the giggles!*), 🩹 the first aid box |
+| 🎅 **Santa's workshop** (winter only, after the Snow Village) | 🎅 Santa's chair, two 🧝 Elves at the toy bench, 🦌 Sleigh driver | 🎁 the wish list hands out a wish, 🔔 the sleigh bells |
+
+A pal that sits on one of these seats gets its part after its name (*Mia · 👩‍🍳 Chef*), and a tip says
+which part they are. 💬 Say puts that place's words first (*Order up!*, *Hands up!*, *Say aaah!*,
+*Ho ho ho!*). The Court room's seats have parts too (Judge, Witness, Jury, Lawyer). A card from a board
+is the same on every screen, so the whole room can act it out.
+
+The class party meter now brings: a Golden crown, Rainbow sparkles, Outer space, a Bubble helmet,
+then the Pet Park. Gems found in the three old places stay in each student's save but are no longer
+counted (18 gems in all now), and the Space helmet needs 15 gems, not 21.
+
+**Tidier picture.** The ◀ ▶ signs to the next place are smaller and sit up by the roof, so they no
+longer cover the things on the wall. A place with its name on a sign doesn't show the name a second
+time when you arrive. *Click for a case* and the other "click me" signs show for 7 seconds when you
+arrive, then go. The big banner is smaller.
+
+**🎄 Christmas** (while the Snow Village is open, 16 Nov to 31 Dec):
+
+| What | How it works |
+|---|---|
+| 🎄 **Christmas missions** | The red 🎄 button in the top bar. Six short missions, open to every student whatever mission they are on: ❄️ Let it snow, 🎅 Ho ho ho!, 🔔 Jingle bells, 🦌 Reindeer games, 🎁 Count the presents (a loop), 🎄 My Christmas show |
+| ▶ **How one plays** | The code is already there and it works. Press Show time!, watch it, then change it to turn the three ☆ into ★. Pip says what is still missing. Help me shows one way to do it |
+| 🪙 **Pay and prizes** | 25 🪙 the first time all three ★ are lit. Prizes only these missions give: Gingerbread hat (1 done), Jingle bell sparkles (2), Ribbon wings (4), Sliding penguin ride (6). They are not missions on the map: no stars, no Pip's check, no golden tickets |
+| 🛍️ **Christmas shelf** | At the top of the Shop: 24 things from 🪙 25 (Red reindeer nose) to 🪙 650 (Flying reindeer sleigh). Hats, faces, sparkles, wings, four rides, and a 🎄 furniture set of five that wins a toy train that goes round a tree |
+| 📅 **After winter** | The 🎄 button, the shelf and Santa's workshop go away. Students keep everything they got |
+
+**Your part:** nothing to set up. Lesson time does not lock the Christmas missions (they are coding).
+
 ## New: ⌨️ the code bar in the Hang out (Dec 9)
 
 One line of Python under the Hang out picture. The student types it, presses Enter, and their
@@ -895,8 +933,7 @@ later visit.
   fountain, palms and so on stand on the ground: a pal behind one is hidden by it, and a pal
   in front of it is not. A student's own pal shows as a see-through outline when something
   hides it, so they never lose it. Grass, sand or snow along the bottom edge passes in front.
-  Little animals potter about (a bird in the Park, a crab at the Beach, a cat at Night, a
-  bunny on the Snowy hill) and birds cross the sky. All of it holds still in 🌿 Calm.
+  Little animals potter about (a bird in the Park, a crab at the Beach, a cat at Night) and birds cross the sky. All of it holds still in 🌿 Calm.
 - **🗺️ Map:** the 🗺️ Map button in the picture's corner opens the big map over the picture (the side panel stays as it was; there's no Go to button under the picture any more): a picture of every place with 👫 which friends are
   there and a 📍 on the place you're in. Clicking one goes there. A full party meter makes the world
   longer. The map jumps just that student somewhere, not the whole class. A student
@@ -973,7 +1010,7 @@ later visit.
   help after 30 seconds shows the whole answer. Opening a chest pays 10 coding coins (no
   daily limit), and the pal acts the code out in a spotlight, so friends nearby can clap.
   The Park chest is easiest (commands in order). Chests further along want a loop, then two
-  things in a loop, and Candy land, Outer space and Under the sea ask for counting with `i`, two loops, or
+  things in a loop, and Outer space asks for counting with `i`, two loops, or
   a loop inside a loop. Some puzzles sing notes too (`note("C")`, shown as 🎵 C), or ask for
   a word 3 times in one bubble (`say("Hi" * 3)`), and the green buttons show the note names.
   Each chest opens once a day for each student. Every chest locks again the next day with a
@@ -1044,9 +1081,8 @@ later visit.
   together climb: ×2, ×3, ×4. Catching is just for fun: no coins.
 - **🎉 Class party meter:** a mission's first finish adds 2, and a My Move adds 1 (at most
   once every 45 seconds for each student). A full meter is a party for everyone, and
-  brings something new: Snowy hill, a Golden crown, Candy land, Rainbow sparkles, Outer
-  space, a Bubble helmet, then Under the sea, with bubble vents to send bubbles up and
-  slow fish to watch. After those, it's just a party.
+  brings something new: a Golden crown, Rainbow sparkles, Outer space, a Bubble helmet,
+  then the Pet Park. After those, it's just a party.
 
 - **🪙 Coins:** coding pays the most. A mission's first finish pays 20 coins, and every
   star pays 10, so a three-star mission is 50. Playing pays a little: a gem 3, a new

@@ -4581,6 +4581,74 @@ def free_commands(upto):
     return tuple(dict.fromkeys(commands_for(upto) + STAGE_TOYS))
 
 
+# ---- 🎄 Christmas missions ---------------------------------------------------------------
+# A special event, open to everyone while winter is on (winter_on), whatever mission they are up
+# to. Each one opens on the stage with code already in it that works: press Show time!, watch,
+# then change it. They run like the Free stage with these goals on top, and never count as
+# missions (no stars, no Pip's check). Every goal met, the first time: XMAS_COINS, and it counts
+# towards the ["xmas", n] prizes (pixel_items.py).
+XMAS_COINS = 25
+XMAS_COMMANDS = ("say", "jump", "spin", "dance", "cheer", "wave", "feel", "wear", "hearts", "stars", "confetti", "wait")
+_ho = lambda r: sum("ho ho ho" in s.lower() for s in r.said)
+_tune = lambda r: [n for n, _ in r.notes if n != "rest"]
+XMAS_MISSIONS = [
+    {"key": "x1", "icon": "❄️", "name": "Let it snow",
+     "pip": "It's Christmas on the stage! This code already works. Press ▶ Show time! and watch the snow. Then make it yours.",
+     "job": "Add two  jump()  lines, and one more thing to say.",
+     "start": 'scene("snowy")\nsnow()\nsay("Merry Christmas!")\n',
+     "goals": [("It snows", lambda r: r.n("snow") >= 1, "Keep the  snow()  line in."),
+               ("Your pal jumps 2 times", lambda r: r.n("jump") >= 2, "Type  jump()  on a new line. Then one more."),
+               ("Your pal says 2 things", lambda r: r.n("say") >= 2, 'Add a line like  say("I love snow!")')],
+     "hint": 'scene("snowy")\nsnow()\nsay("Merry Christmas!")\njump()\njump()\nsay("I love snow!")'},
+    {"key": "x2", "icon": "🎅", "name": "Ho ho ho!",
+     "pip": 'Your pal is Santa today!  wear("santa")  puts the hat on. Press ▶ Show time! to see.',
+     "job": "Make Santa say Ho ho ho! 3 times. Then make him dance.",
+     "start": 'wear("santa")\nsay("Ho ho ho!")\n',
+     "goals": [("Your pal wears the Santa hat", lambda r: "santa" in r.wears, 'Keep  wear("santa")  at the top.'),
+               ("It says Ho ho ho! 3 times", lambda r: _ho(r) >= 3, lambda r: f'I heard Ho ho ho! {_ho(r)} time{"" if _ho(r) == 1 else "s"}. I need 3. Add  say("Ho ho ho!")  again.'),
+               ("Then Santa dances", lambda r: r.n("dance") >= 1, "Type  dance()  on the last line.")],
+     "hint": 'wear("santa")\nsay("Ho ho ho!")\nsay("Ho ho ho!")\nsay("Ho ho ho!")\ndance()'},
+    {"key": "x3", "icon": "🔔", "name": "Jingle bells",
+     "pip": 'Your pal can sing!  note("E")  sings one note. These three are "Jin-gle bells". Press ▶ Show time! and listen.',
+     "job": "Sing Jin-gle bells one more time. Then finish the song with  E  G  C  D  E .",
+     "start": 'note("E")\nnote("E")\nnote("E", 2)\n',
+     "goals": [("It sings 6 notes", lambda r: len(_tune(r)) >= 6, 'Type the same three  note("E")  lines again.'),
+               ("It sings 11 notes", lambda r: len(_tune(r)) >= 11, 'Add five more: note("E")  note("G")  note("C")  note("D")  note("E")'),
+               ("The song ends  E G C D E", lambda r: _tune(r)[-5:] == ["E", "G", "C", "D", "E"], "The last five notes are E, G, C, D, E. One on each line.")],
+     "hint": 'note("E")\nnote("E")\nnote("E", 2)\nnote("E")\nnote("E")\nnote("E", 2)\nnote("E")\nnote("G")\nnote("C")\nnote("D")\nnote("E", 4)'},
+    {"key": "x4", "icon": "🦌", "name": "Reindeer games",
+     "pip": 'A reindeer came to play!  pet_trick("hop")  makes it hop. It knows hop, spin, love, nap and fetch.',
+     "job": "Make the reindeer do 3 tricks. Use 2 different ones. Then say Good reindeer!",
+     "start": 'pet("reindeer")\npet_trick("hop")\n',
+     "goals": [("The reindeer does 3 tricks", lambda r: r.n("pet_trick") >= 3, 'Add  pet_trick("spin")  on a new line.'),
+               ("It does 2 different tricks", lambda r: len({a for c, a in r.log if c == "pet_trick"}) >= 2, 'Try another trick, like  pet_trick("fetch")'),
+               ("Your pal says something", lambda r: r.n("say") >= 1, 'Add  say("Good reindeer!")')],
+     "hint": 'pet("reindeer")\npet_trick("hop")\npet_trick("spin")\npet_trick("fetch")\nsay("Good reindeer!")'},
+    {"key": "x5", "icon": "🎁", "name": "Count the presents",
+     "pip": "Look, a loop!  for i in range(3):  does the lines under it 3 times. Press ▶ Show time! and count the presents.",
+     "job": "Change the 3 so there are 5 presents. Then  cheer()  at the very end.",
+     "start": 'for i in range(3):\n    say("A present!")\n    jump()\n',
+     "goals": [("It uses a loop", lambda r: r.fors >= 1, "Keep the line  for i in range(3):"),
+               ("Your pal jumps 5 times", lambda r: r.n("jump") == 5, lambda r: f"I counted {r.n('jump')} jumps. Change the number in  range( )  to 5."),
+               ("Then it cheers", lambda r: r.first("jump", "cheer"), "Type  cheer()  on the last line, with no spaces in front.")],
+     "hint": 'for i in range(5):\n    say("A present!")\n    jump()\ncheer()'},
+    {"key": "x6", "icon": "🎄", "name": "My Christmas show",
+     "pip": "The stage is yours! Make a Christmas show to remember: snow, a song, a dance, anything you like.",
+     "job": "Make a show with 10 steps or more. It needs snow and 3 notes of music.",
+     "start": 'scene("snowy")\nsnow()\nwear("santa")\nsay("Welcome to my Christmas show!")\n',
+     "goals": [("It snows", lambda r: r.n("snow") >= 1, "Keep the  snow()  line in."),
+               ("It has 3 notes of music", lambda r: len(_tune(r)) >= 3, 'Add notes, like  note("E")  three times.'),
+               ("The show has 10 steps or more", lambda r: len(r.log) >= 10, lambda r: f"Your show has {len(r.log)} steps. Add {10 - len(r.log)} more: a dance, a jump, hearts()...")],
+     "hint": 'scene("snowy")\nsnow()\nwear("santa")\nsay("Welcome to my Christmas show!")\nnote("E")\nnote("E")\nnote("E", 2)\ndance()\nhearts()\nsay("Merry Christmas!")'},
+]
+XMAS_BY_KEY = {m["key"]: m for m in XMAS_MISSIONS}
+
+
+def xmas_commands(upto):
+    """What works in a Christmas mission: the Free stage's commands for this student, and the ones the missions use."""
+    return tuple(dict.fromkeys(free_commands(upto) + XMAS_COMMANDS))
+
+
 # 🥚 Finishing every third chapter gives an egg (spotty from the 9th chapter), and the very last one a golden egg.
 CHAPTER_EGGS = {ch["key"]: ("golden" if i == len(CHAPTERS) - 1 else "spotty" if i >= 8 else "egg")
                 for i, ch in enumerate(CHAPTERS) if i % 3 == 2 or i == len(CHAPTERS) - 1}
@@ -5237,6 +5305,14 @@ ROOM_WORDS = {
     "Story": ["Look over there!", "Come with me!", "Oh no!", "Help!", "I have an idea!", "Follow me!", "What was that?", "We did it!", "Bye bye!"],
     "Court": ["All rise!", "Order in the court!", "Objection!", "Overruled!", "I didn't do it!", "I saw it!",
               "Guilty!", "Not guilty!", "Case closed!"],
+    "Pizza": ["Welcome!", "What would you like?", "One pizza, please!", "Coming right up!", "Order up!", "Yum, so good!",
+              "More cheese, please!", "Here's your pizza!", "Thank you, chef!"],
+    "School": ["Good morning, class!", "Good morning, teacher!", "Hands up!", "I know! I know!", "Great answer!", "Time for recess!",
+               "Can I go first?", "Gold star for you!", "Class is over!"],
+    "Doctor": ["Who's next?", "Where does it hurt?", "Say aaah!", "Aaah!", "Ouch!", "You'll feel better soon!",
+               "Here's a sticker!", "I feel better!", "Thank you, doctor!"],
+    "Christmas": ["Merry Christmas!", "Ho ho ho!", "Have you been good?", "I've been good!", "Back to work, elves!", "Yes, Santa!",
+                  "Jingle bells!", "Up, up and away!", "I wish for a..."],
 }
 ROOM_SAYS = {word for words in ROOM_WORDS.values() for word in words}
 ROOM_MOVES = ("wave", "dance", "jump", "cheer", "spin", "nap")
@@ -5334,7 +5410,7 @@ GIFTS = {
     "friendspark": {"name": "Friendship sparkles", "slot": "sparkle", "goal": ["friends", 5]},
     "goldshades": {"name": "Gold shades", "slot": "face", "goal": ["rounds", 10]},
     "dragon": {"name": "Dragon horns", "slot": "hat", "goal": ["stars", 15]},
-    "astro": {"name": "Space helmet", "slot": "hat", "goal": ["gems", 21]},
+    "astro": {"name": "Space helmet", "slot": "hat", "goal": ["gems", 15]},
     "superspark": {"name": "Superstar sparkles", "slot": "sparkle", "goal": ["stars", 27]},
     "chestspark": {"name": "Treasure sparkles", "slot": "sparkle", "goal": ["chests", 5]},
     # 📅 behind the winter calendar's doors
@@ -5476,6 +5552,30 @@ COURT_CASES = ("Who ate all the cookies?", "Who let the dog out?", "The missing 
                "The cake went missing!", "Who took the crown?", "The broken vase!", "Who ate the last pizza?",
                "The dog ate my homework!", "Who hid the teddy?", "The great banana mystery!", "Who made this big mess?",
                "Who popped the balloon?", "The lost puppy!", "Who took the cat's fish?", "The stolen ice cream!")
+# 🎭 Play-pretend places, open from the start like the Court room and never in HANG_WORLD. Each has
+# seats that give a pal a part to play (pixel_hangout.js SEATS), a board that hands out a card to act
+# out (PLACE_CARDS, the same on every screen) and its own words in Say.
+PIZZA, SCHOOL, DOCTOR = "pizza", "school", "doctor"
+WORKSHOP = "workshop"      # 🎅 Santa's workshop: only while the Snow Village is open (winter_on)
+ROLE_PLACES = (PIZZA, SCHOOL, DOCTOR)
+PIZZA_ORDERS = ("One cheese pizza, please!", "A pizza with pineapple!", "Extra, extra cheese!", "A pizza as big as a table!",
+                "A tiny pizza for my pet!", "Pizza with chocolate on top?!", "A pizza shaped like a heart!", "Ten pizzas for a party!",
+                "A pizza with a smiley face!", "Mushrooms, but no mushrooms!", "A square pizza, please!", "One slice. No, two!",
+                "A rainbow veggie pizza!", "Pizza for breakfast, please!", "A pizza with broccoli trees!", "The spiciest pizza you have!")
+SCHOOL_LESSONS = ("Count to 10 together!", "Spell your pal's name!", "What is 2 + 3?", "Name three animals!", "Show and tell: your hat!",
+                  "Sing the ABC song!", "What colour is the sky?", "Draw a cat in the air!", "What is 5 + 5?", "Name a word that starts with P!",
+                  "Story time: once upon a time...", "What does a for loop do?", "Hop like a frog for PE!", "What comes after 19?",
+                  "Tell the class a joke!", "Line up for recess!")
+DOCTOR_CHECKS = ("You have the giggles!", "A case of the hiccups!", "Too much dancing: rest!", "Sneezy nose! Achoo!", "A sore tummy from cake!",
+                 "A bumped knee: plaster time!", "Sleepy-itis: take a nap!", "Wobbly tooth alert!", "Tickle spots everywhere!",
+                 "You're as fit as a fiddle!", "A frog in your throat!", "Jelly legs from jumping!", "The wiggles! Shake it out!",
+                 "Brain freeze from ice cream!", "A cold: wear a warm hat!", "Super healthy! Have a sticker!")
+SANTA_WISHES = ("I wish for a puppy!", "I wish for a red bike!", "I wish for a robot friend!", "I wish for snow all day!",
+                "I wish for a giant teddy!", "I wish for a rocket ship!", "I wish for a box of crayons!", "I wish for a magic wand!",
+                "I wish for a train set!", "I wish for a pet dragon!", "I wish for a big hug!", "I wish for a new sled!",
+                "I wish for a drum kit!", "I wish for a castle of blocks!", "I wish for cookies for all!", "I wish for a star to keep!")
+PLACE_CARDS = {"case": COURT_CASES, "order": PIZZA_ORDERS, "lesson": SCHOOL_LESSONS, "checkup": DOCTOR_CHECKS, "wish": SANTA_WISHES}
+CARD_ICONS = {"case": "📜", "order": "🍕", "lesson": "📚", "checkup": "🩺", "wish": "🎁"}
 MUSEUM_THEME_MAX = 24     # 🌟 letters in the teacher's Museum theme of the week
 SALES_MAX = 60             # 📒 lines kept in a seller's sales book (Market and Museum)
 MARKET_NEWS_MAX = 10       # "Ben bought your cookie!" notes kept for a seller who isn't here
@@ -5572,11 +5672,11 @@ WEAR_KEYS = tuple(key for key, gift in GIFTS.items() if gift.get("slot") in WEAR
 WEAR_ALIASES = {"hat": "party", "glasses": "shades", "sparkle": "goldspark", "sparkles": "goldspark"}
 
 # What each full party meter brings, in order. After these it's just a party.
-HANG_REWARDS = [{"kind": "place", "key": "snowy", "name": "Snowy hill"}, {"kind": "gift", "key": "crown", "name": "Golden crown"},
-                {"kind": "place", "key": "candy", "name": "Candy land"}, {"kind": "gift", "key": "rainbow", "name": "Rainbow sparkles"},
+# (Snowy hill, Candy land and Under the sea were places here until Dec 10: ej swapped them for the
+# play-pretend places below, ROLE_PLACES. Gems found there stay in old saves and are not counted.)
+HANG_REWARDS = [{"kind": "gift", "key": "crown", "name": "Golden crown"}, {"kind": "gift", "key": "rainbow", "name": "Rainbow sparkles"},
                 {"kind": "place", "key": "space", "name": "Outer space"},
                 {"kind": "gift", "key": "bubblehelmet", "name": "Bubble helmet"},
-                {"kind": "place", "key": "sea", "name": "Under the sea"},
                 {"kind": "place", "key": "petpark", "name": "🐾 Pet Park"}]
 # The Hang out is one long world: each place sits beside the last, and a new place
 # from the party meter makes it longer.
@@ -5587,7 +5687,7 @@ GROUND_DEEP = 66
 HANG_WORLD = HANG_PLACES + tuple(r["key"] for r in HANG_REWARDS if r["kind"] == "place")
 HANG_FINDS = tuple(f"{place}{i}" for place in HANG_WORLD for i in range(3))     # gems to find, three in each place
 HANG_TOYS = ("splash", "bounce", "apples", "bells", "cake", "petals", "sand", "coconut", "sparks", "fireflies", "stars", "snow", "candy", "rocket", "bubbles",
-             "gavel", "case")
+             "gavel", "case", "order", "oven", "lesson", "schoolbell", "checkup", "plaster", "wish", "sleigh")
 PLACED_EACH = 5            # drawings each student can leave out in the world
 PLACED_ALL = 60            # and in the whole world, oldest going first
 PLACE_GAP = .5             # seconds between placing drawings
@@ -6104,9 +6204,9 @@ def race_check(job, code, wants="The job wants"):
 # so friends can help each other, and gets harder further along the world. Each student
 # opens each chest once a day.
 CHEST_SPOTS = {"park": (240, .62), "wedding": (90, .59), "beach": (282, .53), "night": (92, .56),
-               "snowy": (240, .72), "candy": (252, .59), "space": (62, .53), "sea": (64, .56),
+               "space": (62, .53),
                "petpark": (36, .72)}     # x in the place, and how deep
-CHEST_TIER = {"park": 0, "wedding": 1, "beach": 1, "night": 2, "snowy": 2, "candy": 3, "space": 3, "sea": 3, "petpark": 1}
+CHEST_TIER = {"park": 0, "wedding": 1, "beach": 1, "night": 2, "space": 3, "petpark": 1}
 CHEST_JOBS = RACE_JOBS + ((
     {"job": "Count 1 to 5 with say(). Use a loop!", "want": ["say"] * 5, "said": ["1", "2", "3", "4", "5"], "loops": 1,
      "chips": ["say(i + 1)"], "answer": "for i in range(5):\n    say(i + 1)"},

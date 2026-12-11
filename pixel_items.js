@@ -224,6 +224,38 @@ const PalItems = (() => {
       legs(p, f, [6, 18], 23, 10, 4, "#8a93b4", "#3a3358"); p.box(3, 10, 24, 14, "#b9c0d8"); p.box(3, 10, 24, 2, "#dfe4f2"); p.box(6, 14, 18, 7, "#1b1530");
       p.box(9, 16, 3, 3, f ? "#3ddc84" : "#8ff0b8"); p.box(18, 16, 3, 3, f ? "#3ddc84" : "#8ff0b8"); p.line(13, 19, 17, 19, "#3ddc84"); p.box(0, 14, 3, 6, "#8a93b4"); p.box(27, 14, 3, 6, "#8a93b4"); p.dot(5, 22, "#e8294f"); p.dot(7, 22, "#ffd93b");
     }},
+    // 🎄 Christmas
+    reindeerride: {w: 40, h: 34, seat: [15, 19], sit: true, frames: 2, draw(p, f) {
+      legs(p, f, [6, 11, 19, 24], 25, 8, 3, "#a9744f", "#5a3a25");
+      p.oval(16, 22, 12, 6, "#b9824e"); p.oval(4, 19, 2, 2, "#fffdf6"); p.poly([[22, 22], [25, 10], [31, 11], [28, 24]], "#b9824e"); p.oval(16, 25, 8, 2, "#d9a877");
+      p.oval(30, 11, 5, 4, "#b9824e"); p.oval(34, 13, 3, 2.6, "#d9a877"); p.oval(37, 13, 1.8, 1.8, "#ff2f3f"); eye(p, 30, 9);
+      for (const [a, b, c, d] of [[28, 7, 26, 1], [27, 4, 24, 3], [31, 7, 33, 1], [32, 4, 35, 3]]) p.line(a, b, c, d, "#6b4426");
+      p.box(10, 16, 11, 3, "#e8294f"); p.box(10, 18, 11, 1, "#ffd93b"); p.line(24, 14, 28, 17, "#e8294f"); p.dot(26, 17, "#ffd93b");
+    }},
+    polarbear: {w: 40, h: 26, seat: [15, 10], sit: true, frames: 2, draw(p, f) {
+      legs(p, f, [5, 11, 21, 27], 17, 8, 4, "#f4f8ff", "#c9d6ee");
+      p.oval(16, 14, 14, 7, "#ffffff"); p.oval(2, 12, 2, 2, "#ffffff"); p.oval(16, 18, 10, 2.4, "#e6ecf7");
+      p.oval(28, 6, 2, 2, "#ffffff"); p.oval(34, 6, 2, 2, "#ffffff"); p.oval(31, 11, 6, 5.4, "#ffffff"); p.oval(36, 13, 3, 2.4, "#e6ecf7"); p.dot(38, 12, "#1b1530"); eye(p, 31, 9);
+      p.box(23, 15, 7, 3, "#e8294f"); p.box(24, 18, 2, 4, "#e8294f"); p.dot(24, 21, "#ffffff");
+    }},
+    santasleigh: {w: 40, h: 22, seat: [17, 12], trail: ["#ffffff", "#d6ecfa"], draw(p) {
+      p.line(2, 20, 34, 20, "#f2c14e", 1.6); p.line(34, 20, 38, 16, "#f2c14e", 1.6); p.line(38, 16, 37, 12, "#f2c14e", 1.6); p.box(8, 16, 2, 4, "#f2c14e"); p.box(27, 16, 2, 4, "#f2c14e");
+      p.oval(7, 5, 4.4, 4.4, "#b9824e"); p.box(11, 3, 4, 5, "#2fa84f"); p.box(12, 3, 1, 5, "#ffd93b");
+      p.poly([[2, 8], [6, 3], [10, 4], [11, 10], [27, 10], [31, 4], [37, 5], [34, 16], [4, 16]], "#c41f3a"); p.box(4, 14, 30, 2, "#f2c14e"); p.oval(20, 12, 1.6, 1.6, "#ffd93b");
+    }},
+    flyingsleigh: {w: 60, h: 30, seat: [16, 17], hover: 10, frames: 2, trail: ["#ffffff", "#ffd93b", "#ff8fa8"], draw(p, f) {
+      p.line(2, 26, 32, 26, "#f2c14e", 1.6); p.line(32, 26, 35, 22, "#f2c14e", 1.6); p.box(8, 22, 2, 4, "#f2c14e"); p.box(26, 22, 2, 4, "#f2c14e");
+      p.oval(7, 10, 4.4, 4.4, "#b9824e"); p.box(11, 8, 4, 5, "#2fa84f"); p.box(12, 8, 1, 5, "#ffd93b");
+      p.poly([[2, 14], [5, 8], [9, 9], [10, 16], [26, 16], [30, 10], [35, 11], [32, 22], [4, 22]], "#c41f3a"); p.box(4, 20, 28, 2, "#f2c14e");
+      p.line(34, 14, 44, 13, "#f2c14e");
+      for (const [a, b, c, d] of f ? [[42, 18, 39, 23], [44, 18, 42, 23], [48, 18, 51, 22], [50, 18, 54, 21]] : [[42, 18, 42, 24], [44, 18, 45, 24], [48, 18, 48, 24], [50, 18, 51, 24]]) p.line(a, b, c, d, "#8f5d36");
+      p.oval(46, 15, 6, 3.6, "#b9824e"); p.oval(40, 13, 1.6, 1.6, "#fffdf6"); p.poly([[49, 15], [51, 8], [54, 9], [52, 17]], "#b9824e"); p.oval(54, 8, 3.2, 2.6, "#b9824e"); p.oval(57, 9, 1.6, 1.6, "#ff2f3f");
+      p.dot(54, 7, "#1b1530"); p.line(52, 6, 51, 1, "#6b4426"); p.line(51, 3, 49, 2, "#6b4426"); p.line(54, 6, 56, 1, "#6b4426"); p.line(55, 3, 57, 3, "#6b4426");
+    }},
+    penguinride: {w: 32, h: 14, seat: [13, 3], under: true, trail: ["#ffffff", "#d6ecfa"], draw(p) {
+      p.poly([[10, 6], [4, 1], [9, 9]], "#2a2f4a"); p.oval(1.5, 9, 2, 1.4, "#ff9a3c"); p.oval(14, 8, 13, 5, "#2a2f4a"); p.oval(15, 10.4, 11, 2.8, "#ffffff");
+      p.oval(26, 6, 4.4, 4.4, "#2a2f4a"); p.oval(27, 7, 2.6, 2.6, "#ffffff"); p.poly([[29, 6], [32, 7.4], [29, 9]], "#ff9a3c"); p.dot(27, 6, "#1b1530");
+    }},
   };
   // ---- 🪽 On the back. "wings" are the right-hand one (its root is the left edge, at `root`
   // down), and the other is a mirror of it. A "cape" is fitted to the body. A "pack" sits
@@ -268,6 +300,18 @@ const PalItems = (() => {
     treasurepack: {kind: "pack", w: 15, h: 14, draw(p) { p.box(0, 5, 15, 9, "#a0673a"); p.box(0, 1, 15, 5, "#b97a45"); p.box(0, 5, 15, 1, "#5a3518"); p.box(2, 1, 2, 13, "#ffd93b"); p.box(11, 1, 2, 13, "#ffd93b"); p.box(6, 5, 3, 4, "#ffd93b"); p.dot(7, 6, "#1b1530"); p.dot(4, 0, "#ffd93b"); p.dot(8, 0, "#ff5f7a"); p.dot(10, 0, "#7ab8ff"); }},
     balloonpack: {kind: "float", w: 26, h: 26, draw(p) { for (const [x, y] of [[5, 10], [13, 6], [21, 10]]) p.line(x, y + 5, 13, 25, "#8a8a9a"); [["#ff5f7a", 5, 9], ["#ffd93b", 21, 9], ["#7ab8ff", 13, 5]].forEach(([c, x, y]) => { p.oval(x, y, 4.6, 5.2, c); p.dot(x - 2, y - 3, "#ffffff"); p.dot(x - 2, y - 2, "#ffffff"); }); }},
     foxtails: {kind: "tails", w: 36, h: 24, draw(p) { for (let i = 0; i < 7; i++) { const a = Math.PI * (1.08 + i * .14), x = 18 + Math.cos(a) * 15, y = 22 + Math.sin(a) * 18; p.line(18, 22, x, y, i % 2 ? "#ff9a3c" : "#f5833a", 5); p.oval(x, y, 2.8, 2.8, "#fff2dc"); } }},
+    // 🎄 Christmas
+    giftsack: {kind: "pack", w: 16, h: 18, big: true, draw(p) { p.box(9, 0, 5, 4, "#2fa84f"); p.box(11, 0, 1, 4, "#ffd93b"); p.oval(8, 11, 8, 7, "#b9824e"); p.box(5, 3, 6, 4, "#b9824e"); p.box(5, 5, 6, 1, "#e8294f"); p.box(4, 11, 3, 3, "#8f5d36"); p.dot(11, 13, "#d9a877"); }},
+    candywings: {kind: "wings", w: 18, h: 22, root: 13, draw(p) {
+      p.line(1, 13, 11, 3, "#ffffff", 3); p.line(11, 3, 15, 4, "#ffffff", 3); p.line(15, 4, 16, 8, "#ffffff", 3); for (let i = 0; i < 5; i++) p.line(2 + i * 2.2, 13 - i * 2.2, 3.4 + i * 2.2, 11.6 - i * 2.2, "#e8294f", 1.6); p.dot(15, 5, "#e8294f"); p.dot(16, 7, "#e8294f");
+      p.line(1, 14, 12, 19, "#ffffff", 3); p.line(12, 19, 16, 17, "#ffffff", 3); for (let i = 0; i < 5; i++) p.line(2.4 + i * 2.6, 13.6 + i * 1.2, 2.4 + i * 2.6, 15.6 + i * 1.2, "#2fa84f", 1.6);
+    }},
+    snowangel: {kind: "wings", w: 20, h: 24, root: 8, draw(p) {
+      for (const [x, y, rx, ry] of [[8, 6, 8, 5], [13, 10, 6.5, 4.6], [13, 15, 5.4, 4], [10, 19, 4.4, 3.6]]) p.oval(x, y, rx, ry, "#e6f6ff"); p.box(1, 7, 8, 8, "#e6f6ff");
+      for (const [a, b, c, d] of [[8, 11, 18, 11], [6, 15, 16, 16], [5, 19, 12, 21]]) p.line(a, b, c, d, "#8fd8ff");
+      p.rows(9, 3, [".w.", "www", ".w."], {w: "#ffffff"}); p.rows(13, 12, [".w.", "www", ".w."], {w: "#ffffff"}); p.dot(4, 9, "#ffffff"); p.dot(8, 18, "#ffffff");
+    }},
+    ribbonwings: {kind: "wings", w: 18, h: 18, root: 9, draw(p) { p.poly([[0, 9], [13, 0], [18, 4], [16, 13], [8, 11]], "#e8294f"); p.poly([[0, 9], [10, 12], [14, 18], [5, 17]], "#c41f3a"); p.line(2, 9, 14, 4, "#ffd93b"); p.line(3, 10, 10, 15, "#ffd93b"); p.oval(1.5, 9, 2, 2, "#ffd93b"); }},
   };
   // ---- 🧢 Hats (they stand on their bottom row) and faces (they're centred on the eyes) ----
   const WEAR = {
@@ -307,9 +351,20 @@ const PalItems = (() => {
     laservisor: [15, 4, p => { p.box(0, 0, 15, 4, "#2a2140"); p.box(1, 1, 13, 2, "#ff2f5f"); p.box(3, 1, 4, 1, "#ffc9d6"); }],
     comicspecs: [15, 6, p => { p.poly([[0, 0], [6, 1], [6, 5], [1, 5]], "#ff5fd2"); p.poly([[15, 0], [9, 1], [9, 5], [14, 5]], "#ff5fd2"); p.box(6, 2, 3, 1, "#ff5fd2"); p.box(2, 2, 3, 2, "#4a1f6a"); p.box(10, 2, 3, 2, "#4a1f6a"); p.dot(0, 0, "#ffd93b"); p.dot(14, 0, "#ffd93b"); }],
     medalspecs: [13, 6, p => { p.rows(0, 0, ["..y...", "..y...", "yyyyy.", ".yyy..", ".y.y.."], {y: "#ffd93b"}); p.rows(8, 0, ["..y..", "..y..", "yyyyy", ".yyy.", ".y.y."], {y: "#ffd93b"}); p.box(5, 2, 3, 1, "#c98a2e"); }],
+    // 🎄 Christmas
+    elfhat: [11, 8, p => p.rows(0, 0, ["........y..", ".......gg..", ".....gggg..", "....ggggg..", "...gggggg..", "..ggggggg..", ".ggggggggg.", "rrwrrwrrwrr"], {g: "#2fa84f", y: "#ffd93b", r: "#e8294f", w: "#ffffff"})],
+    puddinghat: [11, 9, p => p.rows(0, 0, ["....grg....", "...wwwww...", "..wwwwwww..", ".wwbwwwbww.", ".bwbbwbbwb.", "bbbbbbbbbbb", "bbdbbbdbbbb", "bbbbbdbbbbb", ".bbbbbbbbb."], {b: "#7a4322", d: "#3a1f10", w: "#fffdf6", r: "#e8294f", g: "#2fa84f"})],
+    treehat: [9, 11, p => p.rows(0, 0, ["....y....", "...yyy...", "....g....", "...ggg...", "..grggg..", "...gggg..", "..ggggbg.", ".gyggggg.", "..ggggg..", ".ggrgggyg", "ggggbgggg"], {g: "#2f8a52", y: "#ffd93b", r: "#ff5f7a", b: "#7ab8ff"})],
+    lightshat: [13, 3, p => p.rows(0, 0, ["krkykbkrkykbk", "kkkkkkkkkkkkk", "kykbkrkykbkrk"], {k: "#2f7a52", r: "#ff5f7a", y: "#ffd93b", b: "#7ab8ff"})],
+    starhat: [9, 9, p => p.rows(0, 0, ["....y....", "....y....", "...yyy...", "yyyyyyyyy", ".yyywyyy.", "..yyyyy..", "..yyyyy..", ".yyy.yyy.", ".y.....y."], {y: "#ffd93b", w: "#fff6c8"})],
+    snowcrown: [11, 7, p => p.rows(0, 0, ["w...w.w...w", "wb.wbwbw.bw", "wbbwbbbwbbw", "wbbbbwbbbbw", "wbbbwwwbbbw", "wbbbbwbbbbw", "wwwwwwwwwww"], {w: "#ffffff", b: "#8fd8ff"})],
+    gingerhat: [9, 10, p => p.rows(0, 0, ["...bbb...", "..bwbwb..", "..bbbbb..", "...brb...", "bbbbbbbbb", "..bbgbb..", "..bbbbb..", "..bbgbb..", "..bb.bb..", "..bb.bb.."], {b: "#c9813e", w: "#ffffff", r: "#e8294f", g: "#2fa84f"})],
+    rednose: [4, 4, p => p.rows(0, 0, [".rr.", "rwrr", "rrrr", ".rr."], {r: "#ff2f3f", w: "#ffc9cf"})],
+    santabeard: [13, 8, p => { p.poly([[0, 0], [13, 0], [12, 5], [8, 8], [5, 8], [1, 5]], "#ffffff"); p.oval(4, 1.5, 2.6, 1.5, "#eef2fa"); p.oval(9, 1.5, 2.6, 1.5, "#eef2fa"); p.box(6, 2, 2, 1, "#e8294f"); }],
+    frostspecs: [13, 5, p => { for (const x of [0, 8]) { p.oval(x + 2.5, 2.5, 2.6, 2.6, "#d6f4ff"); p.rows(x, 0, ["..w..", "w.w.w", ".www.", "w.w.w", "..w.."], {w: "#5aa9f0"}); } p.box(5, 2, 3, 1, "#5aa9f0"); }],
   };
   // Below the eyes, like a moustache: how far down (pixel_stage.js drawWear).
-  const FACE_BELOW = {whiskers: [2, 8], ninjamask: [0, 99]};
+  const FACE_BELOW = {whiskers: [2, 8], ninjamask: [0, 99], rednose: [1, 10], santabeard: [0, 8]};
   const SPARKLES = {
     thunderspark: ["#ffe94a", "#ffffff", "#5aa9f0"], lavaspark: ["#e8452f", "#ffa95c", "#ffd93b", "#7a1f2a"],
     auroraspark: ["#3ddc9a", "#5aa9f0", "#b98af0", "#b8fff2"], diamondspark: ["#8ff0ff", "#ffffff", "#e6fbff", "#4fd0ea"],
@@ -318,6 +373,9 @@ const PalItems = (() => {
     masterspark: ["#3ddc84", "#8ff0ff", "#ffffff", "#ffd93b"],
     phoenixspark: ["#e8452f", "#ffa95c", "#ffd93b", "#fff2a6", "#ff5f7a"],
     novaspark: ["#ffffff", "#ff5fd2", "#35ffd8", "#ffd93b", "#b98af0", "#7ab8ff"],
+    // 🎄 Christmas
+    snowspark: ["#ffffff", "#d6f4ff", "#8fd8ff"], hollyspark: ["#e8294f", "#2fa84f", "#ffffff"],
+    xmaslights: ["#ff5f7a", "#ffd93b", "#3ddc84", "#7ab8ff", "#ffffff"], jinglespark: ["#ffd93b", "#fff2a6", "#e8294f", "#ffffff"],
   };
   // ---- 🎟️ Ticket booth (pixel_tickets.py): things that are already here, painted all in gold ----
   const GOLD = ["#6a3d0c", "#a9701a", "#d99a2e", "#f5b83d", "#ffd93b", "#fff2a6", "#ffffff"];
@@ -368,7 +426,7 @@ const PalItems = (() => {
   // stands on (x, y). The ones in MOVING are painted again and again with `p` going from 0 to 1.
   const MOVING = ["jumbotron", "carousel", "lighttree", "ghostking", "kraken", "bigrex", "portal", "megabot", "ufobeam",
                   "lavalamp", "jukebox", "dancefloor", "levelcrystal", "rainbowfall", "ferriswheel", "icecastle", "blackhole",
-                  "rocketpad", "dragonhoard", "wishstar"];
+                  "rocketpad", "dragonhoard", "wishstar", "toytrain"];
   const FRAMES = 12;           // pictures in one turn of a moving piece
   const TAU = Math.PI * 2, wave = (p, k = 0) => Math.sin((p + k) * TAU);
   const FURNITURE = ({oval, box, shape, line, glow, twinkle, heart}) => {
@@ -444,6 +502,54 @@ const PalItems = (() => {
       [[-18, -54, 15], [18, -52, 15], [0, -68, 18], [-8, -50, 13], [10, -62, 14]].forEach(([dx, dy, r], i) => oval(g, x + dx, y + dy, r, r * .86, ["#ff9fd0", "#c5a3ff", "#ffb8dc", "#b98af0", "#ffc9e8"][i]));
       for (let i = 0; i < 14; i++) { const on = .5 + wave(p, i * .31) * .5, a = i * 2.4, r = 6 + i * 1.7, lx = x + Math.cos(a) * r, ly = y - 58 + Math.sin(a) * r * .72; glow(g, lx, ly, 5 * on + 1, "#fff2a0aa"); oval(g, lx, ly, .8 + on * 1.4, .8 + on * 1.4, ["#fff2a0", "#ffffff", "#b8fff2"][i % 3]); }
       for (let i = 0; i < 4; i++) { const t = (p + i / 4) % 1; oval(g, x - 20 + i * 13 + wave(p, i * .2) * 4, y - 40 + t * 40, 1.8, 1.4, "#ffb8dc"); } line(g, [[x - 14, y - 46], [x - 14, y - 30]], "#c9a05a", .8); box(g, x - 17, y - 30, 6, 7, 1, "#ffe39a"); oval(g, x - 14, y - 26, 2, 2.4, "#fffdf6");
+    },
+    // 🎄 Christmas
+    giftpile(g, x, y) {
+      shadow(g, x, y, 20);
+      [[-14, 0, 13, 10, "#e8294f", "#ffd93b"], [1, 0, 15, 13, "#2fa84f", "#ffffff"], [-7, -11, 12, 9, "#7ab8ff", "#ff5fa2"]].forEach(([dx, dy, w, h, c, r]) => {
+        box(g, x + dx, y + dy - h, w, h, 1, c); box(g, x + dx + w / 2 - 1, y + dy - h, 2, h, 0, r); box(g, x + dx, y + dy - h / 2 - 1, w, 2, 0, r);
+        oval(g, x + dx + w / 2 - 2.4, y + dy - h - 1, 2.4, 1.6, r); oval(g, x + dx + w / 2 + 2.4, y + dy - h - 1, 2.4, 1.6, r);
+      });
+    },
+    candycane(g, x, y) {
+      shadow(g, x, y, 9); line(g, [[x - 4, y - 2], [x - 4, y - 36], [x - 1, y - 43], [x + 5, y - 45], [x + 10, y - 41], [x + 10, y - 35]], "#ffffff", 6);
+      for (let i = 0; i < 6; i++) line(g, [[x - 6.4, y - 4 - i * 6], [x - 1.6, y - 7 - i * 6]], "#e8294f", 2.2);
+      line(g, [[x - 2, y - 45], [x + 1, y - 41]], "#e8294f", 2.2); line(g, [[x + 6, y - 46], [x + 8, y - 42]], "#e8294f", 2.2); line(g, [[x + 8, y - 38], [x + 12, y - 38]], "#e8294f", 2.2);
+      oval(g, x - 8, y - 20, 4, 2.6, "#2fa84f"); oval(g, x, y - 20, 4, 2.6, "#2fa84f"); oval(g, x - 4, y - 20, 1.6, 1.6, "#ffd93b");
+    },
+    snowpal(g, x, y) {
+      shadow(g, x, y, 16); line(g, [[x - 9, y - 28], [x - 19, y - 35]], "#8a5a33", 1.6); line(g, [[x + 9, y - 28], [x + 19, y - 35]], "#8a5a33", 1.6);
+      oval(g, x, y - 10, 13, 11, "#ffffff"); oval(g, x, y - 27, 9.6, 8.6, "#ffffff"); oval(g, x, y - 40, 6.8, 6.4, "#ffffff"); oval(g, x + 3, y - 8, 7, 6, "#eef3fb");
+      box(g, x - 7.4, y - 47, 14.8, 2.4, .6, "#3a3450"); box(g, x - 4.6, y - 55, 9.2, 8.4, 1, "#3a3450"); box(g, x - 4.6, y - 49.6, 9.2, 1.8, 0, "#e8294f");
+      [-2.6, 2.6].forEach(dx => oval(g, x + dx, y - 41.6, 1, 1, "#1b1530")); shape(g, [[x, y - 40], [x + 8, y - 38.4], [x, y - 37.4]], "#ff9a3c");
+      box(g, x - 7.4, y - 35.6, 14.8, 3.4, 1, "#e8294f"); box(g, x + 3, y - 34, 3.4, 9, 1, "#e8294f"); [-29, -24, -14, -8].forEach(dy => oval(g, x - 1, y + dy, 1.1, 1.1, "#3a3450"));
+    },
+    fireplace(g, x, y) {
+      glow(g, x, y - 12, 44, "#ffb05c55"); shadow(g, x, y, 28); box(g, x - 25, y - 42, 50, 42, 2, "#b9b2c6");
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) box(g, x - 24 + c * 10 - (r % 2 ? 4 : 0), y - 40 + r * 6.6, 8.6, 5, .8, "#cfc8da");
+      box(g, x - 29, y - 47, 58, 6, 1.5, "#8a5a33"); box(g, x - 14, y - 28, 28, 28, [12, 12, 0, 0], "#2a1c22");
+      shape(g, [[x - 10, y - 1], [x - 7, y - 12], [x - 3, y - 7], [x, y - 18], [x + 4, y - 8], [x + 8, y - 13], [x + 10, y - 1]], "#ff8a2a");
+      shape(g, [[x - 5, y - 1], [x - 2, y - 9], [x, y - 12], [x + 3, y - 8], [x + 5, y - 1]], "#ffd93b"); box(g, x - 11, y - 3, 22, 3, 1, "#6b4426");
+      [[-19, "#e8294f"], [0, "#2fa84f"], [19, "#e8294f"]].forEach(([dx, c]) => { box(g, x + dx - 2.6, y - 41, 5.2, 8, 1, c); box(g, x + dx - 2.6, y - 35.4, 8.4, 4, 1.6, c); box(g, x + dx - 3.2, y - 42, 6.4, 2.6, .8, "#fffdf6"); });
+    },
+    xmastree(g, x, y) {
+      shadow(g, x, y, 20); box(g, x - 3.4, y - 9, 6.8, 9, 1, "#7d5a3c");
+      [[0, 21], [14, 16.6], [27, 12]].forEach(([up, half]) => { shape(g, [[x - half, y - 6 - up], [x, y - 32 - up], [x + half, y - 6 - up]], "#2f8a52"); shape(g, [[x, y - 32 - up], [x + half, y - 6 - up], [x + half * .2, y - 6 - up]], "#256a44"); });
+      [[-12, -12, "#ff5f7a"], [9, -15, "#ffd93b"], [-2, -24, "#7ab8ff"], [-8, -30, "#ffd93b"], [7, -34, "#ff5f7a"], [0, -44, "#7ab8ff"], [15, -9, "#ffffff"], [-4, -52, "#ffffff"]]
+        .forEach(([dx, dy, c]) => { glow(g, x + dx, y + dy, 5, c + "88"); oval(g, x + dx, y + dy, 1.8, 1.8, c); });
+      shape(g, [[x, y - 70], [x + 2.4, y - 64], [x + 7, y - 64], [x + 3.4, y - 60.4], [x + 4.6, y - 55], [x, y - 58.4], [x - 4.6, y - 55], [x - 3.4, y - 60.4], [x - 7, y - 64], [x - 2.4, y - 64]], "#ffd93b");
+    },
+    toytrain(g, x, y, p = 0) {      // a toy train that goes round and round a little tree
+      shadow(g, x, y, 36); oval(g, x, y - 5, 36, 8, "#7d5a3c"); oval(g, x, y - 5, 32, 6, "#f3e6c8");
+      const car = (k, body, top) => { const a = (p - k) * TAU, cx = x + Math.cos(a) * 34, cy = y - 5 + Math.sin(a) * 7; return [cy, () => {
+        box(g, cx - 6, cy - 9, 12, 7, 1.4, body); if (top) { box(g, cx - 2, cy - 15, 5, 6, 1, top); box(g, cx - 5, cy - 12, 3, 3, .6, "#3a3450"); }
+        [-3.4, 3.4].forEach(dx => oval(g, cx + dx, cy - 1.6, 2, 2, "#3a3450")); }]; };
+      const tree = [y - 5, () => {
+        box(g, x - 2, y - 12, 4, 7, 1, "#7d5a3c"); [[0, 13], [9, 10], [17, 7]].forEach(([up, half]) => shape(g, [[x - half, y - 10 - up], [x, y - 28 - up], [x + half, y - 10 - up]], "#2f8a52"));
+        for (let i = 0; i < 6; i++) { const on = .5 + wave(p, i * .17) * .5, lx = x + [-7, 5, -2, 6, -4, 1][i], ly = y - 16 - i * 5; glow(g, lx, ly, 3 + on * 3, "#fff2a0aa"); oval(g, lx, ly, 1 + on, 1 + on, ["#ff5f7a", "#ffd93b", "#7ab8ff"][i % 3]); }
+        twinkle(g, x, y - 47, 3 + wave(p) * 1.4, "#ffd93b"); }];
+      [car(0, "#e8294f", "#c41f3a"), car(.09, "#2fa84f"), car(.18, "#7ab8ff"), tree].sort((a, b) => a[0] - b[0]).forEach(([, draw]) => draw());
+      const a = p * TAU, puff = (p * 4) % 1; oval(g, x + Math.cos(a) * 34 - 3, y - 22 + Math.sin(a) * 7 - puff * 7, 2 + puff * 2, 2 + puff * 2, "#ffffffcc");
     },
     // 👻 Spooky
     pumpkin(g, x, y) { glow(g, x, y - 14, 26, "#ffa95c66"); shadow(g, x, y, 18); [-9, 9].forEach(dx => oval(g, x + dx, y - 13, 10, 13, "#e8782a")); oval(g, x, y - 13, 10, 13.6, "#ff9a3c"); line(g, [[x, y - 26], [x + 3, y - 33]], "#5f8a3a", 3); [-7, 7].forEach(dx => shape(g, [[x + dx - 4, y - 14], [x + dx, y - 21], [x + dx + 4, y - 14]], "#fff2a0")); shape(g, [[x - 11, y - 10], [x - 5, y - 8], [x - 2, y - 10], [x + 2, y - 8], [x + 5, y - 10], [x + 11, y - 10], [x + 6, y - 3], [x - 6, y - 3]], "#fff2a0"); },

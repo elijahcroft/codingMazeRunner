@@ -8,6 +8,8 @@ Each thing is got in one way:
   "goal"       won by reaching a count, as [what is counted, how many] (server.pixel_progress)
   "set_prize"  won by having every piece of that furniture set
   "tickets"    bought at the 🎟️ Ticket booth with golden tickets (pixel_tickets.py): golden, and coins can't buy it
+🎄 "xmas" marks a Christmas thing: it has a price, and it is only in the Shop while winter is on
+(pixel.winter_on), on a shelf of its own. The ["xmas", n] goals are won by Christmas missions (pixel.XMAS_MISSIONS).
 """
 
 # What pals wear in the Hang out, on top of pixel.WEAR_SLOTS. They can't be used in code.
@@ -34,6 +36,10 @@ RIDES = {
     "golddragon": {"name": "Golden dragon", "price": 1500, "legend": True},
     # 🎟️ Ticket booth
     "tk_board": {"name": "Golden board", "tickets": 2}, "tk_unicorn": {"name": "Golden unicorn", "tickets": 5},
+    # 🎄 Christmas
+    "reindeerride": {"name": "Reindeer", "price": 180, "xmas": True}, "polarbear": {"name": "Polar bear", "price": 240, "xmas": True},
+    "santasleigh": {"name": "Santa's sleigh", "price": 450, "xmas": True}, "flyingsleigh": {"name": "Flying reindeer sleigh", "price": 650, "xmas": True},
+    "penguinride": {"name": "Sliding penguin", "goal": ["xmas", 6]},
     # 👑 The teacher's own: only from the Admin button on the teacher's computer, never in the Shop, a box or a wheel.
     "kingdragon": {"name": "Galaxy king dragon", "admin": True},
 }
@@ -54,6 +60,9 @@ BACKS = {
     # 👑 Legendary
     "phoenixwings": {"name": "Phoenix wings", "price": 500, "legend": True}, "galaxywings": {"name": "Galaxy wings", "price": 800, "legend": True},
     "goldwings": {"name": "Golden wings", "price": 1200, "legend": True},
+    # 🎄 Christmas
+    "giftsack": {"name": "Santa's sack", "price": 55, "xmas": True}, "candywings": {"name": "Candy cane wings", "price": 150, "xmas": True},
+    "snowangel": {"name": "Snow angel wings", "price": 260, "xmas": True}, "ribbonwings": {"name": "Ribbon wings", "goal": ["xmas", 4]},
     # 🎟️ Ticket booth
     "tk_cape": {"name": "Golden cape", "tickets": 3}, "tk_wings": {"name": "Golden butterfly wings", "tickets": 4},
 }
@@ -88,6 +97,14 @@ WEARS = {
     "icecrown": {"name": "Ice queen crown", "slot": "hat", "price": 500, "legend": True},
     "novaspark": {"name": "Supernova sparkles", "slot": "sparkle", "price": 750, "legend": True},
     "cosmiccrown": {"name": "Cosmic crown", "slot": "hat", "price": 1000, "legend": True},
+    # 🎄 Christmas
+    "rednose": {"name": "Red reindeer nose", "slot": "face", "price": 25, "xmas": True}, "elfhat": {"name": "Elf hat", "slot": "hat", "price": 30, "xmas": True},
+    "santabeard": {"name": "Santa beard", "slot": "face", "price": 40, "xmas": True}, "puddinghat": {"name": "Christmas pudding hat", "slot": "hat", "price": 45, "xmas": True},
+    "snowspark": {"name": "Snowflake sparkles", "slot": "sparkle", "price": 50, "xmas": True}, "treehat": {"name": "Christmas tree hat", "slot": "hat", "price": 60, "xmas": True},
+    "hollyspark": {"name": "Holly sparkles", "slot": "sparkle", "price": 65, "xmas": True}, "frostspecs": {"name": "Snowflake glasses", "slot": "face", "price": 70, "xmas": True},
+    "lightshat": {"name": "Fairy lights hat", "slot": "hat", "price": 80, "xmas": True}, "starhat": {"name": "Tree-top star", "slot": "hat", "price": 120, "xmas": True},
+    "xmaslights": {"name": "Fairy light sparkles", "slot": "sparkle", "price": 140, "xmas": True}, "snowcrown": {"name": "Snow queen crown", "slot": "hat", "price": 300, "xmas": True},
+    "gingerhat": {"name": "Gingerbread hat", "slot": "hat", "goal": ["xmas", 1]}, "jinglespark": {"name": "Jingle bell sparkles", "slot": "sparkle", "goal": ["xmas", 2]},
     # 🎟️ Ticket booth
     "tk_duckhat": {"name": "Golden duck hat", "slot": "hat", "tickets": 1}, "tk_specs": {"name": "Golden glasses", "slot": "face", "tickets": 1},
     "tk_spark": {"name": "Golden ticket sparkles", "slot": "sparkle", "tickets": 2}, "tk_knight": {"name": "Golden knight helmet", "slot": "hat", "tickets": 3},
@@ -135,7 +152,11 @@ SETS = {
                          "sleeppod": {"name": "Sleep pod", "price": 75, "toy": "zzz"}, "controldesk": {"name": "Control desk", "price": 85, "toy": "rocket"},
                          "hologlobe": {"name": "Hologram planet", "price": 95, "toy": "stars"}}},
 }
-SET_PRIZES = {"jumbotron": {"name": "Giant screen", "toy": "tv"}, "carousel": {"name": "Candy carousel", "toy": "wheee"},
+SETS["xmas"] = {"icon": "🎄", "name": "Christmas", "prize": "toytrain",
+                "pieces": {"giftpile": {"name": "Pile of presents", "price": 25, "toy": "pop", "xmas": True}, "candycane": {"name": "Giant candy cane", "price": 30, "toy": "candy", "xmas": True},
+                           "snowpal": {"name": "Snowman", "price": 40, "toy": "snow", "xmas": True}, "fireplace": {"name": "Cosy fireplace", "price": 60, "toy": "glow", "xmas": True},
+                           "xmastree": {"name": "Christmas tree", "price": 75, "toy": "stars", "xmas": True}}}
+SET_PRIZES = {"toytrain": {"name": "Christmas train", "toy": "wheee"}, "jumbotron": {"name": "Giant screen", "toy": "tv"}, "carousel": {"name": "Candy carousel", "toy": "wheee"},
               "lighttree": {"name": "Tree of lights", "toy": "fireflies"}, "ghostking": {"name": "Ghost king", "toy": "boo"},
               "kraken": {"name": "Friendly kraken", "toy": "splash"}, "bigrex": {"name": "Giant T-rex", "toy": "roar"},
               "portal": {"name": "Magic portal", "toy": "magic"}, "megabot": {"name": "Mega robot", "toy": "beep"},

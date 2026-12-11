@@ -128,7 +128,7 @@ PUZZLES = {
 WILD_EACH_DAY = 3
 WILD_COINS = 5
 WILD_SHOW_AFTER = 2       # wrong taps before the bug sits on its line
-WILD_PLACES = ("park", "wedding", "beach", "night", "snowy", "candy", "space", "sea", "petpark")
+WILD_PLACES = ("park", "wedding", "beach", "night", "space", "petpark")
 
 
 def puzzles_for(known):

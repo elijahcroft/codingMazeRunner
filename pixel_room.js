@@ -32,7 +32,7 @@ function tapCode(what, name) {
 }
 const PLACE_NAMES = {park: ["🌳", "Park"], wedding: ["💒", "Wedding"], beach: ["🏖️", "Beach"], night: ["🌙", "Night"],
                      snowy: ["⛄", "Snowy hill"], candy: ["🍭", "Candy land"], space: ["🚀", "Space"], sea: ["🌊", "Under the sea"],
-                     petpark: ["🐾", "Pet Park"], market: ["🛍️", "Market Street"], street: ["🛍️", "Market Street"], artpark: ["🎨", "Art Park"], court: ["⚖️", "Court room"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"], funpark: ["🎡", "Fun Park"]};
+                     petpark: ["🐾", "Pet Park"], market: ["🛍️", "Market Street"], street: ["🛍️", "Market Street"], artpark: ["🎨", "Art Park"], court: ["⚖️", "Court room"], pizza: ["🍕", "Pizza place"], school: ["🏫", "School"], doctor: ["🩺", "Pal doctor"], workshop: ["🎅", "Santa's workshop"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"], funpark: ["🎡", "Fun Park"]};
 const SLOT_NAMES = {ride: "🛹 Rides", back: "🪽 Wings and capes", hat: "Hats", face: "Faces", sparkle: "Sparkles"};
 const ROOM_TIP = "👆 Click the ground or press W A S D to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
 const HOME_TIP = "Click the floor to walk. Walk through doorways, and click the stairs to go up or down! 🏗️ My house plan shows every room. The brown door goes outside.";
@@ -315,7 +315,7 @@ function buildRoomButtons() {
   } else if (roomPane === "say") {
     // Wedding words come first at the Wedding and Court words in the Court room, and last everywhere else.
     const me = myMember(), here = me && !atHome() && roomStage.state.places ? roomStage.state.places[Math.floor(me.x / PalStage.W)] : "";
-    const OWN = {wedding: "Wedding", court: "Court"}, rank = group => group === OWN[here] ? -1 : Object.values(OWN).includes(group) ? 1 : 0;
+    const OWN = {wedding: "Wedding", court: "Court", pizza: "Pizza", school: "School", doctor: "Doctor", workshop: "Christmas", village: "Christmas"}, rank = group => group === OWN[here] ? -1 : Object.values(OWN).includes(group) ? 1 : 0;
     const groups = Object.entries(S.room_words).sort(([a], [b]) => rank(a) - rank(b));
     box.innerHTML = groups.map(([group, words]) =>
       `<h4>${esc(group)}</h4>` + words.map(w => `<button data-tap="say" data-name="${esc(w)}">${esc(w)}</button>`).join("")).join("");
@@ -427,14 +427,18 @@ function buildShopPane(box) {
     return `<button data-buy="${key}" ${have ? `title="You have ${have} of ${S.hang.copy_max}" ` : ""}${capped(key, item) ? "disabled" : ""} class="${dear ? "dear" : ""}${locked ? " locked" : ""}${item.kind === "room" ? " room-tile" : ""}${item.legend ? " legend" : ""}" aria-pressed="${buyArmed === key || wish === key}">` +
       `${picture(key, item)}${star}${item.legend ? "👑 " : fancy}${item.icon && item.kind === "room" ? item.icon + " " : ""}${esc(item.name)}<small>${word}</small></button>`;
   };
-  const open = Object.entries(shop).filter(([key, item]) => partOf(item) && !mine(key, item)).sort(([, a], [, b]) => a.price - b.price);
+  const merry = !!(S.xmas && S.xmas.on);      // 🎄 Christmas things have a shelf of their own, and only in winter
+  const all = Object.entries(shop).filter(([key, item]) => partOf(item) && !mine(key, item)).sort(([, a], [, b]) => a.price - b.price);
+  const xmas = merry ? all.filter(([, item]) => item.xmas) : [], open = all.filter(([, item]) => !item.xmas);
   const dreams = open.filter(([, item]) => item.dream);      // 🌟 big things to save up for, on their own shelf
   const legends = open.filter(([, item]) => item.legend);    // 👑 the dearest of every kind, on a shelf of their own
   const now = open.filter(([, item]) => !item.dream && !item.legend && coins >= item.price), later = open.filter(([, item]) => !item.dream && !item.legend && coins < item.price);
   // 🎁 The Mystery box: something to wear from the gift boxes, but which? Only while there's one left to find.
   const mystery = S.hang.mystery_left > 0 ? `<button class="wide mystery-box${coins < S.hang.mystery_price ? " dear" : ""}" data-mystery="1" aria-pressed="${buyArmed === "mystery"}">` +
     `<span>🎁</span>${buyArmed === "mystery" ? "Click again to open it!" : `Mystery box · 🪙 ${S.hang.mystery_price}`}<small>Something new to wear... but what? ${S.hang.mystery_left} to find</small></button>` : "";
-  box.innerHTML = ticketBoothHtml() + (now.length ? "" : `<p class="me-note">🪙 Not enough coins yet. A coding mission pays the most!</p>`) +
+  const xmasShelf = xmas.length ? `<h4 class="xmas-head" data-shopsec="xmas">🎄 Christmas: only here this winter!</h4>` +
+    `<p class="me-note">Hats, rides, wings and things for your home. Click a dear one to ⭐ save up for it.</p>` + xmas.map(tile).join("") : "";
+  box.innerHTML = xmasShelf + ticketBoothHtml() + (now.length ? "" : `<p class="me-note">🪙 Not enough coins yet. A coding mission pays the most!</p>`) +
     SHOP_TABS.map(([part, icon, word]) => {
       if (part === "eggs") return `<h4 data-shopsec="eggs">${icon} ${word}</h4>` + eggShopHtml() + `<button class="wide" data-pane="pets"><span>🐾</span>My pets and eggs</button>`;
       const list = now.filter(([, item]) => partOf(item) === part).map(tile).join("") + (part === "wear" ? mystery +
@@ -1143,7 +1147,8 @@ const GOAL_WORDS = {bugs: ["🫙", n => `Catch ${n} kinds of bug in your 🫙 Bu
                     crystals: ["💎", n => `Get ${n} weekly crystal${n === 1 ? "" : "s"} in the cave`], bolt: ["🤖", n => `Code ${n} new things for Bolt`], shakes: ["🤝", n => `Make ${n} secret handshakes`],
                     lines: ["💻", n => `Write ${n} lines of code`], memory: ["🧠", n => `Type ${n} line${n === 1 ? "" : "s"} from memory`],
                     remixed: ["🎨", n => `Do ${n} Your turn${n === 1 ? "" : "s"}`], fixed: ["🐞", n => `Fix ${n} bug${n === 1 ? "" : "s"} in 🐞 Fix it`],
-                    mastered: ["💎", n => `Master ${n} mission${n === 1 ? "" : "s"} (3 stars, Your turn and Fix it)`]};
+                    mastered: ["💎", n => `Master ${n} mission${n === 1 ? "" : "s"} (3 stars, Your turn and Fix it)`],
+                    xmas: ["🎄", n => `Do ${n} Christmas mission${n === 1 ? "" : "s"} (the 🎄 button at the top)`]};
 const goalLeft = key => { const [what, n] = S.hang.catalog[key].goal; return [Math.min(n, (S.hang.progress || {})[what] || 0), n, what]; };
 // How a locked thing is got, short enough for a button.
 function howToGet(key) {
@@ -3009,7 +3014,8 @@ $("roomCanvas").addEventListener("click", async e => {
     return;
   }
   if (seat) {     // friends on the same bench sit side by side
-    tap("rest", {name: "sit", x: Math.max(8, Math.min(worldEnd(), seat.x + (mine.seat % 5 - 2) * 9)), y: seat.y});
+    tap("rest", {name: "sit", x: Math.max(8, Math.min(worldEnd(), seat.x + (seat.part ? 0 : (mine.seat % 5 - 2) * 9))), y: seat.y});
+    if (seat.part) tipFor(`🎭 You are the ${seat.part}! Press 💬 Say for words to play your part.`, 6000);
     return;
   }
   if (toy && (toy.fx === "hoop" || toy.fx === "fetch")) { petParkToy(toy, mine); return; }     // 🐾 Pet Park: your pet plays
@@ -3219,8 +3225,8 @@ function lookForWinter(mine) {
   if (snowWalk && v >= 0 && Math.abs(mine.x - v * PalStage.W - 238) < 40 && Math.abs(mine.x - mine.tx) < 3) { snowWalk = false; rollSnowball(); }
   if (!villageHello && v >= 0) {           // once a winter on each computer: where the Snow Village is
     villageHello = true;
-    const key = "pixelVillageHello:" + me + ":" + new Date().getFullYear();
-    try { if (!localStorage.getItem(key)) { localStorage.setItem(key, "1"); setTimeout(() => banner("❄️ The Snow Village is open!<small>Find it on the 🗺️ Map. Hang a drawing on the class tree!</small>", 6000, true), 8000); } } catch (_) {}
+    const key = "pixelXmasHello:" + me + ":" + new Date().getFullYear();
+    try { if (!localStorage.getItem(key)) { localStorage.setItem(key, "1"); setTimeout(() => banner("🎄 Christmas is here!<small>🎅 Santa's workshop is on the 🗺️ Map. The 🛍️ Shop has a Christmas shelf!</small>", 6000, true), 8000); } } catch (_) {}
   }
 }
 function clickVillage(spot, mine) {

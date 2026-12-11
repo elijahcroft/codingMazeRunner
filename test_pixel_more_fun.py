@@ -231,7 +231,7 @@ class Village(Room):
         self.spot(p)["x"] = left + (pixel.SNOWMAN_X if x is None else x)
 
     def test_the_village_is_only_there_in_winter_and_last(self):
-        self.assertEqual(server.hang_places()[-1], "village")
+        self.assertEqual(server.hang_places()[-2:], ["village", "workshop"])      # 🎅 Santa's workshop comes with it
         self.assertNotIn("village", pixel.HANG_WORLD)
         self.assertTrue(pixel.winter_on(11, 16) and pixel.winter_on(12, 31))
         self.assertFalse(pixel.winter_on(1, 5) or pixel.winter_on(11, 15))

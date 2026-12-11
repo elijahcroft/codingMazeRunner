@@ -54,6 +54,8 @@ const PalStage = (() => {
       meow: () => { tone(620, 0, .14, "sawtooth", .03, 260); tone(880, .14, .24, "sawtooth", .03, -420); },
       drum: () => { tone(120, 0, .14, "sine", .14, -70); tone(120, .2, .14, "sine", .14, -70); },
       gavel: () => [0, .22, .44].forEach(at => { tone(520, at, .05, "square", .05, -380); tone(90, at, .1, "sine", .12, -40); }),
+      bell: () => [0, .16, .32, .48].forEach(at => { tone(1320, at, .12, "triangle", .06); tone(1980, at, .1, "sine", .03); }),
+      jingle: () => [0, .14, .28, .5, .64, .78].forEach(at => { tone(2093, at, .07, "triangle", .05); tone(2637, at + .02, .06, "sine", .03); }),
       // 🐾 pet voices, soft and short
       woof: () => { tone(330, 0, .09, "square", .03, -120); tone(300, .13, .1, "square", .03, -120); },
       peep: () => notes([1568, 1760], .08, .07, "triangle"),
@@ -796,7 +798,8 @@ const PalStage = (() => {
     let hooks = {}, stars = [];
 
     const BUDDY_SPOTS = [[-34, .12], [34, .12], [-58, -.1]];
-    const DUST = {park: "#d9c594", wedding: "#fbd3e0", beach: "#e9d29a", night: "#5d8f88", snowy: "#ffffff", village: "#ffffff", cavern: "#8f7fd0",
+    const CARD_ICONS = {case: "📜", order: "🍕", lesson: "📚", checkup: "🩺", wish: "🎁"};     // pixel.py CARD_ICONS
+    const DUST = {pizza: "#e3c9a4", school: "#d8b98a", doctor: "#cfe6ee", workshop: "#c99a66", park: "#d9c594", wedding: "#fbd3e0", beach: "#e9d29a", night: "#5d8f88", snowy: "#ffffff", village: "#ffffff", cavern: "#8f7fd0",
                   candy: "#ffcfe2", space: "#a798dc", sea: "#e2c88e", petpark: "#d9c594", market: "#eadcc0", street: "#eadcc0", artpark: "#9bd085", court: "#c08550", museum: "#e2d6c0", funpark: "#e9cfa8", home: "#d9b98a"};
     const worldW = () => (state.places || ["park"]).length * W;
     const clampX = x => Math.max(8, Math.min(worldW() - 8, x)), clampY = y => Math.max(0, Math.min(1, y));
@@ -1795,11 +1798,13 @@ const PalStage = (() => {
       if (m.tag.style.display === "none") m.tag.style.display = "";
       const team = m.team === "blue" ? "🔵 " : m.team === "orange" ? "🟠 " : "";
       const level = m.lv > 1 ? `⭐${m.lv} ` : "";        // ⭐ the pal's level (pixel_joy.js)
+      // 🎭 the part this pal plays while it sits on a seat that has one: "👩‍🍳 Chef", "⚖️ Judge"
+      const part = m.rest === "sit" && !state.home && typeof PalHang !== "undefined" && PalHang.partAt ? PalHang.partAt(state.places || [], m.x, m.y) : "";
       if (m.titleText !== m.title) {          // 🏷️ the title under the name
         m.titleText = m.title;
         m.tag.dataset.title = m.title || "";
       }
-      const words = m.tucked && m.me ? "You · Hidden" : m.hid && m.me ? "You · Name hidden" : (m.sleepy ? "😴 " : "") + team + level + m.name + (m.belt ? " " + m.belt : "") + (m.role ? " · " + m.role : "");
+      const words = m.tucked && m.me ? "You · Hidden" : m.hid && m.me ? "You · Name hidden" : (m.sleepy ? "😴 " : "") + team + level + m.name + (m.belt ? " " + m.belt : "") + (m.role ? " · " + m.role : "") + (part ? " · " + part : "");
       if (m.tagText !== words) {
         m.tag.textContent = words; m.tagText = words;
         const tier = TAG_TIERS.filter(([at]) => m.lv >= at).pop();
@@ -1844,6 +1849,11 @@ const PalStage = (() => {
       candy: {ink: ["#ff8fa8", "#ffd27a", "#8fd0c8"], sound: "yay", word: "Sweet!", fall: true}, rocket: {ink: ["#ffa95c", "#ffe39a", "#ffffff"], sound: "fanfare", word: "Blast off!"},
       bubbles: {ink: ["#d6f4ff", "#7ab8ff", "#ffffff"], sound: "blip", word: "Bubbles!"},
       gavel: {ink: ["#a8723f", "#f2c14e", "#ffffff"], sound: "gavel", word: "Order! Order!"}, case: {ink: ["#fff3d0", "#e0c88e", "#cfe3d6"], sound: "whoosh", word: "📜 A new case!"},
+      // 🎭 the play-pretend places (pixel.py PLACE_CARDS)
+      order: {ink: ["#ffd27a", "#e8294f", "#ffffff"], sound: "ding", word: "🍕 A new order!"}, oven: {ink: ["#ff9a3c", "#ffd93b", "#e8294f"], sound: "tada", word: "🔥 Pizza's ready!"},
+      lesson: {ink: ["#ffffff", "#ffe39a", "#b8f5c8"], sound: "whoosh", word: "📚 Class time!"}, schoolbell: {ink: ["#ffd93b", "#fff2a6"], sound: "bell", word: "🔔 Ring ring!"},
+      checkup: {ink: ["#ffffff", "#ff8fa8", "#9fd2ef"], sound: "blip", word: "🩺 Check-up!"}, plaster: {ink: ["#ff8fa8", "#ffffff", "#ffd27a"], sound: "pop", word: "🩹 All better!", move: "cheer"},
+      wish: {ink: ["#e8294f", "#2fa84f", "#ffd93b"], sound: "ding", word: "🎁 A Christmas wish!"}, sleigh: {ink: ["#ffffff", "#ffd93b", "#e8294f"], sound: "jingle", word: "🔔 Jingle jingle!"},
       // The things in a home (pixel.py FURNITURE "toy").
       pop: {ink: ["#ff8fa8", "#7ab8ff", "#ffd27a"], sound: "pop", word: "Pop!"}, glow: {ink: ["#ffe39a", "#fff6c8"], sound: "click", word: "Click!"},
       hug: {ink: ["#ff8fc7", "#ffc9e3"], sound: "ding", word: "Big hug!"}, snack: {ink: ["#ff8fa8", "#ffd27a", "#8fd0c8"], sound: "eat", word: "Yum yum!"},
@@ -1873,7 +1883,7 @@ const PalStage = (() => {
       else pop(m.x, base - 28, fx.ink, 30);
       if (name === "rocket") sparks.push({x: m.x - 12, y: base - 60, vy: -2.6, img: PROPS.rocket, life: 2400});
       floatUp(fx.word, m.x, base - 74);
-      if (name === "case" && m.toyText) say(m, "📜 " + m.toyText, now, m.toySound);      // ⚖️ the case to act out, the same on every screen
+      if (CARD_ICONS[name] && m.toyText) say(m, CARD_ICONS[name] + " " + m.toyText, now, m.toySound);      // ⚖️ 🍕 📚 🩺 🎁 the card to act out, the same on every screen
       setMove(m, fx.jump ? "jump" : fx.move || "cheer", now);
       m.bigHop = !!fx.jump;
       if (m.toySound) SFX.play(fx.sound);

@@ -328,6 +328,7 @@ function missionsWord(n) { return `${n} more mission${n === 1 ? "" : "s"}`; }
 function paintSteps(name) {
   $("tabHang").textContent = S.hang.needs ? "🔒 Hang out" : "🎉 Hang out";
   $("tabArcade").hidden = !(S.arcade && S.arcade.play);
+  paintXmasTab();
   arcadeHello();
   const go = $("goNext");
   // On Code it points at more code: nothing while a mission is unfinished, the next mission after
@@ -403,16 +404,17 @@ function resetStage() {
 }
 
 // ---- Opening a mission ------------------------------------------------------------------
-async function openMission(key) {
-  if (key === "free" && S.lesson) { flashToast(lessonWords()); return; }
+async function openMission(key, xmas = null) {
+  if (key === "free" && S.lesson && !xmas) { flashToast(lessonWords()); return; }
   if (S.check && key === S.check) { $("win").hidden = true; openCheck(); return; }     // 🔮 Pip's check opens this one
   closeSheets();
   saveCode();
   dropRun();
-  const data = await get(`/pixel/level?id=${encodeURIComponent(me)}&level=${encodeURIComponent(key)}`).catch(() => null);
+  const data = await get(`/pixel/level?id=${encodeURIComponent(me)}&level=${encodeURIComponent(key)}${xmas ? "&xmas=" + encodeURIComponent(xmas) : ""}`).catch(() => null);
   if (!data || data.error) return;
   mode = key;
   view = data;
+  xmasOn = data.xmas || null;
   showOff = null;
   classMission = null;
   hintsShown = 0;
@@ -432,16 +434,16 @@ async function openMission(key) {
   graspReset();
   $("levelName").textContent = `${data.chapter.icon} ${data.name}`;
   const n = S.chapters.flatMap(c => c.levels).findIndex(l => l.key === key) + 1;
-  $("levelWhere").textContent = data.free ? "No stars, no rules" : `Mission ${n} of ${S.max_stars / 3}`;
+  $("levelWhere").textContent = data.xmas ? "🎄 Christmas mission" : data.free ? "No stars, no rules" : `Mission ${n} of ${S.max_stars / 3}`;
   $("pipSays").innerHTML = fmt(data.pip);
   $("job").innerHTML = jobFmt(data.job);
   $("job").hidden = false;
-  $("goals").hidden = !!data.free;
+  $("goals").hidden = !!data.free && !data.xmas;
   $("hint").hidden = false;
-  $("hint").textContent = data.free ? "💡 Give me an idea" : "Help me";
+  $("hint").textContent = data.free && !data.xmas ? "💡 Give me an idea" : "Help me";
   drawGoals(data.best);
   paintYourTurn();
-  setCode(recall(codeKey(key)) ?? data.code ?? "");
+  setCode(recall(codeKey(data.xmas ? "xmas:" + data.xmas : key)) ?? data.code ?? "");
   memRestore();
   buildChips(data.commands, data.new, data.python, data.fresh_python);
   verdict(null);
@@ -493,6 +495,47 @@ async function sendMade() {
   S.class_missions = out.class_missions;
   document.querySelector(".made-sheet")?.remove();
   flashToast("✍️ Sent! Your teacher checks it, then it's on the 📚 Class missions shelf.");
+}
+
+// ---- 🎄 Christmas missions: a special event on the stage, open to everyone while winter is on ------------
+// Each opens with code that already works (press Show time!, watch, then change it). The server
+// sends it shaped like the Free stage with goals on top (pixel.py XMAS_MISSIONS).
+let xmasOn = null;
+function paintXmasTab() { $("tabXmas").hidden = !(S && S.xmas && S.xmas.on); }
+function openXmasList() {
+  const x = S.xmas;
+  if (!x || !x.on) return;
+  document.querySelector(".xmas-sheet")?.remove();
+  const next = x.prizes.find(p => p.at > x.done);
+  const sheet = document.createElement("div");
+  sheet.className = "quiz-sheet xmas-sheet";
+  sheet.innerHTML = `<div class="quiz-card" role="dialog" aria-label="Christmas missions"><button class="quiz-x" type="button" data-xmas-close="1" aria-label="Close">✖</button>
+    <h3>🎄 Christmas missions</h3>
+    <p class="quiz-job">Pick any one! The code is already there. Press ▶ Show time!, watch it, then change it. Each one gives ${x.coins} 🪙.</p>
+    <div class="xmas-list">${x.missions.map(m => `<button type="button" class="${m.done ? "done" : ""}" data-xmas="${m.key}"><span>${m.icon}</span><b>${esc(m.name)}</b><small>${m.done ? "✔ Done! Play again" : `+${x.coins} 🪙`}</small></button>`).join("")}</div>
+    <p class="xmas-prizes">🎁 ${x.done} of ${x.missions.length} done. ${next ? `Finish ${next.at} to win the <b>${esc(next.name)}</b>!` : "You won every Christmas prize!"}
+      <small>${x.prizes.map(p => `${p.at <= x.done ? "✔" : "🔒"} ${p.at}: ${esc(p.name)}`).join(" · ")}</small></p>
+    <p class="xmas-prizes"><small>More Christmas things are in the 🛍️ Shop in the 🎉 Hang out, and 🎅 Santa's workshop is on the 🗺️ Map.</small></p></div>`;
+  document.body.appendChild(sheet);
+}
+async function openXmas(key) {
+  document.querySelector(".xmas-sheet")?.remove();
+  $("win").hidden = true;
+  if ($("stageView").hidden) await showView("stage");
+  await openMission("free", key);
+}
+/** 🎄 What Pip says after a Christmas show: what's still missing, or the prize. */
+function xmasVerdict(out) {
+  const got = out.stars.map((g, i) => g || view.best[i]), won = out.rewards && out.rewards.xmas, all = out.stars.every(Boolean);
+  drawGoals(got);
+  view.best = got;
+  const next = (S.xmas.missions.find(m => !m.done && m.key !== xmasOn) || {}).key;
+  const more = `<p class="next">${next ? `<button class="btn main" data-xmas="${next}">🎄 Next Christmas mission</button> ` : ""}<button class="btn" data-xmas-open="1">🎄 All Christmas missions</button></p>`;
+  if (won) {
+    Joy.burst(80);
+    verdict(`<p><b>🎄 Merry Christmas! You did it! +${won.coins} 🪙</b>${won.prizes.length ? ` You won the <b>${won.prizes.map(esc).join(" and the ")}</b>! Find it in 🧢 Me in the Hang out.` : ""} ${won.done} of ${won.of} done.</p>${more}`, "good");
+  } else if (all) verdict(`<p><b>🎄 What a show!</b> Change anything you like and play it again.</p>${more}`, "good");
+  else verdict(`<p><b>🎄 Nice! Now make it yours.</b> ${fmt(out.reply || "Look at the ☆ lines under the job. Do the first one with no ★.")}</p>`, "help");
 }
 
 // ---- 🏗️ Show it off: the Free stage with a finished chapter's open build on it -------------------------
@@ -596,6 +639,7 @@ async function showFriends() {
 let remixOn = false, remixHint = false;
 // The same box shows Fix it once Your turn is done, or while a Fix it is on.
 function paintYourTurn() {
+  if (view.free && view.xmas) { $("yourTurn").hidden = true; return; }     // 🎄 a Christmas mission has its own goals, and no shows to keep
   if (view.free) { paintShows(); return; }
   const box = $("yourTurn"), t = view.remix, f = view.fix;
   const showFix = fixOn || (!remixOn && t.done && !!f && !f.done);
@@ -816,7 +860,7 @@ function setCode(text) {
   updateEditor();
 }
 function saveCode() {
-  if (me && mode) store(codeKey(mode), $("code").value);
+  if (me && mode) store(codeKey(xmasOn ? "xmas:" + xmasOn : mode), $("code").value);
 }
 function editorKeys(e) {
   if (coachKey(e)) return;
@@ -1311,7 +1355,7 @@ async function runShow() {
   setBand(0);
   $("caption").textContent = "The curtain goes up...";
   let out = null;
-  try { out = await post("/pixel/run", {id: me, level: mode, show_off: mode === "free" ? showOff : null, class_mission: mode === "free" ? classMission : null, code: $("code").value, guess: guessPick, fixing: fixOn, eased: view.coach ? view.coach.map((_, i) => easeDone[i] ?? null) : null,
+  try { out = await post("/pixel/run", {id: me, level: mode, show_off: mode === "free" ? showOff : null, class_mission: mode === "free" ? classMission : null, xmas: mode === "free" ? xmasOn : null, code: $("code").value, guess: guessPick, fixing: fixOn, eased: view.coach ? view.coach.map((_, i) => easeDone[i] ?? null) : null,
                                          by_order: typeof LinesOrder !== "undefined" && LinesOrder.take()}); } catch (_) {}
   if (ticket !== runTicket) return;
   if (out && classMission && mode === "free" && !out.error) {    // ✍️ a classmate's mission
@@ -1354,7 +1398,8 @@ async function runShow() {
   if (view.free) {
     stage.cheer();
     $("caption").textContent = "What a show!";
-    verdict(`<p><b>🎬 What a show!</b> Change anything you like, then press Show time! again. Your code is saved.</p>${namesHtml(out.names)}`, "good");
+    if (xmasOn) xmasVerdict(out);
+    else verdict(`<p><b>🎬 What a show!</b> Change anything you like, then press Show time! again. Your code is saved.</p>${namesHtml(out.names)}`, "good");
     if (out.grid_pic) $("verdict").insertAdjacentHTML("beforeend", gridPicHtml(out.grid_pic));
     showRewards(out.rewards || {});
     if (out.rewards && out.rewards.bug) $("verdict").insertAdjacentHTML("afterbegin", Bugs.caught(out.rewards.bug));
@@ -1612,7 +1657,7 @@ let hintsShown = 0;
 let hintCode = "";
 function showHint() {
   if (!view) return;                  // the mission is still on its way
-  if (view.free) {                    // the Free stage gives ideas, one after another
+  if (view.free && !xmasOn) {         // the Free stage gives ideas, one after another
     const [title, code] = view.ideas[hintsShown++ % view.ideas.length];
     hintCode = code;
     verdict(`<p><b>💡 ${esc(title)}</b> <button class="btn main" data-copy="1">Use this idea</button> Then change it to make it yours!</p>
@@ -1859,6 +1904,9 @@ document.addEventListener("click", e => {
     refreshState().then(() => showView("arcade")).then(() => { if (Arcade.isOpen()) Arcade.firstGame(); });
   }
   else if (d.showOff) { $("win").hidden = true; openShowOff(d.showOff); }
+  else if (d.xmas) openXmas(d.xmas);
+  else if (d.xmasOpen) openXmasList();
+  else if (d.xmasClose) document.querySelector(".xmas-sheet")?.remove();
   else if (d.classMission) { $("win").hidden = true; openClassMission(d.classMission); }
   else if (d.madeOpen) openMadeForm();
   else if (d.madeClose) document.querySelector(".made-sheet")?.remove();

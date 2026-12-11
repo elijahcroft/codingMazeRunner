@@ -520,10 +520,11 @@
   .hang-view[data-place="wedding"] { --place: #fbdfe9; --place-ink: #b8406f; }
   .hang-view[data-place="beach"] { --place: #c8ebf3; --place-ink: #1f7a94; }
   .hang-view[data-place="night"] { --place: #c6c5ea; --place-ink: #3f3f86; }
-  .hang-view[data-place="snowy"] { --place: #dbebf8; --place-ink: #3d6a94; }
-  .hang-view[data-place="candy"] { --place: #ffd9ea; --place-ink: #c23d86; }
+  .hang-view[data-place="pizza"] { --place: #ffe3cf; --place-ink: #b8402c; }
+  .hang-view[data-place="school"] { --place: #fbf0c4; --place-ink: #8a6a1c; }
+  .hang-view[data-place="doctor"] { --place: #d3f0ee; --place-ink: #1f7a70; }
+  .hang-view[data-place="workshop"] { --place: #f6d9d4; --place-ink: #a8283c; }
   .hang-view[data-place="space"] { --place: #d2c8f0; --place-ink: #5a3fa0; }
-  .hang-view[data-place="sea"] { --place: #c8ecf4; --place-ink: #1f6f94; }
   .hang-view[data-place="village"] { --place: #e2def6; --place-ink: #4b4a8f; }
   .hang-view[data-place="cavern"] { --place: #d8d0f2; --place-ink: #4d3a94; }
   .hang-view[data-place="home"] { --place: #f6e3c8; --place-ink: #a8642c; }
@@ -705,7 +706,7 @@
   @keyframes plan-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.2deg); } 75% { transform: rotate(1.2deg); } }
   body.calm .plan-room.picked { animation: none; }
   #roomHost:has(> #openHouseBar:not([hidden])) > #hangBanner { top: calc(6% + 40px); }     /* 🏠 below the open house bar, not on it */
-  #hangBanner.big { top: 6%; padding: 8px 24px; background: linear-gradient(#fffdf8, #ffeef4); border-color: #ffc3d7; box-shadow: 0 4px 0 #ff9fc055, 0 10px 26px #d9477e2e; text-align: center; font-size: clamp(18px, min(2.4vw, 3.6vh), 34px); font-weight: 900; color: #d9477e; animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
+  #hangBanner.big { top: 6%; padding: 8px 24px; background: linear-gradient(#fffdf8, #ffeef4); border-color: #ffc3d7; box-shadow: 0 4px 0 #ff9fc055, 0 10px 26px #d9477e2e; text-align: center; font-size: clamp(17px, min(1.9vw, 3vh), 26px); font-weight: 900; color: #d9477e; animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
   #hangBanner small { display: block; font-size: max(.42em, 15px); color: #2c5352; font-weight: 800; }
   #hangBanner:not(.big) small { font-size: .75em; }     /* .42em is for the big banners; on a small one it was too tiny to read */
   /* 💒 The wedding card: who to marry, the one-tap invite, and "not now". */
@@ -818,6 +819,19 @@
   .made-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 12px; font-size: 15px; font-weight: 700; }
   .made-checks label { display: flex; gap: 6px; align-items: center; }
   .made-said { min-height: 1.3em; color: #b0243f; font-weight: 800; }
+  /* 🎄 Christmas missions: the button in the top bar and the list it opens */
+  .tabs .xmas-tab { background: #d0334f; color: #fff; box-shadow: 0 0 0 2px #8f1d3a; margin-left: 2px; padding: 4px 5px; }
+  @media (max-width: 1240px) { .tabs .xmas-tab { padding: 4px 2px; } }
+  .xmas-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+  .xmas-list button { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border: 2px solid #f0b8c2; border-radius: 14px; background: #fff3f4; color: #7a1f2e; font: inherit; font-weight: 900; cursor: pointer; }
+  .xmas-list button span { font-size: 30px; line-height: 1.1; }
+  .xmas-list button small { font-weight: 800; color: #a8283c; }
+  .xmas-list button.done { background: #eaf7ea; border-color: #a9d8ae; color: #1f6a3a; }
+  .xmas-list button.done small { color: #2f8a4c; }
+  .xmas-list button:hover { transform: translateY(-1px); box-shadow: 0 3px 0 #e8a0ad; }
+  .xmas-prizes { margin: 6px 0 0; font-weight: 800; }
+  .xmas-prizes small { display: block; font-weight: 700; opacity: .85; }
+  @media (max-width: 520px) { .xmas-list { grid-template-columns: repeat(2, 1fr); } }
   .quiz-sheet { position: fixed; inset: 0; z-index: 62; display: grid; place-items: center; padding: 8px; background: rgba(27, 21, 48, .72); }
   .quiz-card { position: relative; width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 10px 16px 14px; border-radius: 20px; background: #fffdf6; color: #3b1f6b;
                box-shadow: 0 10px 0 #4a1f9a; animation: party-in .45s cubic-bezier(.3, 1.6, .5, 1); }
@@ -930,6 +944,7 @@
   .collar-diamond { background: linear-gradient(90deg, #8ff0ff, #ffffff, #4fd0ea, #ffffff, #8ff0ff); }
   .collar-galaxy { background: radial-gradient(circle at 30% 50%, #ffd93b 1px, transparent 2px), radial-gradient(circle at 70% 40%, #ffffff 1px, transparent 2px), linear-gradient(90deg, #251a5a, #7a3fe4, #ff8fd6); }
   /* 👑 Legendary: the dearest of each kind. Still bright when you can't buy it yet, so it's something to want. */
+  .room-buttons h4.xmas-head { color: #fff; background: linear-gradient(90deg, #c41f3a, #d0334f, #2f8a4c); border-radius: 8px; padding: 4px 8px; }
   .room-buttons h4.legend-head { color: #8a5a00; background: linear-gradient(90deg, #fff3c4, #ffe08a, #fff3c4); border-radius: 8px; padding: 4px 8px; }
   .room-buttons button.legend { background: linear-gradient(135deg, #fff8dc, #ffe08a 45%, #fff3c4 55%, #ffd36a); border: 2px solid #d99a00; box-shadow: 0 0 0 2px #fff3c4, 0 0 10px #ffc83d99; }
   .room-buttons button.legend.dear { opacity: .92; }
@@ -2238,6 +2253,7 @@
       <button data-view="hang" id="tabHang">🎉 Hang out</button>
       <button data-view="bake" id="tabBake" title="🎂 Bake: bake cakes for customers with Python" aria-label="Bake">🎂<span class="w"> Bake</span></button>
       <button data-view="arcade" id="tabArcade" hidden>🕹️ Arcade</button>
+      <button id="tabXmas" class="xmas-tab" data-xmas-open="1" title="🎄 Christmas missions: a special event!" aria-label="Christmas missions" hidden>🎄</button>
     </nav>
     <button id="lvBadge" class="lv-badge" hidden><b>1</b><i aria-hidden="true">🎡</i></button>
     <span id="timerChip" class="timer-chip" role="timer" hidden><i aria-hidden="true">⏱️</i><b>0:00</b></span>

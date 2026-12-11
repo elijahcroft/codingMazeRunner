@@ -16,9 +16,9 @@ class Court(Room):
     def last(self):
         return server.pixel_room["events"][-1]
 
-    def test_open_from_the_start_next_to_art_park(self):
+    def test_open_from_the_start_after_the_play_pretend_places(self):
         places = server.hang_places()
-        self.assertEqual(places[places.index(pixel.ART_PARK) + 1], pixel.COURT)
+        self.assertEqual(places[places.index(pixel.DOCTOR) + 1], pixel.COURT)
         self.assertNotIn(pixel.COURT, pixel.HANG_WORLD)       # no gems or chests wait there
         self.assertTrue(server.room_do(self.mia, {"what": "go", "name": pixel.COURT})["ok"])
 

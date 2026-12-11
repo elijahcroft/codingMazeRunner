@@ -714,6 +714,276 @@ const PalHang = (() => {
     });
   }
 
+  // ---- 🎭 Play-pretend places: 🍕 Pizza place, 🏫 School, 🩺 Pal doctor, 🎅 Santa's workshop ------
+  // Rooms with the front wall off, like the Court room. Every seat gives a pal a part to play
+  // (SEATS, the third thing in each row), a board on the wall hands out a card to act out
+  // (pixel.py PLACE_CARDS) and one more thing makes a noise (TOYS).
+  const feetAt = deep => PalStage.groundOf({y: deep});
+  function playWall(g, {roof, edge, wall, shade, low, trim, panel}) {
+    box(g, 0, 20, W, 11, 0, roof); box(g, 0, 29, W, 3, 0, edge);
+    box(g, 4, 31, 312, 73, 0, wall); box(g, 4, 31, 312, 3, 0, shade);
+    box(g, 4, 76, 312, 28, 0, low); box(g, 4, 76, 312, 2.4, 0, trim);
+    if (panel) for (let x = 10; x < 310; x += 22) box(g, x, 81, 17, 18, .8, panel);
+    box(g, 4, 101, 312, 3, 0, shade);
+  }
+  function wallWindow(g, x, y, w, h, frame, glass = "#bfe3f6") {
+    box(g, x - w / 2 - 2, y - 2, w + 4, h + 4, 2, frame);
+    box(g, x - w / 2, y, w, h, 1, glass);
+    oval(g, x - w / 5, y + h / 3, w / 5, 2, "#ffffff");
+    line(g, [[x, y], [x, y + h]], frame, 1.2); line(g, [[x - w / 2, y + h / 2], [x + w / 2, y + h / 2]], frame, 1.2);
+    box(g, x - w / 2 - 4, y + h + 1, w + 8, 3, 1, frame);
+  }
+  function wallBoard(g, x, y, w, h, frame, face) {
+    box(g, x - w / 2, y, w, h, 1.5, frame); box(g, x - w / 2 + 3, y + 3, w - 6, h - 6, .5, face);
+    box(g, x - w / 2 + 4, y + h - 1, w - 8, 2, .5, frame);
+  }
+  function stool(g, x, y, top, leg = "#6b4426") {
+    ink(g, g => {
+      oval(g, x, y + 1, 9, 1.8, "#3b221226");
+      [-5, 5].forEach(dx => box(g, x + dx - 1, y - 8, 2, 8, .4, leg));
+      box(g, x - 8, y - 11, 16, 4, 1.5, top);
+    });
+  }
+  const tilesFloor = (g, a, b, size = 20) => {       // squares that get bigger towards the front
+    ground(g, 104, a, a);
+    let y = 104, row = 0;
+    while (y < H) {
+      const tall = 5 + row * 2.4, half = size * (.62 + row * .1);
+      for (let i = -14; i < 14; i++) if ((i + row) & 1) shape(g, [[160 + i * half, y], [160 + (i + 1) * half, y], [160 + (i + 1) * (half + size * .1), y + tall], [160 + i * (half + size * .1), y + tall]], b);
+      y += tall; row++;
+    }
+  };
+  const boardsFloor = (g, top, bottom, seam, shine) => {
+    ground(g, 104, top, bottom);
+    [4, 10, 18, 28, 41, 57].forEach((dy, i) => box(g, SPAN[0], 104 + dy, SPAN[1] - SPAN[0], 1.4 + i * .3, 0, seam));
+    for (let x = -220; x <= 540; x += 24) line(g, [[160 + (x - 160) * .5, 104], [x, H]], seam, .7);
+    [[40, 128], [250, 116], [70, 166], [276, 160], [170, 150]].forEach(([x, y]) => oval(g, x, y, 16, 1.6, shine));
+  };
+  const townBack = g => {
+    sky(g, "#a9d8f2", "#fdf0dc");
+    sun(g, 290, 14, 9);
+    [[40, 12, .8], [150, 8, .7], [250, 14, .8], [-40, 10, .7], [360, 12, .7]].forEach(([x, y, s]) => cloud(g, x, y, s));
+    hills(g, 96, "#c6e2c4", [[-20, 70, 90], [130, 74, 200], [270, 68, 360]]);
+  };
+
+  // 🍕 The Pizza place
+  const PIZZA_OVEN = 48, PIZZA_BOARD = 264, PIZZA_CHEFS = [136, 184], PIZZA_TABLES = [92, 220];
+  const PIZZA_DEEP = {chef: .05, counter: .2, chairs: .55, seat: .59, tables: .68, scooter: .3};
+  function pizzaPie(g, x, y, r) {
+    oval(g, x, y, r, r * .46, "#c98a3e"); oval(g, x, y, r - 1.2, r * .46 - .7, "#f6cf5a");
+    [[-.45, -.05], [.3, .12], [0, .2], [-.1, -.22], [.5, -.12]].forEach(([dx, dy]) => oval(g, x + dx * r, y + dy * r, 1, .8, "#d0334f"));
+  }
+  function pizzaHall(g) {
+    playWall(g, {roof: "#d0334f", edge: "#8f1d3a", wall: "#fff1d6", shade: "#ecd7ac", low: "#b5543a", trim: "#e08a62"});
+    for (let x = 0; x < W; x += 16) { box(g, x, 20, 8, 11, 0, "#fffdf6"); oval(g, x + 4, 31, 4, 2.6, "#fffdf6"); oval(g, x + 12, 31, 4, 2.6, "#d0334f"); }     // the awning
+    for (let y = 80; y < 100; y += 6) for (let x = 6 + (y % 12 ? 0 : 7); x < 310; x += 14) box(g, x, y, 12, 4.4, .6, "#c4654a");     // bricks
+    // the oven: a brick dome with a fire in it, and its chimney
+    box(g, PIZZA_OVEN - 7, 31, 14, 18, 0, "#9c4f3a");
+    glow(g, PIZZA_OVEN, 86, 44, "#ffb05c66");
+    box(g, PIZZA_OVEN - 28, 46, 56, 58, [28, 28, 2, 2], "#b5604a");
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (i + .5) / 9; box(g, PIZZA_OVEN - Math.cos(a) * 23 - 3, 74 - Math.sin(a) * 23 - 2, 6, 4, 1, "#d98a6a"); }
+    box(g, PIZZA_OVEN - 16, 70, 32, 28, [16, 16, 0, 0], "#3a2018");
+    glow(g, PIZZA_OVEN, 94, 16, "#ffb05ccc");
+    shape(g, [[PIZZA_OVEN - 11, 98], [PIZZA_OVEN - 8, 86], [PIZZA_OVEN - 4, 92], [PIZZA_OVEN, 80], [PIZZA_OVEN + 4, 91], [PIZZA_OVEN + 8, 85], [PIZZA_OVEN + 11, 98]], "#ff8a2a");
+    shape(g, [[PIZZA_OVEN - 6, 98], [PIZZA_OVEN - 3, 90], [PIZZA_OVEN, 86], [PIZZA_OVEN + 3, 91], [PIZZA_OVEN + 6, 98]], "#ffd93b");
+    box(g, PIZZA_OVEN - 20, 98, 40, 4, 1, "#8a4632");
+    line(g, [[PIZZA_OVEN + 34, 102], [PIZZA_OVEN + 30, 58]], "#c9a36a", 1.6); oval(g, PIZZA_OVEN + 30, 54, 6, 7, "#e3c08a");     // the pizza peel
+    // a window with a checked curtain, and flags along the top
+    wallWindow(g, 160, 42, 46, 26, "#c9a36a");
+    for (let x = 138; x < 182; x += 6) box(g, x, 42, 3, 5, 0, (x / 6) & 1 ? "#d0334f" : "#fffdf6");
+    for (let x = 96; x < 232; x += 10) shape(g, [[x, 34], [x + 8, 34], [x + 4, 40]], ["#2fa84f", "#fffdf6", "#d0334f"][(x / 10 | 0) % 3]);
+    // 🍕 the order board: a menu in chalk
+    wallBoard(g, PIZZA_BOARD, 38, 50, 34, "#6b4426", "#2f3a4a");
+    pizzaPie(g, PIZZA_BOARD - 11, 52, 7);
+    [[46, 16], [51, 12], [56, 16], [61, 10]].forEach(([y, w]) => line(g, [[PIZZA_BOARD + 2, y], [PIZZA_BOARD + 2 + w, y]], "#e6edf3", .7));
+    line(g, [[PIZZA_BOARD - 19, 63], [PIZZA_BOARD + 18, 63]], "#ffd27a", .7);
+  }
+  function pizzaCounter(g, y) {
+    ink(g, g => {
+      oval(g, 160, y + 1, 58, 3, "#3b221233");
+      box(g, 106, y - 18, 108, 18, 1, "#f3e6c8");
+      for (let x = 106; x < 214; x += 12) box(g, x, y - 18, 6, 18, 0, "#d0334f");
+      box(g, 102, y - 22, 116, 5, 1.5, "#8a5a33"); box(g, 102, y - 18.4, 116, 1.2, 0, "#c48a55");
+      pizzaPie(g, 160, y - 24, 9); pizzaPie(g, 124, y - 24, 6);
+      box(g, 192, y - 31, 14, 9, 1.5, "#3a3450"); box(g, 194, y - 29.6, 10, 3.4, .6, "#9fe3c0"); box(g, 190, y - 23.4, 18, 2, .6, "#55506e");     // the till
+    });
+  }
+  function dinerTable(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 20, 2.4, "#3b221233");
+      box(g, x - 2, y - 12, 4, 12, .6, "#6b4426"); box(g, x - 8, y - 2, 16, 2.4, 1, "#6b4426");
+      oval(g, x, y - 13, 19, 5, "#fffdf6");
+      for (let i = -3; i <= 3; i++) if (i & 1) box(g, x + i * 5 - 2.5, y - 16.4, 5, 7, 0, "#e8556e");
+      oval(g, x, y - 14.6, 19, 3.6, "#fffdf666");
+      pizzaPie(g, x, y - 15.4, 8);
+    });
+  }
+  function scooter(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 16, 2, "#3b221233");
+      [-10, 10].forEach(dx => { oval(g, x + dx, y - 4, 4.4, 4.4, "#3a3450"); oval(g, x + dx, y - 4, 1.8, 1.8, "#c9c9e8"); });
+      box(g, x - 11, y - 10, 20, 5, 2, "#e8294f"); box(g, x - 13, y - 14, 10, 5, 2, "#3a3450");
+      line(g, [[x + 9, y - 8], [x + 12, y - 22]], "#c9c9e8", 1.6); box(g, x + 8, y - 24, 8, 2.4, 1, "#3a3450");
+      box(g, x - 16, y - 24, 12, 10, 1.2, "#fff1d6"); pizzaPie(g, x - 10, y - 19, 4);
+    });
+  }
+
+  // 🏫 The School
+  const SCHOOL_BOARD = 168, SCHOOL_BELL = 292, SCHOOL_TEACHER = 60, SCHOOL_BACK = [130, 190, 250], SCHOOL_FRONT = [100, 160, 220];
+  const SCHOOL_DEEP = {teacher: .06, teacherDesk: .2, backSeat: .36, backDesk: .45, frontSeat: .68, frontDesk: .77};
+  function schoolHall(g) {
+    playWall(g, {roof: "#c2543d", edge: "#8a3525", wall: "#fff3c4", shade: "#ead89a", low: "#7fb7a4", trim: "#a9d6c6"});
+    for (let x = 0; x < W; x += 10) box(g, x, 20, 5, 9, [0, 0, 2, 2], "#d46a52");
+    // the alphabet along the top, on cards
+    "ABCDEFGHIJKL".split("").forEach((c, i) => { const x = 14 + i * 25; box(g, x, 34, 9, 7, 1, ["#ff8fa8", "#ffd27a", "#8fd0c8", "#b9a4e8"][i % 4]); line(g, [[x + 3, 39], [x + 4.5, 36], [x + 6, 39]], "#ffffff", .7); });
+    // 📚 the blackboard, with a sum in chalk, and its ledge
+    wallBoard(g, SCHOOL_BOARD, 44, 78, 34, "#8a5a33", "#2f5a48");
+    [[50, 22], [56, 30], [62, 16]].forEach(([y, w]) => line(g, [[SCHOOL_BOARD - 32, y], [SCHOOL_BOARD - 32 + w, y]], "#e6f2ea", .8));
+    line(g, [[SCHOOL_BOARD + 12, 52], [SCHOOL_BOARD + 20, 52]], "#ffe39a", .9); line(g, [[SCHOOL_BOARD + 16, 48], [SCHOOL_BOARD + 16, 56]], "#ffe39a", .9);
+    oval(g, SCHOOL_BOARD + 26, 66, 3, 3, "#ffd93b"); line(g, [[SCHOOL_BOARD + 24, 66], [SCHOOL_BOARD + 26, 68], [SCHOOL_BOARD + 28, 64]], "#2f5a48", .7);
+    box(g, SCHOOL_BOARD - 20, 76, 8, 2, .5, "#ffffff"); box(g, SCHOOL_BOARD + 10, 76, 10, 2.4, .5, "#d9a066");
+    // a window and a clock on the left
+    wallWindow(g, 96, 46, 28, 26, "#c9a36a");
+    oval(g, 28, 52, 9, 9, "#3a3450"); oval(g, 28, 52, 7.4, 7.4, "#fffdf6"); line(g, [[28, 52], [28, 47]], "#3a3450", .9); line(g, [[28, 52], [32, 54]], "#e8294f", .9);
+    // 🔔 the school bell, on the right
+    box(g, SCHOOL_BELL - 9, 40, 18, 4, 1.5, "#6b4426"); line(g, [[SCHOOL_BELL, 44], [SCHOOL_BELL, 48]], "#6b4426", 1.4);
+    box(g, SCHOOL_BELL - 8, 48, 16, 13, [8, 8, 1, 1], "#f2c14e"); box(g, SCHOOL_BELL - 10, 60, 20, 3, 1.2, "#c9962c"); oval(g, SCHOOL_BELL, 65, 2, 2, "#8a5a00");
+    oval(g, SCHOOL_BELL - 3, 52, 1.6, 3, "#fff0a0");
+    // coat pegs with bags under the bell, and a bookshelf by the door
+    box(g, 228, 48, 34, 28, 1, "#8a5a33");
+    [52, 61, 70].forEach((y, r) => { box(g, 230, y, 30, 1.4, 0, "#6b4426"); for (let i = 0; i < 9; i++) box(g, 231 + i * 3.2, y - 6 + (i * 7 + r) % 3, 2.6, 6 - (i * 7 + r) % 3, .3, ["#e8556e", "#2a4a94", "#ffd27a", "#2fa84f", "#b9a4e8"][(i + r * 2) % 5]); });
+  }
+  function schoolDesk(g, x, y, top = "#d9a066") {
+    ink(g, g => {
+      oval(g, x, y + 1, 15, 2, "#3b221233");
+      [-11, 11].forEach(dx => box(g, x + dx - 1, y - 10, 2, 10, .4, "#55506e"));
+      box(g, x - 14, y - 14, 28, 5, 1.2, top); box(g, x - 13, y - 9.4, 26, 3, .6, "#b97a45");
+      box(g, x - 9, y - 16, 8, 2, .4, "#fffdf6"); line(g, [[x + 3, y - 15], [x + 9, y - 16.4]], "#ffd93b", 1.1);
+    });
+  }
+  function teacherDesk(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 26, 2.6, "#3b221233");
+      box(g, x - 23, y - 15, 46, 15, 1, "#8a5a33"); box(g, x - 20, y - 12, 40, 9, 1, "#7a4e2b");
+      box(g, x - 26, y - 19, 52, 5, 1.2, "#b97a45");
+      oval(g, x - 14, y - 22, 3.4, 3.2, "#e8294f"); line(g, [[x - 14, y - 25], [x - 13, y - 27]], "#2fa84f", 1);      // an apple for the teacher
+      [["#2a4a94", 0], ["#ffd27a", 2.4]].forEach(([c, dy]) => box(g, x + 4, y - 21.6 - dy, 13, 2.6, .5, c));
+    });
+  }
+
+  // 🩺 The Pal doctor
+  const DOC_CHART = 62, DOC_BOX = 288, DOC_DESK = 232, DOC_BED = 138;
+  const DOC_DEEP = {doctor: .08, desk: .22, bed: .3, bedFront: .4, nurse: .5, waitChairs: .64, wait: .68};
+  function redCross(g, x, y, s, colour = "#e8294f") { box(g, x - s, y - s * 3, s * 2, s * 6, .5, colour); box(g, x - s * 3, y - s, s * 6, s * 2, .5, colour); }
+  function doctorHall(g) {
+    playWall(g, {roof: "#4fb0a5", edge: "#2f8478", wall: "#f4fbfb", shade: "#d3e8ea", low: "#bfe3e6", trim: "#8fd0c8"});
+    for (let x = 6; x < 312; x += 13) for (let y = 80; y < 100; y += 11) box(g, x, y, 11.6, 9.6, .8, (x + y) % 2 ? "#cdeaec" : "#d9f1f2");     // tiles
+    box(g, 138, 20, 44, 11, 2, "#fffdf6"); redCross(g, 160, 25.5, 1.4);
+    // 🩺 the check-up chart: a big clipboard
+    wallBoard(g, DOC_CHART, 38, 40, 36, "#b97a45", "#fffdf6");
+    box(g, DOC_CHART - 7, 36, 14, 5, 1.5, "#9a94b0");
+    line(g, [[DOC_CHART - 14, 56], [DOC_CHART - 8, 56], [DOC_CHART - 5, 48], [DOC_CHART - 1, 62], [DOC_CHART + 3, 52], [DOC_CHART + 6, 56], [DOC_CHART + 14, 56]], "#e8294f", 1);
+    [[64, 20], [68, 14]].forEach(([y, w]) => line(g, [[DOC_CHART - 14, y], [DOC_CHART - 14 + w, y]], "#9a94b0", .7));
+    // an eye chart, a height chart with a giraffe's neck, and a window
+    box(g, 104, 40, 20, 30, 1, "#fffdf6"); [[44, 5, 3], [50, 4, 2.2], [56, 3, 1.6], [62, 2.4, 1.2]].forEach(([y, n, s]) => { for (let i = 0; i < n; i++) box(g, 114 - n * s + i * s * 2 + s * .3, y, s * 1.3, s * 1.3, .2, "#3a3450"); });
+    wallWindow(g, 180, 44, 30, 26, "#8fd0c8");
+    box(g, 206, 36, 7, 66, 1, "#ffd27a"); for (let y = 40; y < 100; y += 6) line(g, [[206, y], [y % 12 ? 209 : 211, y]], "#a8723f", .7);
+    [[44, 1.6], [58, 2], [72, 1.6], [88, 2]].forEach(([y, r]) => oval(g, 210.4, y, r, r, "#d98a3a"));
+    // 🩹 the first aid box
+    box(g, DOC_BOX - 15, 42, 30, 26, 2, "#fffdf6"); box(g, DOC_BOX - 15, 42, 30, 4, [2, 2, 0, 0], "#e8294f"); redCross(g, DOC_BOX, 57, 2);
+    box(g, DOC_BOX - 17, 68, 34, 3, 1, "#9a94b0");
+  }
+  function examBed(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 34, 2.6, "#3b221233");
+      [-26, 26].forEach(dx => box(g, x + dx - 1.2, y - 10, 2.4, 10, .4, "#9a94b0"));
+      box(g, x - 31, y - 15, 62, 6, 2, "#7fc4d8"); box(g, x - 31, y - 10.4, 62, 2, 0, "#5aa4bc");
+      box(g, x - 31, y - 22, 16, 8, 3, "#fffdf6");       // the pillow
+      box(g, x + 4, y - 16.4, 27, 3, 1, "#fffdf6");      // a folded blanket at the foot
+    });
+  }
+  function doctorDesk(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 26, 2.6, "#3b221233");
+      box(g, x - 23, y - 15, 46, 15, 1, "#f4fbfb"); box(g, x - 20, y - 12, 18, 9, 1, "#d3e8ea"); box(g, x + 2, y - 12, 18, 9, 1, "#d3e8ea");
+      box(g, x - 26, y - 19, 52, 5, 1.2, "#8fd0c8");
+      box(g, x - 18, y - 30, 16, 10, 1.5, "#3a3450"); box(g, x - 16.4, y - 28.6, 12.8, 7, .6, "#9fe3c0"); box(g, x - 12, y - 20.4, 4, 1.6, 0, "#55506e");     // the computer
+      box(g, x + 6, y - 25, 9, 6, 1.5, "#fffdf6"); redCross(g, x + 10.5, y - 22, .7);        // a jar of plasters
+      line(g, [[x + 17, y - 20], [x + 21, y - 26]], "#ff8fa8", 1.6); oval(g, x + 21.4, y - 27, 2.4, 2.4, "#ff5fa2");     // a lollipop for after
+    });
+  }
+
+  // 🎅 Santa's workshop (only while the Snow Village is open)
+  const SANTA_X = 160, WISH_BOARD = 262, FIRE_X = 56, ELF_SEATS = [70, 110], SLEIGH_X = 236, SLEIGH_BELLS = 292;
+  const SANTA_DEEP = {chair: .03, santa: .07, tree: .16, stools: .44, elf: .48, bench: .58, sleighSeat: .62, sleigh: .72};
+  function workshopHall(g) {
+    playWall(g, {roof: "#f7f9ff", edge: "#c9d3ee", wall: "#b0794a", shade: "#8f5d36", low: "#9a6539", trim: "#c48a55"});
+    for (let x = 6; x < W; x += 22) oval(g, x, 30, 12, 4, "#f7f9ff");      // snow on the roof
+    for (let y = 40; y < 102; y += 9) box(g, 4, y, 312, 1.4, 0, "#8f5d36");      // logs
+    // a garland with lights all the way along
+    for (let x = 4; x < 316; x += 4) oval(g, x, 37 + Math.sin(x / 13) * 2.4, 3, 2.4, x % 8 ? "#2f7a52" : "#3c8f62");
+    for (let x = 10, i = 0; x < 316; x += 13, i++) { const c = ["#ff5f7a", "#ffd93b", "#7ab8ff", "#ffffff"][i % 4], y = 39.6 + Math.sin(x / 13) * 2.4; glow(g, x, y, 4, c + "88"); oval(g, x, y, 1.2, 1.2, c); }
+    // the fireplace, with stockings
+    glow(g, FIRE_X, 90, 44, "#ffb05c66");
+    box(g, FIRE_X - 26, 58, 52, 46, 2, "#b9b2c6"); box(g, FIRE_X - 30, 54, 60, 6, 1.5, "#8a5a33");
+    for (let y = 62; y < 100; y += 7) for (let x = FIRE_X - 24 + (y % 14 ? 0 : 5); x < FIRE_X + 20; x += 11) box(g, x, y, 9.6, 5.4, .8, "#cfc8da");
+    box(g, FIRE_X - 15, 72, 30, 30, [12, 12, 0, 0], "#2a1c22");
+    shape(g, [[FIRE_X - 10, 101], [FIRE_X - 7, 90], [FIRE_X - 3, 95], [FIRE_X, 84], [FIRE_X + 4, 94], [FIRE_X + 8, 89], [FIRE_X + 10, 101]], "#ff8a2a");
+    shape(g, [[FIRE_X - 5, 101], [FIRE_X - 2, 93], [FIRE_X, 90], [FIRE_X + 3, 94], [FIRE_X + 5, 101]], "#ffd93b");
+    [[-20, "#e8294f"], [-7, "#2fa84f"], [7, "#e8294f"], [20, "#2fa84f"]].forEach(([dx, c]) => { box(g, FIRE_X + dx - 2.4, 60, 5, 8, 1, c); box(g, FIRE_X + dx - 2.4, 66, 8, 4, 1.5, c); box(g, FIRE_X + dx - 3, 59, 6, 2.4, .8, "#fffdf6"); });
+    // a window with snow falling outside, and a wreath
+    wallWindow(g, 112, 48, 26, 24, "#6b4426", "#39457e");
+    [[105, 54], [116, 58], [110, 66], [120, 50]].forEach(([x, y]) => oval(g, x, y, .9, .9, "#ffffff"));
+    oval(g, 208, 58, 9, 9, "#2f7a52"); oval(g, 208, 58, 4.6, 4.6, "#b0794a"); [[202, 53], [214, 55], [205, 64], [212, 63]].forEach(([x, y]) => oval(g, x, y, 1.2, 1.2, "#e8294f")); box(g, 205, 65, 6, 3, 1, "#e8294f");
+    // 🎁 the wish list: a long scroll of names
+    box(g, WISH_BOARD - 14, 42, 28, 44, 1, "#fff3d0"); box(g, WISH_BOARD - 17, 40, 34, 4, 2, "#e0c88e"); box(g, WISH_BOARD - 17, 84, 34, 4, 2, "#e0c88e");
+    for (let y = 49; y < 82; y += 5) { oval(g, WISH_BOARD - 10, y, 1.1, 1.1, y % 10 ? "#2fa84f" : "#e8294f"); line(g, [[WISH_BOARD - 7, y], [WISH_BOARD + 4 + (y * 7) % 7, y]], "#a8875a", .7); }
+  }
+  function santaChair(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 18, 2.6, "#3b221233");
+      box(g, x - 14, y - 44, 28, 40, [12, 12, 2, 2], "#b01e33"); box(g, x - 11, y - 41, 22, 30, [10, 10, 2, 2], "#d0334f");
+      oval(g, x, y - 44, 4, 4, "#f2c14e"); [-14, 14].forEach(dx => oval(g, x + dx, y - 30, 2.6, 2.6, "#f2c14e"));
+      box(g, x - 17, y - 14, 6, 12, 2, "#b01e33"); box(g, x + 11, y - 14, 6, 12, 2, "#b01e33");
+      box(g, x - 14, y - 8, 28, 5, 1.5, "#b01e33"); box(g, x - 14, y - 8, 28, 1.6, 0, "#fffdf6");
+      [-11, 11].forEach(dx => box(g, x + dx - 1.5, y - 3, 3, 3, .4, "#3b2212"));
+    });
+  }
+  function xmasTree(g, x, y) {
+    ink(g, g => {
+      pine(g, x, y, 1.5, "#2f7a52", null, "#25604f");
+      [[-8, -14, "#ff5f7a"], [7, -20, "#ffd93b"], [-3, -28, "#7ab8ff"], [4, -36, "#ff5f7a"], [-12, -8, "#ffd93b"], [12, -10, "#7ab8ff"], [0, -46, "#ffffff"]].forEach(([dx, dy, c]) => oval(g, x + dx, y + dy, 1.5, 1.5, c));
+      shape(g, [[x, y - 62], [x + 2, y - 57], [x + 6, y - 57], [x + 3, y - 54], [x + 4, y - 50], [x, y - 52.6], [x - 4, y - 50], [x - 3, y - 54], [x - 6, y - 57], [x - 2, y - 57]], "#ffd93b");
+    });
+    ink(g, g => { present(g, x - 15, y + 3, 0); present(g, x + 14, y + 4, 1); present(g, x + 2, y + 6, 2); });
+  }
+  function elfBench(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 40, 2.6, "#3b221233");
+      [-32, 32].forEach(dx => box(g, x + dx - 2, y - 12, 4, 12, .5, "#6b4426"));
+      box(g, x - 38, y - 16, 76, 5, 1.2, "#c48a55"); box(g, x - 36, y - 11.4, 72, 2, 0, "#9a6539");
+      // toys being made: a teddy, a train, a ball and a hammer
+      oval(g, x - 26, y - 21, 4, 4.4, "#b9824e"); oval(g, x - 26, y - 26.4, 3, 3, "#b9824e"); [-2.6, 2.6].forEach(dx => oval(g, x - 26 + dx, y - 29, 1.2, 1.2, "#b9824e"));
+      box(g, x - 12, y - 22, 9, 6, 1, "#e8294f"); box(g, x - 3, y - 20, 7, 4, 1, "#2a4a94"); [-9, -5, 0].forEach(dx => oval(g, x + dx, y - 16.4, 1.4, 1.4, "#3a3450")); box(g, x - 11, y - 25, 2.4, 3, .4, "#3a3450");
+      oval(g, x + 14, y - 20, 4, 4, "#ffd93b"); line(g, [[x + 10, y - 20], [x + 18, y - 20]], "#e8294f", 1);
+      line(g, [[x + 24, y - 17], [x + 32, y - 24]], "#a8723f", 1.4); box(g, x + 29, y - 28, 7, 4, 1, "#9a94b0");
+    });
+  }
+  function sleigh(g, x, y) {
+    ink(g, g => {
+      oval(g, x, y + 1, 34, 3, "#3b221233");
+      line(g, [[x - 30, y - 1], [x + 30, y - 1], [x + 36, y - 6], [x + 34, y - 12]], "#f2c14e", 1.8);        // the runner
+      [-18, 16].forEach(dx => line(g, [[x + dx, y - 1], [x + dx, y - 8]], "#f2c14e", 1.6));
+      shape(g, [[x - 30, y - 8], [x + 26, y - 8], [x + 32, y - 22], [x + 22, y - 20], [x + 12, y - 14], [x - 18, y - 14], [x - 26, y - 30], [x - 34, y - 28]], "#c41f3a");
+      line(g, [[x - 28, y - 9], [x + 25, y - 9]], "#f2c14e", 1.2); line(g, [[x - 33, y - 28], [x - 26, y - 30]], "#f2c14e", 1.4);
+      box(g, x - 30, y - 38, 13, 12, 5, "#b9824e"); line(g, [[x - 27, y - 37], [x - 20, y - 37]], "#e8294f", 1.2);       // the sack of toys
+      present(g, x - 20, y - 22, 3);
+      // 🔔 a string of bells at the front
+      [[x + 44, y - 18], [x + 50, y - 13], [x + 56, y - 9], [x + 62, y - 13]].forEach(([bx, by]) => { oval(g, bx, by, 2.6, 2.6, "#ffd93b"); oval(g, bx - .8, by - .8, .8, .8, "#fff6c8"); });
+      line(g, [[x + 34, y - 20], [x + 44, y - 20], [x + 56, y - 11], [x + 64, y - 15]], "#a8723f", .8);
+    });
+  }
+
   // ---- The places ---------------------------------------------------------------------
   // Each place is a little stage set, in layers:
   //   back:  the sky and everything far away. It is painted wider than the screen and slides
@@ -1528,6 +1798,77 @@ const PalHang = (() => {
       ],
       front: {grass: ["#6aa863", "#83bd77"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
     },
+    // 🍕 The Pizza place: chefs behind the counter, customers at the tables, a scooter for deliveries.
+    // The oven and the order board are toys; the board hands out an order to cook.
+    pizza: {
+      back: townBack,
+      floor(g) { tilesFloor(g, "#f6e7c8", "#d9a878"); },
+      props: [
+        prop(100, g => pizzaHall(g)),
+        prop(feetAt(PIZZA_DEEP.counter), g => pizzaCounter(g, feetAt(PIZZA_DEEP.counter))),
+        prop(feetAt(PIZZA_DEEP.chairs), g => PIZZA_TABLES.forEach(x => [-19, 19].forEach(dx => highChair(g, x + dx, feetAt(PIZZA_DEEP.chairs), 20, "#2f6b50")))),
+        prop(feetAt(PIZZA_DEEP.tables), g => PIZZA_TABLES.forEach(x => dinerTable(g, x, feetAt(PIZZA_DEEP.tables)))),
+        prop(feetAt(PIZZA_DEEP.scooter) + 2, g => scooter(g, 292, feetAt(PIZZA_DEEP.scooter) + 2)),
+        prop(128, g => potPlant(g, 12, 128)),
+      ],
+      front: {grass: ["#6aa863", "#83bd77"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
+    },
+    // 🏫 The School: a teacher's desk, six desks for the class, a blackboard that gives a lesson and a bell.
+    school: {
+      back: townBack,
+      floor(g) { boardsFloor(g, "#d9b27a", "#b98a50", "#c49a60", "#e6c592"); },
+      props: [
+        prop(100, g => schoolHall(g)),
+        prop(feetAt(SCHOOL_DEEP.teacher) - 1, g => highChair(g, SCHOOL_TEACHER, feetAt(SCHOOL_DEEP.teacher) - 1, 26, "#2a4a94")),
+        prop(feetAt(SCHOOL_DEEP.teacherDesk), g => teacherDesk(g, SCHOOL_TEACHER, feetAt(SCHOOL_DEEP.teacherDesk))),
+        prop(feetAt(SCHOOL_DEEP.backSeat) - 2, g => SCHOOL_BACK.forEach(x => stool(g, x, feetAt(SCHOOL_DEEP.backSeat) - 2, "#e8556e"))),
+        prop(feetAt(SCHOOL_DEEP.backDesk), g => SCHOOL_BACK.forEach(x => schoolDesk(g, x, feetAt(SCHOOL_DEEP.backDesk)))),
+        prop(feetAt(SCHOOL_DEEP.frontSeat) - 2, g => SCHOOL_FRONT.forEach(x => stool(g, x, feetAt(SCHOOL_DEEP.frontSeat) - 2, "#3f8fc8"))),
+        prop(feetAt(SCHOOL_DEEP.frontDesk), g => SCHOOL_FRONT.forEach(x => schoolDesk(g, x, feetAt(SCHOOL_DEEP.frontDesk), "#e3b577"))),
+        prop(122, g => potPlant(g, 308, 122)),
+      ],
+      front: {grass: ["#6aa863", "#83bd77"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
+    },
+    // 🩺 The Pal doctor: a doctor at the desk, a patient on the bed, a nurse beside it and chairs to wait on.
+    // The check-up chart says what's wrong (something silly), and the first aid box makes it all better.
+    doctor: {
+      back: townBack,
+      floor(g) { tilesFloor(g, "#eef8f8", "#cfe6ee", 22); },
+      props: [
+        prop(100, g => doctorHall(g)),
+        prop(feetAt(DOC_DEEP.doctor) - 1, g => highChair(g, DOC_DESK, feetAt(DOC_DEEP.doctor) - 1, 24, "#2f8478")),
+        prop(feetAt(DOC_DEEP.desk), g => doctorDesk(g, DOC_DESK, feetAt(DOC_DEEP.desk))),
+        prop(feetAt(DOC_DEEP.bedFront), g => examBed(g, DOC_BED, feetAt(DOC_DEEP.bedFront))),
+        prop(feetAt(DOC_DEEP.nurse) - 2, g => stool(g, 196, feetAt(DOC_DEEP.nurse) - 2, "#fffdf6", "#9a94b0")),
+        prop(feetAt(DOC_DEEP.waitChairs), g => [52, 88].forEach(x => highChair(g, x, feetAt(DOC_DEEP.waitChairs), 20, "#3f8fc8"))),
+        prop(126, g => potPlant(g, 308, 126)),
+      ],
+      front: {grass: ["#6aa863", "#83bd77"], bloom: ["#ff9fb5", "#fff0a8", "#c7b4f0"]},
+    },
+    // 🎅 Santa's workshop: Santa's big chair, the elves' bench of toys and the sleigh to sit in.
+    // The wish list hands out a wish to grant, and the sleigh bells jingle.
+    workshop: {
+      back(g) {
+        sky(g, "#2a2f6c", "#8f7fc8");
+        for (let i = 0; i < 22; i++) twinkle(g, (i * 71 + 23) % (W + 160) - 80, 3 + (i * 37) % 18, i % 3 ? .8 : 1.3, "#fff6d8");
+        hills(g, 98, "#d9def4", [[-40, 70, 60], [270, 68, 380]]);
+      },
+      floor(g) {
+        boardsFloor(g, "#c99a66", "#a87446", "#b5834f", "#dab07c");
+        shape(g, [[140, 112], [180, 112], [206, H], [114, H]], "#b01e33");        // a red rug up to Santa's chair
+        shape(g, [[143, 112], [177, 112], [200, H], [120, H]], "#d0334f");
+        line(g, [[141, 112], [116, H]], "#fffdf6", 1.4); line(g, [[179, 112], [204, H]], "#fffdf6", 1.4);
+      },
+      props: [
+        prop(100, g => workshopHall(g)),
+        prop(feetAt(SANTA_DEEP.chair), g => santaChair(g, SANTA_X, feetAt(SANTA_DEEP.chair))),
+        prop(feetAt(SANTA_DEEP.tree), g => xmasTree(g, 212, feetAt(SANTA_DEEP.tree))),
+        prop(feetAt(SANTA_DEEP.stools) - 2, g => ELF_SEATS.forEach(x => stool(g, x, feetAt(SANTA_DEEP.stools) - 2, "#2fa84f"))),
+        prop(feetAt(SANTA_DEEP.bench), g => elfBench(g, 90, feetAt(SANTA_DEEP.bench))),
+        prop(feetAt(SANTA_DEEP.sleigh), g => sleigh(g, SLEIGH_X, feetAt(SANTA_DEEP.sleigh))),
+      ],
+      front: {snow: ["#ffffff", "#e6e9f7"]},
+    },
     // 🏛️ The Museum: a long gallery hall with columns, on a stone square. The class's paintings
     // hang in the six frames on its wall, drawn on top as they change (museumWall). A red carpet
     // runs up to a statue of a pal; there are velvet seats, and an easel to paint at.
@@ -1792,8 +2133,14 @@ const PalHang = (() => {
     sea: [[112, .59], [232, .72]],
     petpark: [[70, .39]],
     museum: [[86, MUSEUM_SEAT_DEEP], [234, MUSEUM_SEAT_DEEP]],
-    court: [[COURT_JUDGE, COURT_DEEP.judge], [COURT_WITNESS, COURT_DEEP.witnessSeat], [256, COURT_DEEP.jurySeat], [294, COURT_DEEP.jurySeat],
-            ...COURT_TABLES.map(x => [x, COURT_DEEP.lawyerSeat])],
+    // 🎭 The third thing in a row is the part a pal plays while it sits there (partAt): it goes on its name tag.
+    court: [[COURT_JUDGE, COURT_DEEP.judge, "⚖️ Judge"], [COURT_WITNESS, COURT_DEEP.witnessSeat, "🙋 Witness"], [256, COURT_DEEP.jurySeat, "👀 Jury"], [294, COURT_DEEP.jurySeat, "👀 Jury"],
+            ...COURT_TABLES.map(x => [x, COURT_DEEP.lawyerSeat, "💼 Lawyer"])],
+    pizza: [...PIZZA_CHEFS.map((x, i) => [x, PIZZA_DEEP.chef, i ? "🧾 Waiter" : "👩‍🍳 Chef"]), ...PIZZA_TABLES.flatMap(x => [-19, 19].map(dx => [x + dx, PIZZA_DEEP.seat, "🍽️ Customer"])),
+            [290, PIZZA_DEEP.scooter, "🛵 Delivery"]],
+    school: [[SCHOOL_TEACHER, SCHOOL_DEEP.teacher, "🍎 Teacher"], ...SCHOOL_BACK.map(x => [x, SCHOOL_DEEP.backSeat, "🎒 Pupil"]), ...SCHOOL_FRONT.map(x => [x, SCHOOL_DEEP.frontSeat, "🎒 Pupil"])],
+    doctor: [[DOC_DESK, DOC_DEEP.doctor, "🩺 Doctor"], [DOC_BED, DOC_DEEP.bed, "🤒 Patient"], [196, DOC_DEEP.nurse, "💉 Nurse"], [52, DOC_DEEP.wait, "⏳ Waiting"], [88, DOC_DEEP.wait, "⏳ Waiting"]],
+    workshop: [[SANTA_X, SANTA_DEEP.santa, "🎅 Santa"], ...ELF_SEATS.map(x => [x, SANTA_DEEP.elf, "🧝 Elf"]), [SLEIGH_X, SANTA_DEEP.sleighSeat, "🦌 Sleigh driver"]],
     market: [], street: [], artpark: [],
     village: [], cavern: [], funpark: [],
     home: [], isle: [],
@@ -1811,6 +2158,10 @@ const PalHang = (() => {
     petpark: [[122, .18, 40, "hoop"], [233, .65, 22, "fetch"], [160, .68, 16, "splash"]],
     museum: [],
     court: [[GAVEL_X, COURT_DEEP.bench, 44, "gavel"], [CASE_BOARD, .1, 72, "case"]],
+    pizza: [[PIZZA_BOARD, .1, 72, "order"], [PIZZA_OVEN, .1, 64, "oven"]],
+    school: [[SCHOOL_BOARD, .02, 64, "lesson"], [SCHOOL_BELL, .1, 72, "schoolbell"]],
+    doctor: [[DOC_CHART, .1, 72, "checkup"], [DOC_BOX, .1, 72, "plaster"]],
+    workshop: [[WISH_BOARD, .1, 72, "wish"], [SLEIGH_BELLS, SANTA_DEEP.sleigh, 30, "sleigh"]],
     market: [], street: [], artpark: [],
     village: [], cavern: [], funpark: [],
     home: [], isle: [],
@@ -1820,7 +2171,7 @@ const PalHang = (() => {
     park: [[70, .72], [168, .85], [304, .56]], wedding: [[22, .62], [160, .82], [300, .75]], beach: [[130, .82], [230, .59], [20, .75]],
     night: [[50, .69], [150, .82], [300, .62]], snowy: [[60, .78], [190, .62], [305, .82]], candy: [[90, .69], [240, .82], [20, .56]],
     space: [[80, .75], [240, .56], [310, .82]], sea: [[70, .74], [196, .59], [304, .83]],
-    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], market: [], street: [], artpark: [], court: [], village: [], cavern: [], funpark: [], home: [], isle: [],
+    petpark: [[112, .9], [196, .92], [312, .62]], museum: [], market: [], street: [], artpark: [], court: [], pizza: [], school: [], doctor: [], workshop: [], village: [], cavern: [], funpark: [], home: [], isle: [],
   };
   // ❄️ The same spots as TREE_X, SNOWMAN_X and SNOWMAN_DEEP in pixel.py.
   const VILLAGE_TREE_X = 92, SNOWMAN_X = 238, SNOWMAN_DEEP = .49, SNOWMAN_REACH = 46;
@@ -1831,15 +2182,21 @@ const PalHang = (() => {
   const ORNAMENT_SLOTS = [[52, [-5, 5]], [64, [-10, 0, 10]], [76, [-15, -5, 5, 15]], [88, [-20, -10, 0, 10, 20]],
                           [100, [-20, -12, -4, 4, 12, 20]], [112, [-28, -20, -12, -4, 4, 12, 20, 28]]].flatMap(([y, xs]) => xs.map(dx => [dx, y]));
   const ORNAMENT_ORDER = ORNAMENT_SLOTS.map((_, i) => i * 11 % ORNAMENT_SLOTS.length);
-  const PLACE_ICON = {isle: "🏝️", home: "🏠", park: "🌳", wedding: "💒", beach: "🏖️", night: "🌙", snowy: "⛄", candy: "🍭", space: "🚀", sea: "🌊", petpark: "🐾", market: "🛍️", museum: "🏛️", village: "❄️", funpark: "🎡", cavern: "💎", street: "🛍️", artpark: "🎨", court: "⚖️"};
-  const PLACE_LABEL = {isle: "Island", home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market Street", street: "Market Street", artpark: "Art Park", court: "Court room", museum: "Museum", village: "Snow Village", funpark: "Fun Park", cavern: "Crystal cave"};
+  const PLACE_ICON = {isle: "🏝️", home: "🏠", park: "🌳", wedding: "💒", beach: "🏖️", night: "🌙", snowy: "⛄", candy: "🍭", space: "🚀", sea: "🌊", petpark: "🐾", market: "🛍️", museum: "🏛️", village: "❄️", funpark: "🎡", cavern: "💎", street: "🛍️", artpark: "🎨", court: "⚖️", pizza: "🍕", school: "🏫", doctor: "🩺", workshop: "🎅"};
+  const PLACE_LABEL = {isle: "Island", home: "Home", park: "Park", wedding: "Wedding", beach: "Beach", night: "Night", snowy: "Snowy hill", candy: "Candy land", space: "Outer space", sea: "Under the sea", petpark: "Pet Park", market: "Market Street", street: "Market Street", artpark: "Art Park", court: "Court room", pizza: "Pizza place", school: "School", doctor: "Pal doctor", workshop: "Santa's workshop", museum: "Museum", village: "Snow Village", funpark: "Fun Park", cavern: "Crystal cave"};
   const seatFeet = deep => PalStage.groundOf({y: deep});
   const placeAt = (places, x) => { const i = Math.floor(x / W); return places[i] ? {scene: places[i], left: i * W} : null; };
   /** The seat at a spot in the world (the furniture counts as well as the ground in front of it). */
   function seatAt(places, x, y) {
     const at = placeAt(places, x);
     const hit = at && SEATS[at.scene].find(([sx, deep]) => Math.abs(x - at.left - sx) < 22 && y > seatFeet(deep) - 34 && y < seatFeet(deep) + 9);
-    return hit ? {x: at.left + hit[0], y: hit[1]} : null;
+    return hit ? {x: at.left + hit[0], y: hit[1], part: hit[2] || ""} : null;
+  }
+  /** 🎭 The part a pal plays sitting at this spot (x in the world, how deep): "👩‍🍳 Chef", or "". */
+  function partAt(places, x, deep) {
+    const at = placeAt(places, x);
+    const near = at ? SEATS[at.scene].filter(([sx, d, part]) => part && Math.abs(x - at.left - sx) < 22 && Math.abs(deep - d) < .05) : [];
+    return near.length ? near.sort((a, b) => Math.abs(x - at.left - a[0]) - Math.abs(x - at.left - b[0]))[0][2] : "";
   }
   /** The toy at a spot in the world. */
   function toyAt(places, x, y) {
@@ -2046,9 +2403,12 @@ const PalHang = (() => {
       g.fillStyle = ["#e8294f", "#ffd23f", "#2f6fe4", "#4cc35a"][i % 4]; g.beginPath(); g.moveTo(fx - 2.4, fy); g.lineTo(fx + 2.4, fy); g.lineTo(fx, fy + 5); g.closePath(); g.fill();
     }
   }
+  const BOARD_SIGNS = [["court", CASE_BOARD, "📜 Click for a case"], ["pizza", PIZZA_BOARD, "🍕 Click for an order"], ["school", SCHOOL_BOARD, "📚 Click for a lesson"],
+                       ["doctor", DOC_CHART, "🩺 Click for a check-up"], ["workshop", WISH_BOARD, "🎁 Click for a wish"]];
   // 🏷️ The names of some places, on big signs: drawn sharp (step 7) so they are easy to read.
   const TITLE_SIGNS = {museum: [160, "🏛️ MUSEUM", 13, 7], petpark: [161, "🐾 PET PARK", 72, 8], market: [160, "🛍️ MARKET STREET", 4, 7],
-                       street: [160, "🛍️ MARKET STREET", 4, 7], artpark: [160, "🎨 ART PARK", 8, 7], court: [160, "⚖️ COURT ROOM", 14, 7]};     // 🛍️ one street, its name on each half like a real street
+                       street: [160, "🛍️ MARKET STREET", 4, 7], artpark: [160, "🎨 ART PARK", 8, 7], court: [160, "⚖️ COURT ROOM", 14, 7],
+                       pizza: [160, "🍕 PIZZA PLACE", 12, 7], school: [160, "🏫 SCHOOL", 12, 7], doctor: [160, "🩺 PAL DOCTOR", 12, 7], workshop: [160, "🎅 SANTA'S WORKSHOP", 12, 7]};     // 🛍️ one street, its name on each half like a real street
   // 🛒 The name over each stall, drawn at the screen's own sharpness (step 7) so it is easy to read.
   function stallSigns(g, places, all, cam, mine) {
     for (const scene in MARKET_FIRST) {
@@ -3704,38 +4064,40 @@ const PalHang = (() => {
   // saying where walking off that side goes. Clicking near that edge goes there (pixel_room.js).
   // ⚡ Each sign is painted once, at the screen's size, and kept: its words (emoji and all) took
   // a slow laptop a lot of time when they were painted again every frame.
-  const EDGE_TOP = 52, EDGE_TALL = 15, edgeKept = new Map();
+  // (Dec 10: smaller and up by the roof, where they cover the sky and not the things on the wall.)
+  const EDGE_TOP = 19, EDGE_TALL = 12, edgeKept = new Map();
   function edgeSign(g, way, label) {
     const k = g.getTransform().a, text = way < 0 ? "◀ " + label : label + " ▶", key = k + text;
     let sign = edgeKept.get(key);
     if (!sign) {
       if (edgeKept.size > 40) edgeKept.clear();
-      const c = document.createElement("canvas").getContext("2d"), font = "800 7px ui-rounded, Nunito, system-ui, sans-serif";
+      const c = document.createElement("canvas").getContext("2d"), font = "800 6px ui-rounded, Nunito, system-ui, sans-serif";
       c.font = font;
-      const wide = Math.ceil(c.measureText(text).width) + 12;
+      const wide = Math.ceil(c.measureText(text).width) + 10;
       c.canvas.width = Math.ceil((wide + 2) * k); c.canvas.height = Math.ceil((EDGE_TALL + 3) * k);
       c.scale(k, k);
       c.font = font; c.textAlign = "center"; c.textBaseline = "middle";
       c.fillStyle = "#1b1530";
-      c.beginPath(); c.roundRect(1.5, 2, wide, EDGE_TALL, 7); c.fill();
+      c.beginPath(); c.roundRect(1.5, 2, wide, EDGE_TALL, 6); c.fill();
       c.fillStyle = "#fff6d6";
-      c.beginPath(); c.roundRect(.5, .5, wide, EDGE_TALL, 7); c.fill();
+      c.beginPath(); c.roundRect(.5, .5, wide, EDGE_TALL, 6); c.fill();
       c.strokeStyle = "#1b1530"; c.lineWidth = 1; c.stroke();
       c.fillStyle = "#1b1530";
       c.fillText(text, .5 + wide / 2, .5 + EDGE_TALL / 2 + .5);
       sign = {cv: c.canvas, wide};
       edgeKept.set(key, sign);
     }
-    const left = way < 0 ? 3 : W - 3 - sign.wide;
-    g.drawImage(sign.cv, left - .5, EDGE_TOP - .5, sign.cv.width / k, sign.cv.height / k);
+    const left = way < 0 ? 3 : W - 3 - sign.wide, top = Math.max(EDGE_TOP, way < 0 && edgeBar ? Math.round(edgeBar.bottom) + 2 : 0);     // under the 📍 place bar
+    g.drawImage(sign.cv, left - .5, top - .5, sign.cv.width / k, sign.cv.height / k);
   }
   // The name of the room or place you just walked into, big at the top, then it fades away.
-  const ARRIVE_STAY = 1400, ARRIVE_FADE = 700;
+  const ARRIVE_STAY = 1400, ARRIVE_FADE = 700, HINT_STAY = 7000;
   let arrived = {key: "", at: 0};
+  let edgeBar = null;      // 🗺️ where the 📍 place bar sits over the picture (state.topBar), so a sign can go under it
   function arriving(g, now, key, label, playing) {
     if (key !== arrived.key) arrived = {key, at: now};
     const age = now - arrived.at;
-    if (playing || age > ARRIVE_STAY + ARRIVE_FADE) return;
+    if (playing || age > ARRIVE_STAY + ARRIVE_FADE || TITLE_SIGNS[key.slice(3)]) return;      // a place with its name on a sign needs no second one
     g.save();
     g.globalAlpha = age < ARRIVE_STAY ? 1 : 1 - (age - ARRIVE_STAY) / ARRIVE_FADE;
     g.font = "900 11px ui-rounded, Nunito, system-ui, sans-serif";
@@ -4373,6 +4735,7 @@ const PalHang = (() => {
       // 🚪 When the camera rests on one room or place, the way out at each side has a sign saying
       // where it goes, and the name of where you are fades in at the top as you arrive.
       const here = Math.round(cam / W), settled = Math.abs(cam - here * W) < 3;
+      edgeBar = state.topBar || null;
       if (rooms) {
         // At home: signs on the stairs saying where they go.
         const home = state.home, at = slot => rooms[roomAtSlot(home, slot)];
@@ -4409,9 +4772,12 @@ const PalHang = (() => {
       const v = places.indexOf("village");
       const onScreen = x => x > 30 && x < W - 30;          // a sign only over something you can see
       const park = places.indexOf("park"), mx = park * W - cam + MURAL.x + MURAL.w + 40;
-      if (park >= 0 && !inside && onScreen(mx)) sign(g, mx, "🖼️ Class mural", MURAL.y + MURAL.h + 4);     // on the sharp front layer
-      const court = places.indexOf("court"), cx = court * W - cam + CASE_BOARD;
-      if (court >= 0 && !inside && onScreen(cx)) sign(g, cx, "📜 Click for a case", 74, 6);
+      const fresh = now - arrived.at < HINT_STAY;       // 👆 "click me" signs show for a moment when you arrive, then get out of the way
+      if (park >= 0 && !inside && fresh && onScreen(mx)) sign(g, mx, "🖼️ Class mural", MURAL.y + MURAL.h + 4);     // on the sharp front layer
+      if (!inside && fresh) for (const [name, bx, words] of BOARD_SIGNS) {     // 🎭 the board that hands out a card to act out
+        const i = places.indexOf(name), x = i * W - cam + bx;
+        if (i >= 0 && onScreen(x)) sign(g, x, words, 74, 6);
+      }
       if (!inside) stallSigns(g, places, state.market, cam, state.myStall);
       if (!inside) places.forEach((name, i) => {
         const t = TITLE_SIGNS[name], x = t && i * W - cam + t[0], bar = state.topBar;
@@ -4489,5 +4855,5 @@ const PalHang = (() => {
   /** Hides the part of a pal (already drawn on the stage, at world x) that stands behind a
       piece of scenery. */
   const cutScenery = (g, piece) => g.drawImage(piece.mask, piece.x, piece.top);
-  return {start, cutScenery, placePicture, seatAt, toyAt, toysOf, gemAt, chestAt, presentAt, wildAt, villageAt, caveAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, digAt, secretAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, marketAt, artEaselAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
+  return {start, cutScenery, placePicture, seatAt, partAt, toyAt, toysOf, gemAt, chestAt, presentAt, wildAt, villageAt, caveAt, coverAt, cutCover, coverHigh, furniturePicture, roomPicture, furnitureAt, lookColour, doorAt, stairsAt, digAt, secretAt, homeRun, roomAtSlot, roomAtSpot, slotOf, homeRooms, homeRoomPicture, fishAt, muralAt, museumAt, marketAt, artEaselAt, paintingPicture, wallLevel, PAINT: {w: PAINT_W, h: PAINT_H, colours: PAINT_COLOURS, inks: PAINT_INKS, paper: PAINT_PAPER}, PLACES: Object.keys(PLACES)};
 })();
