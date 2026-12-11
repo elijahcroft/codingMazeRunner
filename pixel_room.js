@@ -34,7 +34,7 @@ const PLACE_NAMES = {park: ["🌳", "Park"], wedding: ["💒", "Wedding"], beach
                      snowy: ["⛄", "Snowy hill"], candy: ["🍭", "Candy land"], space: ["🚀", "Space"], sea: ["🌊", "Under the sea"],
                      petpark: ["🐾", "Pet Park"], market: ["🛍️", "Market Street"], street: ["🛍️", "Market Street"], artpark: ["🎨", "Art Park"], court: ["⚖️", "Court room"], pizza: ["🍕", "Pizza place"], school: ["🏫", "School"], doctor: ["🩺", "Pal doctor"], workshop: ["🎅", "Santa's workshop"], museum: ["🏛️", "Museum"], village: ["❄️", "Snow Village"], cavern: ["💎", "Crystal cave"], funpark: ["🎡", "Fun Park"]};
 const SLOT_NAMES = {ride: "🛹 Rides", back: "🪽 Wings and capes", hat: "Hats", face: "Faces", sparkle: "Sparkles"};
-const ROOM_TIP = "👆 Click the ground or press W A S D to walk. Stand on a ring to sit, play or fish. Find 💎 gems and 🧰 chests!";
+const ROOM_TIP = "👆 Click the ground or press W A S D to walk. Stand on a ring to sit or play.";
 const HOME_TIP = "Click the floor to walk. Walk through doorways, and click the stairs to go up or down! 🏗️ My house plan shows every room. The brown door goes outside.";
 // While you're in a round, the tip under the world says what to do in that game.
 function gameTip(g) {
@@ -2445,7 +2445,7 @@ function miniMapNow() {
   box.innerHTML = `<div class="mm-row">` +
     `<button type="button" class="mm-here" data-mm-map="1" aria-label="You are in ${esc(where)}. Open the map" title="See every place and go there">${where ? `<span>📍 ${esc(where)}</span>` : ""}<b>🗺️ Map</b></button>` +
     (atHome() ? `<button type="button" class="mm-plan" data-mm-plan="1" title="See every room in this house">🏗️ House</button>` : "") +
-    `<button type="button" class="mm-toggle" data-mm-big="1" aria-label="${full ? "Back to small" : "Full screen"}" title="${full ? "Back to small (or press Esc)" : "Make the picture fill the screen"}">${full ? "↙️ Small" : "⛶ Full screen"}</button></div>`;
+    `<button type="button" class="mm-toggle" data-mm-big="1" aria-label="${full ? "Back to small" : "Full screen"}" title="${full ? "Back to small (or press Esc)" : "Make the picture fill the screen"}">${full ? "↙️ Small" : "⛶"}</button></div>`;
 }
 function openBigMap() {
   if (!roomInfo || $("hangView").hidden) return;

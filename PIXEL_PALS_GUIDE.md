@@ -72,7 +72,9 @@ counted (18 gems in all now), and the Space helmet needs 15 gems, not 21.
 **Tidier picture.** The ◀ ▶ signs to the next place are smaller and sit up by the roof, so they no
 longer cover the things on the wall. A place with its name on a sign doesn't show the name a second
 time when you arrive. *Click for a case* and the other "click me" signs show for 7 seconds when you
-arrive, then go. The big banner is smaller.
+arrive, then go. Banners are smaller and stay between the two place signs. The 🎁 *A surprise for
+you!* card is one slim line in the corner. The place bar shows ⛶ without the words *Full screen*, and
+the tip under the picture is one short line.
 
 **🎄 Christmas** (while the Snow Village is open, 16 Nov to 31 Dec):
 

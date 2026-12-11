@@ -670,7 +670,7 @@
   .codebar input { flex: 1; min-width: 0; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font: 700 16px/1.3 var(--mono); }
   .codebar .btn { flex: none; padding: 4px 12px; font-size: 15px; white-space: nowrap; }
   .hang-view:is(.playing, .racing, .chesting) :is(#codeBarOpen, .codebar) { display: none; }     /* a round has its own things to press */
-  #hangBanner { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 6px 18px; background: linear-gradient(#fffdf6, #fff4e0); border: 2px solid #f0d6a4; border-radius: 20px; font-size: clamp(15px, 1.7vw, 22px); font-weight: 800; text-align: center; text-wrap: balance; pointer-events: none; box-shadow: 0 4px 0 #e8c88a66, 0 10px 24px #2c53522e; animation: drop-in .3s ease-out; }
+  #hangBanner { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); width: max-content; max-width: 64%; padding: 5px 16px; background: linear-gradient(#fffdf6, #fff4e0); border: 2px solid #f0d6a4; border-radius: 20px; font-size: clamp(14px, 1.4vw, 19px); font-weight: 800; text-align: center; text-wrap: balance; pointer-events: none; box-shadow: 0 4px 0 #e8c88a66, 0 10px 24px #2c53522e; animation: drop-in .3s ease-out; }
   /* 🎉 An open house: a little banner in the home, with the door for the host. */
   #openHouseBar { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); z-index: 25; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; max-width: 94%; padding: 4px 12px; border-radius: 999px; background: #fff3c4f2; color: #5a4208; font-size: clamp(13px, 1.4vw, 17px); font-weight: 800; line-height: 1.25; text-align: center; box-shadow: 0 3px 12px #2c535233; }
   #openHouseBar b { color: #a8642c; }
@@ -706,8 +706,8 @@
   @keyframes plan-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.2deg); } 75% { transform: rotate(1.2deg); } }
   body.calm .plan-room.picked { animation: none; }
   #roomHost:has(> #openHouseBar:not([hidden])) > #hangBanner { top: calc(6% + 40px); }     /* 🏠 below the open house bar, not on it */
-  #hangBanner.big { top: 6%; padding: 8px 24px; background: linear-gradient(#fffdf8, #ffeef4); border-color: #ffc3d7; box-shadow: 0 4px 0 #ff9fc055, 0 10px 26px #d9477e2e; text-align: center; font-size: clamp(17px, min(1.9vw, 3vh), 26px); font-weight: 900; color: #d9477e; animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
-  #hangBanner small { display: block; font-size: max(.42em, 15px); color: #2c5352; font-weight: 800; }
+  #hangBanner.big { top: 6%; padding: 8px 24px; background: linear-gradient(#fffdf8, #ffeef4); border-color: #ffc3d7; box-shadow: 0 4px 0 #ff9fc055, 0 10px 26px #d9477e2e; text-align: center; font-size: clamp(16px, min(1.6vw, 2.7vh), 22px); font-weight: 900; color: #d9477e; animation: party-in .5s cubic-bezier(.3, 1.6, .5, 1); }
+  #hangBanner small { display: block; font-size: max(.42em, 13px); color: #2c5352; font-weight: 800; }
   #hangBanner:not(.big) small { font-size: .75em; }     /* .42em is for the big banners; on a small one it was too tiny to read */
   /* 💒 The wedding card: who to marry, the one-tap invite, and "not now". */
   #weddingCard { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 26; width: min(94%, 430px); max-height: 82%; overflow: auto;
@@ -880,11 +880,11 @@
   .line-ask { margin: 6px 0 0; font-size: 15px; font-weight: 800; }
   .line-ask .btn { min-width: 34px; margin: 2px 2px 0 0; padding: 1px 8px; font-size: 15px; box-shadow: none; }
   .win-more { margin: 0 0 6px; font-size: 15px; font-weight: 800; text-align: center; color: #2c5352; }
-  #dailyGift { position: absolute; right: 10px; top: 10px; z-index: 26; display: grid; justify-items: center; gap: 0; padding: 7px 12px;
-               border: 3px solid #fff; border-radius: 16px; background: #ff8fc7; color: #fff; font: inherit; font-size: 26px; line-height: 1.05;
+  #dailyGift { position: absolute; right: 8px; top: 5px; z-index: 26; display: flex; align-items: center; gap: 6px; padding: 2px 10px;     /* one slim line, above the ▶ sign to the next place */
+               border: 2px solid #fff; border-radius: 14px; background: #ff8fc7; color: #fff; font: inherit; font-size: 18px; line-height: 1.05;
                box-shadow: 0 4px 0 #d9477e, 0 6px 18px #2c535233; cursor: pointer; animation: daily-bob 1.6s ease-in-out infinite; }
-  #dailyGift b { font-size: 15px; font-weight: 900; }
-  #dailyGift small { font-size: 12px; font-weight: 800; opacity: .9; }
+  #dailyGift b { font-size: 14px; font-weight: 900; }
+  #dailyGift small { display: none; }
   #dailyGift[hidden] { display: none; }
   #dailyGift:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9477e; }
   body.calm #dailyGift { animation: none; }
